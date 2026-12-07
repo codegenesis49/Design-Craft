@@ -10,10 +10,15 @@ import ResourcesPage from './components/LearningResources';
 import AssessmentPage from './components/ExamPractice';
 import StorageNotice from './components/StorageNotice';
 
-const SQLCraft = lazy(() => import('./sqlcraft/SQLCraft'));
+const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
 
 export default function App() {
   const loc = useLocation();
+  if (loc.pathname === '/sqlcraft' || loc.pathname.startsWith('/sqlcraft/')) {
+    return <Routes><Route path="/sqlcraft/*" element={
+      <Suspense fallback={<p role="status">Loading SQLCraft…</p>}><SQLCraft /></Suspense>
+    } /></Routes>;
+  }
   const inEvidence = loc.pathname.startsWith('/evidence');
   return (
     <div className="shell">
@@ -39,7 +44,6 @@ export default function App() {
       <main className="main">
         <StorageNotice />
         <Routes>
-          <Route path="/sqlcraft" element={<Suspense fallback={<p>Loading SQLCraft…</p>}><SQLCraft /></Suspense>} />
           <Route path="/" element={<Dashboard />} />
           <Route path="/lab/mindmap" element={<Journey key="mindmap" moduleId="mindmap" />} />
           <Route path="/lab/flowchart" element={<Journey key="flowchart" moduleId="flowchart" />} />

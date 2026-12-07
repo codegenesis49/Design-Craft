@@ -2,7 +2,14 @@ import type { Cell, Result } from './model';
 export type Reply = {
   results: Result[];
   changed: number;
-  schema: { name: string; columns: Cell[][] }[];
+  schema: {
+    name: string;
+    columns: Cell[][];
+    records: number;
+    foreignKeys: string[];
+  }[];
+  elapsed?: number;
+  feedback?: string | null;
   bytes: Uint8Array;
 };
 export class StudioEngine {
@@ -40,11 +47,8 @@ export class StudioEngine {
         reject(new Error(message));
       };
       const timer = setTimeout(
-        () =>
-          fail(
-            'The operation exceeded 15 seconds. The last successful database snapshot is preserved.',
-          ),
-        15000,
+        () => fail('The operation timed out. Try a smaller query.'),
+        op === 'retrieve' || op === 'mark' ? 5000 : 15000,
       );
       this.cancel = () => fail('Operation cancelled.');
       w.onerror = () =>
@@ -55,7 +59,7 @@ export class StudioEngine {
         if (data.id !== id) return;
         finish();
         if (data.ok) {
-          this.snapshot = data.bytes;
+          if (data.bytes) this.snapshot = data.bytes;
           resolve(data);
         } else reject(new Error(data.error));
       };
@@ -68,7 +72,10 @@ export class StudioEngine {
   }
   async run(op: string, payload: unknown) {
     if (!this.worker && this.snapshot && op !== 'open')
-      await this.request('open', { bytes: this.snapshot });
+      await this.request('open', {
+        bytes: this.snapshot,
+        readOnly: op === 'retrieve' || op === 'mark',
+      });
     return this.request(op, payload);
   }
   dispose() {

@@ -1,6 +1,9 @@
 import initSqlJs, { type Database, type SqlValue } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { createTable, identifier, MUSIC, type Field } from './model';
+import { practiceSeed } from './databases';
+import { challenges, compareResults } from './challenges';
+import { retrieve } from './retrieval';
 const engine = initSqlJs({ locateFile: () => wasmUrl });
 let db: Database | undefined;
 const worker = self as unknown as {
@@ -12,6 +15,64 @@ worker.onmessage = async ({ data }) => {
   let backup: Uint8Array | undefined;
   try {
     const SQL = await engine;
+    if (op === 'mark') {
+      const challenge = challenges.find((task) => task.id === payload.id);
+      if (!challenge) throw new Error('Challenge unavailable.');
+      let result;
+      let elapsed = 0;
+      let feedback: string | null = null;
+      for (const alternate of [false, true]) {
+        const copy = new SQL.Database();
+        try {
+          copy.run(practiceSeed(challenge.database, alternate));
+          copy.run('PRAGMA query_only=ON');
+          const start = performance.now();
+          const actual = retrieve(copy, payload.sql);
+          if (!alternate) {
+            elapsed = performance.now() - start;
+            result = actual;
+          }
+          feedback = compareResults(
+            actual,
+            retrieve(copy, challenge.solution),
+            challenge.ordered,
+          );
+          if (feedback) {
+            if (alternate)
+              feedback =
+                'The query matched the visible data but did not generalise to another dataset. Check that it uses the requested conditions.';
+            break;
+          }
+        } finally {
+          copy.close();
+        }
+      }
+      worker.postMessage({
+        id,
+        ok: true,
+        results: [result],
+        elapsed,
+        feedback,
+      });
+      return;
+    }
+    if (op === 'retrieve') {
+      if (!db) throw new Error('Open a database first.');
+      const start = performance.now();
+      db.run('PRAGMA query_only=ON');
+      try {
+        const result = retrieve(db, payload.sql);
+        worker.postMessage({
+          id,
+          ok: true,
+          results: [result],
+          elapsed: performance.now() - start,
+        });
+      } finally {
+        db.run('PRAGMA query_only=OFF');
+      }
+      return;
+    }
     if (op === 'open') {
       const candidate = payload.bytes
         ? new SQL.Database(payload.bytes)
@@ -20,6 +81,7 @@ worker.onmessage = async ({ data }) => {
         candidate.run('PRAGMA foreign_keys=ON');
         candidate.exec('SELECT name FROM sqlite_master LIMIT 1');
         if (payload.demo) candidate.run(MUSIC);
+        if (payload.practice) candidate.run(practiceSeed(payload.practice));
       } catch (e) {
         candidate.close();
         throw e;
@@ -90,12 +152,23 @@ worker.onmessage = async ({ data }) => {
         )[0]
         ?.values.map((r) => String(r[0])) ?? [];
     const schema = tables.map((name) => ({
+      records: payload.practice
+        ? Number(
+            db!.exec(`SELECT COUNT(*) FROM ${identifier(name)}`)[0]
+              .values[0][0],
+          )
+        : 0,
+      foreignKeys:
+        db!
+          .exec(`PRAGMA foreign_key_list(${identifier(name)})`)[0]
+          ?.values.map((row) => String(row[3])) ?? [],
       name,
       columns:
         db!.exec(`PRAGMA table_info(${identifier(name)})`)[0]?.values ?? [],
     }));
     const bytes = db.export();
     db.run('PRAGMA foreign_keys=ON');
+    if (payload.practice || payload.readOnly) db.run('PRAGMA query_only=ON');
     worker.postMessage({ id, ok: true, results, changed, schema, bytes });
   } catch (e) {
     if (backup) {
