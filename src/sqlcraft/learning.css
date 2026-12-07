@@ -160,17 +160,10 @@
 .sql-row h1 {
   margin: 0;
 }
-.sql-home,
 .sql-content {
   max-width: 940px;
   margin: 10px auto;
 }
-.sql-home ul {
-  list-style: none;
-  padding: 0;
-  margin-top: 24px;
-}
-.sql-home li,
 .sql-pathway,
 .sql-content details {
   border-top: 1px solid var(--sql-line);
@@ -388,4 +381,47 @@
   .sql-grid[data-panel='Results'] [data-pane]:not([data-pane='Results']) {
     display: none;
   }
+}
+
+.sql-app {
+  --sql-success: #89dfb1;
+  --sql-award: #ffd485;
+  --sql-danger: #ffada0;
+}
+.sql-app[data-theme='light'] {
+  --sql-success: #14623c;
+  --sql-award: #784b0e;
+  --sql-danger: #a22020;
+}
+.sql-app .sql-icon-label,
+.sql-app .sql-achievement {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sql-app .sql-icon-label svg,
+.sql-app .sql-achievement svg {
+  flex: none;
+}
+.sql-app .sql-icon-accent {
+  color: var(--sql-accent);
+}
+.sql-app .sql-icon-key,
+.sql-app .sql-achievement {
+  color: var(--sql-award);
+}
+.sql-app .sql-success {
+  color: var(--sql-success);
+}
+.sql-app .sql-error {
+  border-color: var(--sql-danger);
+}
+.sql-app .sql-error p {
+  color: var(--sql-danger);
+}
+.sql-app .sql-feedback.sql-achievement {
+  display: flex;
+  flex-wrap: wrap;
+  border-color: var(--sql-award);
+  background: var(--sql-hover);
 }

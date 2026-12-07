@@ -4,7 +4,8 @@ import { Prec, Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { autocompletion } from '@codemirror/autocomplete';
-import { sql, SQLite } from '@codemirror/lang-sql';
+import { sql } from '@codemirror/lang-sql';
+import { teachingSqlConfig } from './teachingSql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 
@@ -86,7 +87,7 @@ export default function QueryEditor(props: Props) {
           colors,
           editorTheme,
           placeholder('Write a SELECT query…'),
-          config.current.of(sql({ dialect: SQLite, schema: initial.schema })),
+          config.current.of(sql(teachingSqlConfig(initial.schema))),
           EditorView.contentAttributes.of({ 'aria-label': 'Write your SQL' }),
           Prec.high(
             keymap.of([
@@ -127,9 +128,7 @@ export default function QueryEditor(props: Props) {
   }, [props.value]);
   useEffect(() => {
     view.current?.dispatch({
-      effects: config.current.reconfigure(
-        sql({ dialect: SQLite, schema: props.schema }),
-      ),
+      effects: config.current.reconfigure(sql(teachingSqlConfig(props.schema))),
     });
   }, [props.schema]);
   return <div className="sql-editor-host" ref={host} />;

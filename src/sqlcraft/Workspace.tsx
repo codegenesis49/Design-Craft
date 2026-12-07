@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import {
   CircleHelp,
+  CircleAlert,
+  CircleCheck,
+  Medal,
+  ListChecks,
+  Braces,
+  Type,
+  Hash,
+  ToggleLeft,
+  CalendarDays,
   Database,
   KeyRound,
   Link2,
@@ -11,7 +20,8 @@ import {
 } from 'lucide-react';
 import { StudioEngine, type Reply } from './engine';
 import { databases, type DatabaseId } from './databases';
-import { explainError, identifier } from './model';
+import { explainError } from './model';
+import { selectTable, teachingIdentifier } from './teachingSql';
 import QueryEditor, { type EditorInsert } from './QueryEditor';
 import QueryVisualiser, { ResultTable } from './QueryVisualiser';
 import { usePreference } from './preferences';
@@ -19,6 +29,14 @@ import { applicationHints, type Challenge } from './challenges';
 
 const sandboxQuery =
   "SELECT Title, Artist\nFROM tblMusic\nWHERE Genre = 'Pop';";
+const typeIcons = {
+  INTEGER: Hash,
+  REAL: Hash,
+  TEXT: Type,
+  DATE: CalendarDays,
+  BOOLEAN: ToggleLeft,
+  BLOB: Braces,
+};
 const panes = ['Explorer', 'Editor', 'Results'] as const;
 const validWidths = (value: unknown): value is number[] =>
   Array.isArray(value) &&
@@ -58,6 +76,7 @@ export default function Workspace({
   const [ready, setReady] = useState(false);
   const [reset, setReset] = useState(0);
   const [feedback, setFeedback] = useState('');
+  const [passed, setPassed] = useState(false);
   const [hint, setHint] = useState(0);
   const [attempted, setAttempted] = useState(previouslyAttempted);
   const [solution, setSolution] = useState(false);
@@ -118,6 +137,7 @@ export default function Workspace({
     setVisualised('');
     setError('');
     setFeedback('');
+    setPassed(false);
   }
 
   async function execute(sql = query, mark = false) {
@@ -138,7 +158,9 @@ export default function Workspace({
       );
       if (mark) {
         setAttempted(true);
-        onAttempt?.(!result.feedback);
+        const correct = !result.feedback;
+        setPassed(correct);
+        onAttempt?.(correct);
         setFeedback(
           result.feedback ??
             'Well done! Your query returned the expected result.',
@@ -257,7 +279,12 @@ export default function Workspace({
           aria-label="Database explorer"
         >
           <h2>
-            <Database size={16} /> Database explorer
+            <Database
+              size={16}
+              className="sql-icon-accent"
+              aria-hidden="true"
+            />{' '}
+            Database explorer
           </h2>
           <label>
             Practice database{' '}
@@ -294,7 +321,12 @@ export default function Workspace({
             {schema.map((table) => (
               <details open={schema.length === 1} key={table.name}>
                 <summary>
-                  <Table2 size={14} /> {table.name}
+                  <Table2
+                    size={14}
+                    className="sql-icon-accent"
+                    aria-hidden="true"
+                  />{' '}
+                  {table.name}
                 </summary>
                 <p>
                   {table.records} records · {table.columns.length} fields
@@ -302,7 +334,7 @@ export default function Workspace({
                 <button
                   disabled={busy}
                   onClick={() => {
-                    const sql = 'SELECT * FROM ' + identifier(table.name);
+                    const sql = selectTable(table.name);
                     setQuery(sql);
                     void execute(sql);
                   }}
@@ -312,25 +344,40 @@ export default function Workspace({
                 <ul>
                   {table.columns.map((column) => {
                     const name = String(column[1]);
+                    const dataType = String(column[2]);
+                    const TypeIcon =
+                      typeIcons[dataType as keyof typeof typeIcons] ?? Braces;
                     return (
                       <li key={name}>
                         <button
                           onClick={() => {
                             setPanel('Editor');
                             requestAnimationFrame(() =>
-                              insert.current?.(identifier(name)),
+                              insert.current?.(teachingIdentifier(name)),
                             );
                           }}
                         >
                           {column[5] ? (
-                            <KeyRound size={13} aria-label="Primary key" />
+                            <KeyRound
+                              size={13}
+                              role="img"
+                              className="sql-icon-key"
+                              aria-label="Primary key"
+                            />
                           ) : null}
                           {table.foreignKeys.includes(name) ? (
-                            <Link2 size={13} aria-label="Foreign key" />
+                            <Link2
+                              size={13}
+                              role="img"
+                              className="sql-icon-accent"
+                              aria-label="Foreign key"
+                            />
                           ) : null}
                           {name}
                         </button>
-                        <small>{String(column[2])}</small>
+                        <small className="sql-icon-label">
+                          <TypeIcon size={13} aria-hidden="true" /> {dataType}
+                        </small>
                       </li>
                     );
                   })}
@@ -363,7 +410,14 @@ export default function Workspace({
           aria-label="SQL editor"
         >
           <header>
-            <h2>SQL editor</h2>
+            <h2>
+              <Braces
+                size={16}
+                className="sql-icon-accent"
+                aria-hidden="true"
+              />{' '}
+              SQL editor
+            </h2>
             <button
               aria-label={expanded ? 'Restore panels' : 'Expand editor'}
               onClick={() => setExpanded(expanded ? undefined : 'Editor')}
@@ -418,7 +472,14 @@ export default function Workspace({
           aria-label="Results viewer"
         >
           <header>
-            <h2>Results</h2>
+            <h2>
+              <ListChecks
+                size={16}
+                className="sql-icon-accent"
+                aria-hidden="true"
+              />{' '}
+              Results
+            </h2>
             <button
               aria-label={expanded ? 'Restore panels' : 'Expand results'}
               onClick={() => setExpanded(expanded ? undefined : 'Results')}
@@ -426,7 +487,11 @@ export default function Workspace({
               <Maximize2 size={15} />
             </button>
           </header>
-          <p role="status">
+          <p
+            role="status"
+            className={reply ? 'sql-icon-label sql-success' : undefined}
+          >
+            {reply && <CircleCheck size={16} aria-hidden="true" />}
             {busy
               ? ready
                 ? 'Running query…'
@@ -434,12 +499,15 @@ export default function Workspace({
               : error
                 ? 'Query could not complete.'
                 : reply
-                  ? `${reply.results[0].values.length} records · ${reply.results[0].columns.length} fields · ${reply.elapsed?.toFixed(1)} ms`
+                  ? `Query ran · ${reply.results[0].values.length} records · ${reply.results[0].columns.length} fields · ${reply.elapsed?.toFixed(1)} ms`
                   : 'Run a SELECT query to see results.'}
           </p>
           {error && (
             <div role="alert" className="sql-error">
-              <p>{explainError(error)}</p>
+              <p className="sql-icon-label">
+                <CircleAlert size={16} aria-hidden="true" />{' '}
+                {explainError(error)}
+              </p>
               <details>
                 <summary>SQLite details</summary>
                 {error}
@@ -447,8 +515,20 @@ export default function Workspace({
             </div>
           )}
           {feedback && (
-            <p className="sql-feedback" role="status">
-              {feedback}
+            <p
+              className={
+                passed
+                  ? 'sql-feedback sql-achievement'
+                  : 'sql-feedback sql-icon-label'
+              }
+              role="status"
+            >
+              {passed ? (
+                <Medal size={17} aria-hidden="true" />
+              ) : (
+                <CircleHelp size={16} aria-hidden="true" />
+              )}
+              {passed && <strong>Challenge complete.</strong>} {feedback}
             </p>
           )}
           {reply && <ResultTable result={reply.results[0]} />}

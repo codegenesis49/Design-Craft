@@ -13,7 +13,10 @@ import {
   BookOpen,
   ChartNoAxesColumn,
   Database,
-  House,
+  Sprout,
+  Layers,
+  Medal,
+  CircleCheck,
   Moon,
   Sun,
   Terminal,
@@ -31,10 +34,9 @@ const Studio = lazy(() => import('./SQLCraft'));
 
 const root = '/sqlcraft';
 const links = [
-  ['', 'Home', House],
+  ['/sandbox', 'Sandbox', Terminal],
   ['/learn', 'Learn', BookOpen],
   ['/challenges', 'Challenges', Trophy],
-  ['/sandbox', 'Sandbox', Terminal],
   ['/progress', 'Progress', ChartNoAxesColumn],
   ['/studio', 'Database Studio', Database],
   ['/help', 'Help', CircleHelp],
@@ -71,7 +73,8 @@ function ChallengePage({
         </div>
       </div>
       <p className="sql-brief">
-        {scenarios[task.id - 1]} Use {databases[task.database].title} to practise {task.concept}.
+        {scenarios[task.id - 1]} Use {databases[task.database].title} to
+        practise {task.concept}.
       </p>
       <Workspace
         key={task.id}
@@ -129,18 +132,29 @@ function Pathway({
           )}
         </>
       )}
-      {levels.map((level) => {
+      {levels.map((level, index) => {
+        const LevelIcon = [Sprout, Layers, Trophy][index];
         const items = challenges.filter((task) => task.level === level);
         const count = items.filter(
           (task) => activity[task.id]?.complete,
         ).length;
         return (
           <section className="sql-pathway" key={level}>
-            <h2>
+            <h2 className="sql-icon-label">
+              <LevelIcon
+                size={17}
+                aria-hidden="true"
+                className="sql-icon-accent"
+              />{' '}
               {level}{' '}
               <small>
                 {count}/{items.length} complete
               </small>
+              {count === items.length && (
+                <span className="sql-achievement">
+                  <Medal size={16} aria-hidden="true" /> Level mastered
+                </span>
+              )}
             </h2>
             <progress
               value={count}
@@ -152,11 +166,15 @@ function Pathway({
                 <li key={task.id}>
                   <Link to={challengePath(task.id)}>{task.title}</Link>
                   <small>
-                    {activity[task.id]?.complete
-                      ? 'Completed'
-                      : activity[task.id]?.attempts
-                        ? 'Attempted'
-                        : ''}
+                    {activity[task.id]?.complete ? (
+                      <span className="sql-icon-label sql-success">
+                        <CircleCheck size={14} aria-hidden="true" /> Completed
+                      </span>
+                    ) : activity[task.id]?.attempts ? (
+                      'Attempted'
+                    ) : (
+                      ''
+                    )}
                   </small>
                 </li>
               ))}
@@ -332,11 +350,10 @@ export default function LearningApp() {
       };
     });
   }
-  const next = challenges.find((task) => !activity[task.id]?.complete);
   return (
     <div className="sql-app" data-theme={theme}>
       <header className="sql-header">
-        <NavLink className="sql-brand" to={root}>
+        <NavLink className="sql-brand" to={root + '/sandbox'}>
           <Database size={18} /> SQLCraft
         </NavLink>
         <nav aria-label="SQLCraft navigation">
@@ -359,40 +376,7 @@ export default function LearningApp() {
           <Routes>
             <Route
               index
-              element={
-                <section className="sql-home">
-                  <h1>Learn SQL by querying real databases</h1>
-                  <p>
-                    Explore eight practice databases, learn how queries work,
-                    and work through 30 challenges.
-                  </p>
-                  <ul>
-                    <li>
-                      <Link to={root + '/learn'}>Start a lesson</Link>
-                      <p>Follow a worked example and try a query yourself.</p>
-                    </li>
-                    <li>
-                      <Link
-                        to={next ? challengePath(next.id) : root + '/progress'}
-                      >
-                        {next?.id === 1
-                          ? 'Start the first challenge'
-                          : next
-                            ? 'Continue challenges'
-                            : 'Review your progress'}
-                      </Link>
-                      <p>Practise retrieval, filtering, grouping and joins.</p>
-                    </li>
-                    <li>
-                      <Link to={root + '/sandbox'}>Open Sandbox</Link>
-                      <p>
-                        Explore fictional databases and visualise simple
-                        queries.
-                      </p>
-                    </li>
-                  </ul>
-                </section>
-              }
+              element={<Navigate to={root + '/sandbox'} replace />}
             />
             <Route path="learn" element={<Learn />} />
             <Route path="sandbox" element={<Sandbox />} />
@@ -410,7 +394,10 @@ export default function LearningApp() {
             />
             <Route path="studio" element={<Studio />} />
             <Route path="help" element={<Help />} />
-            <Route path="*" element={<Navigate to={root} replace />} />
+            <Route
+              path="*"
+              element={<Navigate to={root + '/sandbox'} replace />}
+            />
           </Routes>
         </Suspense>
       </main>

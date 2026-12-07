@@ -19,17 +19,21 @@ export function identifier(name: string) {
     throw new Error('Enter a valid field or table name.');
   return '"' + name.replace(/"/g, '""') + '"';
 }
-export function createTable(name: string, fields: Field[]) {
+export function createTable(
+  name: string,
+  fields: Field[],
+  formatIdentifier = identifier,
+) {
   if (!fields.length) throw new Error('Add at least one field.');
   if (new Set(fields.map((f) => f.name.toLowerCase())).size !== fields.length)
     throw new Error('Field names must be unique.');
   if (fields.filter((f) => f.pk).length > 1)
     throw new Error('Select only one primary key in this designer.');
-  return `CREATE TABLE ${identifier(name)} (\n${fields
+  return `CREATE TABLE ${formatIdentifier(name)} (\n${fields
     .map((f) => {
       if (!(TYPES as readonly string[]).includes(f.type))
         throw new Error('Unsupported data type.');
-      const col = identifier(f.name);
+      const col = formatIdentifier(f.name);
       const check = f.type === 'BOOLEAN' ? ` CHECK (${col} IN (0, 1))` : '';
       return `  ${col} ${f.type}${f.pk ? ' PRIMARY KEY' : ''}${f.required || f.pk ? ' NOT NULL' : ''}${check}`;
     })

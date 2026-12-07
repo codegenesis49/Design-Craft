@@ -1,3 +1,4 @@
+import { selectTable, teachingIdentifier } from './teachingSql';
 import { useEffect, useRef, useState } from 'react';
 import Papa from 'papaparse';
 import {
@@ -10,7 +11,6 @@ import {
 } from './engine';
 import {
   createTable,
-  identifier,
   explainError,
   csvCell,
   TYPES,
@@ -197,7 +197,7 @@ export default function SQLCraft() {
   }
   let generated = '';
   try {
-    generated = createTable(table, fields);
+    generated = createTable(table, fields, teachingIdentifier);
   } catch {
     /* show validation on submit */
   }
@@ -343,9 +343,7 @@ export default function SQLCraft() {
               <summary>{t.name}</summary>
               <button
                 disabled={busy}
-                onClick={() =>
-                  void run(`SELECT * FROM ${identifier(t.name)} LIMIT 200;`)
-                }
+                onClick={() => void run(selectTable(t.name, 200))}
               >
                 Browse records
               </button>
@@ -648,7 +646,7 @@ export default function SQLCraft() {
                     })
                   ) {
                     setCsv(undefined);
-                    setQuery(`SELECT * FROM ${identifier(table)};`);
+                    setQuery(selectTable(table));
                     setTab('query');
                   }
                 }}
