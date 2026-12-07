@@ -1,4 +1,5 @@
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import { PenTool } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import Journey from './components/Journey';
@@ -8,6 +9,8 @@ import WordBank from './components/Glossary';
 import ResourcesPage from './components/LearningResources';
 import AssessmentPage from './components/ExamPractice';
 import StorageNotice from './components/StorageNotice';
+
+const SQLCraft = lazy(() => import('./sqlcraft/SQLCraft'));
 
 export default function App() {
   const loc = useLocation();
@@ -23,6 +26,7 @@ export default function App() {
         <nav className="topbar-nav" aria-label="Main navigation">
           <Link className="btn btn-ghost btn-sm" to="/">Dashboard</Link>
           <Link className="btn btn-ghost btn-sm" to="/projects">My Projects</Link>
+          <Link className="btn btn-ghost btn-sm" to="/sqlcraft">SQLCraft</Link>
           <Link className="btn btn-ghost btn-sm" to="/resources">Examples</Link>
           <Link className="btn btn-ghost btn-sm" to="/glossary">Word bank</Link>
           <Link className="btn btn-ghost btn-sm" to="/assessment">Final assessment</Link>
@@ -35,6 +39,7 @@ export default function App() {
       <main className="main">
         <StorageNotice />
         <Routes>
+          <Route path="/sqlcraft" element={<Suspense fallback={<p>Loading SQLCraft…</p>}><SQLCraft /></Suspense>} />
           <Route path="/" element={<Dashboard />} />
           <Route path="/lab/mindmap" element={<Journey key="mindmap" moduleId="mindmap" />} />
           <Route path="/lab/flowchart" element={<Journey key="flowchart" moduleId="flowchart" />} />
