@@ -1,4 +1,5 @@
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import { PenTool } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import Journey from './components/Journey';
@@ -9,8 +10,15 @@ import ResourcesPage from './components/LearningResources';
 import AssessmentPage from './components/ExamPractice';
 import StorageNotice from './components/StorageNotice';
 
+const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
+
 export default function App() {
   const loc = useLocation();
+  if (loc.pathname === '/sqlcraft' || loc.pathname.startsWith('/sqlcraft/')) {
+    return <Routes><Route path="/sqlcraft/*" element={
+      <Suspense fallback={<p role="status">Loading SQLCraft…</p>}><SQLCraft /></Suspense>
+    } /></Routes>;
+  }
   const inEvidence = loc.pathname.startsWith('/evidence');
   return (
     <div className="shell">
@@ -23,6 +31,7 @@ export default function App() {
         <nav className="topbar-nav" aria-label="Main navigation">
           <Link className="btn btn-ghost btn-sm" to="/">Dashboard</Link>
           <Link className="btn btn-ghost btn-sm" to="/projects">My Projects</Link>
+          <Link className="btn btn-ghost btn-sm" to="/sqlcraft">SQLCraft</Link>
           <Link className="btn btn-ghost btn-sm" to="/resources">Examples</Link>
           <Link className="btn btn-ghost btn-sm" to="/glossary">Word bank</Link>
           <Link className="btn btn-ghost btn-sm" to="/assessment">Final assessment</Link>

@@ -1,0 +1,235 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Reply } from '../sqlcraft/engine';
+import { csvCell, type Field } from '../sqlcraft/model';
+
+type WorkerResponse =
+  | (Reply & { id: number; ok: true })
+  | { id: number; ok: false; error: string };
+
+vi.mock('sql.js/dist/sql-wasm.wasm?url', async () => {
+  const { createRequire } = await import('node:module');
+  return {
+    default: createRequire(import.meta.url).resolve(
+      'sql.js/dist/sql-wasm.wasm',
+    ),
+  };
+});
+
+const worker = {
+  onmessage: vi.fn(),
+  postMessage: vi.fn<(reply: WorkerResponse) => void>(),
+};
+let id = 0;
+
+async function send(op: string, payload: unknown) {
+  const requestId = ++id;
+  await worker.onmessage({ data: { id: requestId, op, payload } });
+  const response = worker.postMessage.mock.lastCall?.[0];
+  expect(response?.id).toBe(requestId);
+  return response!;
+}
+
+async function run(op: string, payload: unknown) {
+  const response = await send(op, payload);
+  if (!response.ok) throw new Error(response.error);
+  return response;
+}
+
+describe('SQLCraft SQLite worker', () => {
+  beforeAll(async () => {
+    vi.stubGlobal('self', worker);
+    try {
+      await import('../sqlcraft/engine.worker');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('filters the sample database and reopens the exported SQLite bytes', async () => {
+    const opened = await run('open', { demo: true });
+    expect(opened.schema.map(({ name }) => name)).toEqual(['tblMusic']);
+    expect(
+      (await run('query', { sql: 'SELECT * FROM tblMusic' })).results[0].values,
+    ).toHaveLength(5);
+    await run('open', { bytes: opened.bytes });
+    const query = await run('query', {
+      sql: "SELECT Title FROM tblMusic WHERE Genre = 'Pop' ORDER BY TrackID",
+    });
+    expect(query.results[0].values).toEqual([
+      ['Hello'],
+      ['As It Was'],
+      ['Shape of You'],
+    ]);
+  });
+
+  it('rolls back a rejected CSV import and accepts a valid retry', async () => {
+    await run('open', { demo: true });
+    const fields: Field[] = [
+      { name: 'ID', type: 'INTEGER', pk: true, required: true },
+      { name: 'Title', type: 'TEXT', pk: false, required: true },
+    ];
+    const rejected = await send('import', {
+      name: 'Imported Tracks',
+      fields,
+      rows: [
+        ['1', 'First'],
+        ['1', 'Duplicate'],
+      ],
+    });
+    expect(rejected).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/unique constraint/i),
+    });
+
+    const afterFailure = await run('query', {
+      sql: 'SELECT COUNT(*) FROM tblMusic',
+    });
+    expect(afterFailure.schema.map(({ name }) => name)).toEqual(['tblMusic']);
+    expect(afterFailure.results[0].values).toEqual([[5]]);
+
+    await run('import', {
+      name: 'Imported Tracks',
+      fields,
+      rows: [['1', 'Song, Part II']],
+    });
+    const imported = await run('query', {
+      sql: 'SELECT * FROM "Imported Tracks"',
+    });
+    expect(imported.results[0].values).toEqual([[1, 'Song, Part II']]);
+  });
+});
+
+it('quotes CSV fields and escapes spreadsheet formulas', () => {
+  expect(csvCell('Song, "Part II"')).toBe('"Song, ""Part II"""');
+  expect(csvCell('=1+1')).toBe('"\'=1+1"');
+  expect(csvCell(-42)).toBe('"-42"');
+});
+
+describe('SQLCraft V2 practice and marking', () => {
+  beforeAll(async () => {
+    vi.stubGlobal('self', worker);
+    try {
+      await import('../sqlcraft/engine.worker');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('loads all fictional databases with linked tables and a substantial main table', async () => {
+    const { databases } = await import('../sqlcraft/databases');
+    for (const practice of Object.keys(databases)) {
+      const result = await run('open', { practice });
+      expect(result.schema.map((table) => table.name).sort()).toEqual(
+        databases[practice as keyof typeof databases].tables
+          .map((table) => table.name)
+          .sort(),
+      );
+      expect(result.schema.some((table) => table.records >= 15)).toBe(true);
+      expect(result.schema.some((table) => table.foreignKeys.length > 0)).toBe(
+        true,
+      );
+    }
+  });
+
+  it('accepts equivalent SQL, checks aliases and ordering, and marks every reference answer', async () => {
+    const { challenges } = await import('../sqlcraft/challenges');
+    for (const task of challenges) {
+      const marked = await run('mark', { id: task.id, sql: task.solution });
+      expect(marked.feedback, task.title).toBeNull();
+    }
+    expect(
+      (
+        await run('mark', {
+          id: 2,
+          sql: ' select   TITLE from tblMusic order by TrackID desc; ',
+        })
+      ).feedback,
+    ).toBeNull();
+    expect(
+      (
+        await run('mark', {
+          id: 14,
+          sql: 'SELECT Title FROM tblGames ORDER BY Title DESC',
+        })
+      ).feedback,
+    ).toMatch(/different order/);
+    expect(
+      (
+        await run('mark', {
+          id: 21,
+          sql: 'SELECT COUNT(*) AS Total FROM tblProducts',
+        })
+      ).feedback,
+    ).toMatch(/output fields/);
+    expect(
+      (await run('mark', { id: 21, sql: 'SELECT 15 AS ProductCount' }))
+        .feedback,
+    ).toMatch(/did not generalise/);
+  });
+
+  it('rejects writes and multiple statements, and keeps Studio state separate', async () => {
+    const opened = await run('open', { demo: true });
+    expect(
+      (
+        await send('mark', {
+          id: 1,
+          sql: 'SELECT * FROM tblMusic; DELETE FROM tblMusic',
+        })
+      ).ok,
+    ).toBe(false);
+    expect(
+      (
+        await send('mark', {
+          id: 1,
+          sql: 'WITH t AS (SELECT 1) DELETE FROM tblMusic RETURNING *',
+        })
+      ).ok,
+    ).toBe(false);
+    const result = await run('query', { sql: 'SELECT * FROM tblMusic' });
+    expect(result.results[0].values).toHaveLength(5);
+    expect(result.schema.map((table) => table.name)).toEqual(
+      opened.schema.map((table) => table.name),
+    );
+    const semicolon = await run('retrieve', {
+      sql: "SELECT ';' AS punctuation; -- trailing comment",
+    });
+    expect(semicolon.results[0].values).toEqual([[';']]);
+  });
+
+  it('preserves duplicates and distinguishes NULL from zero', async () => {
+    const { compareResults } = await import('../sqlcraft/challenges');
+    const expected = { columns: ['value'], values: [[null], [0], [0]] };
+    expect(
+      compareResults(
+        { columns: ['VALUE'], values: [[0], [null], [0]] },
+        expected,
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      compareResults(
+        { columns: ['value'], values: [[null], [null], [0]] },
+        expected,
+        false,
+      ),
+    ).toMatch(/values differ/);
+  });
+});
+
+it('visualises only supported SELECT statements and keeps the logical processing order', async () => {
+  const { queryStages } = await import('../sqlcraft/QueryVisualiser');
+  const sql =
+    "SELECT Title FROM tblMusic WHERE Genre = 'Pop' ORDER BY Title DESC;";
+  expect(queryStages(sql)?.map((stage) => stage.clause)).toEqual([
+    'FROM tblMusic',
+    "WHERE Genre = 'Pop'",
+    'SELECT Title',
+    'ORDER BY Title DESC',
+  ]);
+  expect(queryStages('SELECT COUNT(*) FROM tblMusic')).toBeNull();
+  expect(
+    queryStages(
+      'SELECT * FROM tblMusic JOIN tblArtists ON tblMusic.ArtistID = tblArtists.ArtistID',
+    ),
+  ).toBeNull();
+});
