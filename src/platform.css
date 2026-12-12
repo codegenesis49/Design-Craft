@@ -1,0 +1,126 @@
+.platform {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+}
+.platform[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #eef4ff;
+  --ink-soft: #bac9e0;
+  --paper: #101827;
+  --surface: #192638;
+  --border: #344661;
+  --border-strong: #617896;
+  --primary: #3b55bd;
+  --primary-deep: #aabfff;
+  --primary-tint: #293a62;
+  --teal: #89e1cf;
+  --teal-tint: #143d40;
+  --amber: #ffd89c;
+  --amber-tint: #49351d;
+}
+.platform-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.platform-bar,
+.platform-nav,
+.platform-header nav,
+.workspace-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.platform-bar,
+.platform-nav {
+  max-width: 1180px;
+  padding: 8px 20px;
+  margin: auto;
+}
+.platform-bar {
+  justify-content: space-between;
+}
+.platform-header .platform-nav {
+  border-top: 1px solid var(--border);
+  justify-content: space-between;
+}
+.platform-header nav a,
+.lab-list a,
+.workspace-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 9px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 7px;
+}
+.platform-header nav a:hover,
+.platform-header nav a.active,
+.lab-list a:hover,
+.workspace-links a:hover {
+  color: var(--primary-deep);
+  background: var(--primary-tint);
+}
+.platform-bar nav svg,
+.lab-list svg {
+  color: var(--primary-deep);
+  flex-shrink: 0;
+}
+.platform-bar nav a {
+  background: var(--primary-tint);
+}
+.lab-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.lab-list a {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 18px;
+  gap: 14px;
+  font-size: 17px;
+}
+.lab-list small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.workspace-links {
+  margin: 12px 0 22px;
+}
+.workspace-links a {
+  border: 1px solid var(--border-strong);
+}
+.platform summary {
+  cursor: pointer;
+}
+.platform[data-theme='dark'] .btn-primary:hover {
+  background: #314798;
+}
+@media (max-width: 940px) {
+  .platform-bar nav {
+    order: 3;
+    width: 100%;
+  }
+  .platform-header .platform-nav {
+    justify-content: flex-start;
+  }
+  .platform-header nav {
+    gap: 4px;
+  }
+  .platform-header nav a {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .platform .hero-side {
+    min-width: 0;
+  }
+  .platform .grid-modules {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  }
+}

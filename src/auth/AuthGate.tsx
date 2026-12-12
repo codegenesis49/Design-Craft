@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { createWorkspace, WorkspaceContext } from '../data/workspace';
+import { isPlatformPath, Platform, PersonalWorkspace } from '../platform';
 import './auth.css';
 
 function configuredClient() {
@@ -38,7 +39,7 @@ export function AuthGate({ children, authClient = client }: {
 
   if (session === undefined) return <main className="auth-card"><p role="status">Checking your session…</p></main>;
 
-  const account = /^\/(account|dashboard)(\/|$)/.test(location.pathname);
+  const account = /^\/(account|dashboard|workspace)(\/|$)/.test(location.pathname);
   const registering = location.pathname === '/register';
   const authPage = registering || location.pathname === '/sign-in';
   if (account && !user) return <Navigate to="/sign-in" replace state={{ destination: location }} />;
@@ -46,9 +47,9 @@ export function AuthGate({ children, authClient = client }: {
     const destination = location.state?.destination;
     const pathname = destination?.pathname;
     return <Navigate replace to={
-      typeof pathname === 'string' && /^\/(account|dashboard)(\/|$)/.test(pathname)
+      typeof pathname === 'string' && /^\/(account|dashboard|workspace)(\/|$)/.test(pathname)
         ? { pathname, search: destination.search, hash: destination.hash }
-        : '/account'
+        : '/workspace'
     } />;
   }
 
@@ -70,22 +71,23 @@ export function AuthGate({ children, authClient = client }: {
 
   return <WorkspaceContext.Provider key={user?.id ?? 'guest'} value={workspace}>
     <aside className="auth-account" aria-label="Account">
+      {!isPlatformPath(location.pathname) && <Link className="account-home" to="/">ITCraft Lab</Link>}
       {signOutError && <span role="alert">Could not sign out. Try again.</span>}
       {user ? <>
-        <Link to="/account">My dashboard</Link>
+        {!isPlatformPath(location.pathname) && <Link to="/workspace">My Workspace</Link>}
         <button type="button" disabled={signingOut} onClick={() => void signOut()}>Sign out</button>
       </> : <>
         <Link to="/sign-in">Sign in</Link>
         <Link to="/register">Register</Link>
       </>}
     </aside>
-    {account && user ? <main className="auth-card">
-      <h1>My dashboard</h1>
-      <p>{user.email}</p>
-      <p>{user.user_metadata?.account_type === 'teacher' ? 'Teacher' : 'Independent learner'}</p>
-      <p>Projects and progress are saved in this browser on this device.</p>
-      <nav><Link to="/projects">My Projects</Link><Link to="/sqlcraft/progress">SQLCraft progress</Link><Link to="/">DesignCraft</Link></nav>
-    </main> : children}
+    {account && user ? <Platform>
+      <Routes>
+        <Route path="/workspace/projects/:slug" element={<PersonalWorkspace email={user.email} teacher={user.user_metadata?.account_type === 'teacher'} />} />
+        <Route path="/workspace" element={<PersonalWorkspace email={user.email} teacher={user.user_metadata?.account_type === 'teacher'} />} />
+        <Route path="*" element={<Navigate replace to="/workspace" />} />
+      </Routes>
+    </Platform> : children}
   </WorkspaceContext.Provider>;
 }
 

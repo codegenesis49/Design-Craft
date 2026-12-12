@@ -8,6 +8,7 @@ import Projects, { ProjectEditor } from './components/Projects';
 import WordBank from './components/Glossary';
 import ResourcesPage from './components/LearningResources';
 import AssessmentPage from './components/ExamPractice';
+import { isPlatformPath, Platform, Labs, Curriculum, Placeholder, ProjectLibrary } from './platform';
 import StorageNotice from './components/StorageNotice';
 
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
@@ -19,17 +20,31 @@ export default function App() {
       <Suspense fallback={<p role="status">Loading SQLCraft…</p>}><SQLCraft /></Suspense>
     } /></Routes>;
   }
+  if (isPlatformPath(loc.pathname)) {
+    return <Platform>
+      <StorageNotice />
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/labs/:lab?" element={<Labs />} />
+        <Route path="/curriculum" element={<Curriculum />} />
+        <Route path="/project-library" element={<ProjectLibrary />} />
+        {['ExamPrep', 'Classwork', 'Homework'].map(title =>
+          <Route key={title} path={'/' + title.toLowerCase()} element={<Placeholder title={title} />} />
+        )}
+      </Routes>
+    </Platform>;
+  }
   const inEvidence = loc.pathname.startsWith('/evidence');
   return (
     <div className="shell">
       <header className={`topbar ${inEvidence ? 'no-print' : ''}`}>
-        <Link to="/" className="brand" aria-label="DesignCraft dashboard">
+        <Link to="/designcraft" className="brand" aria-label="DesignCraft dashboard">
           <span className="brand-mark" aria-hidden="true"><PenTool size={16} /></span>
           <span className="brand-name">DesignCraft</span>
         </Link>
         <span className="brand-suite">Design Lab · OCR J836 · R050 Topic Area 1</span>
         <nav className="topbar-nav" aria-label="Main navigation">
-          <Link className="btn btn-ghost btn-sm" to="/">Dashboard</Link>
+          <Link className="btn btn-ghost btn-sm" to="/designcraft">Dashboard</Link>
           <Link className="btn btn-ghost btn-sm" to="/projects">My Projects</Link>
           <Link className="btn btn-ghost btn-sm" to="/sqlcraft">SQLCraft</Link>
           <Link className="btn btn-ghost btn-sm" to="/resources">Examples</Link>
@@ -44,7 +59,7 @@ export default function App() {
       <main className="main">
         <StorageNotice />
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/designcraft" element={<Dashboard />} />
           <Route path="/lab/mindmap" element={<Journey key="mindmap" moduleId="mindmap" />} />
           <Route path="/lab/flowchart" element={<Journey key="flowchart" moduleId="flowchart" />} />
           <Route path="/lab/visualisation" element={<Journey key="visualisation" moduleId="visualisation" />} />

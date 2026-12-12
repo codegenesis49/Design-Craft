@@ -43,7 +43,7 @@ it('waits for session discovery and returns to a protected deep link after sign-
   expect(screen.getByRole('heading').textContent).toBe('Sign in to ITCraft Lab');
 
   act(() => emit({ user: { id: 'test-user', email_confirmed_at: '2026-01-01' } } as Session));
-  expect(screen.getByRole('heading').textContent).toBe('My dashboard');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My Workspace');
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' })));
   expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
   expect(screen.getByRole('heading').textContent).toBe('Sign in to ITCraft Lab');

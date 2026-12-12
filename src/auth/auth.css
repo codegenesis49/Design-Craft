@@ -39,3 +39,5 @@
 .auth-account a { color: white; padding: 3px 6px; }
 .auth-card nav { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
 .auth-card select { padding: 8px; font: inherit; }
+.auth-account .account-home { margin-right: auto; font-weight: 600; }
+.auth-account { flex-wrap: wrap; font-size: 14px; }

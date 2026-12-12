@@ -367,7 +367,7 @@ export default function LearningApp() {
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}{' '}
           {theme === 'dark' ? 'Light theme' : 'Dark theme'}
         </button>
-        <Link to="/">
+        <Link to="/designcraft">
           <ArrowLeft size={15} /> DesignCraft
         </Link>
       </header>

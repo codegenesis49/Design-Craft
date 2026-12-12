@@ -45,7 +45,6 @@ function progressOf(r: SavedRecord): number {
 export default function Dashboard() {
   const { lessons: dataService } = useWorkspace();
 
-  const formCraft = import.meta.env.VITE_FORMCRAFT_URL?.trim();
   const records = dataService.listAll();
   const inProgress = records.filter((r) => r.completionStatus === 'in-progress');
   const saved = records.filter((r) => r.completionStatus !== 'not-started');
@@ -54,11 +53,6 @@ export default function Dashboard() {
     <div className="page">
       <section className="hero">
         <div className="hero-copy">
-          <nav className="project-actions" aria-label="ITCraft Lab tools">
-            <Link className="btn btn-secondary" to="/">DesignCraft</Link>
-            {formCraft && /^https:\/\//i.test(formCraft) && <a className="btn btn-secondary" href={formCraft}>FormCraft</a>}
-            <Link className="btn btn-secondary" to="/sqlcraft">SQLCraft</Link>
-          </nav>
           <div className="eyebrow">Design Lab</div>
           <h1>Plan an IT solution like a professional designer</h1>
           <p className="muted" style={{ maxWidth: 560 }}>
@@ -66,8 +60,7 @@ export default function Dashboard() {
             advantages and disadvantages, and create your own designs for a realistic IT project.
           </p>
           <p className="small muted" style={{ maxWidth: 560 }}>
-            DesignCraft is part of a wider suite: plan here, then build the interface in FormCraft,
-            configure the system in SystemCraft and secure it in CyberCraft.
+            Explore the other labs above or open Projects to see how a design can become a working application.
           </p>
         </div>
         <div className="hero-side card card-pad">
