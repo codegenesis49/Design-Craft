@@ -82,12 +82,3 @@ export class LocalStorageDataService implements DataService {
     return MODULES.map((m) => this.load(m));
   }
 }
-
-function resolveStore(): KVStore {
-  if (typeof window !== 'undefined') {
-    return {getItem:(k)=>{try{return window.localStorage.getItem(k);}catch{return null;}},setItem:(k,v)=>window.localStorage.setItem(k,v),removeItem:(k)=>window.localStorage.removeItem(k)};
-  }
-  return new MemoryStore();
-}
-
-export const dataService: DataService = new LocalStorageDataService(resolveStore());

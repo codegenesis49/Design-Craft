@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../data/workspace';
 import { useEffect, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { StepProps } from '../Journey';
@@ -10,6 +11,7 @@ import { GlossaryContent } from '../Glossary';
 import { ExamPractice } from '../ExamPractice';
 
 export default function LearnStep({ moduleId, setCanContinue }: StepProps) {
+  const { storage: localStorage } = useWorkspace();
   const tabs: LearnTab[] =
     moduleId === 'mindmap' ? mindmapLearnTabs :
     moduleId === 'flowchart' ? flowchartLearnTabs :

@@ -1,3 +1,4 @@
+import { useWorkspace } from '../data/workspace';
 import { useEffect, useState } from 'react';
 
 export function usePreference<T>(
@@ -5,6 +6,7 @@ export function usePreference<T>(
   fallback: T,
   valid: (value: unknown) => value is T,
 ) {
+  const { storage: localStorage } = useWorkspace();
   const [value, setValue] = useState<T>(() => {
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');

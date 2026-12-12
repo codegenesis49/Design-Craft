@@ -1,6 +1,6 @@
+import { useWorkspace } from '../data/workspace';
 import { Link } from 'react-router-dom';
 import { Network, GitBranch, LayoutTemplate, Image, Palette, ArrowRight, FileCheck2, Clock3 } from 'lucide-react';
-import { dataService } from '../data/dataService';
 import { PROJECT_BRIEF, SavedRecord } from '../types';
 import { stepTitles, totalSteps } from './journeySteps';
 import { toolNames } from '../data/projects';
@@ -43,6 +43,9 @@ function progressOf(r: SavedRecord): number {
 }
 
 export default function Dashboard() {
+  const { lessons: dataService } = useWorkspace();
+
+  const formCraft = import.meta.env.VITE_FORMCRAFT_URL?.trim();
   const records = dataService.listAll();
   const inProgress = records.filter((r) => r.completionStatus === 'in-progress');
   const saved = records.filter((r) => r.completionStatus !== 'not-started');
@@ -51,6 +54,11 @@ export default function Dashboard() {
     <div className="page">
       <section className="hero">
         <div className="hero-copy">
+          <nav className="project-actions" aria-label="ITCraft Lab tools">
+            <Link className="btn btn-secondary" to="/">DesignCraft</Link>
+            {formCraft && /^https:\/\//i.test(formCraft) && <a className="btn btn-secondary" href={formCraft}>FormCraft</a>}
+            <Link className="btn btn-secondary" to="/sqlcraft">SQLCraft</Link>
+          </nav>
           <div className="eyebrow">Design Lab</div>
           <h1>Plan an IT solution like a professional designer</h1>
           <p className="muted" style={{ maxWidth: 560 }}>

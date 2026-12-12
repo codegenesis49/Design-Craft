@@ -1,8 +1,8 @@
+import { useWorkspace } from '../data/workspace';
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ReactFlow, ReactFlowProvider, Background, BackgroundVariant } from '@xyflow/react';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { dataService } from '../data/dataService';
 import { ModuleId, PROJECT_BRIEF } from '../types';
 import { MindNode } from './MindMapBuilder';
 import { FcNode } from './FlowchartBuilder';
@@ -13,6 +13,8 @@ import { masteryLevel } from '../logic/quiz';
 const nodeTypes = { mind: MindNode, fc: FcNode, layout: LayoutNode };
 
 export default function Evidence() {
+  const { lessons: dataService } = useWorkspace();
+
   const { moduleId } = useParams<{ moduleId: ModuleId }>();
   const record = useMemo(() => dataService.load((moduleId as ModuleId) ?? 'mindmap'), [moduleId]);
   const art = record.artifactData ?? { nodes: [], edges: [] };

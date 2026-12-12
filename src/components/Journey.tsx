@@ -1,7 +1,7 @@
+import { useWorkspace } from '../data/workspace';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, ArrowLeft, ArrowRight } from 'lucide-react';
 import { ModuleId, SavedRecord } from '../types';
-import { dataService } from '../data/dataService';
 import { stepsFor } from './journeySteps';
 import LearnStep from './steps/LearnStep';
 import QuickCheckStep from './steps/QuickCheckStep';
@@ -24,6 +24,8 @@ export interface StepProps {
 }
 
 export default function Journey({ moduleId }: { moduleId: ModuleId }) {
+  const { lessons: dataService } = useWorkspace();
+
   const steps = stepsFor(moduleId);
   const [record, setRecord] = useState<SavedRecord>(() => dataService.load(moduleId));
   const [current, setCurrent] = useState(() => Math.min(dataService.load(moduleId).maxStep, steps.length - 1));
