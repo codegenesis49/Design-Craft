@@ -11,12 +11,24 @@ import '@xyflow/react/dist/style.css';
 import './styles.css';
 import './enhancements.css';
 import App from './App';
+import { startAuth } from './auth/startup';
 import { AuthGate } from './auth/AuthGate';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <HashRouter>
-      <AuthGate><App /></AuthGate>
-    </HashRouter>
-  </React.StrictMode>
+const root = ReactDOM.createRoot(document.getElementById('root')!);
+root.render(
+  <main className="auth-card">
+    <p role="status">Checking your session…</p>
+  </main>,
 );
+
+void startAuth().then((client) => {
+  root.render(
+    <React.StrictMode>
+      <HashRouter>
+        <AuthGate authClient={client}>
+          <App />
+        </AuthGate>
+      </HashRouter>
+    </React.StrictMode>,
+  );
+});
