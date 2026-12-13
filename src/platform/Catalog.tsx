@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Code2,
   Database,
+  GraduationCap,
   LayoutTemplate,
   Network,
   PenTool,
@@ -66,7 +67,15 @@ export const labs: Record<string, Lab> = {
   },
 };
 
-function LabCard({ lab, compact }: { lab: Lab; compact: boolean }) {
+function LabCard({
+  lab,
+  compact,
+  tool = false,
+}: {
+  lab: Lab;
+  compact: boolean;
+  tool?: boolean;
+}) {
   const { name, icon: Icon, accent, description, url } = lab;
   const props = {
     className: 'panel lab-card',
@@ -75,7 +84,7 @@ function LabCard({ lab, compact }: { lab: Lab; compact: boolean }) {
   const content = (
     <>
       <span className="lab-icon">
-        <Icon size={compact ? 22 : 26} aria-hidden />
+        <Icon size={compact || tool ? 22 : 26} aria-hidden />
       </span>
       <h3>{name}</h3>
       {!compact && <p>{description}</p>}
@@ -97,6 +106,30 @@ function LabCard({ lab, compact }: { lab: Lab; compact: boolean }) {
     <a {...props} href={url}>
       {content}
     </a>
+  );
+}
+
+const tools: Lab[] = [
+  { ...labs.formcraft, description: 'Forms, validation and testing.' },
+  { ...labs.sqlcraft, description: 'Databases and SQL queries.' },
+  { ...labs.designcraft, description: 'Wireframes and design tools.' },
+  { ...labs.codecraft, description: 'Programming and algorithms.' },
+  { ...labs.networkcraft, description: 'Networks and protocols.' },
+  {
+    name: 'ExamPrep',
+    icon: GraduationCap,
+    accent: '#BE4078',
+    description: 'Exam practice and revision.',
+  },
+];
+
+export function ToolGrid() {
+  return (
+    <div className="tool-grid">
+      {tools.map((tool) => (
+        <LabCard key={tool.name} lab={tool} compact={false} tool />
+      ))}
+    </div>
   );
 }
 

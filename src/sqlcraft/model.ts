@@ -40,6 +40,8 @@ export function createTable(
     .join(',\n')}\n);`;
 }
 export function explainError(message: string) {
+  if (/read-only|readonly/i.test(message))
+    return 'Practice databases are read-only. Duplicate the database in Studio to edit it.';
   if (/unique constraint failed/i.test(message))
     return 'A unique or primary key value is already in use. Each primary key must identify one record.';
   if (/no such column/i.test(message))
@@ -65,5 +67,3 @@ export function csvCell(value: Cell) {
   if (typeof value === 'string' && /^[\s]*[=+\-@\t\r]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
-export const MUSIC = `CREATE TABLE tblMusic (TrackID INTEGER PRIMARY KEY, Title TEXT NOT NULL, Artist TEXT NOT NULL, Genre TEXT, Streams INTEGER, Grammy BOOLEAN CHECK (Grammy IN (0,1)));
-INSERT INTO tblMusic VALUES (1,'Hello','Adele','Pop',125000,1),(2,'Yellow','Coldplay','Rock',94000,0),(3,'As It Was','Harry Styles','Pop',110000,1),(4,'Wonderwall','Oasis','Rock',87000,0),(5,'Shape of You','Ed Sheeran','Pop',145000,1);`;
