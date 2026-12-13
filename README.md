@@ -51,9 +51,12 @@ Redirect URLs. Email registration uses PKCE. Open the confirmation email in
 the same browser, or sign in with the verified address and password afterwards.
 Teacher and independent learner are profile labels only.
 
-Set VITE_FORMCRAFT_URL to the HTTPS address of the separately hosted FormCraft
-app to show its homepage link. DesignCraft and SQLCraft support guest use.
-The personal dashboard at /#/account requires a verified email.
+FormCraft Studio is bundled in public/formcraft and opens at /#/formcraft.
+Set VITE_FORMCRAFT_URL only to override the launch link with an external HTTPS address.
+FormCraft work stays in the open studio session. DesignCraft, FormCraft and SQLCraft
+support guest use. The dashboard at /#/dashboard requires a verified email.
+The public library at /#/projects links to the local manager at /#/designcraft/projects.
+Existing DesignCraft editor links at /#/projects/:id are unchanged.
 
 Projects, lessons, SQL progress and Studio databases stay on the device.
 Each signed-in user has their own browser storage namespace. Existing unowned

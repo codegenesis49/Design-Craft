@@ -1,0 +1,1290 @@
+/* =========================================================================
+   FORMCRAFT STUDIO — STYLESHEET
+   Palette:
+     --ink        #1B2430  (main text)
+     --teal       #0F5257  (primary / brand)
+     --teal-dark  #0A3A3D
+     --amber      #E8A33D  (primary actions / highlights)
+     --paper      #EEF1F4  (page background)
+     --card       #FFFFFF  (panel background)
+     --success    #2E7D57
+     --danger     #C1442A
+   Type: system sans for UI, system mono for test/technical data
+   ========================================================================= */
+
+:root {
+  --ink: #1B2430;
+  --ink-soft: #55606E;
+  --teal: #0F5257;
+  --teal-dark: #0A3A3D;
+  --teal-light: #E4F0EF;
+  --amber: #E8A33D;
+  --amber-dark: #C4801F;
+  --paper: #EEF1F4;
+  --card: #FFFFFF;
+  --line: #D7DEE3;
+  --success: #2E7D57;
+  --success-bg: #E7F5EC;
+  --danger: #C1442A;
+  --danger-bg: #FBEAE5;
+  --radius: 10px;
+  --font-ui: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+h1, h2, h3, legend { font-family: var(--font-ui); font-weight: 700; }
+
+/* ---------- Focus visibility (accessibility) ---------- */
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, [draggable]:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.hidden { display: none !important; }
+
+/* Utility used by the settings panel to hide controls that do not apply to the selected component. */
+.wrap-hidden {
+  display: none !important;
+}
+
+
+/* ============ TOP BAR ============ */
+.topbar {
+  background: linear-gradient(135deg, var(--teal-dark), var(--teal));
+  color: #fff;
+  padding: 14px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  background: var(--amber);
+  color: var(--teal-dark);
+  font-weight: 800;
+  border-radius: 10px;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-size: 19px;
+  color: #fff;
+}
+.brand-text h1 span { color: var(--amber); font-weight: 600; }
+.brand-text p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #D7E7E6;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab-btn {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  font-family: var(--font-ui);
+}
+.tab-btn:hover { background: rgba(255,255,255,0.2); }
+.tab-btn.active {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+/* ============ LAYOUT ============ */
+main { padding: 22px; max-width: 1400px; margin: 0 auto; }
+
+.tab-panel { display: none; animation: fadeIn 0.2s ease; }
+.tab-panel.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.builder-grid {
+  display: grid;
+  grid-template-columns: 250px 1fr 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.test-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(15, 82, 87, 0.06);
+}
+
+.panel h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: var(--teal-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.hint { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 12px; }
+
+.wide-panel { max-width: 1000px; margin: 0 auto; }
+
+/* ============ TOOL PANEL (LEFT) ============ */
+.tool-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.tool-item {
+  background: var(--teal-light);
+  border: 1px solid #C9E3E1;
+  border-radius: 8px;
+  padding: 9px 10px;
+  cursor: grab;
+  font-size: 13.5px;
+  user-select: none;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.tool-item:hover { box-shadow: 0 2px 6px rgba(15,82,87,0.18); transform: translateY(-1px); }
+.tool-item:active { cursor: grabbing; }
+.tool-item.dragging { opacity: 0.4; }
+
+/* ============ DEVICE SETTINGS (inside accordion) ============ */
+.device-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.d-field {
+  display: flex;
+  flex-direction: column;
+  font-size: 11.5px;
+  font-weight: 700;
+  gap: 3px;
+  color: var(--ink-soft);
+  flex: 1;
+  min-width: 110px;
+}
+.d-field select, .d-field input {
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  width: 100%;
+}
+.d-field input[type="color"] {
+  padding: 2px;
+  height: 32px;
+  cursor: pointer;
+}
+.d-field.tiny input { width: 100%; }
+.device-readout {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--teal-dark);
+  margin: 6px 0 10px;
+}
+.statusbar-settings {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+.ss-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  letter-spacing: 0.4px;
+  width: 100%;
+}
+.s-check.small { font-size: 12px; font-weight: 600; gap: 5px; }
+
+/* ============ PHONE PREVIEW ============ */
+.phone {
+  background: var(--teal-dark);
+  border-radius: 34px;
+  padding: 14px 10px 20px;
+  max-width: 320px;
+  width: 320px;
+  margin: 0 auto;
+  box-shadow: 0 10px 24px rgba(10, 58, 61, 0.35);
+  position: relative;
+  transition: width 0.15s ease;
+}
+
+.phone-notch {
+  width: 80px;
+  height: 14px;
+  background: #061F21;
+  border-radius: 10px;
+  margin: 0 auto 10px;
+}
+
+/* Android devices get a slimmer frame and a round camera cut-out instead
+   of a pill-shaped notch, so the two device types feel visually distinct */
+.phone.os-android { border-radius: 22px; }
+.phone.os-android .phone-notch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-bottom: 6px;
+}
+
+/* Status bar shown at the top of the phone screen, above the form fields */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 0 4px 8px;
+  color: var(--ink);
+}
+.status-bar .sb-icons { display: flex; gap: 6px; align-items: center; }
+
+.phone-screen {
+  background: #FBFCFD;
+  border-radius: 20px;
+  min-height: 440px;
+  max-height: 560px;
+  overflow: hidden;
+  position: relative;
+  padding: 14px 12px;
+  border: 1px solid #05161780;
+}
+
+.empty-msg {
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-align: center;
+  margin-top: 40px;
+  padding: 0 10px;
+}
+
+.phone-screen.drag-over { outline: 2px dashed var(--teal); outline-offset: -4px; }
+
+.field-list { position: static; }
+
+/* A single field, freely positioned inside the phone during BUILD mode -
+   left/top/width/height are all set inline per-component (see script.js) */
+.field-block {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 10px 8px;
+  cursor: move;
+  box-sizing: border-box;
+  transition: box-shadow 0.12s ease;
+}
+.field-block:hover { box-shadow: 0 0 0 1px var(--teal); }
+.field-block.selected {
+  box-shadow: 0 0 0 2px var(--teal), 0 6px 16px rgba(15, 82, 87, 0.18);
+}
+
+.field-block .fb-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.field-block .fb-required { color: var(--danger); }
+
+.field-block .fb-preview-input {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  background: #F7F9FA;
+  color: var(--ink-soft);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.field-block .fb-preview-label {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  border: none;
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Only a delete button remains, and it fades in on hover/selection rather
+   than sitting on screen permanently - reordering now happens by dragging
+   components to a new position instead of pressing up/down. */
+.field-block .fb-controls {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.field-block:hover .fb-controls,
+.field-block.selected .fb-controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+.fb-controls button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 5px;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  cursor: pointer;
+  line-height: 1;
+}
+.fb-controls button:hover { background: var(--teal-light); }
+
+/* Resize handle - only rendered on the selected component */
+.resize-handle {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 14px;
+  height: 14px;
+  background: var(--teal);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  cursor: nwse-resize;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+
+.field-block .fb-submit-btn {
+  display: block;
+  width: 100%;
+  background: var(--amber);
+  color: var(--teal-dark);
+  border: none;
+  padding: 9px;
+  border-radius: 7px;
+  font-weight: 700;
+  font-size: 13px;
+  font-family: inherit;
+  pointer-events: none;
+}
+
+/* ============ SETTINGS PANEL (RIGHT) — ACCORDION ============ */
+.accordion { display: flex; flex-direction: column; gap: 10px; }
+
+.accordion-section {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.accordion-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  border: none;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--teal-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+.accordion-header:hover { background: var(--teal-light); }
+
+.accordion-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.accordion-body {
+  padding: 14px 12px;
+  border-top: 1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  max-height:320px;
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+.accordion-body.collapsed { display: none; }
+
+.settings-form { display: flex; flex-direction: column; gap: 12px; }
+.settings-form.hidden { display: none; }
+
+.s-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.s-label input[type="text"],
+.s-label input[type="number"],
+.s-label select,
+.s-label textarea {
+  font-weight: 400;
+  font-family: var(--font-ui);
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  width: 100%;
+}
+.s-label small { color: var(--ink-soft); font-weight: 400; font-family: var(--font-mono); font-size: 11px; }
+.s-label input[type="color"] {
+  padding: 2px;
+  height: 34px;
+  cursor: pointer;
+}
+.s-label input[readonly] {
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  cursor: not-allowed;
+}
+
+.s-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Currency amount fields get a small symbol prefix in test mode */
+.currency-group { display: flex; align-items: center; gap: 6px; }
+.currency-symbol { font-weight: 800; color: var(--ink-soft); }
+.currency-group input { flex: 1; }
+
+/* ============ VALIDATION RULE BUILDER ============ */
+.val-rule {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 10px 8px;
+  background: #FAFBFC;
+}
+.val-rule .rule-help {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.val-subfields {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.val-rule.rule-on .val-subfields { display: flex; }
+.val-subfields label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  flex: 1;
+  min-width: 100px;
+}
+.val-subfields input,
+.val-subfields select {
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink);
+  width: 100%;
+}
+.val-subfields > select { width: 100%; }
+
+/* ============ BUTTONS ============ */
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--teal); color: #fff; }
+.btn-primary:hover { background: var(--teal-dark); }
+.btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #EFC3B6; }
+.btn-danger:hover { background: #F6D9CE; }
+.btn-block { width: 100%; margin-top: 12px; }
+.btn-small { padding: 5px 10px; font-size: 12px; }
+
+/* ============ TEST MODE ============ */
+.test-screen-field { margin-bottom: 14px; }
+.test-screen-field label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.test-screen-field .req-star { color: var(--danger); }
+.test-screen-field input,
+.test-screen-field select,
+.test-screen-field textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--font-ui);
+}
+.test-screen-field .field-desc {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+  font-family: var(--font-mono);
+}
+.test-screen-label {
+  display: block;
+  margin-bottom: 14px;
+  font-weight: 700;
+  padding: 4px 0;
+}
+.error-msg {
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
+  background: var(--danger-bg);
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+.ok-msg {
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
+  background: var(--success-bg);
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+
+/* Failed fields get a subtle red border around their input, in addition
+   to the error message underneath */
+.test-screen-field input.field-invalid,
+.test-screen-field select.field-invalid,
+.test-screen-field textarea.field-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px rgba(193, 68, 42, 0.12);
+}
+
+.test-submit-btn {
+  display: block;
+  width: 100%;
+  background: var(--amber);
+  color: var(--teal-dark);
+  border: none;
+  padding: 11px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  margin-top: 6px;
+}
+.test-submit-btn:hover { background: var(--amber-dark); }
+
+.result-log { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; }
+.result-banner {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 14px;
+}
+.result-banner.pass { background: var(--success-bg); color: var(--success); }
+.result-banner.fail { background: var(--danger-bg); color: var(--danger); }
+
+.check-line {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #F5F7F8;
+  border-left: 3px solid var(--line);
+}
+.check-line.pass { border-left-color: var(--success); }
+.check-line.fail { border-left-color: var(--danger); background: var(--danger-bg); }
+
+/* Review-before-submit overlay */
+.review-box {
+  border: 1px dashed var(--teal);
+  background: var(--teal-light);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+}
+.review-box h3 { margin: 0 0 6px; font-size: 13px; color: var(--teal-dark); }
+.review-box table { width: 100%; border-collapse: collapse; }
+.review-box td { padding: 3px 4px; border-bottom: 1px solid #C9E3E1; font-family: var(--font-mono); font-size: 11.5px; }
+
+/* ============ TECHNICAL TESTING TABLE ============ */
+.table-wrap { overflow-x: auto; }
+#testTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+  margin-bottom: 14px;
+}
+#testTable th {
+  background: var(--teal);
+  color: #fff;
+  padding: 8px 6px;
+  text-align: left;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+#testTable td {
+  border: 1px solid var(--line);
+  padding: 4px;
+  vertical-align: top;
+}
+#testTable input[type="text"], #testTable select {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-radius: 4px;
+}
+#testTable input[type="text"]:focus, #testTable select:focus { background: #fff; border-color: var(--line); }
+#testTable tr:nth-child(even) { background: #FAFBFC; }
+
+.row-delete {
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+/* ============ USER TESTING ============ */
+.user-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.save-msg { font-size: 12.5px; color: var(--success); font-weight: 700; margin-left: 10px; }
+
+/* ============ SUMMARY REPORT ============ */
+.summary-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+#summaryContent h3 {
+  color: var(--teal-dark);
+  border-bottom: 2px solid var(--teal-light);
+  padding-bottom: 4px;
+  margin-top: 22px;
+  font-size: 14px;
+}
+#summaryContent table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+#summaryContent th, #summaryContent td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+}
+#summaryContent th { background: var(--paper); }
+.summary-empty { color: var(--ink-soft); font-size: 13px; }
+.pill { display: inline-block; background: var(--teal-light); color: var(--teal-dark); border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; margin: 2px 3px 0 0; }
+
+/* ============ FOOTER ============ */
+.app-footer {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  padding: 20px 10px 30px;
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 1050px) {
+  .builder-grid { grid-template-columns: 1fr; }
+  .test-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .topbar { flex-direction: column; align-items: flex-start; }
+  .user-grid { grid-template-columns: 1fr; }
+}
+
+/* ============ PRINT ============ */
+@media print {
+  .topbar, .app-footer, #printReport, .tab-btn { display: none !important; }
+  main { padding: 0; }
+  .tab-panel { display: none !important; }
+  #tab-summary.tab-panel { display: block !important; }
+  .panel { box-shadow: none; border: none; }
+}
+
+
+/* === FormForge cleanup overrides ===
+   Components should look like app elements, not boxed metadata cards. */
+.field-list {
+  position: absolute;
+  inset: 0;
+}
+
+.field-block {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 0;
+  cursor: move;
+  overflow: visible;
+}
+
+.field-block:hover {
+  box-shadow: 0 0 0 1px rgba(15,82,87,0.25);
+}
+
+.field-block.selected {
+  box-shadow: 0 0 0 1px rgba(15,82,87,0.55), 0 4px 10px rgba(15,82,87,0.12);
+}
+
+.field-block .fb-label {
+  margin-bottom: 3px;
+}
+
+.field-block .fb-preview-label {
+  border: none !important;
+  background: transparent;
+  padding: 0;
+}
+
+.field-block .fb-preview-input {
+  background: #fff;
+}
+
+.field-block[data-type="label"]:hover,
+.field-block[data-type="label"].selected {
+  box-shadow: 0 0 0 1px rgba(15,82,87,0.35);
+}
+
+.field-block[data-type="label"] .resize-handle {
+  right: -8px;
+  bottom: -8px;
+}
+
+/* === v6 fixes: settings scrolling + cleaner Test Mode rendering === */
+.settings-panel {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-panel .accordion {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+}
+
+#body-validation {
+  max-height: 360px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 18px;
+}
+
+#validationForm {
+  padding-bottom: 12px;
+}
+
+/* Keep component display clean in the builder */
+.field-block[data-type="label"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none;
+}
+
+.field-block[data-type="label"]:hover,
+.field-block[data-type="label"].selected {
+  box-shadow: 0 0 0 1px rgba(15, 82, 87, 0.18) !important;
+}
+
+.field-block[data-type="label"] .fb-preview-label {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Test mode should match the designed component size and formatting more closely */
+.test-screen-field {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.test-screen-field > label {
+  display: block;
+  margin: 0 0 4px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.test-screen-field input,
+.test-screen-field select,
+.test-screen-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.test-screen-label {
+  margin: 0;
+  box-sizing: border-box;
+  background: transparent !important;
+  border: none !important;
+}
+
+
+/* === v8 targeted fixes from v6: phone selection/resizing + validation scroll === */
+.phone {
+  user-select: none;
+}
+
+#buildPhone {
+  cursor: default;
+}
+
+#buildPhone.phone-selected {
+  outline: 2px solid rgba(15, 82, 87, 0.55);
+  outline-offset: 4px;
+}
+
+.phone-resize-handle {
+  display: none;
+  position: absolute;
+  z-index: 30;
+  background: transparent;
+}
+
+#buildPhone.phone-selected .phone-resize-handle {
+  display: block;
+}
+
+.phone-resize-n,
+.phone-resize-s {
+  left: 18px;
+  right: 18px;
+  height: 12px;
+  cursor: ns-resize;
+}
+.phone-resize-n { top: -8px; }
+.phone-resize-s { bottom: -8px; }
+
+.phone-resize-e,
+.phone-resize-w {
+  top: 18px;
+  bottom: 18px;
+  width: 12px;
+  cursor: ew-resize;
+}
+.phone-resize-e { right: -8px; }
+.phone-resize-w { left: -8px; }
+
+.phone-resize-ne,
+.phone-resize-nw,
+.phone-resize-se,
+.phone-resize-sw {
+  width: 18px;
+  height: 18px;
+}
+.phone-resize-ne { top: -9px; right: -9px; cursor: nesw-resize; }
+.phone-resize-nw { top: -9px; left: -9px; cursor: nwse-resize; }
+.phone-resize-se { bottom: -9px; right: -9px; cursor: nwse-resize; }
+.phone-resize-sw { bottom: -9px; left: -9px; cursor: nesw-resize; }
+
+#buildPhone.phone-selected::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px dashed rgba(15, 82, 87, 0.45);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Keep the page fixed while only the right-hand settings panel scrolls. */
+.settings-panel {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-panel .accordion {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+}
+
+.settings-panel .accordion-body {
+  max-height: none;
+  overflow: visible;
+}
+
+#body-validation {
+  max-height: calc(100vh - 220px);
+  min-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 28px;
+}
+
+#validationForm {
+  padding-bottom: 24px;
+}
+
+/* Test mode should look closer to the designed app: no extra technical description until report/testing. */
+.test-screen-field .field-desc {
+  display: none;
+}
+
+.test-screen-field {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.test-screen-field input,
+.test-screen-field select,
+.test-screen-field textarea,
+.test-submit-btn,
+.test-screen-label {
+  box-sizing: border-box;
+}
+
+.test-screen-label {
+  background: transparent !important;
+  border: none !important;
+  margin: 0;
+}
+
+/* === v9: visible Design/Preview active state and saved-data display === */
+.mode-switch {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #e8eef0;
+  border: 1px solid var(--line);
+  margin: 8px 0 14px;
+}
+
+.mode-btn {
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+
+.mode-btn.active {
+  background: var(--teal);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(15,82,87,0.25);
+}
+
+#dropZone.preview-mode .field-block,
+#dropZone.preview-mode .field-block:hover,
+#dropZone.preview-mode .field-block.selected,
+#dropZone.preview-mode .field-block[data-type="label"]:hover,
+#dropZone.preview-mode .field-block[data-type="label"].selected {
+  box-shadow: none !important;
+  outline: none !important;
+  cursor: default;
+}
+
+#dropZone.preview-mode .fb-controls,
+#dropZone.preview-mode .resize-handle {
+  display: none !important;
+}
+
+.saved-data-block {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.saved-data-block h3,
+#summaryContent .saved-data-block h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--teal-dark);
+}
+
+.saved-data-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.saved-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.saved-data-table th,
+.saved-data-table td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.saved-data-table th {
+  background: var(--teal-light);
+  color: var(--teal-dark);
+}
+
+/* Real-looking select preview inside the builder. It is disabled in Design/Preview mode but helps students see the dropdown values they entered. */
+.fb-preview-select {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  background: #F7F9FA;
+  color: var(--ink);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+#wrapOptions textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+
+.fb-validation-tags {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--teal-dark);
+  background: rgba(15, 82, 87, 0.08);
+  border-radius: 999px;
+  padding: 2px 7px;
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fb-verification-tags {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #5a3a00;
+  background: rgba(232, 163, 61, 0.18);
+  border-radius: 999px;
+  padding: 2px 7px;
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#body-validation {
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+
+/* v13: make long settings sections usable without losing the phone preview */
+#body-field,
+#body-formatting,
+#body-validation {
+  max-height: calc(100vh - 250px);
+  min-height: 220px;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-bottom: 32px;
+}
+#body-field .settings-form,
+#body-formatting .settings-form,
+#body-validation .settings-form {
+  padding-bottom: 24px;
+}
+.mask-preview-box {
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+/* === v14: clearer independent settings scrolling + classroom help text === */
+.settings-panel {
+  max-height: calc(100vh - 88px) !important;
+  overflow: hidden !important;
+}
+.settings-panel .accordion {
+  overflow: hidden !important;
+  min-height: 0;
+}
+.settings-panel .accordion-section {
+  flex-shrink: 0;
+}
+.settings-panel .accordion-body {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: 38vh !important;
+  padding-bottom: 56px !important;
+  scrollbar-gutter: stable;
+}
+#body-validation {
+  max-height: 58vh !important;
+  min-height: 260px !important;
+}
+#validationForm {
+  padding-bottom: 72px !important;
+}
+#validationForm .val-rule:last-child {
+  margin-bottom: 42px;
+}
+.learning-note {
+  border: 1px solid #C9E3E1;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+.accessibility-note {
+  background: #fff8e8;
+  border-color: #f0d39d;
+  color: #5c430a;
+}
+
+/* Make input mask structures clearly visible before typing, e.g. XXXX/XX/XX */
+.fb-preview-input::placeholder,
+.test-screen-field input.has-mask-placeholder::placeholder,
+.test-screen-field textarea.has-mask-placeholder::placeholder {
+  color: #3f4a56;
+  opacity: 0.95;
+  font-family: var(--font-mono);
+  letter-spacing: 0.5px;
+}
+
+/* Visual input mask used in Test Mode. This is not a placeholder: the mask
+   structure stays visible while the learner types, so it is clearer for OCR
+   input mask teaching. */
+.visual-mask-holder {
+  width: 100%;
+}
+.visual-mask-control {
+  width: 100%;
+  min-height: 34px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+  cursor: text;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.visual-mask-control:focus {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.visual-mask-control.field-invalid {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 2px rgba(193, 68, 42, 0.12);
+}
+.visual-mask-control.mask-complete {
+  letter-spacing: 0.5px;
+}
