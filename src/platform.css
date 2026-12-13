@@ -124,3 +124,124 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   }
 }
+
+.platform-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.platform-bar {
+  gap: 14px;
+}
+.platform-bar nav {
+  margin-left: auto;
+}
+.platform .soon::after {
+  content: 'Soon';
+  margin-left: 5px;
+  color: var(--amber);
+  font-size: 11px;
+}
+.workspace-layout {
+  display: flex;
+}
+.workspace-layout main {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-sidebar {
+  width: 218px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 24px 14px;
+  min-height: calc(100vh - 63px);
+}
+.workspace-sidebar nav {
+  margin-bottom: 22px;
+}
+.workspace-sidebar .eyebrow {
+  padding-left: 10px;
+}
+.workspace-sidebar a {
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  align-items: center;
+  border-radius: 8px;
+  font-size: 14px;
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.workspace-sidebar a.active,
+.workspace-sidebar a:hover {
+  background: var(--primary-tint);
+  color: var(--primary-deep);
+}
+.dashboard-summary,
+.project-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  margin: 18px 0 24px;
+}
+.dashboard-summary h2,
+.project-cards h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dashboard-summary svg,
+.project-cards svg {
+  color: var(--primary-deep);
+  flex-shrink: 0;
+}
+.project-cards article {
+  border-left: 4px solid var(--primary);
+}
+.saved-project {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.saved-project small {
+  color: var(--ink-soft);
+}
+@media (max-width: 1150px) {
+  .platform-bar nav {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+}
+@media (max-width: 800px) {
+  .workspace-layout {
+    display: block;
+  }
+  .workspace-sidebar {
+    width: 100%;
+    min-height: auto;
+    border-bottom: 1px solid var(--border);
+    padding: 12px;
+  }
+  .workspace-sidebar nav {
+    margin-bottom: 8px;
+  }
+  .workspace-sidebar nav a {
+    display: inline-flex;
+  }
+  .platform-bar {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .platform-actions {
+    gap: 2px;
+  }
+  .platform-actions .btn {
+    padding: 7px;
+  }
+}

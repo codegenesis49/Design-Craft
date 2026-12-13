@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { createWorkspace, WorkspaceContext } from '../data/workspace';
-import { isPlatformPath, Platform, PersonalWorkspace } from '../platform';
+import { isPlatformPath, Platform, usePlatformTheme } from '../platform';
 import './auth.css';
 
 function configuredClient() {
@@ -47,7 +47,7 @@ export function AuthGate({ children, authClient = client }: {
     const destination = location.state?.destination;
     const pathname = destination?.pathname;
     return <Navigate replace to={
-      typeof pathname === 'string' && /^\/(account|dashboard|workspace)(\/|$)/.test(pathname)
+      typeof pathname === 'string' && /^\/[a-z][a-z0-9_/-]*$/i.test(pathname) && !['/sign-in', '/register'].includes(pathname)
         ? { pathname, search: destination.search, hash: destination.hash }
         : '/workspace'
     } />;
@@ -69,29 +69,31 @@ export function AuthGate({ children, authClient = client }: {
     }
   }
 
+  const logout = <>
+    {signOutError && <span role="alert">Could not sign out. Try again.</span>}
+    <button className="btn btn-secondary btn-sm" type="button" disabled={signingOut} onClick={() => void signOut()}>Sign out</button>
+  </>;
   return <WorkspaceContext.Provider key={user?.id ?? 'guest'} value={workspace}>
-    <aside className="auth-account" aria-label="Account">
-      {!isPlatformPath(location.pathname) && <Link className="account-home" to="/">ITCraft Lab</Link>}
-      {signOutError && <span role="alert">Could not sign out. Try again.</span>}
-      {user ? <>
-        {!isPlatformPath(location.pathname) && <Link to="/workspace">My Workspace</Link>}
-        <button type="button" disabled={signingOut} onClick={() => void signOut()}>Sign out</button>
-      </> : <>
-        <Link to="/sign-in">Sign in</Link>
-        <Link to="/register">Register</Link>
-      </>}
-    </aside>
-    {account && user ? <Platform>
-      <Routes>
-        <Route path="/workspace/projects/:slug" element={<PersonalWorkspace email={user.email} teacher={user.user_metadata?.account_type === 'teacher'} />} />
-        <Route path="/workspace" element={<PersonalWorkspace email={user.email} teacher={user.user_metadata?.account_type === 'teacher'} />} />
-        <Route path="*" element={<Navigate replace to="/workspace" />} />
-      </Routes>
-    </Platform> : children}
+    {account || isPlatformPath(location.pathname) ? (
+      <Platform user={user} logout={logout} personal={account}>{children}</Platform>
+    ) : <>
+      <aside className="auth-account" aria-label="Account">
+        <Link className="account-home" to="/">ITCraft Lab</Link>
+        {user ? <>
+          <Link to="/workspace">My Workspace</Link>
+          {logout}
+        </> : <>
+          <Link to="/sign-in" state={{destination: location}}>Sign in</Link>
+          <Link to="/register" state={{destination: location}}>Register</Link>
+        </>}
+      </aside>
+      {children}
+    </>}
   </WorkspaceContext.Provider>;
 }
 
 function AccountForm({ client, registering }: { client: SupabaseClient | null; registering: boolean }) {
+  const [theme] = usePlatformTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
@@ -129,7 +131,7 @@ function AccountForm({ client, registering }: { client: SupabaseClient | null; r
     }
   }
 
-  return <main className="auth-card">
+  return <div className="platform auth-page" data-theme={theme}><main className="auth-card">
     <h1>{registering ? 'Create an ITCraft Lab account' : 'Sign in to ITCraft Lab'}</h1>
     {!client ? <p role="alert">Account access is unavailable on this deployment.</p> :
       sent ? <p role="status">Check your inbox. Follow the confirmation link to verify your email, then sign in.</p> :
@@ -148,5 +150,5 @@ function AccountForm({ client, registering }: { client: SupabaseClient | null; r
       <Link to={registering ? '/sign-in' : '/register'} state={location.state}>{registering ? 'Sign in' : 'Register'}</Link>
       <Link to="/">Continue as guest</Link>
     </nav>
-  </main>;
+  </main></div>;
 }

@@ -41,3 +41,10 @@
 .auth-card select { padding: 8px; font: inherit; }
 .auth-account .account-home { margin-right: auto; font-weight: 600; }
 .auth-account { flex-wrap: wrap; font-size: 14px; }
+.auth-page { display: flow-root; }
+.auth-page .auth-card, .auth-page :is(input,select) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+.auth-page .auth-card button { background: var(--primary); }

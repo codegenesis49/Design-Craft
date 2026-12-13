@@ -8,7 +8,7 @@ import Projects, { ProjectEditor } from './components/Projects';
 import WordBank from './components/Glossary';
 import ResourcesPage from './components/LearningResources';
 import AssessmentPage from './components/ExamPractice';
-import { isPlatformPath, Platform, Labs, Curriculum, Placeholder, ProjectLibrary } from './platform';
+import { isPlatformPath, FeaturedProjects, Labs, Curriculum, Placeholder, ProjectLibrary } from './platform';
 import StorageNotice from './components/StorageNotice';
 
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
@@ -21,10 +21,15 @@ export default function App() {
     } /></Routes>;
   }
   if (isPlatformPath(loc.pathname)) {
-    return <Platform>
+    return <>
       <StorageNotice />
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Dashboard intro={<>
+          <div className="eyebrow">ITCraft Lab</div>
+          <h1>Learn computing through practical projects</h1>
+          <p className="muted">Sketch a mobile interface, map a process or query a database. Open a lab to start practising without an account.</p>
+          <Link className="btn btn-primary" to="/labs">Explore labs</Link>
+        </>}><FeaturedProjects /></Dashboard>} />
         <Route path="/labs/:lab?" element={<Labs />} />
         <Route path="/curriculum" element={<Curriculum />} />
         <Route path="/project-library" element={<ProjectLibrary />} />
@@ -32,7 +37,7 @@ export default function App() {
           <Route key={title} path={'/' + title.toLowerCase()} element={<Placeholder title={title} />} />
         )}
       </Routes>
-    </Platform>;
+    </>;
   }
   const inEvidence = loc.pathname.startsWith('/evidence');
   return (

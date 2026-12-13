@@ -1,7 +1,20 @@
-import type { ReactNode } from 'react';
-import { Link, NavLink, useParams } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import {
+  Link,
+  NavLink,
+  useParams,
+  useLocation,
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom';
 import {
   BookOpen,
+  ChartColumn,
+  LayoutDashboard,
+  PanelLeft,
+  Settings,
+  FolderClock,
   CodeXml,
   Database,
   FolderOpen,
@@ -18,7 +31,10 @@ import {
   Sun,
   UserRound,
 } from 'lucide-react';
-import { usePreference } from './sqlcraft/preferences';
+import type { User } from '@supabase/supabase-js';
+import { useWorkspace } from './data/workspace';
+import { toolNames } from './data/projects';
+import { validActivity, usePreference } from './sqlcraft/preferences';
 import './platform.css';
 
 export function isPlatformPath(path: string) {
@@ -30,14 +46,20 @@ export function isPlatformPath(path: string) {
   );
 }
 
-const sections = [
-  ['/', 'Home', House],
+const sharedSections = [
   ['/curriculum', 'Curriculum', BookOpen],
   ['/labs', 'Labs', Layers],
   ['/project-library', 'Projects', FolderOpen],
   ['/examprep', 'ExamPrep', GraduationCap],
+] as const;
+const assignments = [
   ['/classwork', 'Classwork', School],
   ['/homework', 'Homework', ListChecks],
+] as const;
+const sections = [
+  ['/', 'Home', House],
+  ...sharedSections,
+  ...assignments,
   ['/workspace', 'My Workspace', UserRound],
 ] as const;
 
@@ -85,6 +107,13 @@ function LabLink({ id, detailed = false }: { id: Lab; detailed?: boolean }) {
       <Icon aria-hidden="true" size={19} />
       <span>
         {name}
+        {!detailed && !internal && !external && (
+          <small
+            className="soon"
+            aria-label="Coming soon"
+            title="Coming soon"
+          />
+        )}
         {detailed && (
           <small>
             {description} {!internal && !external && 'Coming soon.'}
@@ -100,46 +129,221 @@ function LabLink({ id, detailed = false }: { id: Lab; detailed?: boolean }) {
   );
 }
 
-export function Platform({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = usePreference(
+const workspaceLinks = [
+  ['/workspace', 'Dashboard', LayoutDashboard],
+  ...sharedSections,
+] as const;
+const learningLinks = [
+  ...assignments,
+  ['/workspace/projects', 'My Projects', FolderOpen],
+  ['/workspace/progress', 'My Progress', ChartColumn],
+] as const;
+
+function Sidebar({ close }: { close: () => void }) {
+  return (
+    <aside id="workspace-sidebar" className="workspace-sidebar">
+      {(
+        [
+          ['Workspace', workspaceLinks],
+          ['My Learning', learningLinks],
+        ] as const
+      ).map(([title, links]) => (
+        <nav key={title} aria-label={title}>
+          <div className="eyebrow">{title}</div>
+          {links.map(([path, name, Icon]) => (
+            <NavLink
+              key={path}
+              to={path}
+              end={path === '/workspace'}
+              onClick={close}
+            >
+              <Icon size={17} aria-hidden="true" />
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+      ))}
+      <NavLink to="/account" onClick={close}>
+        <Settings size={17} />
+        Account settings
+      </NavLink>
+    </aside>
+  );
+}
+
+export function usePlatformTheme() {
+  return usePreference(
     'itcraft.theme',
     'light',
     (v): v is 'light' | 'dark' => v === 'dark' || v === 'light',
   );
+}
+
+export function Platform({
+  children,
+  user,
+  logout,
+  personal,
+}: {
+  children: ReactNode;
+  user: User | null;
+  logout: ReactNode;
+  personal: boolean;
+}) {
+  const [theme, setTheme] = usePlatformTheme();
   const dark = theme === 'dark';
+  const location = useLocation();
+  const home = location.pathname === '/';
+  const dashboard = !!user && !home;
+  const [open, setOpen] = useState(() => window.innerWidth > 800);
+  const toggleTheme = () => setTheme(dark ? 'light' : 'dark');
   return (
     <div className="platform" data-theme={theme}>
       <header className="platform-header">
         <div className="platform-bar">
+          {dashboard && (
+            <button
+              className="icon-btn"
+              aria-label="Toggle sidebar"
+              aria-expanded={open}
+              aria-controls="workspace-sidebar"
+              onClick={() => setOpen(!open)}
+            >
+              <PanelLeft size={20} />
+            </button>
+          )}
           <Link className="brand" to="/">
             <span className="brand-mark">
               <Layers size={18} />
             </span>
             <span className="brand-name">ITCraft Lab</span>
           </Link>
-          <nav aria-label="Lab shortcuts">
-            {labIds.map((id) => (
-              <LabLink key={id} id={id} />
+          {!dashboard && (
+            <nav aria-label="Lab shortcuts">
+              {labIds.map((id) => (
+                <LabLink key={id} id={id} />
+              ))}
+            </nav>
+          )}
+          <div className="platform-actions">
+            <button
+              className="icon-btn"
+              onClick={toggleTheme}
+              aria-label={dark ? 'Use light mode' : 'Use dark mode'}
+            >
+              {dark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            {user ? (
+              <>
+                {home && (
+                  <Link className="btn btn-primary btn-sm" to="/workspace">
+                    Dashboard
+                  </Link>
+                )}
+                {logout}
+              </>
+            ) : (
+              <>
+                <Link
+                  className="btn btn-ghost btn-sm"
+                  state={home ? null : { destination: location }}
+                  to="/sign-in"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  className="btn btn-primary btn-sm"
+                  state={home ? null : { destination: location }}
+                  to="/register"
+                >
+                  Create account
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+        {!dashboard && (
+          <nav className="platform-nav" aria-label="Platform navigation">
+            {sections.map(([path, name, Icon]) => (
+              <NavLink key={path} to={path} end={path === '/'}>
+                <Icon size={16} aria-hidden="true" />
+                {name}
+              </NavLink>
             ))}
           </nav>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => setTheme(dark ? 'light' : 'dark')}
-            aria-label={dark ? 'Use light mode' : 'Use dark mode'}
-          >
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-        </div>
-        <nav className="platform-nav" aria-label="Platform navigation">
-          {sections.map(([path, name, Icon]) => (
-            <NavLink key={path} to={path} end={path === '/'}>
-              <Icon size={16} aria-hidden="true" />
-              {name}
-            </NavLink>
-          ))}
-        </nav>
+        )}
       </header>
-      <main>{children}</main>
+      <div className="workspace-layout">
+        {dashboard && open && (
+          <Sidebar
+            close={() => {
+              if (window.innerWidth <= 800) setOpen(false);
+            }}
+          />
+        )}
+        <main>
+          {personal && user ? (
+            <Routes>
+              <Route
+                path="/workspace/projects/:slug"
+                element={<ProjectWorkspace />}
+              />
+              <Route
+                path="/workspace/projects"
+                element={
+                  <section className="page">
+                    <h1>My Projects</h1>
+                    <RecentProjects all />
+                  </section>
+                }
+              />
+              <Route
+                path="/workspace/progress"
+                element={
+                  <section className="page">
+                    <h1>My Progress</h1>
+                    <LearningProgress />
+                  </section>
+                }
+              />
+              <Route
+                path="/account"
+                element={
+                  <section className="page">
+                    <h1>Account settings</h1>
+                    <article className="card card-pad">
+                      <h2>{user.email}</h2>
+                      <p>
+                        Free account ·{' '}
+                        {user.user_metadata?.account_type === 'teacher'
+                          ? 'Teacher'
+                          : 'Independent learner'}
+                      </p>
+                      <p>
+                        Projects and progress are saved in this browser on this
+                        device.
+                      </p>
+                      <button
+                        className="btn btn-secondary"
+                        onClick={toggleTheme}
+                      >
+                        Use {dark ? 'light' : 'dark'} mode
+                      </button>
+                    </article>
+                  </section>
+                }
+              />
+              <Route
+                path="/workspace"
+                element={<PersonalDashboard user={user} />}
+              />
+              <Route path="*" element={<Navigate replace to="/workspace" />} />
+            </Routes>
+          ) : (
+            children
+          )}
+        </main>
+      </div>
     </div>
   );
 }
@@ -200,11 +404,10 @@ const projects: Project[] = [
   },
 ];
 
-export function ProjectLibrary() {
+function ProjectCards({ items }: { items: Project[] }) {
   return (
-    <section className="page">
-      <h1>Projects</h1>
-      {projects.map((project) => (
+    <div className="project-cards">
+      {items.map((project) => (
         <article key={project.slug} className="card card-pad">
           <div className="eyebrow">{project.mode} project · Preview</div>
           <h2>
@@ -222,58 +425,164 @@ export function ProjectLibrary() {
           </Link>
         </article>
       ))}
+    </div>
+  );
+}
+
+export function FeaturedProjects() {
+  return (
+    <section>
+      <div className="section-title">
+        <h2>Featured projects</h2>
+        <Link to="/project-library">All projects</Link>
+      </div>
+      <ProjectCards items={projects.slice(0, 1)} />
     </section>
   );
 }
 
-export function PersonalWorkspace({
-  email,
-  teacher,
-}: {
-  email?: string;
-  teacher: boolean;
-}) {
-  const { slug } = useParams();
-  const project = projects.find((item) => item.slug === slug);
+export function ProjectLibrary() {
   return (
     <section className="page">
-      {project ? (
-        <>
-          <Link to="/workspace">My Workspace</Link>
-          <h1>{project.title}</h1>
-          <p>{project.brief}</p>
-          <h2>Project outline</h2>
-          <ol>
-            {project.stages.map((stage) => (
-              <li key={stage.lab}>
-                <strong>{labs[stage.lab].name}</strong> — {stage.task}
-              </li>
-            ))}
-          </ol>
-          <p className="muted">
-            This is a preview. Lab work is saved separately.
-          </p>
-        </>
-      ) : (
-        <>
-          <h1>My Workspace</h1>
-          <p>
-            {email} · {teacher ? 'Teacher' : 'Independent learner'}
-          </p>
-          <p>Projects and progress are saved in this browser on this device.</p>
-          <nav className="workspace-links">
-            <Link to="/projects">My Projects</Link>
-            <Link to="/sqlcraft/progress">SQLCraft progress</Link>
-          </nav>
-          <h2>Project previews</h2>
-          {projects.map((item) => (
-            <Link key={item.slug} to={'/workspace/projects/' + item.slug}>
-              {item.title}
-            </Link>
-          ))}
-        </>
-      )}
+      <h1>Projects</h1>
+      <ProjectCards items={projects} />
     </section>
+  );
+}
+
+function ProjectWorkspace() {
+  const { slug } = useParams();
+  const project = projects.find((item) => item.slug === slug);
+  if (!project) return <Navigate replace to="/project-library" />;
+  return (
+    <section className="page">
+      <Link to="/workspace">My Workspace</Link>
+      <h1>{project.title}</h1>
+      <p>{project.brief}</p>
+      <h2>Project outline</h2>
+      <ol>
+        {project.stages.map((stage) => (
+          <li key={stage.lab}>
+            <strong>{labs[stage.lab].name}</strong> — {stage.task}
+          </li>
+        ))}
+      </ol>
+      <p className="muted">This is a preview. Lab work is saved separately.</p>
+      <nav className="workspace-links" aria-label="Project labs">
+        {project.stages.map(({ lab }) => (
+          <LabLink key={lab} id={lab} />
+        ))}
+      </nav>
+    </section>
+  );
+}
+
+function RecentProjects({ all = false }: { all?: boolean }) {
+  const { projects } = useWorkspace();
+  let saved;
+  try {
+    saved = projects.list();
+  } catch {
+    return (
+      <p role="alert">
+        Could not read projects.{' '}
+        <Link to="/projects">Open DesignCraft recovery</Link>
+      </p>
+    );
+  }
+  return (
+    <>
+      {!saved.length && (
+        <p className="muted">
+          No projects yet. Create a design to see it here.
+        </p>
+      )}
+      {(all ? saved : saved.slice(0, 3)).map((item) => (
+        <Link
+          className="saved-project"
+          key={item.id}
+          to={'/projects/' + item.id}
+        >
+          {item.name}
+          <small>{toolNames[item.tool]}</small>
+        </Link>
+      ))}
+      <Link to="/projects">Manage DesignCraft projects</Link>
+    </>
+  );
+}
+
+function LearningProgress() {
+  const { lessons, storage } = useWorkspace();
+  const records = lessons.listAll();
+  const completed = records.filter(
+    (r) => r.completionStatus === 'complete',
+  ).length;
+  const started = records.filter(
+    (r) => r.completionStatus === 'in-progress',
+  ).length;
+  let sql: { complete: boolean }[] | undefined;
+  try {
+    const activity: unknown = JSON.parse(
+      storage.getItem('sqlcraft.activity.v2') ?? '{}',
+    );
+    if (validActivity(activity)) sql = Object.values(activity);
+  } catch {
+    /* Preserve unreadable browser data. */
+  }
+  return (
+    <>
+      {!started && !completed && sql?.length === 0 && (
+        <p className="muted">
+          Start a lesson or try a challenge to see your progress.
+        </p>
+      )}
+      <p>
+        <Link to="/designcraft">DesignCraft</Link> · {completed} of{' '}
+        {records.length} lessons complete · {started} in progress
+      </p>
+      <Link to="/sqlcraft/progress">SQLCraft</Link> ·{' '}
+      {sql
+        ? 'Challenges completed · ' +
+          sql.filter((entry) => entry.complete).length
+        : 'Progress unavailable'}
+    </>
+  );
+}
+
+function PersonalDashboard({ user }: { user: User }) {
+  const name = user.email?.split('@')[0];
+  return (
+    <div className="page">
+      <div className="eyebrow">Free account · My Workspace</div>
+      <h1>Welcome{name && ', ' + name}!</h1>
+      <div className="section-title">
+        <h2>Quick access</h2>
+        <Link to="/labs">All labs</Link>
+      </div>
+      <div className="lab-list">
+        {labIds
+          .filter((id) => id === 'formcraft' || labs[id].url)
+          .map((id) => (
+            <LabLink key={id} id={id} detailed />
+          ))}
+      </div>
+      <div className="dashboard-summary">
+        <section className="card card-pad">
+          <h2>
+            <FolderClock size={19} /> Recent projects
+          </h2>
+          <RecentProjects />
+        </section>
+        <section className="card card-pad">
+          <h2>
+            <ChartColumn size={19} /> Learning progress
+          </h2>
+          <LearningProgress />
+        </section>
+      </div>
+      <FeaturedProjects />
+    </div>
   );
 }
 
