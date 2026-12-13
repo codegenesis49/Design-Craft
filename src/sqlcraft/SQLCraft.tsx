@@ -2,12 +2,8 @@ import { useWorkspace } from '../data/workspace';
 import { selectTable, teachingIdentifier } from './teachingSql';
 import { useEffect, useRef, useState } from 'react';
 import Papa from 'papaparse';
-import {
-  StudioEngine,
-  studioStorage,
-  type Reply,
-  type Saved,
-} from './engine';
+import { StudioEngine, type Reply, type Saved } from './engine';
+import CloudStatus from '../components/CloudStatus';
 import {
   createTable,
   explainError,
@@ -45,7 +41,9 @@ function exportResult(result: Result) {
   );
 }
 export default function SQLCraft() {
-  const { listProjects, saveProject, deleteProject } = studioStorage(useWorkspace().database);
+  const workspace = useWorkspace();
+  const { listProjects, saveProject, deleteProject } = workspace.databases;
+  const inAccount = !!workspace.databaseCloud;
   const ref = useRef<StudioEngine | undefined>(undefined);
   const [name, setName] = useState('MusicDB');
   const [draftName, setDraftName] = useState('MyDatabase');
@@ -127,7 +125,7 @@ export default function SQLCraft() {
       try {
         await saveProject(project, data.bytes);
         setSaved(await listProjects());
-        setStorage('Saved on this browser');
+        setStorage(inAccount ? '' : 'Saved on this browser');
       } catch {
         setStorage('Local saving failed. Export your database.');
       }
@@ -212,7 +210,7 @@ export default function SQLCraft() {
           <p>Explore databases, design tables and run real SQLite queries.</p>
         </div>
         <span className="sc-pill">
-          {busy ? 'Working…' : 'SQLite · Local workspace'}
+          {busy ? 'Working…' : inAccount ? 'SQLite · Saved to your account' : 'SQLite · Local workspace'}
         </span>
       </header>
       <div className="sc-tools">
@@ -658,13 +656,16 @@ export default function SQLCraft() {
         </div>
       </div>
       <footer className="sc-status" role="status">
-        {name} · {status} · {storage || 'Local only — export backups regularly'}
+        {name} · {status} · {storage || (inAccount ? 'Saved to your account' : 'Local only — export backups regularly')}
       </footer>
       <p className="sc-muted">
         Practice data only. Music titles are examples; streaming and award
-        values are fictional. Do not enter real pupil data. Browser projects are
-        not synced between devices or preview URLs.
+        values are fictional. Do not enter real pupil data.{' '}
+        {inAccount
+          ? 'Databases are saved to your account and open on any device where you sign in.'
+          : 'Browser projects are not synced between devices or preview URLs. Sign in to save them to your account.'}
       </p>
+      <CloudStatus />
     </section>
   );
 }
