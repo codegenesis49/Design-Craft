@@ -62,3 +62,24 @@ Projects, lessons, SQL progress and Studio databases stay on the device.
 Each signed-in user has their own browser storage namespace. Existing unowned
 data stays in the guest workspace. For shared computers, separate browser
 profiles provide protection from direct inspection of browser storage.
+
+### Email confirmation and redirects
+
+- In Supabase Authentication → URL Configuration, use `https://itcraftlab.uk/`
+  for Site URL. Allow the exact root of each trusted deployment that handles
+  signups in Redirect URLs. A preview can only read a verifier created on
+  its own origin. Do not use a hash route as the email redirect.
+- Under the Email provider, enable email and password signup and Confirm email.
+- In Authentication → Email Templates → Confirm signup, set the subject to
+  **Confirm your ITCraft Lab email** and paste the HTML in
+  [confirmation.html](supabase/templates/confirmation.html). Save the template.
+  The Supabase-hosted confirmation URL must remain intact. The app lets the
+  SDK verify the PKCE code before starting HashRouter.
+- For students outside the Supabase project team, configure a production SMTP
+  provider with a verified sender domain, sender name **ITCraft Lab**, and
+  link tracking disabled. Check delivery and rate limits. Supabase's built-in
+  email service is restricted to project team addresses.
+- Account emails are sent through Supabase Auth. Keep GitHub repository
+  notifications and Netlify deploy notifications on developer addresses only.
+  Never add student addresses as deployment recipients or project team members
+  to enable verification emails.

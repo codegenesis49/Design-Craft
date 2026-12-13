@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { createWorkspace } from '../data/workspace';
 import { AuthGate } from '../auth/AuthGate';
@@ -102,4 +102,60 @@ it('separates projects, backups, database names and progress for guests and two 
   expect(createWorkspace('first').projects.list().map(p=>p.name)).toEqual(['Private work']);
   expect(guest.projects.list().map(p=>p.name)).toEqual(['Old work']);
   localStorage.clear();
+});
+
+it.each(['/login', '/login?verification=expired', '/dashboard/projects/mobile-registration?step=2'])('uses a verified password session at %s even before a sign-in event', async path=>{
+  const verified = {user: {id: 'student', email_confirmed_at:'2026-01-01'}};
+  const client = { auth: {
+    onAuthStateChange(callback: Function) {
+      callback('INITIAL_SESSION', null);
+      return {data:{subscription:{unsubscribe:vi.fn()}}};
+    },
+    signInWithPassword: vi.fn().mockResolvedValue({data:{session:verified,user:verified.user},error:null}),
+  }} as unknown as SupabaseClient;
+  const view = render(<MemoryRouter initialEntries={[path]}><AuthGate authClient={client}><ProtectedPage/></AuthGate></MemoryRouter>);
+  if (path.includes('expired')) expect(screen.getByRole('alert').textContent).toMatch(/expired/);
+  fireEvent.change(screen.getByLabelText('Email'),{target:{value:'student@example.test'}});
+  fireEvent.change(screen.getByLabelText('Password'),{target:{value:'test-password'}});
+  fireEvent.click(screen.getByRole('button',{name:'Sign in'}));
+  expect(await screen.findByText(path.startsWith('/dashboard/') ? 'Project outline' : 'Quick access to labs')).toBeTruthy();
+  view.unmount();
+});
+
+it('requests only a signup confirmation when a user asks for another link', async ()=>{
+  const resend = vi.fn().mockResolvedValue({data:{},error:null});
+  const client={auth:{resend,onAuthStateChange(callback:Function){
+    callback('INITIAL_SESSION',null);
+    return {data:{subscription:{unsubscribe:vi.fn()}}};
+  }}} as unknown as SupabaseClient;
+  const view=render(<MemoryRouter initialEntries={['/login?verification=expired']}><AuthGate authClient={client}><ProtectedPage/></AuthGate></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText('Email'),{target:{value:'learner@example.test'}});
+  fireEvent.click(screen.getByRole('button',{name:'Resend confirmation email'}));
+  expect((await screen.findByRole('status')).textContent).toMatch(/same browser/);
+  expect(resend).toHaveBeenCalledWith({type:'signup',email:'learner@example.test',options:{emailRedirectTo:window.location.origin+'/'}});
+  view.unmount();
+});
+
+it('does not override a new protected link when server logout completes late', async () => {
+  let finish!: () => void;
+  let clearSession!: () => void;
+  const client = {auth: {
+    onAuthStateChange(callback: Function) {
+      callback('INITIAL_SESSION', {user: {id:'student',email_confirmed_at:'2026-01-01'}});
+      clearSession = () => callback('SIGNED_OUT', null);
+      return {data:{subscription:{unsubscribe:vi.fn()}}};
+    },
+    signOut() {
+      clearSession();
+      return new Promise(resolve=>{finish=()=>resolve({error:null});});
+    },
+  }} as unknown as SupabaseClient;
+  const view = render(<MemoryRouter initialEntries={['/dashboard']}>
+    <AuthGate authClient={client}><Link to="/dashboard/labs">Protected labs</Link></AuthGate>
+  </MemoryRouter>);
+  fireEvent.click(screen.getByRole('button',{name:'Sign out'}));
+  fireEvent.click(await screen.findByText('Protected labs'));
+  await act(async()=>finish());
+  expect(screen.getByRole('heading',{level:1}).textContent).toBe('Sign in to ITCraft Lab');
+  view.unmount();
 });
