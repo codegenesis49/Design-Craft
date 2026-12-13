@@ -3,6 +3,7 @@ import { selectTable, teachingIdentifier } from './teachingSql';
 import { useEffect, useRef, useState } from 'react';
 import Papa from 'papaparse';
 import { StudioEngine, type Reply, type Saved } from './engine';
+import { databases, type DatabaseId } from './databases';
 import CloudStatus from '../components/CloudStatus';
 import {
   createTable,
@@ -17,6 +18,12 @@ const initialFields: Field[] = [
   { name: 'ID', type: 'INTEGER', pk: true, required: true },
   { name: 'Name', type: 'TEXT', pk: false, required: true },
 ];
+const primaryTables: Partial<Record<DatabaseId, string>> = {
+  music: 'tblMusic',
+  wildlife: 'tblAnimals',
+  football: 'tblPlayers',
+  space: 'tblPlanets',
+};
 const queryDemo = "SELECT Title, Artist\nFROM tblMusic\nWHERE Genre = 'Pop';";
 function download(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
@@ -45,7 +52,8 @@ export default function SQLCraft() {
   const { listProjects, saveProject, deleteProject } = workspace.databases;
   const inAccount = !!workspace.databaseCloud;
   const ref = useRef<StudioEngine | undefined>(undefined);
-  const [name, setName] = useState('MusicDB');
+  const [practice, setPractice] = useState<DatabaseId | null>('music');
+  const [name, setName] = useState(databases.music.title);
   const [draftName, setDraftName] = useState('MyDatabase');
   const [saved, setSaved] = useState<Saved[]>([]);
   const [reply, setReply] = useState<Reply>();
@@ -82,19 +90,13 @@ export default function SQLCraft() {
         const last = items.sort((a, b) => b.updated - a.updated)[0];
         const result = await engine.run(
           'open',
-          last ? { bytes: last.bytes } : { demo: true },
+          last ? { bytes: last.bytes } : { practice: 'music' },
         );
         if (!live) return;
-        const active = last?.name ?? 'MusicDB';
-        setName(active);
+        setPractice(last ? null : 'music');
+        setName(last?.name ?? databases.music.title);
         setReply(result);
         setStatus('SQLite ready');
-        try {
-          await saveProject(active, result.bytes);
-          if (live) setSaved(await listProjects());
-        } catch {
-          if (live) setStorage('Local saving failed. Export your database.');
-        }
       } catch (e) {
         if (live) setError(String(e instanceof Error ? e.message : e));
       } finally {
@@ -106,13 +108,30 @@ export default function SQLCraft() {
       engine.dispose();
     };
   }, []);
-  async function execute(op: string, payload: unknown, project = name) {
+  async function execute(
+    op: string,
+    payload: unknown,
+    project = name,
+    source: DatabaseId | null = practice,
+  ) {
     if (!ref.current || busy) return false;
     setBusy(true);
     setError('');
     setStatus('Running…');
     try {
       const data = await ref.current.run(op, payload);
+      if (op === 'retrieve') {
+        setReply(
+          (previous) => previous && { ...previous, results: data.results },
+        );
+        setStatus('Query completed');
+        return true;
+      }
+      if (op === 'open') {
+        setPractice(source);
+        setTab('query');
+        setCsv(undefined);
+      }
       setReply(data);
       setName(project);
       setStatus(
@@ -122,6 +141,7 @@ export default function SQLCraft() {
             : 'SQL completed successfully'
           : 'Database ready',
       );
+      if (source) return true;
       try {
         await saveProject(project, data.bytes);
         setSaved(await listProjects());
@@ -142,16 +162,25 @@ export default function SQLCraft() {
     if (!sql.trim()) return;
     setTab('query');
     setQuery(sql);
-    if (await execute('query', { sql }))
+    if (await execute(practice ? 'retrieve' : 'query', { sql }))
       setHistory((h) => [sql, ...h.filter((x) => x !== sql)].slice(0, 12));
   }
-  async function openNew(demo = false) {
+  async function openPractice(id: DatabaseId) {
+    if (await execute('open', { practice: id }, databases[id].title, id)) {
+      const main = primaryTables[id] ?? databases[id].tables[0].name;
+      const sample = id === 'music' ? queryDemo : selectTable(main);
+      if (id !== practice)
+        setQuery((current) => (current === query ? sample : current));
+    }
+  }
+  async function openNew(duplicate = false) {
     const n = draftName.trim();
     if (!n || saved.some((s) => s.name === n) || n === name) {
       setError('Choose a new, unique database name.');
       return;
     }
-    await execute('open', { demo }, n);
+    if (duplicate && !reply) return;
+    await execute('open', duplicate ? { bytes: reply!.bytes } : {}, n, null);
   }
   function changeField(i: number, patch: Partial<Field>) {
     setFields((old) =>
@@ -210,7 +239,13 @@ export default function SQLCraft() {
           <p>Explore databases, design tables and run real SQLite queries.</p>
         </div>
         <span className="sc-pill">
-          {busy ? 'Working…' : inAccount ? 'SQLite · Saved to your account' : 'SQLite · Local workspace'}
+          {busy
+            ? 'Working…'
+            : practice
+              ? 'Read-only practice database'
+              : inAccount
+                ? 'SQLite · Saved to your account'
+                : 'SQLite · Local workspace'}
         </span>
       </header>
       <div className="sc-tools">
@@ -224,10 +259,23 @@ export default function SQLCraft() {
         <button disabled={busy} onClick={() => void openNew()}>
           Create empty
         </button>
-        <button disabled={busy} onClick={() => void openNew(true)}>
-          Music example
-        </button>
-        <button disabled={busy} onClick={() => csvInput.current?.click()}>
+        {practice && (
+          <>
+            <button
+              disabled={busy || !reply}
+              onClick={() => void openNew(true)}
+            >
+              Duplicate to edit
+            </button>
+            <button disabled={busy} onClick={() => void openPractice(practice)}>
+              Reset practice database
+            </button>
+          </>
+        )}
+        <button
+          disabled={busy || !!practice}
+          onClick={() => csvInput.current?.click()}
+        >
           Import CSV
         </button>
         <button disabled={busy} onClick={() => dbInput.current?.click()}>
@@ -279,6 +327,7 @@ export default function SQLCraft() {
             'open',
             { bytes: new Uint8Array(await f.arrayBuffer()) },
             n,
+            null,
           );
         }}
       />
@@ -295,23 +344,41 @@ export default function SQLCraft() {
         <aside className="sc-panel sc-explorer">
           <h2>Database explorer</h2>
           <label>
-            Saved databases
+            Database
             <select
-              value={name}
+              value={practice ?? 'saved:' + name}
               disabled={busy}
               onChange={(e) => {
-                const p = saved.find((s) => s.name === e.target.value);
-                if (p) void execute('open', { bytes: p.bytes }, p.name);
+                const value = e.target.value;
+                if (!value.startsWith('saved:')) {
+                  void openPractice(value as DatabaseId);
+                  return;
+                }
+                const p = saved.find((s) => s.name === value.slice(6));
+                if (p) void execute('open', { bytes: p.bytes }, p.name, null);
               }}
             >
-              {!saved.some((s) => s.name === name) && <option>{name}</option>}
-              {saved.map((s) => (
-                <option key={s.name}>{s.name}</option>
-              ))}
+              <optgroup label="Practice databases · read-only">
+                {Object.entries(databases).map(([id, db]) => (
+                  <option key={id} value={id}>
+                    {db.title}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Saved databases">
+                {!practice && !saved.some((s) => s.name === name) && (
+                  <option value={'saved:' + name}>{name}</option>
+                )}
+                {saved.map((s) => (
+                  <option key={s.name} value={'saved:' + s.name}>
+                    {s.name}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
           <button
-            disabled={busy || !saved.some((s) => s.name !== name)}
+            disabled={busy || !!practice || !saved.some((s) => s.name !== name)}
             onClick={async () => {
               const other = saved.find((s) => s.name !== name);
               if (
@@ -357,7 +424,7 @@ export default function SQLCraft() {
             </details>
           ))}
           <button
-            disabled={busy}
+            disabled={busy || !!practice}
             onClick={() => {
               setCsv(undefined);
               setFields(initialFields);
@@ -392,6 +459,7 @@ export default function SQLCraft() {
               SQL editor
             </button>
             <button
+              disabled={!!practice}
               aria-pressed={tab === 'design'}
               onClick={() => setTab('design')}
             >
@@ -634,7 +702,7 @@ export default function SQLCraft() {
               )}
               <button
                 className="sc-primary"
-                disabled={busy || !generated}
+                disabled={busy || !!practice || !generated}
                 onClick={async () => {
                   if (
                     await execute(csv ? 'import' : 'create', {
@@ -656,11 +724,17 @@ export default function SQLCraft() {
         </div>
       </div>
       <footer className="sc-status" role="status">
-        {name} · {status} · {storage || (inAccount ? 'Saved to your account' : 'Local only — export backups regularly')}
+        {name} · {status} ·{' '}
+        {practice
+          ? 'Read-only · Duplicate to edit'
+          : storage ||
+            (inAccount
+              ? 'Saved to your account'
+              : 'Local only — export backups regularly')}
       </footer>
       <p className="sc-muted">
-        Practice data only. Music titles are examples; streaming and award
-        values are fictional. Do not enter real pupil data.{' '}
+        Streams and track lengths are practice values. Do not enter real pupil
+        data.{' '}
         {inAccount
           ? 'Databases are saved to your account and open on any device where you sign in.'
           : 'Browser projects are not synced between devices or preview URLs. Sign in to save them to your account.'}

@@ -41,18 +41,18 @@ export const lessons: Lesson[] = [
     title: 'WHERE and comparisons',
     database: 'music',
     table: 'tblMusic',
-    objective: 'Filter records using text, numbers and Boolean values.',
+    objective: 'Filter records using text and numbers.',
     vocabulary: 'Comparison operator, condition, string literal',
     syntax: 'SELECT field FROM table WHERE field operator value;',
     example: "SELECT Title FROM tblMusic WHERE Genre = 'Pop';",
     explanation:
       'FROM supplies the records. WHERE keeps records whose Genre equals Pop. SELECT returns their titles.',
     mistake:
-      'Use single quotes for text. SQLite commonly represents Boolean false as 0 and true as 1.',
-    guided: 'Change Pop to Rock and compare the results.',
-    independent: 'Find the titles with more than 100,000 streams.',
+      'Use single quotes for text. Grammy stores Yes and No as text.',
+    guided: 'Change Pop to AfroBeats and compare the results.',
+    independent: 'Find the titles with more than 50,000 streams.',
     question:
-      'Does Streams > 100000 include a record with exactly 100,000 streams?',
+      'Does Streams > 50000 include a record with exactly 50,000 streams?',
     answer: 'No. Use >= to include the boundary.',
   },
   {
