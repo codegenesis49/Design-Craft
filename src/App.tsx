@@ -11,14 +11,14 @@ import AssessmentPage from './components/ExamPractice';
 import { isPlatformPath } from './platform';
 import { PublicPages } from './platform/Public';
 import StorageNotice from './components/StorageNotice';
+import FormCraftHost from './components/FormCraftHost';
 
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
 
 export default function App() {
   const loc = useLocation();
   if (loc.pathname === '/formcraft' || loc.pathname === '/formcraft/') {
-    return <iframe className="formcraft-studio" title="FormCraft Studio" src="./formcraft/index.html"
-      sandbox="allow-scripts allow-modals allow-forms" />;
+    return <FormCraftHost />;
   }
   if (loc.pathname === '/sqlcraft' || loc.pathname.startsWith('/sqlcraft/')) {
     return <Routes><Route path="/sqlcraft/*" element={

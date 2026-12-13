@@ -96,9 +96,7 @@ export function AuthGate({
     try {
       // Upload pending work first, then remove the account's cached projects
       // from this browser so the next person on a shared computer cannot read them.
-      const cloud = workspace.cloud;
-      const databases = workspace.databaseCloud;
-      const synced = (cloud ? await cloud.flush() : true) && (databases ? await databases.flush() : true);
+      const synced = await workspace.flushAll();
       if (!synced && !window.confirm('Some project changes have not reached your account yet. Sign out anyway? They will stay on this browser and upload next time you sign in here.')) {
         returnHome.current = null;
         return;
@@ -106,11 +104,7 @@ export function AuthGate({
       const { error } = await authClient.auth.signOut({ scope: 'local' });
       if (error) setSignOutError(true);
       else {
-        if (cloud && synced) cloud.clearCache();
-        if (databases && synced) {
-          databases.clearCache();
-          try { indexedDB.deleteDatabase(workspace.database); } catch { /* Nothing cached. */ }
-        }
+        if (synced) workspace.clearCaches();
         returnHome.current?.();
       }
     } catch {
