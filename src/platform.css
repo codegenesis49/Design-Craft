@@ -205,7 +205,7 @@
   background: var(--surface);
 }
 .site-header {
-  height: 72px;
+  height: 60px;
   border-bottom: 1px solid var(--border);
   position: relative;
   z-index: 2;
@@ -244,39 +244,85 @@
 .public-layout footer nav {
   font-size: 13px;
 }
-.platform .mobile-menu {
-  display: none;
-}
 .public-hero {
   text-align: center;
   max-width: 760px;
   margin-inline: auto;
-  padding: 48px 0 40px;
+  padding: 24px 0;
 }
 .public-hero .overline {
   font-size: 12px;
 }
 .public-hero h1 {
-  font-size: 48px;
+  font-size: 36px;
   line-height: 1.15;
   letter-spacing: -0.045em;
-  margin: 12px 0;
+  margin: 6px 0;
 }
 .public-hero p {
   font-size: 17px;
 }
-.hero-buttons {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  margin: 24px auto 10px;
-}
-.hero-buttons .action {
-  min-height: 44px;
-  padding-inline: 24px;
-}
 .public-layout .featured {
-  margin-top: 40px;
+  margin-top: 24px;
+}
+.public-layout .featured .featured-card {
+  padding: 16px;
+  gap: 16px;
+  flex-direction: row;
+}
+.public-layout .featured .registration {
+  width: 84px;
+}
+.public-layout .featured :is(p, .project-link) {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.platform .tool-grid .lab-card {
+  padding: 16px;
+  min-height: 156px;
+}
+.tool-grid .lab-icon {
+  width: 36px;
+  height: 36px;
+}
+.tool-grid .lab-card h3 {
+  font-size: 16px;
+  margin-top: 7px;
+}
+.tool-grid p {
+  font-size: 13px;
+  line-height: 1.32;
+  margin: 3px 0 0;
+}
+.tool-grid :is(.lab-action, .lab-status) {
+  font-size: 13px;
+  padding-top: 5px;
+}
+@media (min-width: 1200px) {
+  .tool-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 400px) {
+  .tool-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 540px) {
+  .public-layout .featured .registration {
+    display: none;
+  }
 }
 .lab-grid {
   display: grid;
@@ -408,11 +454,8 @@
   background: var(--active);
   color: var(--primary);
 }
-.account-options,
-.public-menu nav[data-open='true'] {
-  background: var(--surface);
-}
 .account-options {
+  background: var(--surface);
   position: absolute;
   right: 0;
   top: 46px;
@@ -638,38 +681,38 @@
   .platform .auth-card label {
     min-width: 0;
   }
-  .platform .mobile-menu {
-    display: inline-flex;
+  .site-header .site-width,
+  .site-header nav {
+    gap: 8px;
+    white-space: nowrap;
   }
-  .public-menu nav {
-    display: none;
+  .site-header .site-width {
+    padding-inline: 8px;
   }
-  .public-menu nav[data-open='true'] {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-    position: absolute;
-    inset: 100% 0 auto;
-    padding: 24px;
-    border-block: 1px solid var(--border);
-    box-shadow: var(--shadow);
+  .site-header .brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .site-header .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+  .site-header nav,
+  .site-header .action {
+    font-size: 12px;
+  }
+  .site-header .action {
+    padding: 6px 8px;
+    min-height: 36px;
   }
   .public-layout footer .site-width {
     flex-wrap: wrap;
-  }
-  .public-hero {
-    padding-block: 32px;
   }
   .public-hero h1 {
     font-size: 32px;
   }
   .public-hero p {
     font-size: 15px;
-  }
-  .hero-buttons .action {
-    padding: 8px 12px;
-    font-size: 13px;
   }
   .lab-grid,
   .compact.lab-grid,
@@ -714,5 +757,21 @@
   }
   .account-menu > button {
     gap: 2px;
+  }
+}
+@media (max-width: 374px) {
+  .site-header .site-width,
+  .site-header nav {
+    gap: 4px;
+  }
+  .site-header .brand {
+    font-size: 14px;
+    gap: 3px;
+  }
+  .site-header .action {
+    padding-inline: 4px;
+  }
+  .site-header .icon-btn {
+    width: 30px;
   }
 }

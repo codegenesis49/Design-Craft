@@ -17,7 +17,7 @@ export class StudioEngine {
   private counter = 0;
   private active = false;
   private cancel?: () => void;
-  private snapshot?: Uint8Array;
+  private snapshot?: { bytes: Uint8Array; readOnly: boolean };
   private request(op: string, payload: unknown): Promise<Reply> {
     if (this.active)
       return Promise.reject(new Error('Wait for the current query.'));
@@ -59,7 +59,8 @@ export class StudioEngine {
         if (data.id !== id) return;
         finish();
         if (data.ok) {
-          if (data.bytes) this.snapshot = data.bytes;
+          if (data.bytes)
+            this.snapshot = { bytes: data.bytes, readOnly: data.readOnly };
           resolve(data);
         } else reject(new Error(data.error));
       };
@@ -72,10 +73,7 @@ export class StudioEngine {
   }
   async run(op: string, payload: unknown) {
     if (!this.worker && this.snapshot && op !== 'open')
-      await this.request('open', {
-        bytes: this.snapshot,
-        readOnly: op === 'retrieve' || op === 'mark',
-      });
+      await this.request('open', this.snapshot);
     return this.request(op, payload);
   }
   dispose() {
