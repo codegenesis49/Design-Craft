@@ -25,7 +25,21 @@ export function AuthGate({
   const location = useLocation();
   const navigate = useNavigate();
   const user = session?.user.email_confirmed_at ? session.user : null;
-  const workspace = useMemo(() => createWorkspace(user?.id), [user?.id]);
+  const workspace = useMemo(() => createWorkspace(user?.id, authClient), [user?.id, authClient]);
+
+  useEffect(() => {
+    const cloud = workspace.cloud;
+    if (!cloud) return;
+    void cloud.sync();
+    const resume = () => { if (document.visibilityState === 'visible') void cloud.sync(); };
+    const online = () => void cloud.push();
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', online);
+    return () => {
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('online', online);
+    };
+  }, [workspace]);
 
   useEffect(() => {
     if (!authClient) return;
@@ -80,9 +94,20 @@ export function AuthGate({
     setSigningOut(true);
     setSignOutError(false);
     try {
+      // Upload pending work first, then remove the account's cached projects
+      // from this browser so the next person on a shared computer cannot read them.
+      const cloud = workspace.cloud;
+      const synced = cloud ? await cloud.flush() : true;
+      if (!synced && !window.confirm('Some project changes have not reached your account yet. Sign out anyway? They will stay on this browser and upload next time you sign in here.')) {
+        returnHome.current = null;
+        return;
+      }
       const { error } = await authClient.auth.signOut({ scope: 'local' });
       if (error) setSignOutError(true);
-      else returnHome.current?.();
+      else {
+        if (cloud && synced) cloud.clearCache();
+        returnHome.current?.();
+      }
     } catch {
       setSignOutError(true);
     } finally {
