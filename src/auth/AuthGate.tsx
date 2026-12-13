@@ -21,6 +21,7 @@ export function AuthGate({
   const [restored, setRestored] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const returnHome = useRef<(() => void) | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const user = session?.user.email_confirmed_at ? session.user : null;
@@ -31,6 +32,13 @@ export function AuthGate({
     const { data } = authClient.auth.onAuthStateChange((event, current) => {
       setRestored(event === 'INITIAL_SESSION' && !!current);
       setSession(current);
+      // Local logout fires before the server finishes revoking the session.
+      // Navigate only on this transition so a later response cannot interrupt
+      // a new page the user has already opened.
+      if (!current && returnHome.current) {
+        returnHome.current();
+        returnHome.current = null;
+      }
     });
     return () => data.subscription.unsubscribe();
   }, [authClient]);
@@ -50,7 +58,6 @@ export function AuthGate({
     issue && Object.keys(verificationMessages).includes(issue)
       ? verificationMessages[issue as keyof typeof verificationMessages]
       : undefined;
-  if (account && !user && signingOut) return <Navigate to="/" replace />;
   if (account && !user) return <Navigate to="/login" replace state={{ destination: location }} />;
   if (authPage && user && !(restored && verificationError)) {
     const destination = location.state?.destination;
@@ -69,15 +76,17 @@ export function AuthGate({
 
   async function signOut() {
     if (!authClient) return;
+    returnHome.current = () => navigate('/', { replace: true });
     setSigningOut(true);
     setSignOutError(false);
     try {
       const { error } = await authClient.auth.signOut({ scope: 'local' });
       if (error) setSignOutError(true);
-      else navigate('/', { replace: true });
+      else returnHome.current?.();
     } catch {
       setSignOutError(true);
     } finally {
+      returnHome.current = null;
       setSigningOut(false);
     }
   }

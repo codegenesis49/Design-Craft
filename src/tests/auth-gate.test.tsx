@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { createWorkspace } from '../data/workspace';
 import { AuthGate } from '../auth/AuthGate';
@@ -133,5 +133,29 @@ it('requests only a signup confirmation when a user asks for another link', asyn
   fireEvent.click(screen.getByRole('button',{name:'Resend confirmation email'}));
   expect((await screen.findByRole('status')).textContent).toMatch(/same browser/);
   expect(resend).toHaveBeenCalledWith({type:'signup',email:'learner@example.test',options:{emailRedirectTo:window.location.origin+'/'}});
+  view.unmount();
+});
+
+it('does not override a new protected link when server logout completes late', async () => {
+  let finish!: () => void;
+  let clearSession!: () => void;
+  const client = {auth: {
+    onAuthStateChange(callback: Function) {
+      callback('INITIAL_SESSION', {user: {id:'student',email_confirmed_at:'2026-01-01'}});
+      clearSession = () => callback('SIGNED_OUT', null);
+      return {data:{subscription:{unsubscribe:vi.fn()}}};
+    },
+    signOut() {
+      clearSession();
+      return new Promise(resolve=>{finish=()=>resolve({error:null});});
+    },
+  }} as unknown as SupabaseClient;
+  const view = render(<MemoryRouter initialEntries={['/dashboard']}>
+    <AuthGate authClient={client}><Link to="/dashboard/labs">Protected labs</Link></AuthGate>
+  </MemoryRouter>);
+  fireEvent.click(screen.getByRole('button',{name:'Sign out'}));
+  fireEvent.click(await screen.findByText('Protected labs'));
+  await act(async()=>finish());
+  expect(screen.getByRole('heading',{level:1}).textContent).toBe('Sign in to ITCraft Lab');
   view.unmount();
 });
