@@ -18,7 +18,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('exposes all five shortcuts and keeps working labs directly accessible', () => {
+it('exposes all six tools and keeps working labs directly accessible', () => {
   render(
     <MemoryRouter>
       <AuthGate authClient={null}>
@@ -28,11 +28,17 @@ it('exposes all five shortcuts and keeps working labs directly accessible', () =
   );
   expect(screen.getAllByRole('banner')).toHaveLength(1);
   expect(screen.queryByText(/Hospital self-service/)).toBeNull();
+  expect(
+    screen.queryByRole('link', {
+      name: /^(Labs|Projects|Explore labs|Explore projects)$/,
+    }),
+  ).toBeNull();
+  expect(screen.getByText('Explore our tools')).toBeTruthy();
   const labs = within(screen.getByRole('main'));
   expect(
     labs
       .getAllByRole('heading', { level: 3 })
-      .slice(0, 5)
+      .slice(0, 6)
       .map((h) => h.textContent),
   ).toEqual([
     'FormCraft',
@@ -40,6 +46,7 @@ it('exposes all five shortcuts and keeps working labs directly accessible', () =
     'DesignCraft',
     'CodeCraft',
     'NetworkCraft',
+    'ExamPrep',
   ]);
   expect(labs.getByText('FormCraft').closest('a')?.getAttribute('href')).toBe(
     '/formcraft',

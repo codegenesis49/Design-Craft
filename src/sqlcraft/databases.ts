@@ -18,28 +18,43 @@ const table = (
   rows: names(labels).map((title, i) => row(i + 1, title)),
 });
 
-const artists = table(
-  'tblArtists',
-  'ArtistID INTEGER PRIMARY KEY, Artist TEXT NOT NULL',
-  'Nova Echo|June Atlas|The Lanterns|River Bloom|Blue Arcade|Orchid Lane|Paper Orbit|Maple Drive|Velvet Signal|Silver Map|Dune Choir|Hollow Pines|North Tide|Cedar Night|The Daybreaks',
-);
-const music = table(
-  'tblMusic',
-  'TrackID INTEGER PRIMARY KEY, Title TEXT NOT NULL, Artist TEXT NOT NULL, Genre TEXT NOT NULL, Streams INTEGER, Grammy BOOLEAN CHECK (Grammy IN (0,1)), ArtistID INTEGER REFERENCES tblArtists(ArtistID)',
-  'Hello Horizon|Yellow Kite|City Lights|Faraway Train|Shape of Rain|Slow Motion|After the Storm|Saturn Lights|Coastline|Amber Road|Falling Leaves|Sunbeam|Moonlit Drive|Midnight Radio|First Light|Lost at Sea|Paper Planes|Neon Ferry|Quiet Hours|Wide Awake',
-  (i, title) => {
-    const artist = artists.rows[(i - 1) % 14];
-    return [
-      i,
-      title,
-      artist[1],
-      ['Pop', 'Rock', 'Jazz', 'Electronic'][(i - 1) % 4],
-      20000 + i * 7300,
-      i % 3 === 1 ? 1 : 0,
-      artist[0],
-    ];
-  },
-);
+// Exact SQLite values from tblMusic_Starter_Script.sql. The worker only
+// issues CREATE and INSERT on empty databases. Tests check every source row.
+const music: SeedTable = {
+  name: 'tblMusic',
+  fields:
+    'TrackID INTEGER PRIMARY KEY, Title TEXT, Artist TEXT, Genre TEXT, TrackLength REAL, Streams INTEGER, Grammy TEXT',
+  rows: [
+    [1, 'Shut Up', 'Stormzy', 'Grime', 3.06, 33000, 'No'],
+    [2, 'Vossi Bop', 'Stormzy', 'Grime', 3.16, 41000, 'No'],
+    [3, 'Big for Your Boots', 'Stormzy', 'Grime', 3.24, 29000, 'No'],
+    [4, 'Doja', 'Central Cee', 'Rap', 1.37, 45000, 'No'],
+    [5, 'Obsessed With You', 'Central Cee', 'Rap', 1.52, 36000, 'No'],
+    [6, 'Starlight', 'Dave', 'Rap', 3.3, 26000, 'No'],
+    [7, 'Shape of You', 'Ed Sheeran', 'Pop', 3.53, 61000, 'Yes'],
+    [8, 'Perfect', 'Ed Sheeran', 'Pop', 4.23, 47000, 'No'],
+    [9, 'Hello', 'Adele', 'Pop', 4.55, 44000, 'Yes'],
+    [10, 'Bad Guy', 'Billie Eilish', 'Pop', 3.14, 58000, 'Yes'],
+    [11, 'Flowers', 'Miley Cyrus', 'Pop', 3.2, 55000, 'Yes'],
+    [12, 'Espresso', 'Sabrina Carpenter', 'Pop', 2.55, 49000, 'Yes'],
+    [13, 'Kill Bill', 'SZA', 'R&B', 2.33, 37000, 'No'],
+    [14, 'Snooze', 'SZA', 'R&B', 3.21, 30000, 'Yes'],
+    [15, 'Last Last', 'Burna Boy', 'AfroBeats', 2.52, 48000, 'No'],
+    [16, 'City Boys', 'Burna Boy', 'AfroBeats', 2.43, 31000, 'No'],
+    [17, 'On the Low', 'Burna Boy', 'AfroBeats', 3.05, 27000, 'No'],
+    [18, 'Water', 'Tyla', 'AfroBeats', 3.2, 52000, 'Yes'],
+    [19, 'Essence', 'Wizkid', 'AfroBeats', 4.08, 39000, 'No'],
+    [20, 'Calm Down', 'Rema', 'AfroBeats', 3.59, 46000, 'No'],
+  ],
+};
+const artists: SeedTable = {
+  name: 'tblArtists',
+  fields: 'ArtistID INTEGER PRIMARY KEY, Artist TEXT UNIQUE',
+  rows: [...new Set(music.rows.map((row) => row[2]))].map((name, index) => [
+    index + 1,
+    name,
+  ]),
+};
 
 const teams = table(
   'tblTeams',
@@ -95,7 +110,8 @@ type PracticeDatabase = {
 export const databases = {
   music: {
     title: 'Music Library',
-    description: 'Explore fictional tracks, artists and streaming figures.',
+    description:
+      'Join tblMusic to tblArtists using Artist. Streams and track lengths are practice values.',
     tables: [artists, music],
   },
   gaming: {
@@ -137,6 +153,12 @@ export const databases = {
           ['Forward', 'Midfielder', 'Defender'][i % 3],
           i % 8,
         ],
+      ),
+      table(
+        'tblPlayerStats',
+        'StatID INTEGER PRIMARY KEY, PlayerID INTEGER REFERENCES tblPlayers(PlayerID), Appearances INTEGER, Assists INTEGER, Tackles INTEGER',
+        '12|14|10|9|15|8|12|11|13|8|10|14|9|15|12',
+        (i, games) => [i, i, Number(games), (i * 3) % 8, (i * 7) % 37],
       ),
       table(
         'tblMatches',
@@ -247,6 +269,18 @@ export const databases = {
           [1, 6, 7, 12, 13].includes(i) ? 1 : 0,
         ],
       ),
+      table(
+        'tblSightings',
+        'SightingID INTEGER PRIMARY KEY, AnimalID INTEGER REFERENCES tblAnimals(AnimalID), Location TEXT, AnimalsSeen INTEGER, Spotted DATE',
+        'Oak Trail|Hill Farm|Otter Bend|Seal Cove|High Ridge|Sand Dunes|Oak Trail|Hill Farm|Otter Bend|Seal Cove|High Ridge|Sand Dunes|Oak Trail|Hill Farm|Otter Bend|Pine Wood|Pine Wood|Seal Cove',
+        (i, place) => [
+          i,
+          i <= 15 ? i : [1, 7, 10][i - 16],
+          place,
+          1 + (i % 4),
+          '2026-04-' + String(i).padStart(2, '0'),
+        ],
+      ),
     ],
   },
   space: {
@@ -266,6 +300,12 @@ export const databases = {
           i % 5 ? 1 : 0,
         ],
       ),
+      table(
+        'tblMoons',
+        'MoonID INTEGER PRIMARY KEY, Moon TEXT, PlanetID INTEGER REFERENCES tblPlanets(PlanetID), OrbitDays REAL, Icy BOOLEAN CHECK (Icy IN (0,1))',
+        'Frost|Spark|Thistle|Glint|Kite|Crescent|Quartz|Drift|Comet|Mist|Slate|Pebble|Opal|Flare|Jade',
+        (i, moon) => [i, moon, 1 + Math.floor(i * 0.7), 1.25 + i * 2.5, i % 2],
+      ),
     ],
   },
 } satisfies Record<string, PracticeDatabase>;
@@ -280,8 +320,8 @@ export function practiceSeed(id: DatabaseId, alternate = false) {
     )
     .join('\n');
   const variant: Partial<Record<DatabaseId, string>> = {
-    music:
-      "UPDATE tblMusic SET Streams = Streams + 50000; INSERT INTO tblMusic VALUES (21,'Lantern Bay','Nova Echo','Pop',29000,0,1);",
+    // Only the private marking copy varies, without inventing any records.
+    music: 'UPDATE tblMusic SET Streams = Streams + 10000;',
     gaming:
       "UPDATE tblGames SET Rating = Rating - 0.3; UPDATE tblPlayers SET Score = Score + 90; INSERT INTO tblGames VALUES (16, 'Pocket Rally', 'Racing', 4.7);",
     shop: "UPDATE tblProducts SET Price = Price + 2.2; INSERT INTO tblProducts VALUES (16,'Sketch Pad','Stationery',7.25,1); INSERT INTO tblOrders VALUES (16, 'OR-4216', 8, 15, 5, '2026-05-16');",
