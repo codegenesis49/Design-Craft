@@ -1,0 +1,301 @@
+import type { User } from '@supabase/supabase-js';
+import {
+  BookOpen,
+  ChartColumn,
+  CircleCheck,
+  Folder,
+  FolderPlus,
+  GraduationCap,
+  type LucideIcon,
+  ArrowRight,
+} from 'lucide-react';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { useWorkspace } from '../data/workspace';
+import { toolNames, type Project } from '../data/projects';
+import { challenges } from '../sqlcraft/challenges';
+import { validActivity } from '../sqlcraft/preferences';
+import {
+  LabGrid,
+  Labs,
+  ProjectCard,
+  ProjectLibrary,
+  ProjectOutline,
+  SectionHeader,
+} from './Catalog';
+import { Curriculum, Placeholder } from './Public';
+
+export function displayName(user: User) {
+  const profile = user.user_metadata;
+  return [profile?.nickname, profile?.display_name, profile?.full_name]
+    .find((v): v is string => typeof v === 'string' && !!v.trim())
+    ?.trim();
+}
+
+function useSavedProjects() {
+  const { projects } = useWorkspace();
+  try {
+    return projects.list();
+  } catch {
+    return null;
+  }
+}
+
+function useProgress() {
+  const { lessons, storage } = useWorkspace();
+  const records = lessons.listAll();
+  const designs = records.filter(
+    (r) => r.completionStatus === 'complete',
+  ).length;
+  let sql: number | undefined;
+  try {
+    const activity: unknown = JSON.parse(
+      storage.getItem('sqlcraft.activity.v2') ?? '{}',
+    );
+    if (validActivity(activity))
+      sql = challenges.filter((task) => activity[task.id]?.complete).length;
+  } catch {
+    /* Unreadable progress must not be counted as zero. */
+  }
+  const total = records.length + challenges.length;
+  const count = sql === undefined ? undefined : sql + designs;
+  return { designs, lessons: records.length, sql, count, total };
+}
+
+function SummaryCard({
+  icon: Icon,
+  label,
+  value,
+  to,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: number | string;
+  to: string;
+}) {
+  return (
+    <Link className="panel stat" to={to}>
+      <Icon size={22} />
+      <div>
+        <strong>{value}</strong>
+        <span>{label}</span>
+      </div>
+    </Link>
+  );
+}
+
+function SavedProjects({ items }: { items: Project[] | null }) {
+  if (!items)
+    return (
+      <p role="alert">
+        Could not read saved projects.{' '}
+        <Link to="/designcraft/projects">Open DesignCraft recovery</Link>
+      </p>
+    );
+  if (!items.length)
+    return (
+      <div className="panel empty-state">
+        <FolderPlus size={32} />
+        <h3>No saved projects yet</h3>
+        <p>Start building your first project.</p>
+        <Link className="action outline" to="/dashboard/projects">
+          Explore projects
+        </Link>
+      </div>
+    );
+  return (
+    <div className="panel saved-list">
+      {items.map((item) => (
+        <Link key={item.id} to={'/projects/' + item.id}>
+          {item.name}
+          <small>{toolNames[item.tool]}</small>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Overview({ user }: { user: User }) {
+  const saved = useSavedProjects();
+  const { count, total } = useProgress();
+  const name = displayName(user);
+  return (
+    <div className="overview">
+      <section>
+        <h1>Welcome back{name && ', ' + name}!</h1>
+        <p>What would you like to build today?</p>
+      </section>
+      <section className="summary-grid" aria-label="Activity on this device">
+        <SummaryCard
+          icon={Folder}
+          label="Saved projects"
+          value={saved?.length ?? 'Unavailable'}
+          to="/dashboard/my-projects"
+        />
+        <SummaryCard
+          icon={CircleCheck}
+          label="Completed activities"
+          value={count ?? 'Unavailable'}
+          to="/dashboard/progress"
+        />
+        <SummaryCard
+          icon={ChartColumn}
+          label="Learning progress"
+          value={
+            count === undefined
+              ? 'Unavailable'
+              : Math.round((count / total) * 100) + '%'
+          }
+          to="/dashboard/progress"
+        />
+      </section>
+      <section>
+        <SectionHeader title="Quick access to labs" />
+        <LabGrid compact />
+      </section>
+      <section>
+        <SectionHeader title="My projects">
+          <Link to="/dashboard/my-projects">View all</Link>
+        </SectionHeader>
+        <SavedProjects items={saved?.slice(0, 3) ?? null} />
+      </section>
+      <section>
+        <SectionHeader title="Featured project" />
+        <ProjectCard personal />
+      </section>
+      <section>
+        <SectionHeader title="Continue learning" />
+        <div className="learn-links">
+          <Link className="panel" to="/dashboard/curriculum">
+            <BookOpen />
+            Curriculum
+            <ArrowRight size={18} />
+          </Link>
+          <Link className="panel" to="/dashboard/exam-prep">
+            <GraduationCap />
+            ExamPrep
+            <ArrowRight size={18} />
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function MyProjects() {
+  const saved = useSavedProjects();
+  return (
+    <section>
+      <h1>My Projects</h1>
+      <p>Designs saved in this browser for your account.</p>
+      <SavedProjects items={saved} />
+      <Link className="action outline" to="/designcraft/projects">
+        Manage DesignCraft projects
+      </Link>
+    </section>
+  );
+}
+
+function Progress() {
+  const { designs, lessons, sql, count, total } = useProgress();
+  return (
+    <section>
+      <h1>My Progress</h1>
+      <p>
+        {count === undefined
+          ? 'Some progress could not be read.'
+          : count + ' of ' + total + ' activities complete on this device.'}
+      </p>
+      <div className="panel">
+        <p>
+          <Link to="/designcraft">DesignCraft</Link> · {designs} of {lessons}{' '}
+          lessons complete
+        </p>
+        <p>
+          <Link to="/sqlcraft/progress">SQLCraft</Link> ·{' '}
+          {sql === undefined
+            ? 'Progress unavailable'
+            : sql + ' of ' + challenges.length + ' challenges complete'}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function DashboardPages({
+  user,
+  dark,
+  toggle,
+}: {
+  user: User;
+  dark: boolean;
+  toggle: () => void;
+}) {
+  return (
+    <Routes>
+      <Route path="/dashboard" element={<Overview user={user} />} />
+      <Route path="/dashboard/curriculum" element={<Curriculum personal />} />
+      <Route path="/dashboard/labs" element={<Labs />} />
+      <Route path="/dashboard/projects" element={<ProjectLibrary personal />} />
+      <Route
+        path="/dashboard/projects/mobile-registration"
+        element={<ProjectOutline personal />}
+      />
+      <Route
+        path="/dashboard/exam-prep"
+        element={<Placeholder title="ExamPrep" personal />}
+      />
+      <Route
+        path="/dashboard/classwork"
+        element={<Placeholder title="Classwork" personal />}
+      />
+      <Route
+        path="/dashboard/homework"
+        element={<Placeholder title="Homework" personal />}
+      />
+      <Route path="/dashboard/my-projects" element={<MyProjects />} />
+      <Route path="/dashboard/progress" element={<Progress />} />
+      <Route
+        path="/dashboard/settings"
+        element={
+          <section>
+            <h1>Account settings</h1>
+            <article className="panel">
+              <h2>{user.email}</h2>
+              <p>
+                Free account ·{' '}
+                {user.user_metadata?.account_type === 'teacher'
+                  ? 'Teacher'
+                  : 'Independent learner'}
+              </p>
+              <p>
+                Projects and progress are saved in this browser on this device.
+              </p>
+              <button className="action outline" onClick={toggle}>
+                Use {dark ? 'light' : 'dark'} mode
+              </button>
+            </article>
+          </section>
+        }
+      />
+      <Route
+        path="/account"
+        element={<Navigate replace to="/dashboard/settings" />}
+      />
+      <Route
+        path="/workspace/projects"
+        element={<Navigate replace to="/dashboard/my-projects" />}
+      />
+      <Route
+        path="/workspace/projects/mobile-registration"
+        element={
+          <Navigate replace to="/dashboard/projects/mobile-registration" />
+        }
+      />
+      <Route
+        path="/workspace/progress"
+        element={<Navigate replace to="/dashboard/progress" />}
+      />
+      <Route path="*" element={<Navigate replace to="/dashboard" />} />
+    </Routes>
+  );
+}

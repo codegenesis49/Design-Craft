@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FormCraft — Build &amp; Testing Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">FC</span>
+      <div class="brand-text">
+        <h1>FormCraft <span>Studio</span></h1>
+        <p>Design it. Break it on purpose. Prove it works.</p>
+      </div>
+    </div>
+
+    <!-- Tab navigation between the five main stages of the workflow -->
+    <nav class="tabs" role="tablist" aria-label="App sections">
+      <button class="tab-btn active" data-tab="build">1. Build</button>
+      <button class="tab-btn" data-tab="test">2. Test Form</button>
+      <button class="tab-btn" data-tab="technical">3. Technical Testing</button>
+      <button class="tab-btn" data-tab="user">4. User Testing</button>
+      <button class="tab-btn" data-tab="summary">5. Summary Report</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ============ SECTION 1: BUILD ============ -->
+    <section id="tab-build" class="tab-panel active">
+      <div class="builder-grid">
+
+        <!-- LEFT: TOOL PANEL -->
+        <aside class="panel tool-panel">
+          <h2>Field Tools</h2>
+          <p class="hint">Drag a tool onto the phone screen to add it to your form.</p>
+          <ul class="tool-list" id="toolList">
+            <li class="tool-item" draggable="true" data-type="label">🏷️ Label</li>
+            <li class="tool-item" draggable="true" data-type="text">🔤 Text / number box</li>
+            <li class="tool-item" draggable="true" data-type="password">🔒 Password input</li>
+            <li class="tool-item" draggable="true" data-type="select">📋 Dropdown list</li>
+            <li class="tool-item" draggable="true" data-type="checkbox">☑️ Checkbox</li>
+            <li class="tool-item" draggable="true" data-type="radio">🔘 Radio buttons</li>
+            <li class="tool-item" draggable="true" data-type="textarea">📝 Text area</li>
+            <li class="tool-item" draggable="true" data-type="submit">🚀 Submit button</li>
+          </ul>
+        </aside>
+
+        <!-- CENTRE: PHONE PREVIEW -->
+        <section class="panel preview-panel">
+          <h2>App Preview</h2>
+          <p class="hint">Drag components anywhere on the screen. Click empty space to edit Page Settings.</p>
+          <div class="mode-switch" aria-label="Build preview mode">
+            <button type="button" id="designModeBtn" class="mode-btn active">Design Mode</button>
+            <button type="button" id="previewModeBtn" class="mode-btn">Preview Mode</button>
+          </div>
+
+          <div class="phone" id="buildPhone">
+            <div class="phone-notch"></div>
+            <div class="phone-screen" id="dropZone">
+              <div class="empty-msg" id="emptyMsg">Drag tools here to start building your form</div>
+              <div class="field-list" id="fieldList"></div>
+            </div>
+
+            <div class="phone-resize-handle phone-resize-n" data-dir="n" title="Resize from top"></div>
+            <div class="phone-resize-handle phone-resize-e" data-dir="e" title="Resize from right"></div>
+            <div class="phone-resize-handle phone-resize-s" data-dir="s" title="Resize from bottom"></div>
+            <div class="phone-resize-handle phone-resize-w" data-dir="w" title="Resize from left"></div>
+            <div class="phone-resize-handle phone-resize-ne" data-dir="ne" title="Resize from top-right"></div>
+            <div class="phone-resize-handle phone-resize-nw" data-dir="nw" title="Resize from top-left"></div>
+            <div class="phone-resize-handle phone-resize-se" data-dir="se" title="Resize from bottom-right"></div>
+            <div class="phone-resize-handle phone-resize-sw" data-dir="sw" title="Resize from bottom-left"></div>
+          </div>
+        </section>
+
+        <!-- RIGHT: SETTINGS PANEL - a collapsible accordion of 4 sections -->
+        <aside class="panel settings-panel">
+          <h2>Settings</h2>
+
+          <div class="accordion" id="settingsAccordion">
+
+            <!-- ---- FIELD SETTINGS ---- -->
+            <div class="accordion-section" id="acc-field">
+              <button type="button" class="accordion-header" data-section="field">
+                <span>Field Settings</span>
+                <span class="accordion-toggle" id="toggle-field">−</span>
+              </button>
+              <div class="accordion-body" id="body-field">
+                <div id="noSelectionField" class="hint"><strong>Page Settings</strong><br>No component is selected. Use Device Settings below to change the screen background, device type and display size.</div>
+
+                <form id="settingsForm" class="settings-form hidden">
+                  <label class="s-label">Component ID
+                    <input type="text" id="setComponentId" readonly>
+                  </label>
+
+                  <label class="s-label" id="wrapLabelText"><span id="setLabelCaption">Text</span>
+                    <input type="text" id="setLabel">
+                  </label>
+
+                  <label class="s-label" id="wrapPlaceholder">Placeholder text
+                    <input type="text" id="setPlaceholder">
+                  </label>
+
+                  <label class="s-label" id="wrapDataType">Data type
+                    <select id="setDataType">
+                      <option value="String">String</option>
+                      <option value="Integer">Integer</option>
+                      <option value="Real">Real</option>
+                      <option value="Decimal">Decimal</option>
+                      <option value="Percentage">Percentage</option>
+                      <option value="Currency">Currency</option>
+                      <option value="Boolean">Boolean</option>
+                      <option value="Date">Date</option>
+                    </select>
+                  </label>
+
+                  <label class="s-label" id="wrapCurrency">Currency
+                    <select id="setCurrency">
+                      <option value="GBP">GBP £</option>
+                      <option value="USD">USD $</option>
+                      <option value="EUR">EUR €</option>
+                      <option value="NGN">NGN ₦</option>
+                    </select>
+                  </label>
+
+                  <label class="s-label" id="wrapOptions">Dropdown / radio options
+                    <textarea id="setOptions" rows="3" placeholder="One option per line"></textarea>
+                  </label>
+
+                  <label class="s-label" id="wrapVerification">Verification method
+                    <select id="setVerification">
+                      <option value="none">None</option>
+                      <option value="doubleEntryLinked">Double entry - match another text box</option>
+                      <option value="manualCheck">Manual checking - must match expected value</option>
+                      <option value="reviewBeforeSubmit">Review before submit</option>
+                    </select>
+                  </label>
+
+                  <label class="s-label wrap-hidden" id="wrapVerificationTarget">Linked text box
+                    <select id="setVerificationTarget"></select>
+                    <small>Choose the second text box that this value must match.</small>
+                  </label>
+
+                  <label class="s-label wrap-hidden" id="wrapManualVerificationValue">Expected value for manual checking
+                    <input type="text" id="setManualVerificationValue" placeholder="Value the tester will compare against">
+                    <small>This simulates manually checking the entered value against a trusted source.</small>
+                  </label>
+                </form>
+
+                <div id="labelHint" class="hint hidden">This is a display-only label. Use the Formatting tab below to style it.</div>
+                <div id="submitHint" class="hint hidden">This creates a real &lt;button&gt; element. Use "Field label" above to set its text.</div>
+              </div>
+            </div>
+
+            <!-- ---- FORMATTING ---- -->
+            <div class="accordion-section" id="acc-formatting">
+              <button type="button" class="accordion-header" data-section="formatting">
+                <span>Formatting</span>
+                <span class="accordion-toggle" id="toggle-formatting">+</span>
+              </button>
+              <div class="accordion-body" id="body-formatting">
+                <div id="noSelectionFormatting" class="hint">Select a field in the preview to style it here.</div>
+
+                <form id="formattingForm" class="settings-form hidden">
+                  <label class="s-label">Font family
+                    <select id="fmtFontFamily">
+                      <option value="system">System default</option>
+                      <option value="Arial, sans-serif">Arial</option>
+                      <option value="Georgia, serif">Georgia</option>
+                      <option value="'Courier New', monospace">Courier New</option>
+                      <option value="Verdana, sans-serif">Verdana</option>
+                    </select>
+                  </label>
+
+                  <label class="s-label">Font size (px)
+                    <input type="number" id="fmtFontSize" min="10" max="40" value="14">
+                  </label>
+
+                  <label class="s-label">Font colour
+                    <input type="color" id="fmtFontColor" value="#1b2430">
+                  </label>
+
+                  <label class="s-label" id="wrapFmtBg">Background colour
+                    <input type="color" id="fmtBgColor" value="#ffffff">
+                  </label>
+
+                  <label class="s-check" id="wrapFmtTransparentBg">
+                    <input type="checkbox" id="fmtTransparentBg"> No background / transparent
+                  </label>
+
+                  <label class="s-label" id="wrapFmtBorderColor">Border colour
+                    <input type="color" id="fmtBorderColor" value="#d7dee3">
+                  </label>
+
+                  <label class="s-label" id="wrapFmtBorderRadius">Border radius (px)
+                    <input type="number" id="fmtBorderRadius" min="0" max="40" value="6">
+                  </label>
+
+                  <label class="s-label">Alignment
+                    <select id="fmtAlign">
+                      <option value="left">Left</option>
+                      <option value="center">Centre</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </label>
+
+                  <label class="s-label">Width (px)
+                    <input type="number" id="fmtWidth" min="60" max="600">
+                  </label>
+
+                  <label class="s-label">Height (px)
+                    <input type="number" id="fmtHeight" min="26" max="900">
+                  </label>
+                </form>
+              </div>
+            </div>
+
+            <!-- ---- VALIDATION SETTINGS ---- -->
+            <div class="accordion-section" id="acc-validation">
+              <button type="button" class="accordion-header" data-section="validation">
+                <span>Validation Settings</span>
+                <span class="accordion-toggle" id="toggle-validation">−</span>
+              </button>
+              <div class="accordion-body" id="body-validation">
+                <div id="noSelectionValidation" class="hint">Select a field in the preview to add validation rules.</div>
+                <div id="notApplicableValidation" class="hint hidden">Validation does not apply to this item.</div>
+
+                <form id="validationForm" class="settings-form hidden">
+
+                  <!-- 1. Presence check -->
+                  <div class="val-rule">
+                    <label class="s-check"><input type="checkbox" id="valPresence"> Presence check</label>
+                    <p class="rule-help">Checks that the user has entered something.</p>
+                  </div>
+
+                  <!-- 2. Type check -->
+                  <div class="val-rule">
+                    <label class="s-check"><input type="checkbox" id="valTypeCheck"> Data type check</label>
+                    <p class="rule-help">Checks that the data entered is the required data type.</p>
+                  </div>
+
+                  <!-- 3. Range check -->
+                  <div class="val-rule">
+                    <label class="s-check"><input type="checkbox" id="valRangeEnabled"> Range check</label>
+                    <p class="rule-help">Checks that the value is within the allowed minimum and maximum range.</p>
+                    <div class="val-subfields" id="wrapRangeFields">
+                      <label>Minimum value <input type="text" id="valRangeMin"></label>
+                      <label>Maximum value <input type="text" id="valRangeMax"></label>
+                    </div>
+                  </div>
+
+                  <!-- 4. Length check -->
+                  <div class="val-rule">
+                    <label class="s-check"><input type="checkbox" id="valLengthEnabled"> Length check</label>
+                    <p class="rule-help">Checks that the text has the required number of characters.</p>
+                    <div class="val-subfields" id="wrapLengthFields">
+                      <label>Min characters <input type="number" id="valLengthMin" min="0"></label>
+                      <label>Max characters <input type="number" id="valLengthMax" min="0"></label>
+                    </div>
+                  </div>
+
+                  <!-- 5. Format check -->
+                  <div class="val-rule">
+                    <label class="s-check"><input type="checkbox" id="valFormatEnabled"> Format check</label>
+                    <p class="rule-help">Checks that the data follows a required pattern, such as an email address.</p>
+                    <div class="val-subfields" id="wrapFormatFields">
+                      <select id="valFormatType">
+                        <option value="none">None</option>
+                        <option value="email">Email address</option>
+                        <option value="ukPostcode">UK postcode</option>
+                        <option value="phone">Phone number</option>
+                        <option value="dateFormat">Date format (DD/MM/YYYY)</option>
+                        <option value="currency">Currency</option>
+                        <option value="custom">Custom pattern</option>
+                      </select>
+                      <label id="wrapFormatCustom" class="wrap-hidden">Custom regex pattern
+                        <input type="text" id="valFormatCustom" placeholder="e.g. ^[A-Z]{2}[0-9]{4}$">
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- 6. Lookup check -->
+                  <div class="val-rule">
+                    <label class="s-check"><input type="checkbox" id="valLookupEnabled"> Lookup check</label>
+                    <p class="rule-help">Checks that the value matches one of the allowed values in a list.</p>
+                    <div class="val-subfields" id="wrapLookupFields">
+                      <input type="text" id="valLookupValues" placeholder="Red, Blue, Green">
+                    </div>
+                  </div>
+
+                  <!-- 7. Input mask -->
+                  <div class="val-rule">
+                    <label class="s-check"><input type="checkbox" id="valMaskEnabled"> Input mask</label>
+                    <p class="rule-help">Guides the user to enter data in a specific structure.</p>
+                    <div class="val-subfields" id="wrapMaskFields">
+                      <select id="valMaskPattern">
+                        <option value="none">None</option>
+                        <option value="ukPostcode">UK postcode: AA99 9AA</option>
+                        <option value="cardNumber">Card number: 0000-0000-0000-0000</option>
+                        <option value="schoolId">School ID: STU-0000</option>
+                        <option value="phone">Phone: 00000 000000</option>
+                        <option value="customDate">Custom date: 0000/0000/00</option>
+                        <option value="custom">Custom mask</option>
+                      </select>
+                      <label id="wrapMaskCustom" class="wrap-hidden">Custom mask pattern
+                        <input type="text" id="valMaskCustom" placeholder="0 = digit, A = letter, X = any">
+                        <small>Example: 0000/0000/00 &nbsp;→&nbsp; 2026/0715/09</small>
+                      </label>
+                      <div id="maskPreviewBox" class="mask-preview-box">
+                        <strong>Mask preview:</strong>
+                        <span id="maskPreviewText">Choose or enter a mask</span>
+                      </div>
+                    </div>
+                  </div>
+
+                </form>
+              </div>
+            </div>
+
+            <!-- ---- DEVICE SETTINGS (global - not tied to a selected field) ---- -->
+            <div class="accordion-section" id="acc-device">
+              <button type="button" class="accordion-header" data-section="device">
+                <span>Device Settings</span>
+                <span class="accordion-toggle" id="toggle-device">+</span>
+              </button>
+              <div class="accordion-body" id="body-device">
+                <div class="device-row">
+                  <label class="d-field">Device
+                    <select id="deviceOS">
+                      <option value="ios">iOS</option>
+                      <option value="android">Android</option>
+                    </select>
+                  </label>
+                  <label class="d-field">Screen size
+                    <select id="deviceSize">
+                      <option value="small">Small phone</option>
+                      <option value="medium" selected>Medium phone</option>
+                      <option value="large">Large phone</option>
+                      <option value="custom">Custom size</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="device-row">
+                  <label class="d-field wrap-hidden" id="wrapCustomWidth">Width (px)
+                    <input type="number" id="deviceCustomWidth" min="240" max="600" value="375">
+                  </label>
+                  <label class="d-field wrap-hidden" id="wrapCustomHeight">Height (px)
+                    <input type="number" id="deviceCustomHeight" min="400" max="1000" value="667">
+                  </label>
+                </div>
+                <div class="device-readout">Width: <strong id="deviceWidthDisplay">375</strong>&nbsp;px &nbsp;·&nbsp; Height: <strong id="deviceHeightDisplay">667</strong>&nbsp;px</div>
+
+                <label class="d-field">Screen background colour
+                  <input type="color" id="deviceScreenBg" value="#fbfcfd">
+                </label>
+
+                <div class="statusbar-settings">
+                  <span class="ss-title">Status bar</span>
+                  <label class="s-check small"><input type="checkbox" id="sbShow" checked> Show</label>
+                  <label class="d-field tiny">Battery %
+                    <input type="number" id="sbBattery" min="0" max="100" value="82">
+                  </label>
+                  <label class="s-check small"><input type="checkbox" id="sbWifi" checked> Wi-Fi</label>
+                  <label class="d-field tiny">Time
+                    <input type="text" id="sbTime" value="9:41" maxlength="5">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <button type="button" id="deleteFieldBtn" class="btn btn-danger btn-block hidden">🗑 Delete this field</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 2: TEST MODE ============ -->
+    <section id="tab-test" class="tab-panel">
+      <div class="test-grid">
+        <div class="panel">
+          <h2>Test Your Form</h2>
+          <p class="hint">Fill in the form as if you were a user. Try to break it! Then check the messages you get.</p>
+          <div class="phone">
+            <div class="phone-notch"></div>
+            <div class="phone-screen" id="testScreen"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>What just happened?</h2>
+          <div id="testResultLog" class="result-log">
+            <p class="hint">Your submission result will appear here, along with an explanation of which checks ran.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 3: TECHNICAL TESTING TABLE ============ -->
+    <section id="tab-technical" class="tab-panel">
+      <div class="panel wide-panel">
+        <h2>Technical Testing Table</h2>
+        <div class="learning-note">
+          <strong>Technical testing:</strong> checking that the solution works correctly using planned test data. For example, testing blank data, valid data and invalid data to see whether validation works.
+        </div>
+        <p class="hint">Record real test cases: what you typed in, what you expected, and what actually happened.</p>
+        <div class="table-wrap">
+          <table id="testTable">
+            <thead>
+              <tr>
+                <th>Test&nbsp;ID</th>
+                <th>Field Tested</th>
+                <th>Test Data</th>
+                <th>Expected Result</th>
+                <th>Actual Result</th>
+                <th>Pass / Fail</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="testTableBody"></tbody>
+          </table>
+        </div>
+        <button id="addTestRow" class="btn btn-primary">➕ Add test case</button>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 4: USER TESTING ============ -->
+    <section id="tab-user" class="tab-panel">
+      <div class="panel wide-panel">
+        <h2>User Testing Checklist</h2>
+        <div class="learning-note">
+          <strong>User testing:</strong> checking whether real users can understand and use the solution easily.
+        </div>
+        <div class="learning-note accessibility-note">
+          <strong>Accessibility:</strong> designing a system so people with different needs can use it. This can include clear labels, readable text, good colour contrast, large buttons, simple instructions, keyboard-friendly controls and helpful error messages.
+        </div>
+        <p class="hint">Ask a classmate to try your form. Record what they say.</p>
+
+        <div class="user-grid">
+          <label class="s-check">
+            <input type="checkbox" id="u_easy"> Is the form easy to use?
+          </label>
+          <label class="s-check">
+            <input type="checkbox" id="u_labels"> Are the labels clear?
+          </label>
+          <label class="s-check">
+            <input type="checkbox" id="u_errors"> Are the error messages helpful?
+          </label>
+          <label class="s-check">
+            <input type="checkbox" id="u_layout"> Is the layout clear?
+          </label>
+          <label class="s-check">
+            <input type="checkbox" id="u_access_labels"> Are labels and instructions easy to understand?
+          </label>
+          <label class="s-check">
+            <input type="checkbox" id="u_access_text"> Is the text large enough to read?
+          </label>
+          <label class="s-check">
+            <input type="checkbox" id="u_access_colour"> Is there good colour contrast?
+          </label>
+          <label class="s-check">
+            <input type="checkbox" id="u_access_buttons"> Are buttons/input boxes large enough to use?
+          </label>
+        </div>
+
+        <label class="s-label">What was confusing?
+          <textarea id="u_confusing" rows="2"></textarea>
+        </label>
+
+        <label class="s-label">How could this form be made more accessible?
+          <textarea id="u_accessibility" rows="2" placeholder="Example: increase font size, improve colour contrast, make buttons larger"></textarea>
+        </label>
+
+        <label class="s-label">Suggested improvement
+          <textarea id="u_improvement" rows="2"></textarea>
+        </label>
+
+        <label class="s-label">Rating out of 5
+          <select id="u_rating">
+            <option value="">-- choose a rating --</option>
+            <option value="1">1 - Poor</option>
+            <option value="2">2 - Needs work</option>
+            <option value="3">3 - OK</option>
+            <option value="4">4 - Good</option>
+            <option value="5">5 - Excellent</option>
+          </select>
+        </label>
+
+        <button id="saveUserTest" class="btn btn-primary">💾 Save feedback</button>
+        <span id="userSaveMsg" class="save-msg"></span>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 5: SUMMARY REPORT ============ -->
+    <section id="tab-summary" class="tab-panel">
+      <div class="panel wide-panel" id="summaryPanel">
+        <div class="summary-header">
+          <h2>Summary Report</h2>
+          <button id="printReport" class="btn btn-primary">🖨 Print report</button>
+        </div>
+        <div id="summaryContent"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    FormCraft Studio — a build, format and test workshop for real-world forms, powered by HTML, CSS and JavaScript only.
+  </footer>
+
+<script src="script.js"></script>
+</body>
+</html>

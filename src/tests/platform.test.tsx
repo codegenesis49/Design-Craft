@@ -26,16 +26,24 @@ it('exposes all five shortcuts and keeps working labs directly accessible', () =
       </AuthGate>
     </MemoryRouter>,
   );
-  const labs = within(
-    screen.getByRole('navigation', { name: 'Lab shortcuts' }),
-  );
-  expect(labs.getAllByRole('link').map((link) => link.textContent)).toEqual([
+  expect(screen.getAllByRole('banner')).toHaveLength(1);
+  expect(screen.queryByText(/Hospital self-service/)).toBeNull();
+  const labs = within(screen.getByRole('main'));
+  expect(
+    labs
+      .getAllByRole('heading', { level: 3 })
+      .slice(0, 5)
+      .map((h) => h.textContent),
+  ).toEqual([
+    'FormCraft',
     'SQLCraft',
     'DesignCraft',
-    'FormCraft',
     'CodeCraft',
     'NetworkCraft',
   ]);
+  expect(labs.getByText('FormCraft').closest('a')?.getAttribute('href')).toBe(
+    '/formcraft',
+  );
   expect(labs.getByText('SQLCraft').closest('a')?.getAttribute('href')).toBe(
     '/sqlcraft',
   );
@@ -56,6 +64,8 @@ it('keeps the project library public and the personal project preview protected'
   expect(
     screen.getByRole('heading', { name: 'Mobile Registration System' }),
   ).toBeTruthy();
+  fireEvent.click(screen.getByText('Explore project'));
+  expect(screen.getByText('Project outline')).toBeTruthy();
   fireEvent.click(screen.getByText('View in My Workspace'));
   expect(
     screen.getByRole('heading', { name: 'Sign in to ITCraft Lab' }),
@@ -89,12 +99,12 @@ function renderAccount(path: string) {
 
 it('opens the free dashboard after sign-in and keeps the sidebar across sections', () => {
   renderAccount('/sign-in');
-  expect(screen.getByText('Welcome, sam!')).toBeTruthy();
-  expect(screen.getByText(/No projects yet/)).toBeTruthy();
-  expect(screen.getByText(/Start a lesson/)).toBeTruthy();
+  expect(screen.getByText('Welcome back!')).toBeTruthy();
+  expect(screen.getByText(/No saved projects yet/)).toBeTruthy();
+  expect(screen.getByText(/Start building your first project/)).toBeTruthy();
   const toggle = screen.getByRole('button', { name: 'Toggle sidebar' });
   fireEvent.click(toggle);
-  expect(screen.queryByText('My Learning')).toBeNull();
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(toggle);
   for (const title of [
     'Curriculum',
@@ -107,11 +117,15 @@ it('opens the free dashboard after sign-in and keeps the sidebar across sections
     'My Progress',
     'Account settings',
   ]) {
-    fireEvent.click(screen.getByRole('link', { name: title }));
+    fireEvent.click(
+      within(screen.getByRole('complementary')).getByRole('link', {
+        name: title === 'Account settings' ? 'Settings' : title,
+      }),
+    );
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy();
   }
-  fireEvent.click(screen.getByText('Dashboard'));
-  fireEvent.click(screen.getByText('View in My Workspace'));
+  fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
+  fireEvent.click(screen.getByText('Explore project'));
   expect(screen.getByText('Project outline')).toBeTruthy();
 });
 
@@ -129,5 +143,55 @@ it('summarises only the signed-in learner’s local activity', () => {
   renderAccount('/workspace');
   expect(screen.getByText('My design')).toBeTruthy();
   expect(screen.queryByText('Guest work')).toBeNull();
-  expect(screen.getByText(/Challenges completed · 2/)).toBeTruthy();
+  expect(
+    screen.getByText('Completed activities').parentElement?.textContent,
+  ).toBe('2Completed activities');
+  expect(screen.getByText('6%')).toBeTruthy();
+  fireEvent.click(screen.getByText('Completed activities'));
+  expect(screen.getByText(/2 of 30 challenges complete/)).toBeTruthy();
+});
+
+it.each(['/formcraft', '/labs/formcraft'])(
+  'opens the bundled studio without login at %s',
+  (path) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AuthGate authClient={null}>
+          <App />
+        </AuthGate>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTitle('FormCraft Studio').getAttribute('src')).toBe(
+      './formcraft/index.html',
+    );
+  },
+);
+
+it('keeps guest projects accessible from the old projects bookmark', () => {
+  const project = createWorkspace().projects.create(
+    'My guest flowchart',
+    'flowchart',
+  );
+  render(
+    <MemoryRouter initialEntries={['/projects']}>
+      <AuthGate authClient={null}>
+        <App />
+      </AuthGate>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByText('My DesignCraft projects'));
+  expect(screen.getByText(project.name)).toBeTruthy();
+  expect(screen.getByText('Open').getAttribute('href')).toBe(
+    '/projects/' + project.id,
+  );
+});
+
+it.each([
+  ['/account', 'Account settings'],
+  ['/workspace/projects', 'My Projects'],
+  ['/workspace/progress', 'My Progress'],
+  ['/workspace/projects/mobile-registration', 'Mobile Registration System'],
+])('preserves the protected bookmark %s', (path, title) => {
+  renderAccount(path);
+  expect(screen.getByRole('heading', { name: title, level: 1 })).toBeTruthy();
 });

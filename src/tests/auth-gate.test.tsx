@@ -43,10 +43,10 @@ it('waits for session discovery and returns to a protected deep link after sign-
   expect(screen.getByRole('heading').textContent).toBe('Sign in to ITCraft Lab');
 
   act(() => emit({ user: { id: 'test-user', email_confirmed_at: '2026-01-01' } } as Session));
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome!');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome back!');
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' })));
   expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
-  expect(screen.getByRole('heading').textContent).toBe('Sign in to ITCraft Lab');
+  expect(screen.getByRole('heading').textContent).toBe('/');
   view.unmount();
   expect(unsubscribe).toHaveBeenCalledOnce();
 });
@@ -60,7 +60,7 @@ it('keeps protected content hidden when deployment configuration is missing', ()
   view.unmount();
 });
 
-it.each(['/', '/projects', '/sqlcraft', '/sqlcraft/studio'])('allows guests at %s', path => {
+it.each(['/', '/projects', '/formcraft', '/sqlcraft', '/sqlcraft/studio'])('allows guests at %s', path => {
   const view = render(<MemoryRouter initialEntries={[path]}>
     <AuthGate authClient={null}><ProtectedPage /></AuthGate>
   </MemoryRouter>);
