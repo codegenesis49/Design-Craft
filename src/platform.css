@@ -716,3 +716,30 @@
     gap: 2px;
   }
 }
+
+.formcraft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+}
+.formcraft-bar select,
+.formcraft-bar button {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: inherit;
+}
+.formcraft-bar-note {
+  color: #64748b;
+}
+.formcraft-bar p {
+  margin: 0;
+}
