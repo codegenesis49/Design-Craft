@@ -1,8 +1,11 @@
 import { createContext, useContext } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { LocalStorageDataService } from './dataService';
-import { ProjectStore } from './projects';
+import { ProjectStore, projectKey } from './projects';
+import { supabaseCloud } from './cloud';
+import { CloudProjectSync } from './cloudProjects';
 
-export function createWorkspace(userId?: string) {
+export function createWorkspace(userId?: string, client?: SupabaseClient | null) {
   const prefix = userId ? 'itcraft.user.' + userId + ':' : '';
   const storage = {
     getItem(key: string) { return localStorage.getItem(prefix + key); },
@@ -15,8 +18,17 @@ export function createWorkspace(userId?: string) {
       try { return storage.getItem(key); } catch { return null; }
     },
   });
+  // Signed-in users: the browser copy is a cache and Supabase is the source of
+  // truth. Guests keep browser-only storage.
+  const cloud = userId && client && typeof client.from === 'function'
+    ? new CloudProjectSync(supabaseCloud(client), storage)
+    : null;
+  const projectStorage = cloud ? {
+    ...storage,
+    setItem(key: string, value: string) { storage.setItem(key, value); if (key === projectKey) cloud.schedule(); },
+  } : storage;
   return {
-    storage, lessons, projects: new ProjectStore(storage),
+    storage, lessons, projects: new ProjectStore(projectStorage), cloud,
     database: prefix + 'itcraftlab-sqlcraft-v1',
     backupRecords() {
       const raw: Record<string, string> = {};
@@ -31,5 +43,6 @@ export function createWorkspace(userId?: string) {
   };
 }
 
-export const WorkspaceContext = createContext(createWorkspace());
+export type Workspace = ReturnType<typeof createWorkspace>;
+export const WorkspaceContext = createContext<Workspace>(createWorkspace());
 export const useWorkspace = () => useContext(WorkspaceContext);

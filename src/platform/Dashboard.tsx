@@ -10,7 +10,9 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { useCallback, useState } from 'react';
 import { useWorkspace } from '../data/workspace';
+import { useProjectsChanged } from '../components/CloudStatus';
 import { toolNames, type Project } from '../data/projects';
 import { challenges } from '../sqlcraft/challenges';
 import { validActivity } from '../sqlcraft/preferences';
@@ -33,11 +35,16 @@ export function displayName(user: User) {
 
 function useSavedProjects() {
   const { projects } = useWorkspace();
-  try {
-    return projects.list();
-  } catch {
-    return null;
-  }
+  const read = useCallback(() => {
+    try {
+      return projects.list();
+    } catch {
+      return null;
+    }
+  }, [projects]);
+  const [items, setItems] = useState(read);
+  useProjectsChanged(useCallback(() => setItems(read()), [read]));
+  return items;
 }
 
 function useProgress() {
