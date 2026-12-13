@@ -20,6 +20,7 @@
     "@fontsource/inter": "^5.1.0",
     "@fontsource/space-grotesk": "^5.1.0",
     "@lezer/highlight": "^1.2.5",
+    "@supabase/supabase-js": "^2.120.0",
     "@xyflow/react": "^12.3.5",
     "codemirror": "^6.0.2",
     "html-to-image": "^1.11.11",

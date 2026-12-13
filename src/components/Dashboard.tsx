@@ -1,6 +1,6 @@
+import { useWorkspace } from '../data/workspace';
 import { Link } from 'react-router-dom';
 import { Network, GitBranch, LayoutTemplate, Image, Palette, ArrowRight, FileCheck2, Clock3 } from 'lucide-react';
-import { dataService } from '../data/dataService';
 import { PROJECT_BRIEF, SavedRecord } from '../types';
 import { stepTitles, totalSteps } from './journeySteps';
 import { toolNames } from '../data/projects';
@@ -42,7 +42,9 @@ function progressOf(r: SavedRecord): number {
   return Math.round((r.maxStep / (totalSteps(r.moduleId) - 1)) * 100);
 }
 
-export default function Dashboard() {
+export default function Dashboard({ intro, children }: { intro?: React.ReactNode; children?: React.ReactNode }) {
+  const { lessons: dataService } = useWorkspace();
+
   const records = dataService.listAll();
   const inProgress = records.filter((r) => r.completionStatus === 'in-progress');
   const saved = records.filter((r) => r.completionStatus !== 'not-started');
@@ -51,6 +53,7 @@ export default function Dashboard() {
     <div className="page">
       <section className="hero">
         <div className="hero-copy">
+          {intro ?? <>
           <div className="eyebrow">Design Lab</div>
           <h1>Plan an IT solution like a professional designer</h1>
           <p className="muted" style={{ maxWidth: 560 }}>
@@ -58,9 +61,9 @@ export default function Dashboard() {
             advantages and disadvantages, and create your own designs for a realistic IT project.
           </p>
           <p className="small muted" style={{ maxWidth: 560 }}>
-            DesignCraft is part of a wider suite: plan here, then build the interface in FormCraft,
-            configure the system in SystemCraft and secure it in CyberCraft.
+            Explore the other labs above or open Projects to see how a design can become a working application.
           </p>
+          </>}
         </div>
         <div className="hero-side card card-pad">
           <div className="eyebrow">Current project</div>
@@ -70,6 +73,7 @@ export default function Dashboard() {
       </section>
       <div className="note project-actions"><strong>Keep every design</strong><span>Create and reopen your own projects, including mood boards.</span><Link className="btn btn-primary" to="/projects">My Projects</Link><Link className="btn btn-secondary" to="/resources">Visual examples</Link><Link className="btn btn-secondary" to="/assessment">End-of-module assessment</Link></div>
 
+      {children}
       {inProgress.length > 0 && (
         <>
           <div className="section-title">

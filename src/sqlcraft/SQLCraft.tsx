@@ -1,11 +1,10 @@
+import { useWorkspace } from '../data/workspace';
 import { selectTable, teachingIdentifier } from './teachingSql';
 import { useEffect, useRef, useState } from 'react';
 import Papa from 'papaparse';
 import {
   StudioEngine,
-  listProjects,
-  saveProject,
-  deleteProject,
+  studioStorage,
   type Reply,
   type Saved,
 } from './engine';
@@ -46,6 +45,7 @@ function exportResult(result: Result) {
   );
 }
 export default function SQLCraft() {
+  const { listProjects, saveProject, deleteProject } = studioStorage(useWorkspace().database);
   const ref = useRef<StudioEngine | undefined>(undefined);
   const [name, setName] = useState('MusicDB');
   const [draftName, setDraftName] = useState('MyDatabase');

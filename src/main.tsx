@@ -11,11 +11,12 @@ import '@xyflow/react/dist/style.css';
 import './styles.css';
 import './enhancements.css';
 import App from './App';
+import { AuthGate } from './auth/AuthGate';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HashRouter>
-      <App />
+      <AuthGate><App /></AuthGate>
     </HashRouter>
   </React.StrictMode>
 );

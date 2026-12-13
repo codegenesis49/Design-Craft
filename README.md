@@ -37,3 +37,25 @@ The production build in `dist/` is fully static — host it on any web server or
 
 Wireframes, Visualisation Diagrams and Mood Boards are shown as “Coming later” cards only.
 No accounts, classes, homework or email invitations.
+
+## Supabase Auth
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in a local
+`.env.local` file or in the deployment environment before building.
+Vite exposes both values in the browser bundle. Use the project's publishable
+key and keep all privileged credentials out of Vite variables.
+
+Enable Email and Confirm email in Supabase Auth. Set the site URL to the app's
+origin and allow the exact app root URLs for development and deployment under
+Redirect URLs. Email registration uses PKCE. Open the confirmation email in
+the same browser, or sign in with the verified address and password afterwards.
+Teacher and independent learner are profile labels only.
+
+Set VITE_FORMCRAFT_URL to the HTTPS address of the separately hosted FormCraft
+app to show its homepage link. DesignCraft and SQLCraft support guest use.
+The personal dashboard at /#/account requires a verified email.
+
+Projects, lessons, SQL progress and Studio databases stay on the device.
+Each signed-in user has their own browser storage namespace. Existing unowned
+data stays in the guest workspace. For shared computers, separate browser
+profiles provide protection from direct inspection of browser storage.

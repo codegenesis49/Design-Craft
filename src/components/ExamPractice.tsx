@@ -1,3 +1,4 @@
+import { useWorkspace } from '../data/workspace';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AttemptResult } from '../types';
@@ -7,6 +8,7 @@ import { ProjectTool, toolNames, downloadJSON } from '../data/projects';
 import { GlossaryText } from './Glossary';
 interface Progress { version:1; draft:Record<string,string>; attempts:AttemptResult[]; reviewing:boolean; }
 export function ExamPractice({tool,final=false}:{tool:ProjectTool;final?:boolean}) {
+  const { storage: localStorage } = useWorkspace();
   const key=`designcraft.practice.v1.${final?'final':tool}`;
   const [error,setError]=useState('');
   const [corrupt,setCorrupt]=useState(false);

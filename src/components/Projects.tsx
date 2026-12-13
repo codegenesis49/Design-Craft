@@ -1,7 +1,8 @@
+import { useWorkspace } from '../data/workspace';
 import { useCallback, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ReactFlowProvider } from '@xyflow/react';
-import { Project, ProjectTool, projectStore, toolNames, backupAll, downloadJSON } from '../data/projects';
+import { Project, ProjectTool, toolNames, backupAll, downloadJSON } from '../data/projects';
 import { SavedRecord } from '../types';
 import MindMapBuilder from './MindMapBuilder';
 import FlowchartBuilder from './FlowchartBuilder';
@@ -24,24 +25,25 @@ export function ProjectThumbnail({project}:{project:Project}) {
   </svg>;
 }
 export default function Projects() {
+  const workspace = useWorkspace();
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
-  const [projects,setProjects]=useState<Project[]>(()=>{try{return projectStore().list();}catch(e){setError(message(e));return [];}});
+  const [projects,setProjects]=useState<Project[]>(()=>{try{return workspace.projects.list();}catch(e){setError(message(e));return [];}});
   const [name,setName]=useState(''),[brief,setBrief]=useState(''),[tool,setTool]=useState<ProjectTool>('mindmap');
   const file=useRef<HTMLInputElement>(null);
   const [restore,setRestore]=useState(false);
-  function act(fn:()=>void){try{fn();setProjects(projectStore().list());setError('');}catch(e){setError(message(e));}}
-  async function importFile(f?:File){if(!f)return;try{if(f.size>15_000_000)throw new Error('This backup is too large (maximum 15 MB).');const n=projectStore().importProjects(JSON.parse(await f.text()),restore);setProjects(projectStore().list());setNotice(`Imported ${n} project(s) as new copies. Existing work was not overwritten.${restore?' Missing lesson and assessment progress was also restored when available.':''}`);setError('');}catch(e){setError(message(e));}if(file.current)file.current.value='';}
-  return <div className="page"><div className="section-title"><h1>My Projects</h1><button className="btn btn-secondary" onClick={()=>act(backupAll)}>Download full backup</button><button className="btn btn-secondary" onClick={()=>file.current?.click()}>Import project / backup</button><input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>importFile(e.target.files?.[0])}/></div>
+  function act(fn:()=>void){try{fn();setProjects(workspace.projects.list());setError('');}catch(e){setError(message(e));}}
+  async function importFile(f?:File){if(!f)return;try{if(f.size>15_000_000)throw new Error('This backup is too large (maximum 15 MB).');const n=workspace.projects.importProjects(JSON.parse(await f.text()),restore);setProjects(workspace.projects.list());setNotice(`Imported ${n} project(s) as new copies. Existing work was not overwritten.${restore?' Missing lesson and assessment progress was also restored when available.':''}`);setError('');}catch(e){setError(message(e));}if(file.current)file.current.value='';}
+  return <div className="page"><div className="section-title"><h1>My Projects</h1><button className="btn btn-secondary" onClick={()=>act(() => backupAll(workspace))}>Download full backup</button><button className="btn btn-secondary" onClick={()=>file.current?.click()}>Import project / backup</button><input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>importFile(e.target.files?.[0])}/></div>
     <p className="note">Saved on this browser only—not a private student account. Download a backup before changing computers or clearing browser data. Imports add project copies; they do not overwrite lesson progress.</p>
     <label className="backup-option"><input type="checkbox" checked={restore} onChange={e=>setRestore(e.target.checked)}/> When importing a full backup, also restore lesson and assessment progress if it is missing on this browser. Never overwrite existing progress.</label>
     {error&&<p role="alert" className="feedback bad">{error}</p>}{notice&&<p role="status" className="feedback good">{notice}</p>}
-    <form className="card card-pad project-create" onSubmit={e=>{e.preventDefault();act(()=>{projectStore().create(name,tool,brief);setName('');setBrief('');});}}>
+    <form className="card card-pad project-create" onSubmit={e=>{e.preventDefault();act(()=>{workspace.projects.create(name,tool,brief);setName('');setBrief('');});}}>
       <h2>New project</h2><label>Project name<input className="text-input" required maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Lost and found app"/></label>
       <label>Design tool<select className="text-input" value={tool} onChange={e=>setTool(e.target.value as ProjectTool)}>{Object.entries(toolNames).map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label>
       <label>Purpose / brief (optional)<textarea className="text-input" maxLength={2000} rows={2} value={brief} onChange={e=>setBrief(e.target.value)}/></label><button className="btn btn-primary">Create project</button>
     </form>
-    <div className="grid-modules" style={{marginTop:24}}>{projects.map(p=><article className="card card-pad" key={p.id}><ProjectThumbnail project={p}/><span className="badge badge-blue">{toolNames[p.tool]}</span><h2>{p.name}</h2><p className="small muted">Created {new Date(p.createdAt).toLocaleDateString('en-GB')}<br/>Edited {new Date(p.updatedAt).toLocaleString('en-GB')}</p><div className="project-actions"><Link className="btn btn-primary" to={`/projects/${p.id}`}>Open</Link><button className="btn btn-secondary" onClick={()=>act(()=>{const n=prompt('Project name',p.name);if(n?.trim())projectStore().save({...p,name:n.trim().slice(0,160)});})}>Rename</button><button className="btn btn-secondary" onClick={()=>act(()=>{projectStore().duplicate(p);})}>Duplicate</button><button className="btn btn-secondary" onClick={()=>downloadJSON({format:'designcraft-project',version:1,project:p},`${p.name}.json`)}>Download</button><button className="btn btn-danger" onClick={()=>{if(confirm(`Delete “${p.name}” from this browser? Download a copy first if you want to keep it.`))act(()=>projectStore().remove(p.id));}}>Delete</button></div></article>)}</div>
+    <div className="grid-modules" style={{marginTop:24}}>{projects.map(p=><article className="card card-pad" key={p.id}><ProjectThumbnail project={p}/><span className="badge badge-blue">{toolNames[p.tool]}</span><h2>{p.name}</h2><p className="small muted">Created {new Date(p.createdAt).toLocaleDateString('en-GB')}<br/>Edited {new Date(p.updatedAt).toLocaleString('en-GB')}</p><div className="project-actions"><Link className="btn btn-primary" to={`/projects/${p.id}`}>Open</Link><button className="btn btn-secondary" onClick={()=>act(()=>{const n=prompt('Project name',p.name);if(n?.trim())workspace.projects.save({...p,name:n.trim().slice(0,160)});})}>Rename</button><button className="btn btn-secondary" onClick={()=>act(()=>{workspace.projects.duplicate(p);})}>Duplicate</button><button className="btn btn-secondary" onClick={()=>downloadJSON({format:'designcraft-project',version:1,project:p},`${p.name}.json`)}>Download</button><button className="btn btn-danger" onClick={()=>{if(confirm(`Delete “${p.name}” from this browser? Download a copy first if you want to keep it.`))act(()=>workspace.projects.remove(p.id));}}>Delete</button></div></article>)}</div>
     {!projects.length&&!error&&<p>No projects yet. Create one above. Recognised existing lesson work is copied here once, without changing the lesson. These copies are separate from your ongoing guided lessons.</p>}
   </div>;
 }
@@ -50,14 +52,15 @@ export function ProjectEditor() {
   return <ProjectEditorBody key={id} id={id || ''}/>;
 }
 function ProjectEditorBody({id}:{id:string}) {
+  const workspace = useWorkspace();
   const [error,setError]=useState('');
-  const [project,setProject]=useState<Project|undefined>(()=>{try{return projectStore().get(id);}catch{return undefined;}});
+  const [project,setProject]=useState<Project|undefined>(()=>{try{return workspace.projects.get(id);}catch{return undefined;}});
   const latest=useRef(project);
   const update=useCallback((patch:Partial<SavedRecord>)=>{
     if(!latest.current)return;
     const next={...latest.current,record:{...latest.current.record,...patch}};
     latest.current=next;
-    try{const saved=projectStore().save(next);latest.current=saved;setProject(saved);setError('');}catch(e){setProject(next);setError(message(e));}
+    try{const saved=workspace.projects.save(next);latest.current=saved;setProject(saved);setError('');}catch(e){setProject(next);setError(message(e));}
   },[]);
   if(!project)return <div className="page"><h1>Project unavailable</h1><p>It may have been deleted, or this browser cannot read its stored data. No data has been reset.</p><Link to="/projects">Back to My Projects</Link></div>;
   return <div className="page" style={{maxWidth:'none'}}><div className="section-title"><Link className="btn btn-secondary" to="/projects">← My Projects</Link><h1>{project.name}</h1><span className="badge badge-blue">{toolNames[project.tool]}</span><button className="btn btn-secondary" onClick={()=>downloadJSON({format:'designcraft-project',version:1,project:latest.current},`${project.name}.json`)}>Download editable project</button></div>

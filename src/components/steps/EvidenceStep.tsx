@@ -35,7 +35,7 @@ export default function EvidenceStep({ moduleId, record, update, setCanContinue 
       </div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <Link className="btn btn-primary" to={`/evidence/${moduleId}`}><Printer size={16} /> Open printable evidence</Link>
-        <Link className="btn btn-secondary" to="/">Back to the dashboard</Link>
+        <Link className="btn btn-secondary" to="/designcraft">Back to the dashboard</Link>
       </div>
     </div>
   );

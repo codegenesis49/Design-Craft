@@ -113,15 +113,14 @@ export class ProjectStore {
     return copies.length;
   }
 }
-export const projectStore = () => new ProjectStore(window.localStorage);
+
 export function downloadJSON(value: unknown, name: string) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(value,null,2)], {type:'application/json'}));
   const a=document.createElement('a'); a.href=url; a.download=name.replace(/[^a-zA-Z0-9_.-]/g,'-'); a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-export function backupAll() {
+export function backupAll(workspace: { projects: ProjectStore; backupRecords(): Record<string,string> }) {
   let projects:Project[]=[];
-  try{projects=projectStore().list();}catch{/* Still allow a raw recovery backup of unreadable data. */}
-  const raw: Record<string,string>={};
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)!;if(k.startsWith('designcraft.'))raw[k]=localStorage.getItem(k)!;}
+  try{projects=workspace.projects.list();}catch{/* Still allow a raw recovery backup of unreadable data. */}
+  const raw = workspace.backupRecords();
   downloadJSON({format:'designcraft-backup',version:1,exportedAt:new Date().toISOString(),projects,raw},'DesignCraft-backup.json');
 }
