@@ -6,6 +6,15 @@ export const projects = [
     brief:
       'NovaFest is launching a mobile registration app for visitors. Last year, missing details, wrong emails and incorrect ticket codes caused delays at the festival entrance.',
     short: 'Register festival visitors and prevent ticket and email errors.',
+    // Problem and objectives restate the workbook brief; nothing is added.
+    problem:
+      'Last year, missing details, wrong emails and incorrect ticket codes caused delays at the festival entrance.',
+    objectives: [
+      'Register festival visitors through a mobile registration app.',
+      'Prevent missing details.',
+      'Prevent wrong email addresses.',
+      'Prevent incorrect ticket codes.',
+    ],
     db: 'NovaFestDB',
     table: 'tblVisitors',
     levels: {
@@ -88,6 +97,15 @@ export const projects = [
     brief:
       "Haberdashers' Crayford Academy is introducing a new Smart Canteen App to reduce queues during break and lunchtime. At the moment, students often spend too long waiting to order food, leaving them with less time to eat before their next lesson. Staff also experience problems with incorrect orders, missing information and students collecting the wrong meals. The school wants a simple, reliable mobile app that allows students to order their food before arriving at the restaurant. The app should help: Reduce waiting times.  Reduce data entry mistakes.  Help staff identify students quickly.  Ensure students collect the correct order.  Improve the overall lunchtime experience.",
     short: 'Help Crayford Academy pupils pre-order meals and avoid queues.',
+    problem:
+      'Students often spend too long waiting to order food, leaving them with less time to eat before their next lesson. Staff also experience problems with incorrect orders, missing information and students collecting the wrong meals.',
+    objectives: [
+      'Reduce waiting times.',
+      'Reduce data entry mistakes.',
+      'Help staff identify students quickly.',
+      'Ensure students collect the correct order.',
+      'Improve the overall lunchtime experience.',
+    ],
     db: 'CanteenDB',
     table: 'tblOrders',
     levels: {

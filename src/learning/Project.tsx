@@ -18,12 +18,47 @@ import {
 import { useWorkspace } from '../data/workspace';
 import { home, useLearning } from './session';
 import { recordTask } from './record';
-import { projects, success } from './workbook';
+import { projects } from './workbook';
+import { ChallengeBrief } from './ChallengeBrief';
 import { useWork, stages, type Brief } from './model';
 import { plan, required, verify, queries } from './require';
 import { Connection } from './Connection';
 import { Testing, Feedback } from './Testing';
 import { Studio, useTheme } from './Forms';
+import { Backend } from './formcraft/Backend';
+import { useCatalog } from './formcraft/useCatalog';
+import { projectDatabase, type Design } from './formcraft/design';
+import type { Work } from './model';
+
+function ProjectBackend({
+  work,
+  save,
+}: {
+  work: Work;
+  save: (patch: Partial<Work>) => void;
+}) {
+  const { database: store } = useWorkspace();
+  const { catalog, refresh } = useCatalog(store);
+  const [params] = useSearchParams();
+  const design = work.form as unknown as Design | undefined;
+  return (
+    <Backend
+      key={params.get('owner') ?? 'backend'}
+      work={{ form: design }}
+      save={({ form }) =>
+        save({ form: form as unknown as Work['form'], connection: undefined })
+      }
+      store={store}
+      catalog={catalog}
+      refresh={() => void refresh()}
+      database={work.database || projectDatabase(design)}
+      initial={{
+        owner: params.get('owner') ?? undefined,
+        event: params.get('event') ?? undefined,
+      }}
+    />
+  );
+}
 import '../sqlcraft/learning.css';
 const SQL = lazy(() => import('../sqlcraft/SQLCraft'));
 const launch = [
@@ -43,6 +78,7 @@ const labels: Record<string, string> = {
   formcraft: 'FormCraft',
   sqlcraft: 'SQLCraft',
   connections: 'Connections',
+  backend: 'Backend',
   testing: 'Testing',
 };
 export function Guided({ id }: { id: string }) {
@@ -235,6 +271,8 @@ function Workspace({ p }: { p: Brief }) {
               work={w}
               save={save}
               connections={root + '/connections'}
+              backend={root + '/backend'}
+              select={params.get('select')}
               theme={theme}
             />
           ) : sql ? (
@@ -259,7 +297,14 @@ function Workspace({ p }: { p: Brief }) {
           ) : (
             <main className="learning lab-content">
               {tab === 'connections' ? (
-                <Connection work={w} save={save} sql={root + '/sqlcraft'} />
+                <Connection
+                  work={w}
+                  save={save}
+                  sql={root + '/sqlcraft'}
+                  studio={root + '/formcraft'}
+                />
+              ) : tab === 'backend' ? (
+                <ProjectBackend work={w} save={save} />
               ) : tab === 'testing' ? (
                 <Testing work={w} save={save} theme={theme} p={p} />
               ) : (
@@ -272,16 +317,10 @@ function Workspace({ p }: { p: Brief }) {
                   </div>
                   {step !== 9 && <h1>{title(step)}</h1>}
                   {!step && (
-                    <>
-                      <article className="panel">
-                        <h2>{p.title}</h2>
-                        <p>{p.brief}</p>
-                        <p>
-                          Build and test a mobile form in FormCraft. Connect it
-                          to a database designed in SQLCraft. Use only fictional
-                          identities, contact details, passwords and payment
-                          values.
-                        </p>
+                    <ChallengeBrief
+                      p={p}
+                      level={w.level}
+                      levelPicker={
                         <div className="chips">
                           {Object.keys(p.levels).map((l) => (
                             <button
@@ -293,16 +332,8 @@ function Workspace({ p }: { p: Brief }) {
                             </button>
                           ))}
                         </div>
-                      </article>
-                      <article className="panel">
-                        <h2>Success criteria</h2>
-                        <ul>
-                          {success.map((s) => (
-                            <li key={s}>{s}</li>
-                          ))}
-                        </ul>
-                      </article>
-                    </>
+                      }
+                    />
                   )}
                   {step >= 1 && step <= 3 && (
                     <section className="panel scroll">
@@ -385,7 +416,12 @@ function Workspace({ p }: { p: Brief }) {
                     </section>
                   )}
                   {step === 5 && (
-                    <Connection work={w} save={save} sql={root + '/sqlcraft'} />
+                    <Connection
+                      work={w}
+                      save={save}
+                      sql={root + '/sqlcraft'}
+                      studio={root + '/formcraft'}
+                    />
                   )}
                   {step === 6 && (
                     <section className="panel">

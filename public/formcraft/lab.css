@@ -240,3 +240,27 @@ body.trial :is(.topbar, #mobile, .app-footer) {
     max-width: none;
   }
 }
+/* Identifiers, database bindings and events */
+.identity { display: grid; gap: 4px; margin: 4px 0 8px; }
+.identity input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.identity .uid { color: var(--ink-soft); font-size: 11px; }
+.acc-title { display: inline-flex; gap: 6px; align-items: center; }
+.binding-modes { display: grid; gap: 4px; margin-bottom: 8px; }
+.binding-modes .s-check { display: flex; gap: 6px; align-items: center; font-weight: 500; }
+.binding-type { margin: 4px 0; font-size: 12px; }
+.binding-status { margin: 6px 0; font-size: 12px; font-weight: 600; }
+.binding-status.ok { color: #047857; }
+.binding-status.warn { color: #92400e; }
+.binding-status.error { color: #b91c1c; }
+:root[data-theme='dark'] .binding-status.ok { color: #34d399; }
+:root[data-theme='dark'] .binding-status.warn { color: #fbbf24; }
+:root[data-theme='dark'] .binding-status.error { color: #f87171; }
+.binding-summary { display: block; padding: 6px 8px; border-radius: 6px; background: var(--teal-light); color: var(--ink); font-size: 12px; word-break: break-all; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.event-row { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.event-row:last-child { border-bottom: 0; }
+.action-summary { margin: 0; padding-left: 18px; font-size: 12px; }
+#testResultLog .console-success { color: #047857; margin: 2px 0; }
+#testResultLog .console-error { color: #b91c1c; margin: 2px 0; }
+#testResultLog .console-info { margin: 2px 0; }
+#testResultLog .console-message { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: var(--teal-light); font-weight: 600; }

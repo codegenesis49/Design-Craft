@@ -18,7 +18,7 @@ const fs = require('node:fs'),
       ])
     ).rows[0].value;
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/chromium',
+    executablePath: process.env.CHROME || '/usr/bin/chromium',
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/itcraft-browser-config' },
   });
   let p;

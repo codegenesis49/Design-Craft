@@ -11,6 +11,7 @@ export type Reply = {
   elapsed?: number;
   feedback?: string | null;
   bytes: Uint8Array;
+  value?: unknown;
 };
 export class StudioEngine {
   private worker?: Worker;

@@ -1,4 +1,11 @@
-import { useState, useRef, useEffect, type ReactNode } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  lazy,
+  Suspense,
+  type ReactNode,
+} from 'react';
 import {
   Link,
   useLocation,
@@ -16,6 +23,7 @@ import {
   Trophy,
   FolderPlus,
   ChartColumn,
+  Zap,
 } from 'lucide-react';
 import { LabGrid, Labs, ProjectLibrary } from '../platform/Catalog';
 import { Curriculum } from '../platform/Public';
@@ -27,6 +35,18 @@ import { challenges, levels } from '../sqlcraft/challenges';
 import { workbook, marks, workbookTitle } from '../sqlcraft/year11';
 import { useWorkspace } from '../data/workspace';
 import { validActivity } from '../sqlcraft/preferences';
+
+const TeacherLive = lazy(() => import('../live/TeacherLive'));
+
+// Available even when classroom services are switched off.
+function HostLiveGame() {
+  return (
+    <Link className="panel feature host-live" to="/teacher/itcraft-live">
+      <Zap />
+      Host a live game
+    </Link>
+  );
+}
 type Class = {
   id: string;
   name: string;
@@ -824,6 +844,12 @@ export function Teacher() {
     setTab('Overview');
     setNotice('');
   }, [pathname]);
+  if (page === 'itcraft-live')
+    return (
+      <Suspense fallback={<p role="status">Loading ITCraft Live…</p>}>
+        <TeacherLive />
+      </Suspense>
+    );
   if (page === 'projects') return <ProjectLibrary />;
   if (page === 'challenges') return <ChallengeLinks />;
   if (page === 'resources') return <Curriculum />;
@@ -840,6 +866,9 @@ export function Teacher() {
     return (
       <div className="learning">
         <h1>Teacher dashboard</h1>
+        <div className="cards">
+          <HostLiveGame />
+        </div>
         {status}
       </div>
     );
@@ -936,6 +965,7 @@ export function Teacher() {
           {title}
         </Link>
       ))}
+      <HostLiveGame />
     </div>
   );
   const events = [

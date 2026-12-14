@@ -1,0 +1,62 @@
+# Teacher accounts, FormCraft backend and ITCraft Live
+
+## Database migrations (not yet applied to the live project)
+
+Apply in order with the Supabase CLI or the SQL editor:
+
+1. `supabase/migrations/20261214090000_teacher_profiles.sql`: `public.profiles`,
+   teacher onboarding trigger, `public.is_teacher()`, teacher access requests.
+2. `supabase/migrations/20261214100000_itcraft_live.sql`: private
+   `itcraft_live` schema and the single `public.itcraft_live(action, payload)`
+   function.
+3. `supabase/migrations/20261214100100_itcraft_live_seed.sql`: qualifications,
+   the OCR J277 topic tree and 37 original practice questions saved as
+   **drafts awaiting review**. Nothing is published by the seed.
+
+## Manual configuration
+
+- **Content reviewers.** Platform drafts are published only by a content
+  reviewer: `insert into itcraft_live.content_admins values ('<user id>');`.
+  Teachers can also review a draft and add a published copy to their own bank
+  without a reviewer.
+- **Retention.** Schedule the clean-up (games and players older than 30 days):
+  `select cron.schedule('itcraft-live-retention', '15 3 * * *', 'select itcraft_live.purge()');`
+- **Teacher approval for existing learners.** See the comments at the end of
+  the teacher profiles migration.
+- **Auth.** Add `https://itcraftlab.uk` to the redirect URLs for email
+  confirmation and password reset. Leaked password protection is currently
+  off in Supabase Auth; turn it on under Authentication, Passwords.
+
+## Security model
+
+- Roles come from `public.profiles`, written only by the trigger and by
+  administrators. Later edits to `user_metadata` never change a role.
+- ITCraft Live tables have RLS enabled and no client policies. All access
+  goes through `public.itcraft_live`, which checks the caller on every call.
+- Answers are never sent to students before the reveal; scoring and
+  deadlines use the server clock (1.5 second grace for network delay).
+- Students join with a PIN and a nickname only. The server issues a random
+  participant token and stores only its SHA-256 hash. Joins are rate limited.
+- Learner SQL runs only in the browser (SQLite in a web worker), never on the
+  production database.
+
+## FormCraft script (ITCraft Script)
+
+A restricted Python-style language run by an interpreter in
+`src/learning/formcraft/script.ts`: no `eval`, `Function`, imports, classes or
+attribute access outside the documented objects (`form`, `db`, `session`,
+controls by identifier). Limits: 5,000 steps, 3 seconds, 20,000 characters of
+source. Database calls are parameterised and validated against the learner's
+own SQLite schema. The language reference is in the Backend tab.
+
+## Checks
+
+```
+npx vitest run
+node scripts/review/test-teacher.mjs          # profiles and RLS on PGlite
+node scripts/review/test-live.mjs             # ITCraft Live rules on PGlite
+# with the dev server on port 4260 (see docs/classroom.md for env values):
+CHROME=/usr/bin/google-chrome node scripts/review/formcraft-backend.cjs
+CHROME=/usr/bin/google-chrome node scripts/review/live.mjs
+CHROME=/usr/bin/google-chrome node scripts/review/project.cjs [--canteen]
+```

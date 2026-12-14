@@ -394,10 +394,9 @@ window.addEventListener('message', (event) => {
     requests.delete(data.id);
   }
 });
-document.querySelector('.tabs').append(
-  button('Undo', () => undo(past, future)),
-  button('Redo', () => undo(future, past)),
-);
+// Undo and Redo are hidden for this release. The history stack is kept so
+// they can be restored by adding the two buttons back to the tab bar.
+void undo;
 document.querySelectorAll('.tool-item').forEach((tool) => {
   tool.tabIndex = 0;
   tool.setAttribute('role', 'button');

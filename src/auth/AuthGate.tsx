@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -27,7 +29,11 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { verificationMessages } from './startup';
+import { ForgotPassword } from './ForgotPassword';
+import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
+
+const JoinGame = lazy(() => import('../live/JoinGame'));
 
 const protectedPath = /^\/(account|dashboard|workspace|teacher)(\/|$)/;
 const verificationUrl = () => window.location.origin + window.location.pathname;
@@ -48,7 +54,57 @@ export function AuthGate({
   const returnHome = useRef<(() => void) | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const user = session?.user.email_confirmed_at ? session.user : null;
+  const verified = session?.user.email_confirmed_at ? session.user : null;
+  // The account role comes from the server-owned profiles table. It is used
+  // here only to choose routes: every privileged request is re-checked by
+  // public.is_teacher() in the database.
+  const [profile, setProfile] = useState<{
+    id: string;
+    type: string | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!verified || !authClient) return;
+    let live = true;
+    let settled = false;
+    const done = (type: string | null) => {
+      if (!live || settled) return;
+      settled = true;
+      setProfile({ id: verified.id, type });
+    };
+    let query;
+    try {
+      query = authClient
+        .from('profiles')
+        .select('account_type')
+        .eq('id', verified.id)
+        .maybeSingle();
+    } catch {
+      done(null);
+      return;
+    }
+    // Never hold the app on the session screen: fall back to the token's
+    // role if the profile request is slow or retried after network errors.
+    const timer = window.setTimeout(() => done(null), 4000);
+    Promise.resolve(query).then(
+      ({ data }) => done(data?.account_type ?? null),
+      () => done(null),
+    );
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [verified?.id, authClient]);
+  const profileReady = !verified || profile?.id === verified.id;
+  const user = useMemo(
+    () =>
+      verified && profile?.type === 'teacher'
+        ? {
+            ...verified,
+            app_metadata: { ...verified.app_metadata, itcraft_role: 'teacher' },
+          }
+        : verified,
+    [verified, profile],
+  );
   const [guest, setGuest] = useState<Visitor | null>(() => {
     try {
       return JSON.parse(sessionStorage.getItem('itcraft.visitor') || 'null');
@@ -115,7 +171,14 @@ export function AuthGate({
       sessionStorage.removeItem('itcraft.tasks');
     }
   }, [location.pathname, visitor?.ticket]);
-  if (session === undefined)
+  // Students join live games with a PIN and nickname only, signed in or not.
+  if (location.pathname === '/join-game')
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <JoinGame client={authClient} />
+      </Suspense>
+    );
+  if (session === undefined || !profileReady)
     return (
       <main className="auth-card">
         <p role="status">Checking your session…</p>
@@ -124,6 +187,9 @@ export function AuthGate({
 
   const account = protectedPath.test(location.pathname);
   const joining = location.pathname === '/join-class';
+  const teacherAccess = ['/teacher-access', '/teacher-sign-in'].includes(
+    location.pathname,
+  );
   const registering = location.pathname === '/register' || joining;
   const guestRoute = location.pathname.startsWith('/guest/');
   const teacherRoute = location.pathname.startsWith('/teacher/');
@@ -141,7 +207,9 @@ export function AuthGate({
       </Platform>
     );
   const authPage =
-    registering || ['/login', '/sign-in'].includes(location.pathname);
+    registering ||
+    teacherAccess ||
+    ['/login', '/sign-in'].includes(location.pathname);
   const issue = new URLSearchParams(location.search).get('verification');
   const verificationError =
     issue && Object.keys(verificationMessages).includes(issue)
@@ -243,6 +311,17 @@ export function AuthGate({
                 <p role="alert">{verificationError}</p>
                 <Link to="/dashboard">Continue to your dashboard</Link>
               </section>
+            ) : teacherAccess ? (
+              <TeacherAuth
+                key={location.pathname}
+                client={authClient}
+                initialMode={
+                  location.pathname === '/teacher-sign-in'
+                    ? 'signin'
+                    : 'register'
+                }
+                onSession={setSession}
+              />
             ) : authPage ? (
               <AccountForm
                 key={location.key}
@@ -309,7 +388,7 @@ function AccountForm({
     location.pathname === '/join-class' ? 'student' : 'guest',
   );
   const [independent, setIndependent] = useState(false);
-  const [reset, setReset] = useState('');
+  const [forgotting, setForgotting] = useState(false);
   const emailField = useRef<HTMLInputElement>(null);
 
   async function resend() {
@@ -362,6 +441,12 @@ function AccountForm({
           },
         });
         if (result.error) setError(result.error.message);
+        // Supabase answers a repeated sign-up for a confirmed address with a
+        // placeholder user that has no identities, and sends no email.
+        else if (result.data.user && result.data.user.identities?.length === 0)
+          setError(
+            'An account already exists for this email. Sign in instead, or use Forgot password if you need a new one. No new confirmation email was sent.',
+          );
         else setSentTo(email);
       } else {
         const result = await client.auth.signInWithPassword({
@@ -396,6 +481,14 @@ function AccountForm({
     }
   }
 
+  if (registering && role === 'teacher' && !sentTo)
+    return (
+      <TeacherAuth
+        client={client}
+        onSession={onSession}
+        onBack={() => setRole('guest')}
+      />
+    );
   return (
     <section className="auth-card">
       <header>
@@ -481,6 +574,12 @@ function AccountForm({
         <Join />
       ) : !client ? (
         <p role="alert">Account access is unavailable on this deployment.</p>
+      ) : forgotting && !registering ? (
+        <ForgotPassword
+          client={client}
+          initialEmail={emailField.current?.value ?? ''}
+          onBack={() => setForgotting(false)}
+        />
       ) : sentTo ? (
         <div role="status">
           <p>
@@ -567,35 +666,14 @@ function AccountForm({
                 : 'Sign in'}
           </button>
           {!registering && (
-            <>
-              <button
-                type="button"
-                className="plain"
-                disabled={busy}
-                onClick={async () => {
-                  if (!emailField.current?.reportValidity()) return;
-                  setBusy(true);
-                  try {
-                    const { error } = await client.auth.resetPasswordForEmail(
-                      emailField.current.value.trim(),
-                      { redirectTo: verificationUrl() + '?recover=1' },
-                    );
-                    setReset(
-                      error
-                        ? error.message
-                        : 'Check your inbox and open the reset link in this browser.',
-                    );
-                  } catch {
-                    setReset('Unable to request a reset.');
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Forgot password?
-              </button>
-              {reset && <p role="status">{reset}</p>}
-            </>
+            <button
+              type="button"
+              className="plain"
+              disabled={busy}
+              onClick={() => setForgotting(true)}
+            >
+              Forgot password?
+            </button>
           )}
           {canResend && !registering && (
             <button type="button" onClick={resend} disabled={busy}>
@@ -612,6 +690,7 @@ function AccountForm({
         {!registering && (
           <Link to="/join-class">Join or resume class session</Link>
         )}
+        {!registering && <Link to="/teacher-sign-in">Teacher sign in</Link>}
       </nav>
     </section>
   );

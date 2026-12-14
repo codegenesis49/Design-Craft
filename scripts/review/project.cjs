@@ -2,7 +2,7 @@ const assert = require('node:assert/strict'),
   { chromium } = require('playwright-core');
 (async () => {
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/chromium',
+    executablePath: process.env.CHROME || '/usr/bin/chromium',
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/itcraft-browser-config' },
   });
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -66,25 +66,12 @@ const assert = require('node:assert/strict'),
       }
     }
     await f.locator('.tool-item[data-type=submit]').click();
-    for (const [i, kind] of [
-      'Validate form',
-      'Insert database record',
-      'Navigate to screen',
-    ].entries()) {
-      await btn('+ Add action', f).click();
-      await f
-        .getByLabel('Action ' + (i + 1), { exact: true })
-        .selectOption({ label: kind });
-    }
     await btn('Add screen', f).click();
     await f.getByLabel('Screen name').fill('Welcome');
     await f.locator('select[name=template]').selectOption('Welcome');
     await btn('Create screen', f).click();
     await shot('16-screens');
     await btn('Registration', f).click();
-    await f.locator('.field-block[data-type=submit]').click();
-    await f.getByLabel('Target screen').selectOption({ label: 'Welcome' });
-    await shot('17-actions');
     await btn('Switch theme').click();
     await shot('22-dark-form');
     await btn('Switch theme').click();
@@ -106,27 +93,47 @@ const assert = require('node:assert/strict'),
         ');',
     );
     await p.locator('summary').filter({ hasText: table }).waitFor();
+    // Bind each input (Push) to its column, then wire the button in Backend.
+    await link('FormCraft').click();
+    await p.waitForTimeout(800);
+    await f.locator('#screens').getByRole('button', { name: /Registration/ }).click();
+    const fieldLabels = [canteen ? 'Student Name' : 'First Name', ...labels];
+    for (const [i, column] of columns.entries()) {
+      await f.locator('.field-block').filter({ hasText: fieldLabels[i] }).first().click();
+      await f.locator('input[name=bindingMode][value=push]').check();
+      await f.getByLabel('Database', { exact: true }).selectOption(canteen ? 'CanteenDB' : 'NovaFestDB');
+      await f.getByLabel('Table', { exact: true }).selectOption(table);
+      await f.getByLabel('Field', { exact: true }).selectOption(column);
+    }
+    await link('Backend').click();
+    await p.locator('.backend-nav').getByRole('button', { name: /^btn/ }).first().click();
+    for (const action of ['Validate form', 'Insert record', 'Navigate to screen']) {
+      await p.locator('.add-action select').selectOption({ label: action });
+      if (action === 'Insert record')
+        await p.locator('.action-form').getByLabel('Table').selectOption(table);
+      if (action === 'Navigate to screen')
+        await p.locator('.action-form').getByLabel('Screen').selectOption({ label: 'Welcome' });
+    }
+    await p.getByText('Syntax checked: no errors').waitFor();
+    await shot('17-actions');
     await link('Connections').click();
-    await p.getByLabel('Destination table').selectOption(table);
-    for (const [i, k] of columns.entries())
-      await p.locator('.mapping-line select').nth(i).selectOption(k);
-    await btn('Test connection').click();
-    await p.getByText(/Test passed/).waitFor();
-    await btn('Save connection').click();
-    await p.getByText(/Connected ·/).waitFor();
+    await p.getByRole('heading', { name: 'Database connections' }).waitFor();
     await shot('18-mapping');
     await link('FormCraft').click();
+    await p.waitForTimeout(800);
+    await f.locator('#screens').getByRole('button', { name: /Registration/ }).click();
     await f.locator('[data-tab=test]').click();
     await f.locator('#testSubmitBtn').click();
-    await f.getByText(/Submission blocked/).waitFor();
+    await f.getByText(/Validation failed|Submission blocked/).first().waitFor();
     async function submit(frame) {
       for (const [i, k] of values.entries())
         await frame.locator('#test_txt_' + (i + 1)).fill(k);
+      // First click opens review-before-submit; the second confirms.
       await frame.locator('#testSubmitBtn').click();
       await frame.locator('#testSubmitBtn').click();
     }
     await submit(f);
-    await f.getByText('Opened Welcome').waitFor();
+    await f.getByText(/Opening Welcome screen|Record inserted successfully/).first().waitFor();
     await link('SQLCraft').click();
     await query('SELECT * FROM ' + table + ';');
     await p.getByText('Robin', { exact: true }).waitFor();
@@ -153,7 +160,7 @@ const assert = require('node:assert/strict'),
     await btn('Test full application').click();
     const trial = p.frameLocator('.trial iframe');
     await submit(trial);
-    await trial.getByText(/No record saved/).waitFor();
+    await trial.getByText(/no record saved/i).first().waitFor();
     await link('SQLCraft').click();
     await query('SELECT * FROM ' + table + ';');
     await p

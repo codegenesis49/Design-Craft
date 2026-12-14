@@ -5,6 +5,12 @@ import { createTable, identifier, type Field } from './model';
 import { practiceSeed } from './databases';
 import { challenges, compareResults } from './challenges';
 import { retrieve } from './retrieval';
+import {
+  findRecords,
+  insertRecord,
+  tables as schemaOf,
+  updateRecords,
+} from './records';
 const engine = initSqlJs({ locateFile: () => wasmUrl });
 let db: Database | undefined;
 let readOnly = false;
@@ -57,6 +63,33 @@ worker.onmessage = async ({ data }) => {
         results: [result],
         elapsed,
         feedback,
+      });
+      return;
+    }
+    if (op === 'records') {
+      // Parameterised record operations for FormCraft events.
+      if (!db) throw new Error('Open a database first.');
+      const write = payload.action === 'insert' || payload.action === 'update';
+      if (write && readOnly)
+        throw new Error('Practice databases are read-only. Duplicate to edit.');
+      if (write) backup = db.export();
+      let value: unknown = null;
+      if (payload.action === 'schema') value = schemaOf(db);
+      else if (payload.action === 'insert')
+        value = insertRecord(db, payload.table, payload.values);
+      else if (payload.action === 'update')
+        value = updateRecords(db, payload.table, payload.filter, payload.values);
+      else if (payload.action === 'find')
+        value = findRecords(db, payload.table, payload.filter, payload.limit, payload.last);
+      else throw new Error('Unknown record operation.');
+      worker.postMessage({
+        id,
+        ok: true,
+        results: [],
+        schema: [],
+        changed: write ? 1 : 0,
+        value,
+        bytes: write ? db.export() : undefined,
       });
       return;
     }
