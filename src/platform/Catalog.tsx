@@ -1,3 +1,4 @@
+import { Library, ChallengeLinks, Forms } from '../learning/Library';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import {
@@ -270,6 +271,7 @@ export function ProjectLibrary({ personal = false }: { personal?: boolean }) {
           My DesignCraft projects
         </Link>
       </div>
+      <Library filter />
       <ProjectCard personal={personal} />
     </section>
   );

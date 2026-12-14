@@ -70,7 +70,7 @@ export async function startAuth(makeClient: () => SupabaseClient | null = config
     problem = 'failed';
   }
   if (callback) {
-    const route = problem ? '/login?verification=' + problem : '/dashboard';
+    const route = problem ? '/login?verification=' + problem : params.get('recover')==='1'?'/reset-password':'/dashboard';
     history.replaceState(null, '', url.pathname + '#' + route);
   }
   return client;

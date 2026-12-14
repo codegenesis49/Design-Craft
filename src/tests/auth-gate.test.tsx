@@ -40,7 +40,7 @@ it('waits for session discovery and returns to a protected deep link after sign-
   expect(signIn).toHaveBeenCalledWith({ email: 'student@example.test', password: 'test-password' });
 
   act(() => emit({ user: { id: 'test-user' } } as Session));
-  expect(screen.getByRole('heading').textContent).toBe('Sign in to ITCraft Lab');
+  expect(screen.getByRole('heading').textContent).toBe('Welcome back');
 
   act(() => emit({ user: { id: 'test-user', email_confirmed_at: '2026-01-01' } } as Session));
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome back!');
@@ -77,13 +77,16 @@ it.each(['teacher', 'independent_learner'])('requests verified registration for 
   const view = render(<MemoryRouter initialEntries={['/register']}>
     <AuthGate authClient={client}><ProtectedPage /></AuthGate>
   </MemoryRouter>);
-  fireEvent.change(screen.getByLabelText('Account type'), {target: {value: role}});
+  fireEvent.click(screen.getByRole('button',{name:role==='teacher'?'Teacher':'Student'}))
+  if(role!=='teacher')fireEvent.click(screen.getByRole('button',{name:'Independent learner'}))
+  fireEvent.change(screen.getByLabelText('Display name'),{target:{value:'Casey'}})
+  fireEvent.change(screen.getByLabelText('Confirm password'),{target:{value:'test-password'}})
   fireEvent.change(screen.getByLabelText('Email'), {target: {value: 'example@example.test'}});
   fireEvent.change(screen.getByLabelText('Password'), {target: {value: 'test-password'}});
-  fireEvent.click(screen.getByRole('button', {name: 'Register'}));
+  fireEvent.click(screen.getByRole('button', {name: role==='teacher'?'Create teacher account':'Create account'}));
   expect((await screen.findByRole('status')).textContent).toMatch(/verify your email/);
   expect(signUp).toHaveBeenCalledWith(expect.objectContaining({
-    options: {data: {account_type: role}, emailRedirectTo: window.location.origin + '/'},
+    options: {data: {account_type: role,display_name:'Casey'}, emailRedirectTo: window.location.origin + '/'},
   }));
   view.unmount();
 });
@@ -156,6 +159,6 @@ it('does not override a new protected link when server logout completes late', a
   fireEvent.click(screen.getByRole('button',{name:'Sign out'}));
   fireEvent.click(await screen.findByText('Protected labs'));
   await act(async()=>finish());
-  expect(screen.getByRole('heading',{level:1}).textContent).toBe('Sign in to ITCraft Lab');
+  expect(screen.getByRole('heading',{level:1}).textContent).toBe('Welcome back');
   view.unmount();
 });

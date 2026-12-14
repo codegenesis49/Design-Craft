@@ -1,3 +1,4 @@
+import { usePanels, typeIcons, panes } from './panels';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import {
   CircleHelp,
@@ -29,27 +30,12 @@ import { applicationHints, type Challenge } from './challenges';
 
 const sandboxQuery =
   "SELECT Title, Artist\nFROM tblMusic\nWHERE Genre = 'Pop';";
-const typeIcons = {
-  INTEGER: Hash,
-  REAL: Hash,
-  TEXT: Type,
-  DATE: CalendarDays,
-  BOOLEAN: ToggleLeft,
-  BLOB: Braces,
-};
-const panes = ['Explorer', 'Editor', 'Results'] as const;
-const validWidths = (value: unknown): value is number[] =>
-  Array.isArray(value) &&
-  value.length === 2 &&
-  value.every((n) => typeof n === 'number' && n >= 18) &&
-  value[0] + value[1] <= 74;
-
 type Props = {
   initialDatabase?: DatabaseId;
   initialQuery?: string;
   challenge?: Challenge;
   previouslyAttempted?: boolean;
-  onAttempt?: (complete: boolean) => void;
+  onAttempt?: (complete: boolean, sql: string, feedback?: string) => void;
   onHint?: () => void;
 };
 
@@ -68,7 +54,11 @@ export default function Workspace({
     challenge?.starter ??
     initialQuery ??
     (database === 'music' ? sandboxQuery : '');
-  const [query, setQuery] = useState(starter);
+  const [query, setQuery] = usePreference(
+    'sql.draft.' + (challenge?.id ?? starter),
+    starter,
+    (v): v is string => typeof v === 'string',
+  );
   const [schema, setSchema] = useState<Reply['schema']>([]);
   const [reply, setReply] = useState<Reply>();
   const [error, setError] = useState('');
@@ -82,14 +72,8 @@ export default function Workspace({
   const [solution, setSolution] = useState(false);
   const [visualised, setVisualised] = useState('');
   const [history, setHistory] = useState<string[]>([]);
-  const [panel, setPanel] = useState<(typeof panes)[number]>('Editor');
-  const [expanded, setExpanded] = useState<'Editor' | 'Results'>();
-  const [widths, setWidths] = usePreference(
-    'sqlcraft.panel-widths.v2',
-    [22, 38],
-    validWidths,
-  );
-  const grid = useRef<HTMLDivElement>(null);
+  const { panel, setPanel, expanded, setExpanded, widths, grid, divider } =
+    usePanels();
   const engine = useRef<StudioEngine>();
   const insert = useRef<EditorInsert | null>(null);
   const autocomplete = useMemo(
@@ -160,7 +144,7 @@ export default function Workspace({
         setAttempted(true);
         const correct = !result.feedback;
         setPassed(correct);
-        onAttempt?.(correct);
+        onAttempt?.(correct, sql, result.feedback ?? 'Correct');
         setFeedback(
           result.feedback ??
             'Well done! Your query returned the expected result.',
@@ -171,56 +155,11 @@ export default function Workspace({
       setError(e instanceof Error ? e.message : String(e));
       if (mark) {
         setAttempted(true);
-        onAttempt?.(false);
+        onAttempt?.(false, sql, String(e));
       }
     } finally {
       if (engine.current === session) setBusy(false);
     }
-  }
-
-  function resize(index: number, delta: number, start = widths) {
-    const max = index === 0 ? start[0] + start[1] - 18 : 74 - start[0];
-    const next = Math.min(max, Math.max(18, start[index] + delta));
-    setWidths(
-      index === 0 ? [next, start[0] + start[1] - next] : [start[0], next],
-    );
-  }
-
-  function beginResize(event: PointerEvent<HTMLDivElement>, index: number) {
-    const divider = event.currentTarget;
-    const start = event.clientX;
-    const pixels = grid.current?.clientWidth ?? 1;
-    divider.setPointerCapture(event.pointerId);
-    divider.onpointermove = (movement) =>
-      resize(index, (100 * (movement.clientX - start)) / pixels, widths);
-    divider.onlostpointercapture = () => {
-      divider.onpointermove = null;
-    };
-  }
-
-  function divider(index: number) {
-    return (
-      <div
-        className="sql-divider"
-        role="separator"
-        tabIndex={0}
-        aria-orientation="vertical"
-        aria-label={
-          index === 0 ? 'Resize database explorer' : 'Resize results viewer'
-        }
-        aria-valuemin={18}
-        aria-valuemax={
-          index === 0 ? widths[0] + widths[1] - 18 : 74 - widths[0]
-        }
-        aria-valuenow={Math.round(widths[index])}
-        onPointerDown={(event) => beginResize(event, index)}
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-          event.preventDefault();
-          resize(index, event.key === 'ArrowLeft' ? -2 : 2);
-        }}
-      />
-    );
   }
 
   return (
@@ -228,7 +167,8 @@ export default function Workspace({
       {challenge && (
         <section className="sql-task">
           <h2>
-            {challenge.id}. {challenge.title}
+            {challenge.id < 100 ? challenge.id + '. ' : ''}
+            {challenge.title}
           </h2>
           <p>{challenge.output}</p>
           {hint > 0 && (
@@ -237,7 +177,7 @@ export default function Workspace({
               {hint === 1 ? (
                 challenge.concept
               ) : hint === 2 ? (
-                applicationHints[challenge.id - 1]
+                (applicationHints[challenge.id - 1] ?? challenge.partial)
               ) : (
                 <code>{challenge.partial}</code>
               )}
@@ -448,7 +388,7 @@ export default function Workspace({
                 disabled={busy || !ready || !query.trim()}
                 onClick={() => void execute(query, true)}
               >
-                Check Answer
+                Submit answer
               </button>
             )}
             {challenge && (

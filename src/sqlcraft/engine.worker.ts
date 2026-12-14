@@ -1,3 +1,4 @@
+import { workbook } from './year11';
 import initSqlJs, { type Database, type SqlValue } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { createTable, identifier, type Field } from './model';
@@ -17,7 +18,9 @@ worker.onmessage = async ({ data }) => {
   try {
     const SQL = await engine;
     if (op === 'mark') {
-      const challenge = challenges.find((task) => task.id === payload.id);
+      const challenge = [...challenges, ...workbook.slice(1)].find(
+        (task) => task.id === payload.id,
+      );
       if (!challenge) throw new Error('Challenge unavailable.');
       let result;
       let elapsed = 0;
@@ -57,7 +60,7 @@ worker.onmessage = async ({ data }) => {
       });
       return;
     }
-    if (readOnly && ['query', 'import', 'create'].includes(op))
+    if (readOnly && ['query', 'import', 'create', 'insert'].includes(op))
       throw new Error('Practice databases are read-only. Duplicate to edit.');
     if (op === 'retrieve') {
       if (!db) throw new Error('Open a database first.');
@@ -97,10 +100,43 @@ worker.onmessage = async ({ data }) => {
     if (!db) throw new Error('Open a database first.');
     let results = [] as ReturnType<Database['exec']>;
     let changed = 0;
-    if (op === 'query' || op === 'import' || op === 'create') {
+    if (
+      op === 'insert' ||
+      op === 'query' ||
+      op === 'import' ||
+      op === 'create'
+    ) {
       backup = db.export();
       db.run('PRAGMA foreign_keys=ON');
-      if (op === 'query') {
+      if (op === 'insert') {
+        const names = Object.keys(payload.values);
+        const table = identifier(payload.table);
+        if (
+          !db.exec(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+            [payload.table],
+          ).length
+        )
+          throw new Error('Destination table unavailable.');
+        const sql = names.length
+          ? 'INSERT INTO ' +
+            table +
+            ' (' +
+            names.map(identifier).join(', ') +
+            ') VALUES (' +
+            names.map(() => '?').join(', ') +
+            ')'
+          : 'INSERT INTO ' + table + ' DEFAULT VALUES';
+        db.run(
+          sql,
+          names.map((key) =>
+            payload.values[key] === '' ? null : payload.values[key],
+          ),
+        );
+        changed = db.getRowsModified();
+        if (changed !== 1)
+          throw new Error('The database did not accept the record.');
+      } else if (op === 'query') {
         // Explicit transactions are managed by the studio, not by pupils.
         results = db.exec(payload.sql);
         changed = db.getRowsModified();

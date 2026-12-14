@@ -24,22 +24,21 @@ it('uses a separate SQLCraft shell and persists the chosen theme across mounts',
   expect(
     [...nav.querySelectorAll('a')].map((link) => link.textContent?.trim()),
   ).toEqual([
-    'Sandbox',
+    'Workspace',
     'Learn',
     'Challenges',
     'Progress',
-    'Database Studio',
     'Help',
   ]);
-  await screen.findByRole('heading', { name: 'Sandbox' });
+  await screen.findByRole('heading', { name: 'SQL Editor' });
   fireEvent.click(screen.getByRole('link', { name: 'Learn' }));
   await screen.findByRole('heading', { name: 'Learn SQL' });
   fireEvent.click(screen.getByRole('link', { name: 'SQLCraft' }));
-  await screen.findByRole('heading', { name: 'Sandbox' });
+  await screen.findByRole('heading', { name: 'SQL Editor' });
   expect(
     screen.queryByRole('navigation', { name: 'Main navigation' }),
   ).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Export database' })).toBeNull();
+  expect(screen.getByText('Export database')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
   expect(
     view.container.querySelector('.sql-app')?.getAttribute('data-theme'),
@@ -50,6 +49,6 @@ it('uses a separate SQLCraft shell and persists the chosen theme across mounts',
   expect(
     view.container.querySelector('.sql-app')?.getAttribute('data-theme'),
   ).toBe('light');
-  fireEvent.click(screen.getByRole('link', { name: 'DesignCraft' }));
-  await screen.findByRole('navigation', { name: 'Main navigation' });
+  fireEvent.click(screen.getByRole('link', { name: 'ITCraft Lab' }));
+  await screen.findByText('Explore our tools');
 });

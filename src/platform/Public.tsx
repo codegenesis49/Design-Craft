@@ -1,3 +1,4 @@
+import { Library, ChallengeLinks, Forms } from '../learning/Library';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import {
   labs,
@@ -19,13 +20,14 @@ function LandingPage() {
       </section>
       <section>
         <h2>Explore our tools</h2>
+        <p>Choose a tool to start learning and experimenting.</p>
         <ToolGrid />
       </section>
       <section className="featured">
         <SectionHeader title="Featured projects">
           <Link to="/projects">View all projects</Link>
         </SectionHeader>
-        <ProjectCard />
+        <Library />
       </section>
     </>
   );

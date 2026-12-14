@@ -1,0 +1,289 @@
+.platform {
+  --success: #047857;
+  --danger: #b91c1c;
+  --warning: #92400e;
+}
+.platform[data-theme='dark'] {
+  --success: #34d399;
+  --danger: #f87171;
+  --warning: #fbbf24;
+}
+.platform :focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.platform .auth-card {
+  width: min(100%, 480px);
+  margin: 32px auto;
+  padding: 32px;
+  border-radius: 16px;
+  display: grid;
+  gap: 16px;
+}
+.auth-card header {
+  text-align: center;
+}
+.auth-card header svg {
+  padding: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: 12px;
+}
+.auth-card header h1 {
+  margin-top: 10px;
+  font-size: 24px;
+}
+.platform .auth-card input,
+.learning :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
+.platform .auth-card button,
+.learning button:not(.icon-btn) {
+  border-radius: 8px;
+  min-height: 40px;
+}
+.platform .auth-card .plain {
+  color: var(--primary);
+  background: transparent;
+}
+.role-picker,
+.segments,
+.chips,
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.chips,
+.actions {
+  flex-wrap: wrap;
+  margin-block: 12px;
+}
+.platform .role-picker button,
+.platform .segments button,
+.platform .chips button,
+.learning button:not(.icon-btn) {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  padding: 7px 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.platform .role-picker button {
+  height: 90px;
+  flex-direction: column;
+  flex: 1;
+  color: var(--ink-soft);
+}
+.platform .segments button {
+  flex: 1;
+}
+.platform
+  :is(.segments, .role-picker, .chips, .learning)
+  button[aria-pressed='true'] {
+  background: var(--active);
+  color: var(--primary);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  font-weight: 600;
+}
+.platform .learning button.primary,
+.platform .learning button[type='submit'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.platform button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.platform [role='alert'] {
+  color: var(--danger);
+}
+.platform .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 16px;
+  margin-block: 12px;
+}
+.platform .feature {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+}
+.platform .feature p {
+  font-size: 13px;
+  margin-block: 4px;
+}
+.platform .feature a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 600;
+}
+.platform .badge-icon {
+  display: grid;
+  place-items: center;
+  background: var(--active);
+  color: var(--primary);
+  border-radius: 10px;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.platform .feature:nth-child(2) .badge-icon {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+}
+.platform .notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--active);
+  border-radius: 10px;
+  padding: 16px;
+  margin-block: 12px;
+}
+.platform progress {
+  display: block;
+  accent-color: var(--primary);
+  height: 6px;
+  width: 100%;
+  margin-block: 8px;
+}
+.platform .mobile-menu {
+  display: none;
+}
+.platform .dash-sidebar a {
+  min-height: 42px;
+}
+.platform .dash-sidebar {
+  overflow: auto;
+}
+.learning .panel {
+  padding: 20px;
+  margin-block: 12px;
+}
+.learning label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.learning textarea {
+  min-height: 80px;
+  padding: 10px;
+  width: 100%;
+}
+.learning .scroll {
+  overflow: auto;
+}
+.learning table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.learning :is(th, td) {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.learning th {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.learning .split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.learning dialog {
+  max-width: min(480px, 95vw);
+  width: 100%;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 24px;
+  border: 1px solid var(--border);
+}
+dialog::backdrop {
+  background: #0f172a77;
+}
+@media (max-width: 767px) {
+  .platform .mobile-menu {
+    display: inline-flex;
+  }
+  .platform .auth-card {
+    padding: 20px;
+  }
+  .learning .split {
+    grid-template-columns: 1fr;
+  }
+  .platform .role-picker button {
+    padding-inline: 4px;
+  }
+  .platform .dash-header > span {
+    max-width: 22vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.learning .checkline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.counters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.counters .panel {
+  display: grid;
+  gap: 6px;
+}
+.counters strong,
+.invite strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.counters svg {
+  color: var(--primary);
+}
+.invite {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.learning .sticky {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  padding: 12px;
+}
+.learning .learner-drawer {
+  margin: 0 0 0 auto;
+  width: min(420px, 96vw);
+  height: 100dvh;
+  max-height: none;
+}
+.learning pre {
+  white-space: pre-wrap;
+}
+@media (max-width: 1023px) {
+  .counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
