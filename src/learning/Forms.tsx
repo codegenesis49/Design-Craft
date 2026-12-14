@@ -159,6 +159,12 @@ export function Studio({
             session: session.current,
             db: name ? learnerDatabase(store, name, trial) : null,
           });
+          // The full-application simulator runs against a scratch copy.
+          if (trial && result.inserted)
+            result.log.push({
+              level: 'info',
+              text: 'Simulator: no record saved to the real database.',
+            });
           send({ id: m.id, result });
         } catch (error) {
           send({ id: m.id, error: (error as Error).message });

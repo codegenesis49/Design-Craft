@@ -455,7 +455,25 @@ async function runLoad() {
   }
 }
 runActions = async function (field, btn) {
-  if (field && hasEvent(field, 'on_click')) return fire('on_click', field.uid, field.uid, btn);
+  if (field && hasEvent(field, 'on_click')) {
+    // Review-before-submit verification still comes first: show the review
+    // box once the form is valid, and run the event on the confirming press.
+    const needsReview = state.fields.some((f) => f.verification === 'reviewBeforeSubmit');
+    if (needsReview && !state.reviewConfirmed && silentValidity().ok) {
+      showReviewBox();
+      logLines([{ level: 'info', text: 'Review your answers, then press the button again to confirm.' }]);
+      return;
+    }
+    await fire('on_click', field.uid, field.uid, btn);
+    if (state.reviewConfirmed) {
+      state.reviewConfirmed = false;
+      const box = byId('reviewBox');
+      if (box) box.style.display = 'none';
+      const submit = byId('testSubmitBtn');
+      if (submit) submit.textContent = field.label || 'Submit';
+    }
+    return;
+  }
   return handleTestSubmit();
 };
 // Opening Preview starts a fresh simulated app session and runs on_load.
