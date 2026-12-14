@@ -368,9 +368,15 @@ begin
 
   when 'questions' then
     perform itcraft_live.require_teacher();
-    return (select coalesce(jsonb_agg(itcraft_live.question_json(x, true) order by x.topic_id, x.created_at), '[]'::jsonb)
+    return (select coalesce(jsonb_agg(itcraft_live.question_json(x, true)
+        || jsonb_build_object('adopted', exists (select 1 from itcraft_live.questions c
+                                                  where c.copied_from = x.id and c.author_id = uid))
+        order by x.topic_id, x.created_at), '[]'::jsonb)
       from itcraft_live.questions x
-      where itcraft_live.visible(x, uid)
+      where (itcraft_live.visible(x, uid)
+             -- Teachers may read platform drafts to review them into their own bank;
+             -- drafts stay unusable in games until reviewed.
+             or (coalesce((p ->> 'include_drafts')::boolean, false) and x.author_id is null))
         and (p ->> 'qualification_id' is null or x.qualification_id = p ->> 'qualification_id')
         and (p -> 'topic_ids' is null or x.topic_id in (select jsonb_array_elements_text(p -> 'topic_ids'))));
 

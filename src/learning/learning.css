@@ -692,3 +692,17 @@ dialog::backdrop {
 .platform .backend-nav button { justify-content: flex-start; }
 .backend-main .segments button { white-space: nowrap; }
 .add-action { display: grid; grid-template-columns: auto minmax(0, 320px); }
+
+/* Join button in the public header */
+.site-header .join-game {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Activity,
   Users,
@@ -22,24 +22,24 @@ import {
   Sun,
   X,
   Zap,
-} from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
-import { usePreference } from './sqlcraft/preferences';
-import { DashboardPages, displayName } from './platform/Dashboard';
-import './platform.css';
-import { useLearning, home, teacher } from './learning/session';
-import { Teacher, Guest } from './learning/Dashboards';
-import './learning/learning.css';
-import { TEACHER_NOTICE } from './auth/TeacherAuth';
+} from "lucide-react";
+import type { User } from "@supabase/supabase-js";
+import { usePreference } from "./sqlcraft/preferences";
+import { DashboardPages, displayName } from "./platform/Dashboard";
+import "./platform.css";
+import { useLearning, home, teacher } from "./learning/session";
+import { Teacher, Guest } from "./learning/Dashboards";
+import "./learning/learning.css";
+import { TEACHER_NOTICE } from "./auth/TeacherAuth";
 
 // Shown once to a learner account that tried the teacher sign-in. Learner
 // accounts are never promoted automatically; the request is reviewed.
 function TeacherAccessNotice({ user }: { user: User | null }) {
   const { client } = useLearning();
   const [open, setOpen] = useState(
-    () => !!user && sessionStorage.getItem(TEACHER_NOTICE) === '1',
+    () => !!user && sessionStorage.getItem(TEACHER_NOTICE) === "1",
   );
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState("");
   useEffect(() => {
     sessionStorage.removeItem(TEACHER_NOTICE);
   }, []);
@@ -48,29 +48,33 @@ function TeacherAccessNotice({ user }: { user: User | null }) {
     <div className="teacher-notice" role="status">
       <p>
         {status ||
-          'This is a learner account, so the teacher workspace is not available. Learner accounts are not converted automatically.'}
+          "This is a learner account, so the teacher workspace is not available. Learner accounts are not converted automatically."}
       </p>
       {!status && (
         <button
           className="action outline"
           onClick={async () => {
             const { data, error } = (await client?.rpc(
-              'request_teacher_access',
-              { school: '', note: 'Requested from teacher sign in' },
+              "request_teacher_access",
+              { school: "", note: "Requested from teacher sign in" },
             )) ?? { data: null, error: true };
             setStatus(
               error
-                ? 'Could not send the request. Try again later.'
-                : data === 'approved'
-                  ? 'Teacher access is approved. Sign out and back in.'
-                  : 'Request sent. An administrator will review it before teacher tools are enabled.',
+                ? "Could not send the request. Try again later."
+                : data === "approved"
+                  ? "Teacher access is approved. Sign out and back in."
+                  : "Request sent. An administrator will review it before teacher tools are enabled.",
             );
           }}
         >
           Request teacher access
         </button>
       )}
-      <button className="icon-btn" aria-label="Dismiss" onClick={() => setOpen(false)}>
+      <button
+        className="icon-btn"
+        aria-label="Dismiss"
+        onClick={() => setOpen(false)}
+      >
         <X size={16} />
       </button>
     </div>
@@ -80,7 +84,7 @@ function TeacherAccessNotice({ user }: { user: User | null }) {
 export function isPlatformPath(path: string) {
   // /projects/:id is still the original DesignCraft editor.
   return (
-    path === '/' ||
+    path === "/" ||
     /^\/projects\/?$/.test(path) ||
     /^\/(curriculum|labs|project-library|examprep|classwork|homework|about|privacy|contact)(\/|$)/.test(
       path,
@@ -105,7 +109,7 @@ function ThemeToggle({ dark, toggle }: ThemeProps) {
     <button
       className="icon-btn theme-toggle"
       onClick={toggle}
-      aria-label={dark ? 'Use light mode' : 'Use dark mode'}
+      aria-label={dark ? "Use light mode" : "Use dark mode"}
     >
       {dark ? <Sun size={20} /> : <Moon size={20} />}
     </button>
@@ -124,18 +128,18 @@ function useMenu() {
       if (!container.current?.contains(event.target as Node)) setOpen(false);
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setOpen(false);
         trigger.current?.focus();
       }
     }
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
-    document.addEventListener('keydown', escape);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
-      document.removeEventListener('keydown', escape);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
     };
   }, [open]);
   return { open, container, trigger, toggle: () => setOpen(!open) };
@@ -158,6 +162,9 @@ function PublicLayout({
           <Brand />
           <nav aria-label="Main navigation">
             <ThemeToggle {...theme} />
+            <Link className="join-game" to="/join-game">
+              <Zap size={16} /> Join Game
+            </Link>
             {user ? (
               <Link className="action primary" to={home(user, visitor)}>
                 Dashboard
@@ -175,7 +182,7 @@ function PublicLayout({
           </nav>
         </div>
       </header>
-      <main className={'site-width' + (pathname === '/' ? '' : ' inner-page')}>
+      <main className={"site-width" + (pathname === "/" ? "" : " inner-page")}>
         {children}
       </main>
       <footer>
@@ -194,77 +201,77 @@ function PublicLayout({
 
 const navigation = [
   [
-    'Workspace',
+    "Workspace",
     [
-      ['', 'Dashboard', LayoutDashboard],
-      ['/class', 'My Class', Users],
-      ['/challenges', 'Challenges', Trophy],
-      ['/curriculum', 'Curriculum', BookOpen],
-      ['/labs', 'Labs', FlaskConical],
-      ['/projects', 'Projects', FolderKanban],
-      ['/exam-prep', 'ExamPrep', GraduationCap],
+      ["", "Dashboard", LayoutDashboard],
+      ["/class", "My Class", Users],
+      ["/challenges", "Challenges", Trophy],
+      ["/curriculum", "Curriculum", BookOpen],
+      ["/labs", "Labs", FlaskConical],
+      ["/projects", "Projects", FolderKanban],
+      ["/exam-prep", "ExamPrep", GraduationCap],
     ],
   ],
   [
-    'My Learning',
+    "My Learning",
     [
-      ['/classwork', 'Classwork', ClipboardList],
-      ['/homework', 'Homework', House],
-      ['/my-projects', 'My Projects', Folder],
-      ['/progress', 'My Progress', ChartColumn],
+      ["/classwork", "Classwork", ClipboardList],
+      ["/homework", "Homework", House],
+      ["/my-projects", "My Projects", Folder],
+      ["/progress", "My Progress", ChartColumn],
     ],
   ],
 ] as const;
 
 const teaching = [
   [
-    'Teaching',
+    "Teaching",
     [
-      ['/dashboard', 'Dashboard', LayoutDashboard],
-      ['/classes', 'My Classes', Users],
-      ['/assignments', 'Assignments', ClipboardList],
-      ['/projects', 'Projects', FolderKanban],
-      ['/challenges', 'Challenges', Trophy],
-      ['/itcraft-live', 'ITCraft Live', Zap],
-      ['/live', 'Live Monitor', Activity],
-      ['/reports', 'Reports', ChartColumn],
-      ['/resources', 'Resources', BookOpen],
+      ["/dashboard", "Dashboard", LayoutDashboard],
+      ["/classes", "My Classes", Users],
+      ["/assignments", "Assignments", ClipboardList],
+      ["/projects", "Projects", FolderKanban],
+      ["/challenges", "Challenges", Trophy],
+      ["/itcraft-live", "ITCraft Live", Zap],
+      ["/live", "Live Monitor", Activity],
+      ["/reports", "Reports", ChartColumn],
+      ["/resources", "Resources", BookOpen],
     ],
   ],
 ] as const;
 const guestMenu = [
   [
-    'Workspace',
+    "Workspace",
     [
-      ['/dashboard', 'Dashboard', LayoutDashboard],
-      ['/labs', 'Labs', FlaskConical],
-      ['/projects', 'Projects', FolderKanban],
-      ['/challenges', 'Challenges', Trophy],
+      ["/dashboard", "Dashboard", LayoutDashboard],
+      ["/labs", "Labs", FlaskConical],
+      ["/projects", "Projects", FolderKanban],
+      ["/challenges", "Challenges", Trophy],
     ],
   ],
   [
-    'My work',
+    "My work",
     [
-      ['/my-projects', 'My Projects', Folder],
-      ['/progress', 'Session Progress', ChartColumn],
+      ["/my-projects", "My Projects", Folder],
+      ["/progress", "Session Progress", ChartColumn],
     ],
   ],
 ] as const;
 function useRoot() {
   const { pathname } = useLocation();
-  return pathname.startsWith('/teacher/')
-    ? '/teacher'
-    : pathname.startsWith('/guest/')
-      ? '/guest'
-      : '/dashboard';
+  return pathname.startsWith("/teacher/")
+    ? "/teacher"
+    : pathname.startsWith("/guest/")
+      ? "/guest"
+      : "/dashboard";
 }
 function DashboardSidebar({ logout }: { logout: ReactNode }) {
   const root = useRoot();
   return (
     <aside className="dash-sidebar">
-      {(root === '/teacher'
+      {(root === "/teacher"
         ? teaching
-        : root === '/guest'
+        : root === "/guest"
           ? guestMenu
           : navigation
       ).map(([title, items]) => (
@@ -285,7 +292,7 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
         </nav>
       ))}
       <div className="sidebar-bottom">
-        {root === '/guest' && (
+        {root === "/guest" && (
           <>
             <Link to="/register">
               <Users size={18} />
@@ -297,7 +304,7 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
             </Link>
           </>
         )}
-        <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
+        <NavLink aria-label="Settings" title="Settings" to={root + "/settings"}>
           <Settings size={18} />
           <span>Settings</span>
         </NavLink>
@@ -310,11 +317,11 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
 function AccountMenu({ user, logout }: { user: User; logout: ReactNode }) {
   const menu = useMenu();
   const root = useRoot();
-  const initials = (displayName(user) || user.email?.split('@')[0] || '')
+  const initials = (displayName(user) || user.email?.split("@")[0] || "")
     .split(/[\s._+-]+/)
     .slice(0, 2)
     .map((part) => part[0])
-    .join('')
+    .join("")
     .toUpperCase();
   return (
     <div className="account-menu" ref={menu.container}>
@@ -329,7 +336,7 @@ function AccountMenu({ user, logout }: { user: User; logout: ReactNode }) {
       </button>
       {menu.open && (
         <div className="account-options">
-          <Link to={root + '/settings'}>Account settings</Link>
+          <Link to={root + "/settings"}>Account settings</Link>
           <Link to="/">Back to public website</Link>
           {logout}
         </div>
@@ -358,8 +365,8 @@ function DashboardLayout({
       if (window.innerWidth >= 768 && drawer.current?.open)
         drawer.current.close();
     }
-    window.addEventListener('resize', resize);
-    return () => window.removeEventListener('resize', resize);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
   }, []);
   return (
     <div className="dash-layout" data-collapsed={collapsed}>
@@ -385,7 +392,7 @@ function DashboardLayout({
         {user ? (
           <AccountMenu user={user} logout={logout} />
         ) : (
-          <span>{visitor?.nickname || 'Guest'}</span>
+          <span>{visitor?.nickname || "Guest"}</span>
         )}
       </header>
       <div className="desktop-sidebar">
@@ -398,7 +405,7 @@ function DashboardLayout({
         onClick={(e) => {
           if (
             e.target === e.currentTarget ||
-            (e.target as Element).closest('a')
+            (e.target as Element).closest("a")
           )
             drawer.current?.close();
         }}
@@ -415,9 +422,9 @@ function DashboardLayout({
       <main ref={main}>
         <div className="dash-content">
           <TeacherAccessNotice user={user} />
-          {root === '/teacher' ? (
+          {root === "/teacher" ? (
             <Teacher />
-          ) : root === '/guest' || !user ? (
+          ) : root === "/guest" || !user ? (
             <Guest toggle={theme.toggle} />
           ) : (
             <DashboardPages user={user} {...theme} />
@@ -440,13 +447,13 @@ export function Platform({
   personal: boolean;
 }) {
   const [theme, setTheme] = usePreference(
-    'itcraft.theme',
-    'light',
-    (v): v is 'light' | 'dark' => v === 'light' || v === 'dark',
+    "itcraft.theme",
+    "light",
+    (v): v is "light" | "dark" => v === "light" || v === "dark",
   );
   const controls = {
-    dark: theme === 'dark',
-    toggle: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
+    dark: theme === "dark",
+    toggle: () => setTheme(theme === "dark" ? "light" : "dark"),
   };
   return (
     <div className="platform" data-theme={theme}>

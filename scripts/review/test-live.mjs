@@ -131,4 +131,19 @@ await as(db, null, async () => fails(call('join', { pin: game.pin, nickname: 'La
 // Direct table access is refused for client roles.
 await as(db, learner, async () => fails(db.query('select * from itcraft_live.questions'), /permission denied/));
 await as(db, null, async () => fails(db.query('select * from itcraft_live.participants'), /permission denied/));
+// Teachers can review platform drafts and adopt a published copy into their own bank.
+const third = await signUp(db, 'r@example.test', { account_type: 'teacher' });
+await as(db, third, async () => {
+  const drafts = await call('questions', { topic_ids: ['j277-1.3.1'], include_drafts: true });
+  const draft = drafts.find((q) => !q.published);
+  assert(draft && draft.platform);
+  await fails(call('publish_question', { id: draft.id }), /content reviewer/);
+  const copy = await call('adopt_question', { id: draft.id });
+  assert.equal(copy.published, true);
+  assert.equal(copy.mine, true);
+  await fails(call('adopt_question', { id: draft.id }), /already in your bank/);
+});
+await as(db, learner, async () => {
+  await fails(call('questions', { include_drafts: true }), /Teacher access/);
+});
 console.log('ITCraft Live: content review, hosting, joining, hidden answers, server scoring, deadlines, isolation passed');
