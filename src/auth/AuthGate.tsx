@@ -64,8 +64,12 @@ export function AuthGate({
   useEffect(() => {
     if (!verified || !authClient) return;
     let live = true;
-    const done = (type: string | null) =>
-      live && setProfile({ id: verified.id, type });
+    let settled = false;
+    const done = (type: string | null) => {
+      if (!live || settled) return;
+      settled = true;
+      setProfile({ id: verified.id, type });
+    };
     let query;
     try {
       query = authClient
@@ -77,12 +81,16 @@ export function AuthGate({
       done(null);
       return;
     }
+    // Never hold the app on the session screen: fall back to the token's
+    // role if the profile request is slow or retried after network errors.
+    const timer = window.setTimeout(() => done(null), 4000);
     Promise.resolve(query).then(
       ({ data }) => done(data?.account_type ?? null),
       () => done(null),
     );
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
   }, [verified?.id, authClient]);
   const profileReady = !verified || profile?.id === verified.id;
