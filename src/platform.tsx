@@ -21,6 +21,7 @@ import {
   Settings,
   Sun,
   X,
+  Zap,
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { usePreference } from './sqlcraft/preferences';
@@ -29,6 +30,52 @@ import './platform.css';
 import { useLearning, home, teacher } from './learning/session';
 import { Teacher, Guest } from './learning/Dashboards';
 import './learning/learning.css';
+import { TEACHER_NOTICE } from './auth/TeacherAuth';
+
+// Shown once to a learner account that tried the teacher sign-in. Learner
+// accounts are never promoted automatically; the request is reviewed.
+function TeacherAccessNotice({ user }: { user: User | null }) {
+  const { client } = useLearning();
+  const [open, setOpen] = useState(
+    () => !!user && sessionStorage.getItem(TEACHER_NOTICE) === '1',
+  );
+  const [status, setStatus] = useState('');
+  useEffect(() => {
+    sessionStorage.removeItem(TEACHER_NOTICE);
+  }, []);
+  if (!open || !user || teacher(user)) return null;
+  return (
+    <div className="teacher-notice" role="status">
+      <p>
+        {status ||
+          'This is a learner account, so the teacher workspace is not available. Learner accounts are not converted automatically.'}
+      </p>
+      {!status && (
+        <button
+          className="action outline"
+          onClick={async () => {
+            const { data, error } = (await client?.rpc(
+              'request_teacher_access',
+              { school: '', note: 'Requested from teacher sign in' },
+            )) ?? { data: null, error: true };
+            setStatus(
+              error
+                ? 'Could not send the request. Try again later.'
+                : data === 'approved'
+                  ? 'Teacher access is approved. Sign out and back in.'
+                  : 'Request sent. An administrator will review it before teacher tools are enabled.',
+            );
+          }}
+        >
+          Request teacher access
+        </button>
+      )}
+      <button className="icon-btn" aria-label="Dismiss" onClick={() => setOpen(false)}>
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
 
 export function isPlatformPath(path: string) {
   // /projects/:id is still the original DesignCraft editor.
@@ -178,6 +225,7 @@ const teaching = [
       ['/assignments', 'Assignments', ClipboardList],
       ['/projects', 'Projects', FolderKanban],
       ['/challenges', 'Challenges', Trophy],
+      ['/itcraft-live', 'ITCraft Live', Zap],
       ['/live', 'Live Monitor', Activity],
       ['/reports', 'Reports', ChartColumn],
       ['/resources', 'Resources', BookOpen],
@@ -366,6 +414,7 @@ function DashboardLayout({
       </dialog>
       <main ref={main}>
         <div className="dash-content">
+          <TeacherAccessNotice user={user} />
           {root === '/teacher' ? (
             <Teacher />
           ) : root === '/guest' || !user ? (

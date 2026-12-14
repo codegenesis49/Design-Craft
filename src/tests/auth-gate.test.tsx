@@ -81,7 +81,7 @@ it.each(['teacher', 'independent_learner'])('requests verified registration for 
   if(role!=='teacher')fireEvent.click(screen.getByRole('button',{name:'Independent learner'}))
   fireEvent.change(screen.getByLabelText('Display name'),{target:{value:'Casey'}})
   fireEvent.change(screen.getByLabelText('Confirm password'),{target:{value:'test-password'}})
-  fireEvent.change(screen.getByLabelText('Email'), {target: {value: 'example@example.test'}});
+  fireEvent.change(screen.getByLabelText(/^Email( address)?$/), {target: {value: 'example@example.test'}});
   fireEvent.change(screen.getByLabelText('Password'), {target: {value: 'test-password'}});
   fireEvent.click(screen.getByRole('button', {name: role==='teacher'?'Create teacher account':'Create account'}));
   expect((await screen.findByRole('status')).textContent).toMatch(/verify your email/);

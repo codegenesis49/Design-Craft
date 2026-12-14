@@ -542,3 +542,60 @@ dialog::backdrop {
     white-space: nowrap;
   }
 }
+/* Teacher workspace authentication card */
+.platform .auth-card.teacher-auth {
+  width: min(100%, 460px);
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.teacher-auth header p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}
+.platform .auth-card .teacher-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.platform .auth-card .teacher-mark svg {
+  padding: 0;
+  background: none;
+}
+.teacher-auth form > button.primary,
+.platform .teacher-auth .segments button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+.teacher-auth .teacher-sent ol {
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.teacher-auth nav .plain {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+}
+.teacher-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--warning);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.teacher-notice p {
+  margin: 0;
+  flex: 1;
+}

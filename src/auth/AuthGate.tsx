@@ -27,6 +27,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { verificationMessages } from './startup';
+import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
 
 const protectedPath = /^\/(account|dashboard|workspace|teacher)(\/|$)/;
@@ -48,7 +49,49 @@ export function AuthGate({
   const returnHome = useRef<(() => void) | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const user = session?.user.email_confirmed_at ? session.user : null;
+  const verified = session?.user.email_confirmed_at ? session.user : null;
+  // The account role comes from the server-owned profiles table. It is used
+  // here only to choose routes: every privileged request is re-checked by
+  // public.is_teacher() in the database.
+  const [profile, setProfile] = useState<{
+    id: string;
+    type: string | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!verified || !authClient) return;
+    let live = true;
+    const done = (type: string | null) =>
+      live && setProfile({ id: verified.id, type });
+    let query;
+    try {
+      query = authClient
+        .from('profiles')
+        .select('account_type')
+        .eq('id', verified.id)
+        .maybeSingle();
+    } catch {
+      done(null);
+      return;
+    }
+    Promise.resolve(query).then(
+      ({ data }) => done(data?.account_type ?? null),
+      () => done(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [verified?.id, authClient]);
+  const profileReady = !verified || profile?.id === verified.id;
+  const user = useMemo(
+    () =>
+      verified && profile?.type === 'teacher'
+        ? {
+            ...verified,
+            app_metadata: { ...verified.app_metadata, itcraft_role: 'teacher' },
+          }
+        : verified,
+    [verified, profile],
+  );
   const [guest, setGuest] = useState<Visitor | null>(() => {
     try {
       return JSON.parse(sessionStorage.getItem('itcraft.visitor') || 'null');
@@ -115,7 +158,7 @@ export function AuthGate({
       sessionStorage.removeItem('itcraft.tasks');
     }
   }, [location.pathname, visitor?.ticket]);
-  if (session === undefined)
+  if (session === undefined || !profileReady)
     return (
       <main className="auth-card">
         <p role="status">Checking your session…</p>
@@ -124,6 +167,9 @@ export function AuthGate({
 
   const account = protectedPath.test(location.pathname);
   const joining = location.pathname === '/join-class';
+  const teacherAccess = ['/teacher-access', '/teacher-sign-in'].includes(
+    location.pathname,
+  );
   const registering = location.pathname === '/register' || joining;
   const guestRoute = location.pathname.startsWith('/guest/');
   const teacherRoute = location.pathname.startsWith('/teacher/');
@@ -141,7 +187,9 @@ export function AuthGate({
       </Platform>
     );
   const authPage =
-    registering || ['/login', '/sign-in'].includes(location.pathname);
+    registering ||
+    teacherAccess ||
+    ['/login', '/sign-in'].includes(location.pathname);
   const issue = new URLSearchParams(location.search).get('verification');
   const verificationError =
     issue && Object.keys(verificationMessages).includes(issue)
@@ -243,6 +291,17 @@ export function AuthGate({
                 <p role="alert">{verificationError}</p>
                 <Link to="/dashboard">Continue to your dashboard</Link>
               </section>
+            ) : teacherAccess ? (
+              <TeacherAuth
+                key={location.pathname}
+                client={authClient}
+                initialMode={
+                  location.pathname === '/teacher-sign-in'
+                    ? 'signin'
+                    : 'register'
+                }
+                onSession={setSession}
+              />
             ) : authPage ? (
               <AccountForm
                 key={location.key}
@@ -396,6 +455,14 @@ function AccountForm({
     }
   }
 
+  if (registering && role === 'teacher' && !sentTo)
+    return (
+      <TeacherAuth
+        client={client}
+        onSession={onSession}
+        onBack={() => setRole('guest')}
+      />
+    );
   return (
     <section className="auth-card">
       <header>
@@ -612,6 +679,7 @@ function AccountForm({
         {!registering && (
           <Link to="/join-class">Join or resume class session</Link>
         )}
+        {!registering && <Link to="/teacher-sign-in">Teacher sign in</Link>}
       </nav>
     </section>
   );
