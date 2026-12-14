@@ -48,3 +48,8 @@
 }
 .platform .auth-card form > button:not(.plain) { background: var(--primary); color: var(--on-primary); }
 .auth-account button { display:inline-flex; align-items:center; gap:6px; }
+.platform .auth-card .reset-request p,
+.platform .auth-card .reset-sent p { margin: 0; color: var(--muted, inherit); }
+.platform .auth-card .reset-sent { display: grid; gap: 12px; }
+.platform .auth-card .reset-sent ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.platform .auth-card .reset-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }

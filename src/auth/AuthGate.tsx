@@ -29,6 +29,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { verificationMessages } from './startup';
+import { ForgotPassword } from './ForgotPassword';
 import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
 
@@ -387,7 +388,7 @@ function AccountForm({
     location.pathname === '/join-class' ? 'student' : 'guest',
   );
   const [independent, setIndependent] = useState(false);
-  const [reset, setReset] = useState('');
+  const [forgotting, setForgotting] = useState(false);
   const emailField = useRef<HTMLInputElement>(null);
 
   async function resend() {
@@ -573,6 +574,12 @@ function AccountForm({
         <Join />
       ) : !client ? (
         <p role="alert">Account access is unavailable on this deployment.</p>
+      ) : forgotting && !registering ? (
+        <ForgotPassword
+          client={client}
+          initialEmail={emailField.current?.value ?? ''}
+          onBack={() => setForgotting(false)}
+        />
       ) : sentTo ? (
         <div role="status">
           <p>
@@ -659,37 +666,14 @@ function AccountForm({
                 : 'Sign in'}
           </button>
           {!registering && (
-            <>
-              <button
-                type="button"
-                className="plain"
-                disabled={busy}
-                onClick={async () => {
-                  if (!emailField.current?.reportValidity()) return;
-                  setBusy(true);
-                  try {
-                    const { error } = await client.auth.resetPasswordForEmail(
-                      emailField.current.value.trim(),
-                      { redirectTo: verificationUrl() + '?recover=1' },
-                    );
-                    setReset(
-                      error
-                        ? error.status === 429
-                          ? 'A reset email was sent a moment ago. Check your inbox (and spam), or wait a minute before asking for another.'
-                          : error.message
-                        : 'Check your inbox and open the reset link in this browser.',
-                    );
-                  } catch {
-                    setReset('Unable to request a reset.');
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Forgot password?
-              </button>
-              {reset && <p role="status">{reset}</p>}
-            </>
+            <button
+              type="button"
+              className="plain"
+              disabled={busy}
+              onClick={() => setForgotting(true)}
+            >
+              Forgot password?
+            </button>
           )}
           {canResend && !registering && (
             <button type="button" onClick={resend} disabled={busy}>

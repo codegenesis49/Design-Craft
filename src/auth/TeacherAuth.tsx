@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { GraduationCap } from 'lucide-react';
+import { ForgotPassword } from './ForgotPassword';
 
 export const TEACHER_NOTICE = 'itcraft.teacherSignIn';
 
@@ -29,6 +30,7 @@ export function TeacherAuth({
   const [sentTo, setSentTo] = useState('');
   const [status, setStatus] = useState('');
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [forgotting, setForgotting] = useState(false);
   const email = useRef<HTMLInputElement>(null);
 
   function switchMode(next: 'register' | 'signin') {
@@ -36,6 +38,7 @@ export function TeacherAuth({
     setError('');
     setStatus('');
     setUnconfirmed(false);
+    setForgotting(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -129,23 +132,6 @@ export function TeacherAuth({
     );
   }
 
-  async function forgot() {
-    if (!client || busy || !email.current?.reportValidity()) return;
-    setBusy(true);
-    const { error: failure } = await client.auth.resetPasswordForEmail(
-      email.current.value.trim(),
-      { redirectTo: verificationUrl() + '?recover=1' },
-    );
-    setBusy(false);
-    setStatus(
-      failure
-        ? failure.status === 429
-          ? 'A reset email was sent a moment ago. Check your inbox (and spam), or wait a minute before asking for another.'
-          : 'Could not request a reset. Try again shortly.'
-        : 'Check your inbox and open the reset link in this browser.',
-    );
-  }
-
   return (
     <section className="auth-card teacher-auth" aria-labelledby="teacher-auth">
       <header>
@@ -205,6 +191,12 @@ export function TeacherAuth({
             <p role="alert">
               Account access is unavailable on this deployment.
             </p>
+          ) : forgotting ? (
+            <ForgotPassword
+              client={client}
+              initialEmail={email.current?.value ?? ''}
+              onBack={() => switchMode('signin')}
+            />
           ) : (
             <form onSubmit={submit} key={mode} noValidate={false}>
               {mode === 'register' && (
@@ -261,7 +253,11 @@ export function TeacherAuth({
                     : 'Sign in'}
               </button>
               {mode === 'signin' && (
-                <button type="button" className="plain" onClick={forgot}>
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => setForgotting(true)}
+                >
                   Forgot password?
                 </button>
               )}

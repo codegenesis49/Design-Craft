@@ -113,3 +113,22 @@ it('keeps learners out of teacher routes even with edited user metadata', async 
   expect(screen.queryByRole('heading', { name: /Teacher dashboard/ })).toBeNull();
   expect(screen.getByRole('heading', { level: 1 }).textContent).not.toMatch(/Teacher/);
 });
+
+it('opens a reset screen from teacher sign in and confirms the email was sent', async () => {
+  const c = client(null, null);
+  const reset = vi.fn().mockResolvedValue({ data: {}, error: null });
+  Object.assign(c.auth, { resetPasswordForEmail: reset });
+  render(
+    <MemoryRouter initialEntries={['/teacher-sign-in']}>
+      <AuthGate authClient={c}><Where /></AuthGate>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+  expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'teacher@example.test' } });
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send reset link' })));
+  expect(reset).toHaveBeenCalledWith('teacher@example.test', expect.objectContaining({ redirectTo: expect.stringContaining('?recover=1') }));
+  expect(screen.getByRole('heading', { name: 'Check your inbox' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
+  expect(screen.getByLabelText('Password')).toBeTruthy();
+});
