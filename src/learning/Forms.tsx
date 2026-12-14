@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Link,
+  NavLink,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   LayoutTemplate,
   Database,
@@ -25,7 +31,12 @@ import {
   type Control,
 } from './model';
 import { Forms, Library } from './Library';
-import { Connection, simulate } from './Connection';
+import { Connection } from './Connection';
+import { normaliseDesign, projectDatabase, type Design } from './formcraft/design';
+import { learnerDatabase, loadCatalog } from './formcraft/database';
+import { runEvent } from './formcraft/runtime';
+import { Backend } from './formcraft/Backend';
+import { useCatalog } from './formcraft/useCatalog';
 import { vocabulary } from './workbook';
 import { recordTask } from './record';
 import { useLearning, home } from './session';
@@ -40,25 +51,56 @@ export function Studio({
   work,
   save,
   connections,
+  backend,
   theme,
   test,
   onTest,
   trial = false,
+  select,
+  tab,
 }: {
   work: Work;
   save: (patch: Partial<Work>) => void;
   connections: string;
+  backend?: string;
   theme: string;
   trial?: boolean;
   test?: { field: string; value: string; other?: string; index: number };
   onTest?: (i: number, result: string) => void;
+  select?: string | null;
+  tab?: string;
 }) {
   const ref = useRef<HTMLIFrameElement>(null),
-    { database } = useWorkspace(),
-    navigate = useNavigate();
+    { database: store } = useWorkspace(),
+    navigate = useNavigate(),
+    session = useRef(new Map<string, unknown>());
+  // Bring older designs up to date (identifiers, events, bindings) once.
+  const design = useMemo(
+    () =>
+      work.form &&
+      normaliseDesign(work.form as unknown as Design, work.connection),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const latest = useRef(work);
+  latest.current = work;
   const send = (data: object) =>
     ref.current?.contentWindow?.postMessage({ lab: 'itcraft', ...data }, '*');
-  const init = () => send({ init: true, theme, design: work.form, trial });
+  const projectDb = () =>
+    latest.current.database ||
+    projectDatabase(latest.current.form as unknown as Design);
+  async function sendCatalog() {
+    try {
+      send({ catalog: await loadCatalog(store), projectDb: projectDb() });
+    } catch {
+      send({ catalog: [], projectDb: projectDb() });
+    }
+  }
+  const init = () => {
+    send({ init: true, theme, design: design ?? work.form, trial });
+    if (tab) send({ tab });
+    if (select) send({ select });
+  };
   useEffect(() => send({ theme }), [theme]);
   useEffect(() => {
     if (test) send({ test, index: test.index });
@@ -72,22 +114,52 @@ export function Studio({
       )
         return;
       const m = e.data;
-      if (m.design?.screens && !trial) save({ form: m.design });
+      if (m.design?.screens && !trial)
+        save({ form: m.design, connection: undefined });
       if (m.connections && !trial) navigate(connections);
+      if (m.backend && !trial)
+        navigate(
+          (backend ?? connections.replace(/connections$/, 'backend')) +
+            '?' +
+            new URLSearchParams({
+              owner: String(m.backend.owner ?? ''),
+              event: String(m.backend.event ?? ''),
+            }),
+        );
+      if (m.catalogRequest) void sendCatalog();
+      if (m.previewStart) session.current.clear();
       if (m.testResult) onTest?.(m.index, m.testResult);
-      if (m.id && m.screen === work.form?.current) {
+      if (m.id && m.run) {
+        // Only well-formed requests for this form are run; the frame cannot
+        // name a database, a query or anything outside the documented API.
         try {
-          send({
-            id: m.id,
-            result: await simulate(
-              database,
-              work,
-              m.screen,
-              m.kind,
-              m.values,
-              trial,
-            ),
+          const run = m.run;
+          const current = latest.current.form as unknown as Design;
+          if (
+            typeof run.event !== 'string' ||
+            !['on_load', 'on_click', 'on_submit', 'on_change'].includes(run.event) ||
+            typeof run.screen !== 'string' ||
+            typeof run.owner !== 'string' ||
+            typeof run.values !== 'object'
+          )
+            throw Error('Invalid event request.');
+          const name = projectDb();
+          const result = await runEvent({
+            design: current,
+            screenId: run.screen,
+            owner: run.owner,
+            event: run.event,
+            values: run.values ?? {},
+            validity: {
+              ok: !!run.validity?.ok,
+              errors: Array.isArray(run.validity?.errors)
+                ? run.validity.errors.map(String).slice(0, 20)
+                : [],
+            },
+            session: session.current,
+            db: name ? learnerDatabase(store, name, trial) : null,
           });
+          send({ id: m.id, result });
         } catch (error) {
           send({ id: m.id, error: (error as Error).message });
         }
@@ -190,45 +262,77 @@ function FormPage({
       Link2,
     ];
   const connected = pathname.endsWith('/connections');
+  const backendPage = pathname.endsWith('/backend');
+  const testingPage = pathname.endsWith('/testing');
+  const [params] = useSearchParams();
+  const { database: store } = useWorkspace();
+  const catalog = useCatalog(store);
+  const design = work.form as unknown as Design | undefined;
+  const projectDb = work.database || projectDatabase(design);
   const studio =
     (!page ||
       page === 'studio' ||
       (page === 'forms' && arg) ||
       !!skills[skill]) &&
-    !connected;
+    !connected &&
+    !backendPage;
+  const sqlLink =
+    '/sqlcraft/sandbox?' +
+    new URLSearchParams({
+      db: projectDb,
+      table:
+        work.table ??
+        design?.screens
+          .flatMap((s) => s.fields)
+          .find((f) => f.binding?.table)?.binding?.table ??
+        '',
+      form: pathname,
+      screen: design?.current ?? '',
+      ...(skills[skill] ? { task: String(skill + 1) } : {}),
+    });
+  const formTabs: [string, string][] = [
+    ['Studio', base],
+    ['Connections', base + '/connections'],
+    ['Backend', base + '/backend'],
+    ['Testing', base + '/testing'],
+  ];
+  const inForm = studio || connected || backendPage || testingPage;
   return (
     <div className="platform form-lab" data-theme={theme}>
       <header className="lab-bar">
         <Link to="/formcraft">
           <LayoutTemplate /> FormCraft
         </Link>
-        <nav>
-          {['Studio', 'Learn', 'Challenges', 'My Forms', 'Help'].map((s, i) => (
+        <nav aria-label="Form workspace" className="form-tabs">
+          {formTabs.map(([label, to]) => (
             <NavLink
-              key={s}
-              end={!i}
-              to={
-                '/formcraft' +
-                ['', '/learn', '/challenges', '/forms', '/help'][i]
+              key={label}
+              to={to}
+              end
+              className={({ isActive }) =>
+                isActive && inForm ? 'active' : undefined
               }
             >
-              {s}
+              {label}
             </NavLink>
           ))}
         </nav>
-        <Link to={base + '/connections'}>Connections</Link>
-        <Link
-          to={
-            '/sqlcraft/sandbox?' +
-            new URLSearchParams({
-              db: work.database ?? '',
-              table: work.table ?? '',
-              form: base,
-            })
-          }
-        >
+        <Link className="sql-shortcut" to={sqlLink}>
           <Database size={16} /> SQLCraft
         </Link>
+        <nav aria-label="FormCraft" className="secondary-tabs">
+          {(
+            [
+              ['Challenges', '/formcraft/challenges'],
+              ['My Forms', '/formcraft/forms'],
+              ['Help', '/formcraft/help'],
+            ] as const
+          ).map(([label, to]) => (
+            <NavLink key={label} to={to} end>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
         <button
           className="icon-btn"
           aria-label="Switch theme"
@@ -291,23 +395,41 @@ function FormPage({
             </div>
           )}
           <Studio
+            key={testingPage ? 'testing' : 'studio'}
             work={work}
             save={save}
             theme={theme}
             connections={base + '/connections'}
+            backend={base + '/backend'}
+            select={params.get('select')}
+            tab={testingPage ? 'technical' : undefined}
           />
         </>
       ) : (
         <main className="learning lab-content">
-          {connected ? (
-            <>
-              <Link to={base}>Back to FormCraft</Link>
-              <Connection
-                work={work}
-                save={save}
-                sql={'/sqlcraft/sandbox?form=' + encodeURIComponent(base) + '&'}
-              />
-            </>
+          {backendPage ? (
+            <Backend
+              key={params.get('owner') ?? 'backend'}
+              work={{ form: design }}
+              save={({ form }) =>
+                save({ form: form as unknown as Work['form'], connection: undefined })
+              }
+              store={store}
+              catalog={catalog.catalog}
+              refresh={() => void catalog.refresh()}
+              database={projectDb}
+              initial={{
+                owner: params.get('owner') ?? undefined,
+                event: params.get('event') ?? undefined,
+              }}
+            />
+          ) : connected ? (
+            <Connection
+              work={work}
+              save={save}
+              studio={base}
+              sql={'/sqlcraft/sandbox?form=' + encodeURIComponent(base)}
+            />
           ) : page === 'forms' ? (
             <>
               <button onClick={() => navigate(formPath(crypto.randomUUID()))}>

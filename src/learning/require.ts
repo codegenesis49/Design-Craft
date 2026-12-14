@@ -1,4 +1,6 @@
-import { inspect, validateMapping } from './Connection';
+import { inspect } from './Connection';
+import { normaliseDesign, storable, type Design } from './formcraft/design';
+import { checkBindings } from './formcraft/bindings';
 import {
   normal,
   persistable,
@@ -249,27 +251,53 @@ export async function verify(store: string, p: Brief, w: Work, step: number) {
         return 'Check field name and type for ' + name + '.';
     }
     if (step === 5) {
-      if (
-        !w.connection ||
-        w.connection.database !== p.db ||
-        w.connection.table !== p.table ||
-        w.connection.screen !== screens[0]?.id
-      )
-        return 'Save the mapping for the starting screen.';
-      const fields = screens[0].fields;
-      validateMapping(fields, table, w.connection.columns);
+      // Bindings live on the controls of the starting screen.
+      const design = normaliseDesign(
+        w.form as unknown as Design,
+        w.connection,
+      );
+      const start = design.screens[0];
+      const pushed = start.fields.filter(
+        (f) =>
+          f.binding &&
+          f.binding.mode !== 'get' &&
+          f.binding.database === p.db &&
+          f.binding.table === p.table,
+      );
+      if (!pushed.length)
+        return 'Bind the inputs on the starting screen to ' + p.table + ' with Push bindings.';
+      if (pushed.some((f) => !storable(f)))
+        return 'Passwords and confirmation fields must not be stored.';
+      const catalog = [
+        {
+          name: p.db,
+          tables: reply.schema.map((t) => ({
+            name: t.name,
+            columns: t.columns.map((c) => ({
+              name: String(c[1]),
+              type: String(c[2] ?? '').toUpperCase(),
+              notnull: !!c[3],
+              dflt: c[4],
+              pk: !!c[5],
+            })),
+          })),
+        },
+      ];
+      const problem = checkBindings(design, catalog).find(
+        (r) => r.screen.id === start.id && r.level === 'error',
+      );
+      if (problem) return problem.message;
       if (
         rows.some(
           ([name]) =>
-            !fields.some(
+            !pushed.some(
               (f) =>
-                persistable(f) &&
                 normal(f.label) === normal(name) &&
-                normal(w.connection!.columns[f.id] ?? '') === normal(name),
+                normal(f.binding!.field) === normal(name),
             ),
         )
       )
-        return 'Map all the planned fields to their matching columns.';
+        return 'Bind all the planned fields to their matching database fields.';
     }
     if (step === 8) {
       for (const [title, sql] of queries(p, w)) {
