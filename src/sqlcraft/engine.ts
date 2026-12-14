@@ -108,11 +108,72 @@ async function store<T>(
     database.close();
   }
 }
-export function studioStorage(database: string) {
+// Guests who explicitly choose a temporary session should leave no
+// personally recoverable IndexedDB files behind on a shared computer.
+function temporaryStore(database: string) {
+  const prefix = database + '.sqlite.';
+  const read = (name: string): Saved | undefined => {
+    const raw = sessionStorage.getItem(prefix + name);
+    if (!raw) return;
+    const { encoded, updated } = JSON.parse(raw);
+    return {
+      name,
+      updated,
+      bytes: Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)),
+    };
+  };
   return {
-    listProjects: () => store<Saved[]>(database, 'readonly', s => s.getAll()),
-    saveProject: (name: string, bytes: Uint8Array) =>
-      store(database, 'readwrite', s => s.put({ name, bytes, updated: Date.now() })),
-    deleteProject: (name: string) => store(database, 'readwrite', s => s.delete(name)),
+    listProjects: async () =>
+      Object.keys(sessionStorage)
+        .filter((k) => k.startsWith(prefix))
+        .map((k) => read(k.slice(prefix.length))!),
+    saveProject: async (
+      name: string,
+      bytes: Uint8Array,
+      expected?: number | null,
+    ) => {
+      const previous = read(name);
+      if (expected !== undefined && (previous?.updated ?? null) !== expected)
+        throw Error('This database changed. Reopen it before saving.');
+      let raw = '';
+      for (let i = 0; i < bytes.length; i += 8192)
+        raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      sessionStorage.setItem(
+        prefix + name,
+        JSON.stringify({
+          updated: Math.max(Date.now(), (previous?.updated ?? 0) + 1),
+          encoded: btoa(raw),
+        }),
+      );
+    },
+    deleteProject: async (name: string) =>
+      sessionStorage.removeItem(prefix + name),
+  };
+}
+// Compare revisions inside the write transaction. An older SQL editor tab
+// must never overwrite an insertion made by a form in a second tab.
+export function studioStorage(database: string) {
+  if (database.endsWith(':temporary')) return temporaryStore(database);
+  return {
+    listProjects: () => store<Saved[]>(database, 'readonly', (s) => s.getAll()),
+    saveProject: (name: string, bytes: Uint8Array, expected?: number | null) =>
+      store<Saved | undefined>(database, 'readwrite', (s) => {
+        const req = s.get(name);
+        req.onsuccess = () => {
+          const last = req.result?.updated ?? null;
+          if (expected !== undefined && expected !== last) {
+            s.transaction.abort();
+            return;
+          }
+          s.put({
+            name,
+            bytes,
+            updated: Math.max(Date.now(), (last ?? 0) + 1),
+          });
+        };
+        return req;
+      }),
+    deleteProject: (name: string) =>
+      store(database, 'readwrite', (s) => s.delete(name)),
   };
 }

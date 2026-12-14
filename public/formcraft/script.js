@@ -234,7 +234,7 @@ function setBuildViewMode(mode) {
 }
 
 document.getElementById("designModeBtn")?.addEventListener("click", () => setBuildViewMode("design"));
-document.getElementById("previewModeBtn")?.addEventListener("click", () => setBuildViewMode("preview"));
+document.getElementById("previewModeBtn")?.addEventListener("click", () => document.querySelector('[data-tab="test"]').click());
 
 
 /* =========================================================================
@@ -409,6 +409,9 @@ document.getElementById("deviceScreenBg").addEventListener("input", e => {
    and the ONLY thing the validation engine looks at when testing the form.
    ========================================================================= */
 function createField(type) {
+  if(type==='number')return {...createField('text'),dataType:'Integer',label:'Number'};
+  if(type==='navigate')return {...createField('submit'),label:'Next',actions:[{kind:'Navigate to screen'}]};
+  if(type==='display')return {...createField('label'),label:'Display text'};
   const meta = TOOL_META[type];
   const prefix = ID_PREFIX[type] || type;
   idCounters[prefix] = (idCounters[prefix] || 0) + 1;
@@ -499,7 +502,7 @@ dropZone.addEventListener("drop", e => {
   e.preventDefault();
   dropZone.classList.remove("drag-over");
   const type = e.dataTransfer.getData("text/plain");
-  if (!type) return;
+  if (!Object.hasOwn(TOOL_META,type)&&!["number","navigate","display"].includes(type)) return;
 
   const newField = createField(type);
 
@@ -547,7 +550,18 @@ function renderFieldList() {
     block.className = "field-block" + (field.id === state.selectedFieldId ? " selected" : "");
     block.dataset.id = field.id;
     block.dataset.type = field.type;
-    block.dataset.type = field.type;
+    block.tabIndex = 0;
+    block.setAttribute("aria-label",field.label+" settings");
+    block.addEventListener("keydown",event=>{
+      if(event.target!==block)return;
+      if(event.key==="Enter"){selectField(field.id);document.getElementById("setLabel").focus();return;}
+      if(!["ArrowRight","ArrowLeft","ArrowUp","ArrowDown"].includes(event.key))return;
+      event.preventDefault();
+      const step=event.shiftKey?10:1;
+      field.x=clamp(field.x+step*(Number(event.key==="ArrowRight")-Number(event.key==="ArrowLeft")),0,Math.max(0,dropZone.clientWidth-field.width));
+      field.y=clamp(field.y+step*(Number(event.key==="ArrowDown")-Number(event.key==="ArrowUp")),0,Math.max(0,dropZone.clientHeight-field.height));
+      block.style.top=field.y+"px";block.style.left=field.x+"px";save();
+    });
 
     // Free-form position and size, instead of a stacked flow layout
     block.style.position = "absolute";
@@ -816,6 +830,7 @@ function getSelectedField() {
 }
 
 function renderSettingsPanel() {
+  if (typeof renderActions === "function") renderActions();
   const field = getSelectedField();
 
   const noSelField = document.getElementById("noSelectionField");
@@ -1240,7 +1255,7 @@ function buildTestSubmitButton(field, isPrimary) {
   if (isPrimary) btn.id = "testSubmitBtn";
   btn.textContent = field ? (field.label || "Submit") : "Submit";
   if (field) applyFieldStyle(btn, field);
-  btn.addEventListener("click", handleTestSubmit);
+  btn.addEventListener("click", () => runActions(field,btn));
   return btn;
 }
 
@@ -1524,6 +1539,7 @@ function collectCurrentRecord() {
   const record = { submittedAt: new Date().toLocaleTimeString() };
   state.fields.forEach(field => {
     if (field.type === "submit" || field.type === "label") return;
+    if (!canStore(field))return;
     const value = getFieldValue(field);
     record[field.label || field.id] = field.type === "checkbox" || field.type === "confirm" ? (value ? "Yes" : "No") : String(value ?? "");
 
@@ -1694,11 +1710,11 @@ function checkDataType(dataType, value) {
    stopping at the first failure (so the student sees one clear message
    at a time rather than a wall of errors). Returns the technical log
    entries plus the single error message to show under the field. */
-function validateSingleField(field) {
+function validateSingleField(field, supplied) {
   const log = [];
   let errorMessage = null;
   const v = field.validations;
-  const value = getFieldValue(field);
+  const value = supplied ?? getFieldValue(field);
   const empty = isEmptyValue(field, value);
   const isBooleanWidget = field.type === "checkbox" || field.type === "confirm";
 
@@ -1798,7 +1814,7 @@ function validateSingleField(field) {
 /* Handles the Test Mode submit click: validates every field, applies the
    red "invalid" border, shows inline messages, and runs verification
    (confirm email/password, double entry, review before submit). */
-function handleTestSubmit() {
+function handleTestSubmit(checkOnly=false) {
   const log = [];
   let allPassed = true;
 
@@ -1862,12 +1878,13 @@ function handleTestSubmit() {
     return;
   }
 
-  if (allPassed) {
+  if (allPassed&&!checkOnly) {
     const record = collectCurrentRecord();
     state.savedRecords.push(record);
   }
 
   renderResultLog(log, allPassed);
+  return allPassed;
 }
 
 function showReviewBox() {
@@ -1875,7 +1892,7 @@ function showReviewBox() {
   let rows = "";
   state.fields.forEach(field => {
     if (field.type === "submit" || field.type === "label") return;
-    const val = getFieldValue(field);
+    const val = canStore(field)?getFieldValue(field):"Hidden";
     rows += `<tr><td>${escapeHtml(field.label)}</td><td>${escapeHtml(field.type === "checkbox" || field.type === "confirm" ? (val ? "Yes" : "No") : String(val))}</td></tr>`;
   });
   box.innerHTML = `<h3>Review your answers</h3><table>${rows}</table>
@@ -1894,7 +1911,7 @@ function renderResultLog(log, allPassed) {
   const clickNote = document.createElement("div");
   clickNote.className = "hint";
   clickNote.style.margin = "0 0 8px";
-  clickNote.textContent = "🖱️ Submit button clicked.";
+  clickNote.textContent = "Submit button clicked.";
   container.appendChild(clickNote);
 
   const banner = document.createElement("div");
@@ -1902,13 +1919,13 @@ function renderResultLog(log, allPassed) {
     banner.className = "result-banner";
     banner.style.background = "#FFF3DD";
     banner.style.color = "#8A5B00";
-    banner.textContent = "⏳ Please review your answers below, then submit again.";
+    banner.textContent = "Please review your answers below, then submit again.";
   } else if (allPassed) {
     banner.className = "result-banner pass";
-    banner.textContent = "✅ Form submitted successfully — every check passed.";
+    banner.textContent = "Form submitted successfully — every check passed.";
   } else {
     banner.className = "result-banner fail";
-    banner.textContent = "❌ Submission blocked — fix the errors shown in red.";
+    banner.textContent = "Submission blocked — correct the highlighted fields.";
   }
   container.appendChild(banner);
 

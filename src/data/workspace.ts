@@ -36,7 +36,8 @@ export function createWorkspace(userId?: string, temporary = false) {
     storage,
     lessons,
     projects: new ProjectStore(storage),
-    database: prefix + 'itcraftlab-sqlcraft-v1',
+    database:
+      prefix + 'itcraftlab-sqlcraft-v1' + (temporary ? ':temporary' : ''),
     backupRecords() {
       const raw: Record<string, string> = {};
       for (let i = 0; i < backing().length; i++) {

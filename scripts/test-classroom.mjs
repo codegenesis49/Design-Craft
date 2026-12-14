@@ -33,7 +33,7 @@ const ev = {
   id,
   task: '1',
   activity: 'sql',
-  evidence: { complete: true },
+  evidence: { complete: true,points:1 },
 };
 await call('record', ev);
 await call('record', ev);

@@ -58,11 +58,13 @@ type Evidence = {
   assignment: string;
   task: string;
   attempts: number;
+  review?: number;
   updated: string;
   evidence: {
     answer?: string;
     complete: boolean;
     feedback?: string;
+    hints?: number;
     points?: number;
   };
 };
@@ -201,6 +203,15 @@ function Assigned({ data, kind }: { data?: Snapshot; kind?: string }) {
                   {a.due && ' · Due ' + a.due}
                 </small>
                 <p>{a.instructions}</p>
+                <small>
+                  Submitted answers and progress are shared with your teacher.
+                  Use fictional data only.
+                </small>
+                {data!.progress
+                  .filter((e) => e.assignment === a.id && e.review != null)
+                  .map((e) => (
+                    <p key={e.task}>Explanation · {e.review}/2 marks awarded</p>
+                  ))}
                 <Progress count={complete.length} total={a.tasks.length} />
                 {a.tasks.map((t) => (
                   <Link
@@ -334,6 +345,9 @@ export function Guest({ toggle }: { toggle: () => void }) {
     );
   return (
     <div className="overview">
+      {group && sessionStorage.getItem('class.error') && (
+        <p role="alert">{sessionStorage.getItem('class.error')}</p>
+      )}
       <section>
         <h1>Welcome{visitor?.nickname ? ', ' + visitor.nickname : ''}!</h1>
         {group ? (
@@ -609,6 +623,8 @@ function Monitor({
       .filter((e) => e.assignment === a.id)
       .sort((x, y) => y.updated.localeCompare(x.updated));
   const done = all.filter(complete).length;
+  const score = (e: Evidence) =>
+    Number(e.evidence.points || 0) + Number(e.review || 0);
   const max = a.tasks.reduce((sum, t) => sum + points(a.activity, t), 0);
   const analysis = a.tasks.map((t) => {
     const records = all.filter((p) => p.task === t),
@@ -641,9 +657,17 @@ function Monitor({
               all.filter((e) => e.person === l.id && complete(e)).length ===
               a.tasks.length,
           ).length,
-          Completion: group.length
-            ? Math.round((100 * done) / (group.length * a.tasks.length)) + '%'
-            : '—',
+          [max ? 'Average score' : 'Completion']: max
+            ? group.length
+              ? (all.reduce((s, e) => s + score(e), 0) / group.length).toFixed(
+                  1,
+                ) +
+                '/' +
+                max
+              : '—'
+            : group.length
+              ? Math.round((100 * done) / (group.length * a.tasks.length)) + '%'
+              : '—',
         }}
       />
       <p>
@@ -688,12 +712,7 @@ function Monitor({
                   </td>
                   <td>
                     {max
-                      ? rows.reduce(
-                          (s, e) => s + Number(e.evidence.points || 0),
-                          0,
-                        ) +
-                        '/' +
-                        max
+                      ? rows.reduce((s, e) => s + score(e), 0) + '/' + max
                       : '—'}
                   </td>
                   <td>{rows.reduce((s, e) => s + e.attempts, 0)}</td>
@@ -730,6 +749,34 @@ function Monitor({
               </p>
               <pre>{String(e.evidence.answer ?? '')}</pre>
               <p>{String(e.evidence.feedback ?? '')}</p>
+              {typeof e.evidence.hints === 'number' && (
+                <small>{e.evidence.hints} hints used</small>
+              )}
+              {a.activity === 'j277' && e.task === '8' && (
+                <label>
+                  Explanation marks · field names and projection (1), matching
+                  either genre with OR (1)
+                  <select
+                    value={e.review ?? ''}
+                    disabled={service.busy}
+                    onChange={(event) =>
+                      service.mutate('review', {
+                        class_id: a.class_id,
+                        id: a.id,
+                        person: e.person,
+                        marks: Number(event.target.value),
+                      })
+                    }
+                  >
+                    <option value="" disabled>
+                      Awaiting review
+                    </option>
+                    {[0, 1, 2].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </article>
           ))}
       </dialog>
@@ -897,14 +944,12 @@ export function Teacher() {
       text: l.nickname + ' joined',
     })),
     ...active.map((a) => ({ at: a.published!, text: a.title + ' published' })),
-    ...data.progress
-      .filter(complete)
-      .map((p) => ({
-        at: p.updated,
-        text:
-          'Task completed · ' +
-          (data.assignments.find((a) => a.id === p.assignment)?.title ?? ''),
-      })),
+    ...data.progress.filter(complete).map((p) => ({
+      at: p.updated,
+      text:
+        'Task completed · ' +
+        (data.assignments.find((a) => a.id === p.assignment)?.title ?? ''),
+    })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <div className="learning">

@@ -1,0 +1,242 @@
+:root {
+  --teal: #4054d8;
+  --teal-dark: #233368;
+  --teal-light: #eef2ff;
+  --paper: #f8fafc;
+  --line: #e2e8f0;
+  --ink: #0f172a;
+  --ink-soft: #52647a;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --teal: #a5b4fc;
+  --teal-dark: #d6deff;
+  --teal-light: #26364c;
+  --paper: #111827;
+  --card: #182334;
+  --line: #334155;
+  --ink: #f1f5f9;
+  --ink-soft: #b4c1d5;
+}
+body {
+  font-size: 14px;
+}
+.topbar {
+  padding: 6px 12px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+.topbar .brand,
+.mode-switch,
+.app-footer,
+#mobile {
+  display: none;
+}
+.tabs {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.topbar button,
+#screens button,
+#actions button,
+dialog button,
+#mobile button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: 500 13px var(--font-ui);
+}
+.topbar .tab-btn.active,
+#screens [aria-pressed='true'],
+.topbar .tab-btn:hover {
+  background: var(--teal-light);
+  color: var(--teal);
+}
+main {
+  padding: 12px;
+  max-width: none;
+}
+.builder-grid {
+  grid-template-columns: clamp(220px, 20%, 256px) minmax(0, 1fr) clamp(
+      290px,
+      26%,
+      340px
+    );
+  gap: 12px;
+}
+.builder-grid > .panel {
+  height: calc(100dvh - 72px);
+  min-height: 360px;
+  overflow: auto;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: none;
+}
+.panel h2 {
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+.tool-list {
+  gap: 5px;
+}
+.tool-list .tool-item {
+  padding: 8px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  cursor: grab;
+}
+.tool-list .tool-item:before {
+  content: '⠿';
+  margin-right: 8px;
+  color: var(--ink-soft);
+}
+#screens h2,
+.screenRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#screens {
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.screenRow {
+  margin-bottom: 5px;
+  align-items: flex-start;
+}
+.screenRow > button {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.screenRow summary {
+  cursor: pointer;
+  padding: 6px;
+}
+.screenRow details[open] {
+  max-width: 98px;
+}
+#actions select,
+#actions input,
+dialog input,
+dialog select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+#actions {
+  margin-bottom: 10px;
+}
+.actionRow {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+dialog {
+  width: min(420px, 96%);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #11182788;
+}
+.phone {
+  background: #192437;
+  box-shadow: 0 4px 16px #0f172a22;
+  color: #172033;
+  color-scheme: light;
+}
+[data-theme='dark']
+  .settings-panel
+  :is(
+    .accordion-section,
+    .accordion-header,
+    .accordion-body,
+    .settings-form,
+    .s-label,
+    .validation-rule,
+    .rule-body,
+    input,
+    select,
+    textarea,
+    .hint
+  ) {
+  color: var(--ink);
+  background: var(--card);
+  border-color: var(--line);
+}
+[data-theme='dark'] .settings-panel :is(label, legend, span) {
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  #mobile {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding-top: 6px;
+  }
+  .builder-grid,
+  .test-grid {
+    display: block;
+  }
+  .builder-grid > .panel {
+    height: calc(100dvh - 166px);
+  }
+  body:not([data-pane='Preview']) .preview-panel,
+  body:not([data-pane='Settings']) .settings-panel,
+  body:not([data-pane='Components']) .tool-panel {
+    display: none;
+  }
+  .test-grid .panel {
+    overflow: auto;
+  }
+  .topbar .tabs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .topbar button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  main {
+    padding: 6px;
+  }
+}
+.phone {
+  --ink: #172033;
+  --ink-soft: #475569;
+  --teal-dark: #233368;
+  --card: white;
+  --line: #cbd5e1;
+}
+body.trial :is(.topbar, #mobile, .app-footer) {
+  display: none;
+}
+@media (max-width: 800px) {
+  .builder-grid > .panel {
+    min-width: 0;
+  }
+  .phone {
+    max-width: none;
+  }
+}

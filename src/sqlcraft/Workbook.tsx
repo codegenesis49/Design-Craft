@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePreference } from './preferences';
 import { identify, workbook, marks, workbookTitle } from './year11';
 import Workspace from './Workspace';
@@ -25,6 +25,7 @@ export default function Workbook() {
     Array.isArray,
   );
   const [message, show] = useState('');
+  useEffect(() => show(''), [n]);
   const update = (i: number, value: string) =>
     change((prev) => {
       const a = [...prev];
@@ -33,11 +34,26 @@ export default function Workbook() {
     });
   const score = Object.values(scores).reduce((a, b) => a + b, 0);
   if (!task) return <Link to="/sqlcraft/challenges">Back to challenges</Link>;
-  function submit(points: number, sql: string, feedback?: string) {
+  function submit(
+    points: number,
+    sql: string,
+    feedback?: string,
+    hints?: number,
+  ) {
+    if (n === 7 && !answers[4]?.trim()) {
+      show('Enter your explanation and submit again.');
+      return;
+    }
+    show(
+      points +
+        ' marks awarded by SQLite.' +
+        (n === 7 ? ' Two explanation marks require teacher assessment.' : ''),
+    );
     set((p) => ({ ...p, [n]: Math.max(p[n] || 0, points) }));
     void recordTask(session, 'j277', String(n + 1), {
       answer: sql,
       feedback,
+      hints,
       points,
       complete:
         points === (n === 7 ? 2 : marks[n]) &&
@@ -79,8 +95,9 @@ export default function Workbook() {
           <h2>{task.title}</h2>
           <p>{task.output}</p>
           <p>
-            Use the Music Library in the workspace. This edition uses the
-            complete 20-track starter rather than the six-row extract.
+            Inspect the canonical Music Library in the{' '}
+            <Link to="/sqlcraft">workspace</Link>. The workbook extract has been
+            replaced with the full starter table.
           </p>
           <form
             onSubmit={(e) => {
@@ -148,15 +165,17 @@ export default function Workbook() {
               />
             </label>
           )}
+          {message && <small role="status">{message}</small>}
           <Workspace
             key={task.id}
             challenge={task}
             previouslyAttempted={n in scores}
-            onAttempt={(correct, sql, feedback) =>
+            onAttempt={(correct, sql, feedback, hints) =>
               submit(
                 correct ? (n === 7 ? 2 : marks[n]) : 0,
                 sql + (n === 7 ? '\nExplanation: ' + (answers[4] ?? '') : ''),
                 feedback,
+                hints,
               )
             }
           />

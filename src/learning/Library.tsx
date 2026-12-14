@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Music2, Utensils, ArrowRight, Trophy, Folder } from 'lucide-react';
 import { projects } from './workbook';
-import { formPath, skills, stages, useWorkList } from './model';
+import { formPath, stages, useWorkList } from './model';
 export function Library({
   filter = false,
   active = false,
@@ -12,6 +12,8 @@ export function Library({
 }) {
   const [choice, set] = useState('All'),
     saved = useWorkList();
+  if (active && !projects.some((p) => saved.some((s) => s.id === p.id)))
+    return <p>No guided projects started yet.</p>;
   return (
     <>
       {filter && (

@@ -212,6 +212,47 @@ describe('SQLCraft V2 practice and marking', () => {
     },
   );
 
+  it('uses real SQLite for all Year 11 SQL marks', async () => {
+    const { workbook } = await import('../sqlcraft/year11');
+    for (const task of workbook.slice(1)) {
+      const result = await run('mark', { id: task.id, sql: task.solution });
+      expect(result.feedback, task.title).toBeNull();
+      expect(result.results[0].values.length).toBeGreaterThan(0);
+    }
+    expect(
+      (
+        await run('mark', {
+          id: 107,
+          sql: "SELECT Title,Artist,TrackLength FROM tblMusic WHERE Genre='R&B' OR TrackLength>3;",
+        })
+      ).feedback,
+    ).toBeTruthy();
+  });
+  it('binds form values as data and rejects writes to the built-in library', async () => {
+    await run('open', { practice: 'music' });
+    expect(
+      (await send('insert', { table: 'tblMusic', values: { Title: 'Change' } }))
+        .ok,
+    ).toBe(false);
+    await run('open', {});
+    await run('query', {
+      sql: 'CREATE TABLE "Visitors" (ID INTEGER PRIMARY KEY,"First Name" TEXT NOT NULL);',
+    });
+    const input = "O'Brien; sample";
+    await run('insert', { table: 'Visitors', values: { 'First Name': input } });
+    expect(
+      (
+        await send('insert', {
+          table: 'Visitors',
+          values: { 'First Name': '' },
+        })
+      ).ok,
+    ).toBe(false);
+    expect(
+      (await run('retrieve', { sql: 'SELECT * FROM Visitors;' })).results[0]
+        .values,
+    ).toEqual([[1, input]]);
+  });
   it('accepts equivalent SQL, checks aliases and ordering, and marks every reference answer', async () => {
     const { challenges } = await import('../sqlcraft/challenges');
     for (const task of challenges) {

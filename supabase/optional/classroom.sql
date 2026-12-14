@@ -17,7 +17,7 @@ create table lab_private.assignments(
  tasks jsonb not null check(jsonb_typeof(tasks)='array' and jsonb_array_length(tasks) between 1 and 30),due date,published timestamptz);
 create table lab_private.progress(
  person uuid references lab_private.learners on delete cascade,assignment uuid references lab_private.assignments on delete cascade,
- task text,attempts integer default 1,updated timestamptz default now(),evidence jsonb not null,primary key(person,assignment,task));
+ task text,review smallint check(review between 0 and 2),attempts integer default 1,updated timestamptz default now(),evidence jsonb not null,primary key(person,assignment,task));
 alter table lab_private.classes enable row level security;
 alter table lab_private.learners enable row level security;
 alter table lab_private.assignments enable row level security;
@@ -58,8 +58,17 @@ begin
   if action='record' then
     if not exists(select 1 from lab_private.assignments where id=item and class_id=cid and published<=now() and activity=payload->>'activity' and tasks ? (payload->>'task')) then raise exception 'This task is not assigned.';end if;
     if jsonb_typeof(ev->'complete') is distinct from 'boolean' or length(ev::text)>20000 then raise exception 'Invalid submission.';end if;
+    -- Accept only bounded, formative evidence. Teacher review is a separate column.
+    if payload->>'activity' in ('sql','j277') then
+      if jsonb_typeof(ev->'points') is distinct from 'number' or (ev->>'points')::integer not between 0 and
+         (case when payload->>'activity'='sql' then 1 else (array[2,2,2,3,3,4,4,2])[(payload->>'task')::integer] end)
+         then raise exception 'Invalid points.';end if;
+      ev:=jsonb_build_object('answer',left(ev->>'answer',17000),'points',(ev->>'points')::integer,'feedback',left(ev->>'feedback',500),'hints',coalesce((ev->>'hints')::integer,0),'complete',ev->'complete');
+    else
+      ev:=jsonb_build_object('feedback',left(ev->>'feedback',500),'complete',ev->'complete');
+    end if;
     insert into lab_private.progress as p(person,assignment,task,evidence) values(person,item,payload->>'task',ev)
-      on conflict on constraint progress_pkey do update set attempts=p.attempts+1,updated=now(),evidence=case when p.evidence->>'complete'='true' then p.evidence else excluded.evidence end;
+      on conflict on constraint progress_pkey do update set attempts=p.attempts+1,updated=now(),review=case when p.evidence->>'complete'='true' then p.review else null end,evidence=case when p.evidence->>'complete'='true' then p.evidence else excluded.evidence end;
     return null;
   end if;
   return jsonb_build_object('assignments',(select coalesce(jsonb_agg(a),'[]') from lab_private.assignments a where a.class_id=cid and a.published<=now()),
@@ -80,6 +89,11 @@ begin
  end if;
  if not exists(select 1 from lab_private.classes c where c.id=cid and c.owner=uid and not c.archived) then raise exception 'Class unavailable.'; end if;
  case action
+ when 'review' then
+  update lab_private.progress as p set review=(payload->>'marks')::smallint
+   where p.assignment=item and p.person=(payload->>'person')::uuid and p.task='8'
+    and exists(select 1 from lab_private.assignments a where a.id=p.assignment and a.class_id=cid and a.activity='j277');
+  if not found then raise exception 'Submission unavailable.'; end if;
  when 'rotate' then update lab_private.classes set code=upper(left(replace(gen_random_uuid()::text,'-',''),10)) where id=cid;
  when 'archive' then update lab_private.classes set archived=true where id=cid;
  when 'edit' then update lab_private.classes set name=payload->>'name',subject=payload->>'subject',year=payload->>'year',description=payload->>'description' where id=cid;

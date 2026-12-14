@@ -38,7 +38,9 @@ export function PublicPages() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/labs/:lab?" element={<Labs />} />
-      <Route path="/projects" element={<ProjectLibrary />} />
+      <Route path="/project-library/novafest" element={<Navigate replace to="/project/novafest"/>}/>
+      <Route path="/project-library/canteen" element={<Navigate replace to="/project/canteen"/>}/>
+      <Route path="/projects"  element={<ProjectLibrary />} />
       <Route
         path="/project-library"
         element={<Navigate replace to="/projects" />}
@@ -121,7 +123,7 @@ const qualifications: Qualification[] = [
 export function Curriculum({ personal = false }: { personal?: boolean }) {
   return (
     <section>
-      <h1>Curriculum</h1>
+      <h1>Curriculum</h1><Library/>
       {qualifications.map((qualification) => (
         <article className="panel" key={qualification.title}>
           <h2>{qualification.title}</h2>

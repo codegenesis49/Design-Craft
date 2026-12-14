@@ -162,3 +162,18 @@ it('does not override a new protected link when server logout completes late', a
   expect(screen.getByRole('heading',{level:1}).textContent).toBe('Welcome back');
   view.unmount();
 });
+
+it('scopes temporary guest files to the session and prevents stale overwrites',async()=>{
+ const {studioStorage}=await import('../sqlcraft/engine')
+ const guest=createWorkspace('visitor-one',true)
+ const db=studioStorage(guest.database)
+ const first=new Uint8Array([0,1,250,255])
+ await db.saveProject('Test',first,null)
+ const saved=(await db.listProjects())[0]
+ expect(saved.bytes).toEqual(first)
+ await db.saveProject('Test',new Uint8Array([2]),saved.updated)
+ await expect(db.saveProject('Test',first,saved.updated)).rejects.toThrow()
+ expect(await studioStorage(createWorkspace('visitor-two',true).database).listProjects()).toEqual([])
+ guest.clearTemporary()
+ expect(await db.listProjects()).toEqual([])
+})

@@ -103,7 +103,7 @@ export default function SQLCraft({
   }
 
   const { listProjects, saveProject, deleteProject } = studioStorage(
-    useWorkspace().database,
+    workspace.database,
   );
   const ref = useRef<StudioEngine | undefined>(undefined);
   const [practice, setPractice] = useState<DatabaseId | null>(initialDatabase);
@@ -114,12 +114,12 @@ export default function SQLCraft({
   const [query, setQuery] = useState(
     initialQuery ??
       draft(
-        target ? 'saved:' + target : initialDatabase,
+        target ? 'saved:' + target : suggested ? 'empty' : initialDatabase,
         target
           ? targetTable
             ? selectTable(targetTable)
             : ''
-          : initialDatabase === 'music'
+          : !suggested && initialDatabase === 'music'
             ? queryDemo
             : '',
       ),
@@ -219,6 +219,15 @@ export default function SQLCraft({
     setPanel('Editor');
     setExpanded(undefined);
   }
+  useEffect(() => {
+    if (!storage.startsWith('Local saving failed')) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [storage]);
   const activeTable = reply?.schema.find((t) => t.name === selected);
   function choose(table: string) {
     setSelected(table);
@@ -236,10 +245,10 @@ export default function SQLCraft({
     setError('');
     setStatus('Running…');
     setVisual('');
-    setAdd(false);
     setReply((old) => old && { ...old, results: [] });
     try {
       const data = await ref.current.run(op, payload);
+      setAdd(false);
       if (op === 'retrieve') {
         setReply(
           (previous) => previous && { ...previous, results: data.results },
@@ -282,7 +291,11 @@ export default function SQLCraft({
         return true;
       }
       try {
-        await saveProject(project, data.bytes);
+        await saveProject(
+          project,
+          data.bytes,
+          saved.find((s) => s.name === project)?.updated ?? null,
+        );
         setSaved(await listProjects());
         setStorage('Saved on this browser');
         if (
@@ -293,6 +306,10 @@ export default function SQLCraft({
           onQuery?.((payload as { sql: string }).sql);
       } catch {
         setStorage('Local saving failed. Export your database.');
+        setError(
+          'Storage is full or this database changed in another tab. Export before leaving.',
+        );
+        return false;
       }
       return true;
     } catch (e) {
@@ -635,6 +652,10 @@ export default function SQLCraft({
               <Plus size={18} />
             </button>
           </header>
+          <h3>Practice databases</h3>
+          {Object.entries(databases).map(([key, d]) =>
+            tree(key, d.title, key as DatabaseId),
+          )}
           <h3>My databases</h3>
           {!saved.length && (
             <>
@@ -646,10 +667,6 @@ export default function SQLCraft({
           )}
           {saved.map((d) =>
             tree('saved:' + d.name, d.name, undefined, d.bytes),
-          )}
-          <h3>Practice databases</h3>
-          {Object.entries(databases).map(([key, d]) =>
-            tree(key, d.title, key as DatabaseId),
           )}
           <details>
             <summary>Import and export</summary>
@@ -679,6 +696,20 @@ export default function SQLCraft({
                 Export database
               </button>
             </div>
+          </details>
+          <details>
+            <summary>SQL learning guide</summary>
+            <p>
+              FROM chooses a table. WHERE filters records. SELECT chooses which
+              fields to show.
+            </p>
+            <pre>
+              {"SELECT Title, Artist\nFROM tblMusic\nWHERE Genre = 'Pop';"}
+            </pre>
+            <p>
+              Duplicate a practice database before using INSERT, UPDATE or
+              DELETE.
+            </p>
           </details>
           <details>
             <summary>Query history</summary>{' '}
@@ -737,6 +768,10 @@ export default function SQLCraft({
           {tab === 'design' ? (
             <>
               <h2>{csv ? 'Configure CSV import' : 'Create table'}</h2>
+              <small>
+                String → TEXT · Whole number → INTEGER · Decimal → REAL ·
+                BOOLEAN uses 0 or 1.
+              </small>
               <label>
                 Table name
                 <input

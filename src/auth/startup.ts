@@ -26,15 +26,22 @@ export const verificationMessages = {
 
 // Supabase can return errors in the fragment. An ordinary #/ route belongs to
 // HashRouter, including any query parameters inside that route.
-export async function startAuth(makeClient: () => SupabaseClient | null = configuredClient) {
+export async function startAuth(
+  makeClient: () => SupabaseClient | null = configuredClient,
+) {
   const url = new URL(window.location.href);
-  const fragment = new URLSearchParams(url.hash.startsWith('#/') ? '' : url.hash.slice(1));
+  const fragment = new URLSearchParams(
+    url.hash.startsWith('#/') ? '' : url.hash.slice(1),
+  );
   const params = url.searchParams;
   const code = params.get('code') ?? fragment.get('code');
   const errorCode = params.get('error_code') ?? fragment.get('error_code');
-  const failed = ['error', 'error_description', 'error_code', 'access_token'].some(
-    (key) => params.has(key) || fragment.has(key),
-  );
+  const failed = [
+    'error',
+    'error_description',
+    'error_code',
+    'access_token',
+  ].some((key) => params.has(key) || fragment.has(key));
   const callback = failed || code !== null;
   let problem: keyof typeof verificationMessages | undefined;
   let client: SupabaseClient | null = null;
@@ -44,7 +51,8 @@ export async function startAuth(makeClient: () => SupabaseClient | null = config
     } else if (code !== null && !params.has('code')) {
       // Normalise a bare #code= fragment to the query format the SDK consumes.
       params.set('code', code);
-      if (fragment.has('sb_flow_id')) params.set('sb_flow_id', fragment.get('sb_flow_id')!);
+      if (fragment.has('sb_flow_id'))
+        params.set('sb_flow_id', fragment.get('sb_flow_id')!);
       url.hash = '';
       history.replaceState(null, '', url);
     }
@@ -62,7 +70,8 @@ export async function startAuth(makeClient: () => SupabaseClient | null = config
           problem = 'browser';
         } else {
           const { data, error: sessionError } = await client.auth.getSession();
-          if (sessionError || !data.session?.user.email_confirmed_at) problem = 'failed';
+          if (sessionError || !data.session?.user.email_confirmed_at)
+            problem = 'failed';
         }
       }
     }
@@ -70,7 +79,11 @@ export async function startAuth(makeClient: () => SupabaseClient | null = config
     problem = 'failed';
   }
   if (callback) {
-    const route = problem ? '/login?verification=' + problem : params.get('recover')==='1'?'/reset-password':'/dashboard';
+    const route = problem
+      ? '/login?verification=' + problem
+      : params.get('recover') === '1'
+        ? '/reset-password'
+        : '/dashboard';
     history.replaceState(null, '', url.pathname + '#' + route);
   }
   return client;

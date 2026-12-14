@@ -64,8 +64,13 @@ function ChallengePage({
     <>
       <div className="sql-row">
         <Link to={root + '/challenges'}>All challenges</Link>
+        <progress
+          aria-label="Challenge progress"
+          value={challenges.filter((t) => activity[t.id]?.complete).length}
+          max={challenges.length}
+        />
         <span>
-          {task.level} ·{' '}
+          Question {task.id} of {challenges.length} · 1 mark · {task.level} ·{' '}
           {activity[task.id]?.complete ? 'Completed' : 'In progress'}
         </span>
         <div className="sql-tools">
@@ -86,12 +91,13 @@ function ChallengePage({
         challenge={task}
         previouslyAttempted={!!activity[task.id]?.attempts}
         onHint={() => update(task.id, 'hint')}
-        onAttempt={(complete, answer, feedback) => {
+        onAttempt={(complete, answer, feedback, hints) => {
           update(task.id, complete);
           void recordTask(context, 'sql', String(task.id), {
             complete,
             answer,
             feedback,
+            hints,
             points: Number(complete),
           });
         }}
@@ -177,8 +183,11 @@ function Pathway({
           {filter === 'Assigned' ? (
             <Link to="/dashboard/classwork">Open assigned classwork</Link>
           ) : (
-            filter !== 'Completed' &&
-            (filter !== 'In Progress' || Object.keys(scores).length > 0) && (
+            (filter === 'All Challenges' ||
+              (filter === 'Completed' && total === 22) ||
+              (filter === 'In Progress' &&
+                total < 22 &&
+                Object.keys(scores).length > 0)) && (
               <article className="sql-task">
                 <h2>
                   <Trophy size={18} /> {workbookTitle}
@@ -245,6 +254,7 @@ function Pathway({
               {items.map((task) => (
                 <li key={task.id}>
                   <Link to={challengePath(task.id)}>{task.title}</Link>
+                  <small>{task.concept} · 1 mark</small>
                   <small>
                     {activity[task.id]?.complete ? (
                       <span className="sql-icon-label sql-success">
@@ -360,8 +370,8 @@ function Sandbox() {
   return (
     <Studio
       key={params.toString()}
-      target={params.get('db') ?? undefined}
-      targetTable={params.get('table') ?? undefined}
+      target={params.get('db') || undefined}
+      targetTable={params.get('table') || undefined}
       initialDatabase={lesson?.database}
       initialQuery={params.has('independent') ? '' : lesson?.example}
     />
@@ -404,6 +414,8 @@ function Help() {
 export default function LearningApp() {
   const { user, visitor } = useLearning();
   const back = home(user, visitor);
+  const [params] = useSearchParams();
+  const form = params.get('form');
   const [theme, setTheme] = usePreference('sqlcraft.theme.v2', 'dark', isTheme);
   const [activity, setActivity] = usePreference<Activity>(
     'sqlcraft.activity.v2',
@@ -444,6 +456,9 @@ export default function LearningApp() {
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}{' '}
           {theme === 'dark' ? 'Light theme' : 'Dark theme'}
         </button>
+        {form?.startsWith('/formcraft/') && (
+          <Link to={form}>Back to FormCraft</Link>
+        )}
         {back !== '/' && <Link to={back}>Dashboard</Link>}
         <Link to="/">
           <ArrowLeft size={15} /> ITCraft Lab

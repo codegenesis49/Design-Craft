@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { classroom, classroomEnabled, useLearning } from './session';
+import {
+  classroom,
+  classroomEnabled,
+  useLearning,
+  type Visitor,
+} from './session';
 export function Join() {
   const { start, client } = useLearning(),
     navigate = useNavigate();
@@ -8,6 +13,7 @@ export function Join() {
     [resume, setResume] = useState(false),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Visitor>();
   const [recovery, setRecovery] = useState('');
   if (recovery)
     return (
@@ -18,7 +24,14 @@ export function Join() {
           device. Your local designs stay on this device.
         </p>
         <code>{recovery}</code>
-        <button onClick={() => navigate('/dashboard')}>Open dashboard</button>
+        <button
+          onClick={() => {
+            if (pending) start(pending);
+            navigate('/dashboard');
+          }}
+        >
+          Open dashboard
+        </button>
       </section>
     );
   return (
@@ -35,9 +48,14 @@ export function Join() {
               resume ? 'resume' : 'join',
               Object.fromEntries(new FormData(e.currentTarget)),
             );
-          start({ id: person, nickname, ticket, className });
-          if (recovery) setRecovery(recovery);
-          else navigate('/dashboard');
+          const visitor = { id: person, nickname, ticket, className };
+          if (recovery) {
+            setPending(visitor);
+            setRecovery(recovery);
+          } else {
+            start(visitor);
+            navigate('/dashboard');
+          }
         } catch (e) {
           setError((e as Error).message);
         } finally {

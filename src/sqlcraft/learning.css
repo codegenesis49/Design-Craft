@@ -569,3 +569,20 @@
     height: calc(100dvh - 195px);
   }
 }
+.unified .sql-editor-pane:has(.sc-scroll) .sc-scroll {
+  flex: 1;
+  min-height: 165px;
+}
+@media (min-width: 851px) {
+  .unified
+    .sql-grid:has(
+      .sql-editor-pane .sc-tabs [aria-pressed='true']:nth-child(2)
+    ):not([data-expanded]) {
+    grid-template-columns: minmax(235px, 22fr) 8px minmax(0, 78fr) !important;
+  }
+  .unified
+    .sql-grid:has(.sql-editor-pane .sc-tabs [aria-pressed='true']:nth-child(2))
+    :is([data-pane='Results'], .sql-editor-pane + .sql-divider) {
+    display: none;
+  }
+}

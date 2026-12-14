@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FormCraft — Build &amp; Testing Studio</title>
 <link rel="stylesheet" href="style.css">
-</head>
+<link rel="stylesheet" href="lab.css"></head>
 <body>
 
   <!-- ============ TOP BAR ============ -->
@@ -20,15 +20,16 @@
 
     <!-- Tab navigation between the five main stages of the workflow -->
     <nav class="tabs" role="tablist" aria-label="App sections">
-      <button class="tab-btn active" data-tab="build">1. Build</button>
-      <button class="tab-btn" data-tab="test">2. Test Form</button>
-      <button class="tab-btn" data-tab="technical">3. Technical Testing</button>
-      <button class="tab-btn" data-tab="user">4. User Testing</button>
-      <button class="tab-btn" data-tab="summary">5. Summary Report</button>
+      <button class="tab-btn active" data-tab="build">Design</button>
+      <button class="tab-btn" data-tab="test">Preview</button>
+      <button class="tab-btn" data-tab="technical">Technical testing</button>
+      <button class="tab-btn" data-tab="user">User testing</button>
+      <button class="tab-btn" data-tab="summary">Summary</button>
     </nav>
   </header>
 
-  <main>
+  <nav id="mobile"><button data-pane="Components">Components</button><button data-pane="Preview">Preview</button><button data-pane="Settings">Settings</button></nav>
+<dialog id="screenDialog"><form id="screenForm"><h2>Add screen</h2><label>Screen name<input name="name" required maxlength="40"></label><label>Template<select name="template"><option>Blank</option><option>Registration</option><option>Sign in</option><option>Welcome</option></select></label><button type="button" onclick="this.closest('dialog').close()">Cancel</button><button>Create screen</button></form></dialog><main>
 
     <!-- ============ SECTION 1: BUILD ============ -->
     <section id="tab-build" class="tab-panel active">
@@ -36,18 +37,18 @@
 
         <!-- LEFT: TOOL PANEL -->
         <aside class="panel tool-panel">
-          <h2>Field Tools</h2>
+          <div id="screens"></div><h2>Components</h2>
           <p class="hint">Drag a tool onto the phone screen to add it to your form.</p>
           <ul class="tool-list" id="toolList">
-            <li class="tool-item" draggable="true" data-type="label">🏷️ Label</li>
-            <li class="tool-item" draggable="true" data-type="text">🔤 Text / number box</li>
-            <li class="tool-item" draggable="true" data-type="password">🔒 Password input</li>
-            <li class="tool-item" draggable="true" data-type="select">📋 Dropdown list</li>
-            <li class="tool-item" draggable="true" data-type="checkbox">☑️ Checkbox</li>
-            <li class="tool-item" draggable="true" data-type="radio">🔘 Radio buttons</li>
-            <li class="tool-item" draggable="true" data-type="textarea">📝 Text area</li>
-            <li class="tool-item" draggable="true" data-type="submit">🚀 Submit button</li>
-          </ul>
+            <li class="tool-item" draggable="true" data-type="label">Label</li>
+            <li class="tool-item" draggable="true" data-type="text">Text / number box</li>
+            <li class="tool-item" draggable="true" data-type="password">Password input</li>
+            <li class="tool-item" draggable="true" data-type="select">Dropdown list</li>
+            <li class="tool-item" draggable="true" data-type="checkbox">Checkbox</li>
+            <li class="tool-item" draggable="true" data-type="radio">Radio buttons</li>
+            <li class="tool-item" draggable="true" data-type="textarea">Text area</li>
+            <li class="tool-item" draggable="true" data-type="submit">Submit button</li>
+          <li class="tool-item" draggable="true" data-type="number">Number input</li><li class="tool-item" draggable="true" data-type="navigate">Navigation button</li><li class="tool-item" draggable="true" data-type="display">Display text</li></ul>
         </aside>
 
         <!-- CENTRE: PHONE PREVIEW -->
@@ -79,7 +80,7 @@
 
         <!-- RIGHT: SETTINGS PANEL - a collapsible accordion of 4 sections -->
         <aside class="panel settings-panel">
-          <h2>Settings</h2>
+          <h2>Settings</h2><div id="actions"></div>
 
           <div class="accordion" id="settingsAccordion">
 
@@ -512,5 +513,5 @@
   </footer>
 
 <script src="script.js"></script>
-</body>
+<script src="lab.js"></script></body>
 </html>

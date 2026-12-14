@@ -1,5 +1,5 @@
 import { useWorkspace } from '../data/workspace';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { projects } from './workbook';
 export type Brief = (typeof projects)[number];
 export const stages = [
@@ -99,14 +99,60 @@ export function useWork(id: string, title: string) {
   const { storage } = useWorkspace();
   const key = 'lab.work.' + id;
   const [error, setError] = useState('');
-  const [work, setWork] = useState<Work>(
-    () => JSON.parse(storage.getItem(key) || 'null') ?? initial(title),
-  );
+  const [loaded] = useState(() => {
+    try {
+      return {
+        work: (JSON.parse(storage.getItem(key) || 'null') ??
+          initial(title)) as Work,
+        invalid: false,
+      };
+    } catch {
+      return { work: initial(title), invalid: true };
+    }
+  });
+  const [work, setWork] = useState(loaded.work);
+  const unsaved = !!error;
+  useEffect(() => {
+    if (!unsaved) return;
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
   const ref = useRef(work);
   function save(patch: Partial<Work>) {
+    if (patch.form && ref.current.form) {
+      const fields = (d: Design) =>
+        JSON.stringify(d.screens.map((s) => s.fields));
+      if (fields(patch.form) !== fields(ref.current.form)) {
+        patch.skillPassed = false;
+        patch.submitted = undefined;
+        if (ref.current.tests)
+          patch.tests = ref.current.tests.map((row) => ({
+            ...row,
+            result: 'Not tested',
+            actual: '',
+          }));
+        patch.done = ref.current.done.filter(
+          (n) => ![1, 2, 3, 5, 6, 7, 9].includes(n),
+        );
+      }
+    }
+    if (!patch.done && (patch.tests || patch.feedback || patch.connection)) {
+      patch.done = ref.current.done.filter(
+        (n) =>
+          n !== 9 &&
+          !(n === 7 && patch.tests) &&
+          !(n === 5 && patch.connection),
+      );
+      patch.submitted = undefined;
+    }
     const updated = Date.now(),
       next = { ...ref.current, ...patch, updated };
     try {
+      if (loaded.invalid) throw Error('Could not read work');
       const index = JSON.parse(storage.getItem('lab.index') || '{}');
       if (!Object.hasOwnProperty.call(index, id) || index[id] !== next.title)
         storage.setItem(

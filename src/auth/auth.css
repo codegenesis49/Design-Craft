@@ -46,5 +46,5 @@
   color: var(--ink);
   border-color: var(--border);
 }
-.platform .auth-card button { background: var(--primary); color: var(--on-primary); }
+.platform .auth-card form > button:not(.plain) { background: var(--primary); color: var(--on-primary); }
 .auth-account button { display:inline-flex; align-items:center; gap:6px; }

@@ -35,7 +35,12 @@ type Props = {
   initialQuery?: string;
   challenge?: Challenge;
   previouslyAttempted?: boolean;
-  onAttempt?: (complete: boolean, sql: string, feedback?: string) => void;
+  onAttempt?: (
+    complete: boolean,
+    sql: string,
+    feedback?: string,
+    hints?: number,
+  ) => void;
   onHint?: () => void;
 };
 
@@ -144,7 +149,7 @@ export default function Workspace({
         setAttempted(true);
         const correct = !result.feedback;
         setPassed(correct);
-        onAttempt?.(correct, sql, result.feedback ?? 'Correct');
+        onAttempt?.(correct, sql, result.feedback ?? 'Correct', hint);
         setFeedback(
           result.feedback ??
             'Well done! Your query returned the expected result.',
@@ -155,7 +160,7 @@ export default function Workspace({
       setError(e instanceof Error ? e.message : String(e));
       if (mark) {
         setAttempted(true);
-        onAttempt?.(false, sql, String(e));
+        onAttempt?.(false, sql, String(e), hint);
       }
     } finally {
       if (engine.current === session) setBusy(false);

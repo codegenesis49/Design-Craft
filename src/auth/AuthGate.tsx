@@ -59,6 +59,7 @@ export function AuthGate({
   const visitor = user ? null : guest;
   function start(v: Visitor | null) {
     sessionStorage.removeItem('itcraft.assignment');
+    sessionStorage.removeItem('class.error');
     sessionStorage.removeItem('itcraft.tasks');
     if (!v && guest?.ticket)
       void classroom(authClient, 'end', { ticket: guest.ticket }).catch(
@@ -96,6 +97,24 @@ export function AuthGate({
     return () => data.subscription.unsubscribe();
   }, [authClient]);
 
+  useEffect(() => {
+    if (!visitor?.ticket) return;
+    const activity = JSON.parse(
+      sessionStorage.getItem('itcraft.tasks') || 'null',
+    )?.activity;
+    const prefix =
+      activity === 'sql'
+        ? '/sqlcraft/challenges/'
+        : activity === 'j277'
+          ? '/sqlcraft/j277/'
+          : activity === 'form'
+            ? '/formcraft/challenges/'
+            : '/project/' + activity + '/';
+    if (!location.pathname.startsWith(prefix)) {
+      sessionStorage.removeItem('itcraft.assignment');
+      sessionStorage.removeItem('itcraft.tasks');
+    }
+  }, [location.pathname, visitor?.ticket]);
   if (session === undefined)
     return (
       <main className="auth-card">
@@ -108,6 +127,8 @@ export function AuthGate({
   const registering = location.pathname === '/register' || joining;
   const guestRoute = location.pathname.startsWith('/guest/');
   const teacherRoute = location.pathname.startsWith('/teacher/');
+  if (location.pathname === '/reset-password' && !user)
+    return <Navigate replace to="/login?verification=expired" />;
   if (guestRoute && user) return <Navigate replace to={home(user, null)} />;
   if (teacherRoute && user && !teacher(user))
     return <Navigate replace to="/dashboard" />;
@@ -204,7 +225,7 @@ export function AuthGate({
                         )
                       )
                         return;
-                      indexedDB.deleteDatabase(workspace.database);
+
                       workspace.clearTemporary();
                     }
                     start(null);
@@ -256,6 +277,7 @@ export function AuthGate({
                 )}
               </aside>
             )}
+            {visitor?.ticket && <SyncNotice />}
             {children}
           </>
         )}
@@ -626,4 +648,18 @@ function Reset({ client }: { client: SupabaseClient }) {
       {error && <p role="alert">{error}</p>}
     </form>
   );
+}
+
+function SyncNotice() {
+  const [status, set] = useState(sessionStorage.getItem('class.error'));
+  useEffect(() => {
+    const refresh = () => set(sessionStorage.getItem('class.error'));
+    window.addEventListener('class-sync', refresh);
+    return () => window.removeEventListener('class-sync', refresh);
+  }, []);
+  return status ? (
+    <div className="sync-notice" role="alert">
+      {status}
+    </div>
+  ) : null;
 }
