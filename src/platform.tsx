@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
+  Activity,
+  Users,
+  Trophy,
   BookOpen,
   ChartColumn,
   ChevronDown,
@@ -23,6 +26,9 @@ import type { User } from '@supabase/supabase-js';
 import { usePreference } from './sqlcraft/preferences';
 import { DashboardPages, displayName } from './platform/Dashboard';
 import './platform.css';
+import { useLearning, home, teacher } from './learning/session';
+import { Teacher, Guest } from './learning/Dashboards';
+import './learning/learning.css';
 
 export function isPlatformPath(path: string) {
   // /projects/:id is still the original DesignCraft editor.
@@ -93,6 +99,7 @@ function PublicLayout({
   children,
   ...theme
 }: ThemeProps & { user: User | null; children: ReactNode }) {
+  const { visitor } = useLearning();
   const { pathname, state } = useLocation();
   useEffect(() => {
     document.documentElement.scrollTop = 0;
@@ -105,7 +112,7 @@ function PublicLayout({
           <nav aria-label="Main navigation">
             <ThemeToggle {...theme} />
             {user ? (
-              <Link className="action primary" to="/dashboard">
+              <Link className="action primary" to={home(user, visitor)}>
                 Dashboard
               </Link>
             ) : (
@@ -143,6 +150,8 @@ const navigation = [
     'Workspace',
     [
       ['', 'Dashboard', LayoutDashboard],
+      ['/class', 'My Class', Users],
+      ['/challenges', 'Challenges', Trophy],
       ['/curriculum', 'Curriculum', BookOpen],
       ['/labs', 'Labs', FlaskConical],
       ['/projects', 'Projects', FolderKanban],
@@ -160,10 +169,57 @@ const navigation = [
   ],
 ] as const;
 
+const teaching = [
+  [
+    'Teaching',
+    [
+      ['/dashboard', 'Dashboard', LayoutDashboard],
+      ['/classes', 'My Classes', Users],
+      ['/assignments', 'Assignments', ClipboardList],
+      ['/projects', 'Projects', FolderKanban],
+      ['/challenges', 'Challenges', Trophy],
+      ['/live', 'Live Monitor', Activity],
+      ['/reports', 'Reports', ChartColumn],
+      ['/resources', 'Resources', BookOpen],
+    ],
+  ],
+] as const;
+const guestMenu = [
+  [
+    'Workspace',
+    [
+      ['/dashboard', 'Dashboard', LayoutDashboard],
+      ['/labs', 'Labs', FlaskConical],
+      ['/projects', 'Projects', FolderKanban],
+      ['/challenges', 'Challenges', Trophy],
+    ],
+  ],
+  [
+    'My work',
+    [
+      ['/my-projects', 'My Projects', Folder],
+      ['/progress', 'Session Progress', ChartColumn],
+    ],
+  ],
+] as const;
+function useRoot() {
+  const { pathname } = useLocation();
+  return pathname.startsWith('/teacher/')
+    ? '/teacher'
+    : pathname.startsWith('/guest/')
+      ? '/guest'
+      : '/dashboard';
+}
 function DashboardSidebar({ logout }: { logout: ReactNode }) {
+  const root = useRoot();
   return (
     <aside className="dash-sidebar">
-      {navigation.map(([title, items]) => (
+      {(root === '/teacher'
+        ? teaching
+        : root === '/guest'
+          ? guestMenu
+          : navigation
+      ).map(([title, items]) => (
         <nav aria-label={title} key={title}>
           <div className="overline">{title}</div>
           {items.map(([path, label, Icon]) => (
@@ -171,7 +227,7 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
               key={path}
               aria-label={label}
               title={label}
-              to={'/dashboard' + path}
+              to={root + path}
               end={!path}
             >
               <Icon size={18} />
@@ -181,11 +237,19 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
         </nav>
       ))}
       <div className="sidebar-bottom">
-        <NavLink
-          aria-label="Settings"
-          title="Settings"
-          to="/dashboard/settings"
-        >
+        {root === '/guest' && (
+          <>
+            <Link to="/register">
+              <Users size={18} />
+              <span>Create free account</span>
+            </Link>
+            <Link to="/">
+              <House size={18} />
+              <span>Return to homepage</span>
+            </Link>
+          </>
+        )}
+        <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
           <Settings size={18} />
           <span>Settings</span>
         </NavLink>
@@ -197,6 +261,7 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
 
 function AccountMenu({ user, logout }: { user: User; logout: ReactNode }) {
   const menu = useMenu();
+  const root = useRoot();
   const initials = (displayName(user) || user.email?.split('@')[0] || '')
     .split(/[\s._+-]+/)
     .slice(0, 2)
@@ -216,7 +281,7 @@ function AccountMenu({ user, logout }: { user: User; logout: ReactNode }) {
       </button>
       {menu.open && (
         <div className="account-options">
-          <Link to="/dashboard/settings">Account settings</Link>
+          <Link to={root + '/settings'}>Account settings</Link>
           <Link to="/">Back to public website</Link>
           {logout}
         </div>
@@ -229,7 +294,9 @@ function DashboardLayout({
   user,
   logout,
   ...theme
-}: ThemeProps & { user: User; logout: ReactNode }) {
+}: ThemeProps & { user: User | null; logout: ReactNode }) {
+  const root = useRoot(),
+    { visitor } = useLearning();
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1024);
   const drawer = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
@@ -266,7 +333,12 @@ function DashboardLayout({
           <Menu />
         </button>
         <ThemeToggle {...theme} />
-        <AccountMenu user={user} logout={logout} />
+        {teacher(user) && <span>Teacher workspace</span>}
+        {user ? (
+          <AccountMenu user={user} logout={logout} />
+        ) : (
+          <span>{visitor?.nickname || 'Guest'}</span>
+        )}
       </header>
       <div className="desktop-sidebar">
         <DashboardSidebar logout={logout} />
@@ -294,7 +366,13 @@ function DashboardLayout({
       </dialog>
       <main ref={main}>
         <div className="dash-content">
-          <DashboardPages user={user} {...theme} />
+          {root === '/teacher' ? (
+            <Teacher />
+          ) : root === '/guest' || !user ? (
+            <Guest toggle={theme.toggle} />
+          ) : (
+            <DashboardPages user={user} {...theme} />
+          )}
         </div>
       </main>
     </div>
@@ -323,7 +401,7 @@ export function Platform({
   };
   return (
     <div className="platform" data-theme={theme}>
-      {personal && user ? (
+      {personal ? (
         <DashboardLayout user={user} logout={logout} {...controls} />
       ) : (
         <PublicLayout user={user} {...controls}>

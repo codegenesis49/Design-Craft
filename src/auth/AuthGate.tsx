@@ -1,13 +1,35 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { createWorkspace, WorkspaceContext } from '../data/workspace';
 import { isPlatformPath, Platform } from '../platform';
-import { LogOut } from 'lucide-react';
+import {
+  Learning,
+  classroom,
+  teacher,
+  home,
+  useLearning,
+  type Visitor,
+} from '../learning/session';
+import { Join } from '../learning/Join';
+import {
+  LogOut,
+  Layers,
+  UserRound,
+  BookOpen,
+  GraduationCap,
+} from 'lucide-react';
 import { verificationMessages } from './startup';
 import './auth.css';
 
-const protectedPath = /^\/(account|dashboard|workspace)(\/|$)/;
+const protectedPath = /^\/(account|dashboard|workspace|teacher)(\/|$)/;
 const verificationUrl = () => window.location.origin + window.location.pathname;
 
 export function AuthGate({
@@ -17,7 +39,9 @@ export function AuthGate({
   children: ReactNode;
   authClient: SupabaseClient | null;
 }) {
-  const [session, setSession] = useState<Session | null | undefined>(authClient ? undefined : null);
+  const [session, setSession] = useState<Session | null | undefined>(
+    authClient ? undefined : null,
+  );
   const [restored, setRestored] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -25,7 +49,37 @@ export function AuthGate({
   const location = useLocation();
   const navigate = useNavigate();
   const user = session?.user.email_confirmed_at ? session.user : null;
-  const workspace = useMemo(() => createWorkspace(user?.id), [user?.id]);
+  const [guest, setGuest] = useState<Visitor | null>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('itcraft.visitor') || 'null');
+    } catch {
+      return null;
+    }
+  });
+  const visitor = user ? null : guest;
+  function start(v: Visitor | null) {
+    sessionStorage.removeItem('itcraft.assignment');
+    sessionStorage.removeItem('class.error');
+    sessionStorage.removeItem('itcraft.tasks');
+    if (!v && guest?.ticket)
+      void classroom(authClient, 'end', { ticket: guest.ticket }).catch(
+        () => {},
+      );
+    if (v) sessionStorage.setItem('itcraft.visitor', JSON.stringify(v));
+    else sessionStorage.removeItem('itcraft.visitor');
+    setGuest(v);
+  }
+  useEffect(() => {
+    if (user && guest) start(null);
+  }, [user, guest]);
+  const workspace = useMemo(
+    () =>
+      createWorkspace(
+        user?.id ?? (visitor ? 'visitor-' + visitor.id : undefined),
+        !!visitor && !visitor.ticket,
+      ),
+    [user?.id, visitor?.id],
+  );
 
   useEffect(() => {
     if (!authClient) return;
@@ -43,6 +97,24 @@ export function AuthGate({
     return () => data.subscription.unsubscribe();
   }, [authClient]);
 
+  useEffect(() => {
+    if (!visitor?.ticket) return;
+    const activity = JSON.parse(
+      sessionStorage.getItem('itcraft.tasks') || 'null',
+    )?.activity;
+    const prefix =
+      activity === 'sql'
+        ? '/sqlcraft/challenges/'
+        : activity === 'j277'
+          ? '/sqlcraft/j277/'
+          : activity === 'form'
+            ? '/formcraft/challenges/'
+            : '/project/' + activity + '/';
+    if (!location.pathname.startsWith(prefix)) {
+      sessionStorage.removeItem('itcraft.assignment');
+      sessionStorage.removeItem('itcraft.tasks');
+    }
+  }, [location.pathname, visitor?.ticket]);
   if (session === undefined)
     return (
       <main className="auth-card">
@@ -51,14 +123,36 @@ export function AuthGate({
     );
 
   const account = protectedPath.test(location.pathname);
-  const registering = location.pathname === '/register';
-  const authPage = registering || ['/login', '/sign-in'].includes(location.pathname);
+  const joining = location.pathname === '/join-class';
+  const registering = location.pathname === '/register' || joining;
+  const guestRoute = location.pathname.startsWith('/guest/');
+  const teacherRoute = location.pathname.startsWith('/teacher/');
+  if (location.pathname === '/reset-password' && !user)
+    return <Navigate replace to="/login?verification=expired" />;
+  if (guestRoute && user) return <Navigate replace to={home(user, null)} />;
+  if (teacherRoute && user && !teacher(user))
+    return <Navigate replace to="/dashboard" />;
+  if (location.pathname === '/dashboard' && teacher(user))
+    return <Navigate replace to="/teacher/dashboard" />;
+  if (location.pathname === '/reset-password' && user && authClient)
+    return (
+      <Platform personal={false} user={user} logout={null}>
+        <Reset client={authClient} />
+      </Platform>
+    );
+  const authPage =
+    registering || ['/login', '/sign-in'].includes(location.pathname);
   const issue = new URLSearchParams(location.search).get('verification');
   const verificationError =
     issue && Object.keys(verificationMessages).includes(issue)
       ? verificationMessages[issue as keyof typeof verificationMessages]
       : undefined;
-  if (account && !user) return <Navigate to="/login" replace state={{ destination: location }} />;
+  if (
+    account &&
+    !user &&
+    (!visitor?.ticket || !location.pathname.startsWith('/dashboard'))
+  )
+    return <Navigate to="/login" replace state={{ destination: location }} />;
   if (authPage && user && !(restored && verificationError)) {
     const destination = location.state?.destination;
     const pathname = destination?.pathname;
@@ -68,7 +162,7 @@ export function AuthGate({
         to={
           typeof pathname === 'string' && protectedPath.test(pathname)
             ? { pathname, search: destination.search, hash: destination.hash }
-            : '/dashboard'
+            : home(user, null)
         }
       />
     );
@@ -107,48 +201,88 @@ export function AuthGate({
     </>
   );
   return (
-    <WorkspaceContext.Provider key={user?.id ?? 'guest'} value={workspace}>
-      {account || authPage || isPlatformPath(location.pathname) ? (
-        <Platform user={user} logout={logout} personal={account}>
-          {authPage && user ? (
-            <section className="auth-card">
-              <p role="alert">{verificationError}</p>
-              <Link to="/dashboard">Continue to your dashboard</Link>
-            </section>
-          ) : authPage ? (
-            <AccountForm
-              key={location.key}
-              client={authClient}
-              registering={registering}
-              initialError={verificationError}
-              onSession={setSession}
-            />
-          ) : (
-            children
-          )}
-        </Platform>
-      ) : (
-        <>
-          <aside className="auth-account" aria-label="Account">
-            <Link className="account-home" to="/">
-              ITCraft Lab
-            </Link>
-            {user ? (
-              <>
-                <Link to="/dashboard">My Workspace</Link>
-                {logout}
-              </>
+    <Learning.Provider value={{ user, client: authClient, visitor, start }}>
+      <WorkspaceContext.Provider
+        key={user?.id ?? visitor?.id ?? 'guest'}
+        value={workspace}
+      >
+        {guestRoute ||
+        account ||
+        authPage ||
+        isPlatformPath(location.pathname) ? (
+          <Platform
+            user={user}
+            logout={
+              user ? (
+                logout
+              ) : (
+                <button
+                  onClick={() => {
+                    if (visitor && !visitor.ticket) {
+                      if (
+                        !confirm(
+                          'End this temporary workspace? Export any databases you need first.',
+                        )
+                      )
+                        return;
+
+                      workspace.clearTemporary();
+                    }
+                    start(null);
+                    navigate('/');
+                  }}
+                >
+                  <LogOut size={18} /> <span>End session</span>
+                </button>
+              )
+            }
+            personal={account || guestRoute}
+          >
+            {authPage && user ? (
+              <section className="auth-card">
+                <p role="alert">{verificationError}</p>
+                <Link to="/dashboard">Continue to your dashboard</Link>
+              </section>
+            ) : authPage ? (
+              <AccountForm
+                key={location.key}
+                client={authClient}
+                registering={registering}
+                initialError={verificationError}
+                onSession={setSession}
+              />
             ) : (
-              <>
-                <Link to="/login">Sign in</Link>
-                <Link to="/register">Register</Link>
-              </>
+              children
             )}
-          </aside>
-          {children}
-        </>
-      )}
-    </WorkspaceContext.Provider>
+          </Platform>
+        ) : (
+          <>
+            {!/^\/(sqlcraft|formcraft|project)(\/|$)/.test(
+              location.pathname,
+            ) && (
+              <aside className="auth-account" aria-label="Account">
+                <Link className="account-home" to="/">
+                  ITCraft Lab
+                </Link>
+                {user ? (
+                  <>
+                    <Link to="/dashboard">My Workspace</Link>
+                    {logout}
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login">Sign in</Link>
+                    <Link to="/register">Register</Link>
+                  </>
+                )}
+              </aside>
+            )}
+            {visitor?.ticket && <SyncNotice />}
+            {children}
+          </>
+        )}
+      </WorkspaceContext.Provider>
+    </Learning.Provider>
   );
 }
 
@@ -169,6 +303,13 @@ function AccountForm({
   const [sentTo, setSentTo] = useState('');
   const location = useLocation();
 
+  const { start } = useLearning();
+  const navigate = useNavigate();
+  const [role, setRole] = useState(
+    location.pathname === '/join-class' ? 'student' : 'guest',
+  );
+  const [independent, setIndependent] = useState(false);
+  const [reset, setReset] = useState('');
   const emailField = useRef<HTMLInputElement>(null);
 
   async function resend() {
@@ -182,7 +323,10 @@ function AccountForm({
         email,
         options: { emailRedirectTo: verificationUrl() },
       });
-      if (result.error) setError('Could not send another confirmation. Wait a minute and try again.');
+      if (result.error)
+        setError(
+          'Could not send another confirmation. Wait a minute and try again.',
+        );
       else setSentTo(email);
     } catch {
       setError('Could not reach Supabase. Please try again.');
@@ -197,6 +341,10 @@ function AccountForm({
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get('email')).trim();
     const password = String(fields.get('password'));
+    if (registering && password !== fields.get('confirm')) {
+      setError('The passwords do not match.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -206,27 +354,40 @@ function AccountForm({
           password,
           options: {
             emailRedirectTo: verificationUrl(),
-            data: { account_type: String(fields.get('account_type')) },
+            data: {
+              account_type:
+                role === 'teacher' ? 'teacher' : 'independent_learner',
+              display_name: String(fields.get('display_name')).trim(),
+            },
           },
         });
         if (result.error) setError(result.error.message);
         else setSentTo(email);
       } else {
-        const result = await client.auth.signInWithPassword({ email, password });
+        const result = await client.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (
           result.error?.code === 'email_not_confirmed' ||
           (result.data.user && !result.data.user.email_confirmed_at)
         ) {
           setCanResend(true);
-          setError('Verify your email using the confirmation link before signing in.');
+          setError(
+            'Verify your email using the confirmation link before signing in.',
+          );
         } else if (result.error)
           setError(
             result.error.status === 429
               ? 'Too many attempts. Wait a few minutes before trying again.'
               : 'Could not sign in. Check your email and password.',
           );
-        else if (result.data.session?.user.email_confirmed_at) onSession(result.data.session);
-        else setError('No verified session was returned. Please try signing in again.');
+        else if (result.data.session?.user.email_confirmed_at)
+          onSession(result.data.session);
+        else
+          setError(
+            'No verified session was returned. Please try signing in again.',
+          );
       }
     } catch {
       setError('Could not reach Supabase. Please try again.');
@@ -237,44 +398,139 @@ function AccountForm({
 
   return (
     <section className="auth-card">
-      <h1>
-        {sentTo
-          ? 'Check your inbox'
-          : registering
-            ? 'Create an ITCraft Lab account'
-            : 'Sign in to ITCraft Lab'}
-      </h1>
-      {!client ? (
+      <header>
+        <Layers size={48} />
+        <h1>
+          {sentTo
+            ? 'Check your inbox'
+            : registering
+              ? 'Welcome to ITCraft Lab'
+              : 'Welcome back'}
+        </h1>
+        {registering && !sentTo && (
+          <p>Choose how you would like to get started.</p>
+        )}
+      </header>
+      {registering && !sentTo && (
+        <>
+          <div className="role-picker" role="group" aria-label="Account type">
+            {(
+              [
+                ['guest', UserRound],
+                ['student', BookOpen],
+                ['teacher', GraduationCap],
+              ] as const
+            ).map(([key, Icon]) => (
+              <button
+                key={key}
+                aria-pressed={role === key}
+                onClick={() => {
+                  setRole(key);
+                  setError('');
+                }}
+              >
+                <Icon size={26} />
+                {key[0].toUpperCase() + key.slice(1)}
+              </button>
+            ))}
+          </div>
+          {role === 'student' && (
+            <div className="segments">
+              <button
+                aria-pressed={!independent}
+                onClick={() => setIndependent(false)}
+              >
+                Join a class
+              </button>
+              <button
+                aria-pressed={independent}
+                onClick={() => setIndependent(true)}
+              >
+                Independent learner
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {registering && !sentTo && role === 'guest' ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            start({
+              id: crypto.randomUUID(),
+              nickname: String(
+                new FormData(e.currentTarget).get('nickname'),
+              ).trim(),
+            });
+            navigate('/guest/dashboard');
+          }}
+        >
+          <h2>Explore as a guest</h2>
+          <p>No email address or password required.</p>
+          <label>
+            Fictional nickname (optional)
+            <input name="nickname" maxLength={32} />
+          </label>
+          <button>Start exploring</button>
+          <small>
+            Your temporary workspace will be created automatically. Closing this
+            tab ends access. Export work you want to keep.
+          </small>
+        </form>
+      ) : registering && role === 'student' && !independent ? (
+        <Join />
+      ) : !client ? (
         <p role="alert">Account access is unavailable on this deployment.</p>
       ) : sentTo ? (
         <div role="status">
           <p>
-            Look for an ITCraft Lab confirmation email at <strong>{sentTo}</strong>. Check your spam
-            folder if it is missing.
+            Look for an ITCraft Lab confirmation email at{' '}
+            <strong>{sentTo}</strong>. Check your spam folder if it is missing.
           </p>
           <p>
-            Open the latest link in this same browser and profile to verify your email and go straight to
-            your dashboard.
+            Open the latest link in this same browser and profile to verify your
+            email and go straight to your dashboard.
           </p>
           <p>
-            If you opened the link on another device or already have an account, sign in with your email
-            and password.
+            If you opened the link on another device or already have an account,
+            sign in with your email and password.
           </p>
         </div>
       ) : (
         <form onSubmit={submit}>
           {registering && (
-            <label>
-              Account type
-              <select name="account_type">
-                <option value="independent_learner">Independent learner</option>
-                <option value="teacher">Teacher</option>
-              </select>
-            </label>
+            <>
+              <h2>
+                {role === 'teacher'
+                  ? 'Create a teacher account'
+                  : 'Create your learner account'}
+              </h2>
+              {role === 'teacher' && (
+                <small>
+                  Teacher tools require separate approval after email
+                  verification.
+                </small>
+              )}
+              <label>
+                Display name
+                <input
+                  required
+                  name="display_name"
+                  maxLength={60}
+                  pattern=".*\S.*"
+                />
+              </label>
+            </>
           )}
           <label>
             Email
-            <input required ref={emailField} name="email" type="email" autoComplete="username" />
+            <input
+              required
+              ref={emailField}
+              name="email"
+              type="email"
+              autoComplete="username"
+            />
           </label>
           <label>
             Password
@@ -286,11 +542,61 @@ function AccountForm({
               autoComplete={registering ? 'new-password' : 'current-password'}
             />
           </label>
-          {registering && <small>Use at least eight characters.</small>}
+          {registering && (
+            <>
+              <small>Use at least eight characters.</small>
+              <label>
+                Confirm password
+                <input
+                  type="password"
+                  required
+                  name="confirm"
+                  autoComplete="new-password"
+                />
+              </label>
+            </>
+          )}
           {error && <p role="alert">{error}</p>}
           <button type="submit" disabled={busy}>
-            {busy ? 'Please wait…' : registering ? 'Register' : 'Sign in'}
+            {busy
+              ? 'Please wait…'
+              : registering
+                ? role === 'teacher'
+                  ? 'Create teacher account'
+                  : 'Create account'
+                : 'Sign in'}
           </button>
+          {!registering && (
+            <>
+              <button
+                type="button"
+                className="plain"
+                disabled={busy}
+                onClick={async () => {
+                  if (!emailField.current?.reportValidity()) return;
+                  setBusy(true);
+                  try {
+                    const { error } = await client.auth.resetPasswordForEmail(
+                      emailField.current.value.trim(),
+                      { redirectTo: verificationUrl() + '?recover=1' },
+                    );
+                    setReset(
+                      error
+                        ? error.message
+                        : 'Check your inbox and open the reset link in this browser.',
+                    );
+                  } catch {
+                    setReset('Unable to request a reset.');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Forgot password?
+              </button>
+              {reset && <p role="status">{reset}</p>}
+            </>
+          )}
           {canResend && !registering && (
             <button type="button" onClick={resend} disabled={busy}>
               Resend confirmation email
@@ -300,10 +606,60 @@ function AccountForm({
       )}
       <nav>
         <Link to={registering ? '/login' : '/register'} state={location.state}>
-          {registering ? 'Sign in' : 'Register'}
+          {registering ? 'Sign in' : 'Create account'}
         </Link>
-        <Link to="/">Continue as guest</Link>
+        <Link to="/guest/dashboard">Continue as guest</Link>
+        {!registering && (
+          <Link to="/join-class">Join or resume class session</Link>
+        )}
       </nav>
     </section>
   );
+}
+
+function Reset({ client }: { client: SupabaseClient }) {
+  const [error, setError] = useState(''),
+    navigate = useNavigate();
+  return (
+    <form
+      className="auth-card"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        if (data.get('pass') !== data.get('repeat'))
+          return setError('Passwords must match.');
+        const { error } = await client.auth.updateUser({
+          password: String(data.get('pass')),
+        });
+        if (error) setError(error.message);
+        else navigate('/dashboard', { replace: true });
+      }}
+    >
+      <h1>Reset password</h1>
+      <label>
+        New password
+        <input name="pass" type="password" required minLength={8} />
+      </label>
+      <label>
+        Confirm password
+        <input type="password" name="repeat" required />
+      </label>
+      <button>Save password</button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}
+
+function SyncNotice() {
+  const [status, set] = useState(sessionStorage.getItem('class.error'));
+  useEffect(() => {
+    const refresh = () => set(sessionStorage.getItem('class.error'));
+    window.addEventListener('class-sync', refresh);
+    return () => window.removeEventListener('class-sync', refresh);
+  }, []);
+  return status ? (
+    <div className="sync-notice" role="alert">
+      {status}
+    </div>
+  ) : null;
 }

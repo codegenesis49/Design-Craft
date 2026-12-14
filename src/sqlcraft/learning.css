@@ -1,12 +1,12 @@
 .sql-app {
-  --sql-bg: #101827;
-  --sql-panel: #172335;
-  --sql-editor: #121d2c;
+  --sql-bg: #111827;
+  --sql-panel: #182334;
+  --sql-editor: #131e2d;
   --sql-hover: #23344b;
   --sql-text: #eef5ff;
   --sql-muted: #aebed3;
-  --sql-line: #40546d;
-  --sql-accent: #79d6ff;
+  --sql-line: #334155;
+  --sql-accent: #7dd3fc;
   --sql-button: #0b6590;
   --sql-keyword: #87baff;
   --sql-identifier: #f7dd99;
@@ -424,4 +424,165 @@
   flex-wrap: wrap;
   border-color: var(--sql-award);
   background: var(--sql-hover);
+}
+.sql-app .sql-header {
+  min-height: 60px;
+}
+.sql-app .sql-main {
+  padding: 12px;
+}
+.sql-app .sc.unified {
+  padding: 0;
+  font-size: 14px;
+}
+.unified .sql-grid {
+  height: calc(100dvh - var(--tool-top, 112px));
+  min-height: 390px;
+}
+.unified .sql-pane {
+  padding: 12px;
+}
+.unified .sql-divider {
+  width: 8px;
+}
+.unified .sql-pane header h2,
+.unified .sql-pane button,
+.unified summary,
+.numbers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.unified .sql-pane h3 {
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: var(--sql-muted);
+  text-transform: uppercase;
+  margin: 16px 0 6px;
+}
+.sql-app .unified .tree-row {
+  border: none;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 4px;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.unified .tree-row svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--sql-accent);
+}
+.unified .tree-row small {
+  margin-left: auto;
+}
+.sql-app .unified button:hover,
+.sql-app .tree-row[aria-expanded='true'],
+.numbers a[aria-current],
+.sql-tools button[aria-pressed='true'] {
+  background: var(--sql-hover);
+  color: var(--sql-accent);
+}
+.unified .branches {
+  border-left: 1px solid var(--sql-line);
+  padding-left: 10px;
+  margin-left: 10px;
+}
+.unified summary {
+  cursor: pointer;
+  padding: 7px 0;
+}
+.unified summary:before {
+  content: '›';
+  font-size: 16px;
+}
+.unified details[open] > summary:before {
+  transform: rotate(90deg);
+}
+.unified .sc-scroll {
+  overflow: auto;
+  max-height: calc(100dvh - 260px);
+}
+.unified th {
+  position: sticky;
+  top: 0;
+}
+.unified dialog {
+  width: min(420px, 95vw);
+  background: var(--sql-panel);
+  color: var(--sql-text);
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid var(--sql-line);
+}
+.sql-app label input,
+.sql-app label textarea {
+  background: var(--sql-editor);
+  border: 1px solid var(--sql-line);
+  padding: 9px;
+  border-radius: 6px;
+  color: var(--sql-text);
+  display: block;
+  max-width: 100%;
+  margin: 6px 0 12px;
+}
+.sql-app .unified form input:not([type='checkbox']) {
+  width: 100%;
+}
+.sql-app .numbers a {
+  padding: 5px 10px;
+  border: 1px solid var(--sql-line);
+  border-radius: 6px;
+  text-decoration: none;
+}
+.sql-app .numbers {
+  margin: 8px 0;
+}
+.sql-app .sql-task ~ .sql-grid {
+  height: max(390px, calc(100dvh - 315px));
+}
+.sql-app .unified .sql-editor-host {
+  font-size: 14px;
+}
+.sql-app .unified .sql-pane button {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.sql-app .unified .sql-pane button.sc-primary {
+  background: var(--sql-button);
+  color: white;
+}
+@media (max-width: 850px) {
+  .sql-header nav {
+    order: 4;
+    flex-basis: 100%;
+    overflow: auto;
+    flex-wrap: nowrap;
+  }
+  .sql-app .sql-header {
+    gap: 4px;
+    padding: 6px;
+  }
+  .unified .sql-grid {
+    height: calc(100dvh - 195px);
+  }
+}
+.unified .sql-editor-pane:has(.sc-scroll) .sc-scroll {
+  flex: 1;
+  min-height: 165px;
+}
+@media (min-width: 851px) {
+  .unified
+    .sql-grid:has(
+      .sql-editor-pane .sc-tabs [aria-pressed='true']:nth-child(2)
+    ):not([data-expanded]) {
+    grid-template-columns: minmax(235px, 22fr) 8px minmax(0, 78fr) !important;
+  }
+  .unified
+    .sql-grid:has(.sql-editor-pane .sc-tabs [aria-pressed='true']:nth-child(2))
+    :is([data-pane='Results'], .sql-editor-pane + .sql-divider) {
+    display: none;
+  }
 }

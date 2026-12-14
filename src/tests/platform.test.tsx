@@ -75,7 +75,7 @@ it('keeps the project library public and the personal project preview protected'
   expect(screen.getByText('Project outline')).toBeTruthy();
   fireEvent.click(screen.getByText('View in My Workspace'));
   expect(
-    screen.getByRole('heading', { name: 'Sign in to ITCraft Lab' }),
+    screen.getByRole('heading', { name: 'Welcome back' }),
   ).toBeTruthy();
   expect(screen.queryByText('Project outline')).toBeNull();
 });

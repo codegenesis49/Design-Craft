@@ -1,3 +1,4 @@
+import { Library, ChallengeLinks, Forms } from '../learning/Library';
 import type { User } from '@supabase/supabase-js';
 import {
   BookOpen,
@@ -121,8 +122,16 @@ function Overview({ user }: { user: User }) {
   return (
     <div className="overview">
       <section>
-        <h1>Welcome back{name && ', ' + name}!</h1>
-        <p>What would you like to build today?</p>
+        <h1>{name ? 'Welcome, ' + name + '!' : 'Welcome back!'}</h1>
+        <p>Personal learning workspace</p>
+      </section>
+      <section>
+        <h2>Your assigned work</h2>
+        <p>No class linked. Class activities use a separate class session.</p>
+      </section>
+      <section>
+        <h2>Active projects</h2>
+        <Library active />
       </section>
       <section className="summary-grid" aria-label="Activity on this device">
         <SummaryCard
@@ -160,6 +169,7 @@ function Overview({ user }: { user: User }) {
       </section>
       <section>
         <SectionHeader title="Featured project" />
+        <Library />
         <ProjectCard personal />
       </section>
       <section>
@@ -232,6 +242,27 @@ export function DashboardPages({
 }) {
   return (
     <Routes>
+      <Route
+        path="/dashboard/challenges"
+        element={
+          <>
+            <h1>Challenges</h1>
+            <ChallengeLinks />
+          </>
+        }
+      />
+      <Route
+        path="/dashboard/class"
+        element={
+          <>
+            <h1>My Class</h1>
+            <p>
+              Sign out and join using your class code and fictional nickname to
+              keep your class work separate.
+            </p>
+          </>
+        }
+      />
       <Route path="/dashboard" element={<Overview user={user} />} />
       <Route path="/dashboard/curriculum" element={<Curriculum personal />} />
       <Route path="/dashboard/labs" element={<Labs />} />
@@ -252,7 +283,16 @@ export function DashboardPages({
         path="/dashboard/homework"
         element={<Placeholder title="Homework" personal />}
       />
-      <Route path="/dashboard/my-projects" element={<MyProjects />} />
+      <Route
+        path="/dashboard/my-projects"
+        element={
+          <>
+            <MyProjects />
+            <Library active />
+            <Forms />
+          </>
+        }
+      />
       <Route path="/dashboard/progress" element={<Progress />} />
       <Route
         path="/dashboard/settings"
@@ -263,7 +303,7 @@ export function DashboardPages({
               <h2>{user.email}</h2>
               <p>
                 Free account ·{' '}
-                {user.user_metadata?.account_type === 'teacher'
+                {user.app_metadata?.itcraft_role === 'teacher'
                   ? 'Teacher'
                   : 'Independent learner'}
               </p>

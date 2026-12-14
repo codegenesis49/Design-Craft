@@ -1,3 +1,23 @@
+import { useMemo } from 'react';
+import { usePanels, panes, typeIcons } from './panels';
+import QueryEditor, { type EditorInsert } from './QueryEditor';
+import QueryVisualiser from './QueryVisualiser';
+import {
+  Database,
+  Plus,
+  Lock,
+  ChevronRight,
+  ChevronDown,
+  Table2,
+  KeyRound,
+  Braces,
+  ListChecks,
+  Play,
+  Maximize2,
+  Link2,
+  CheckCircle,
+  Ellipsis,
+} from 'lucide-react';
 import { useWorkspace } from '../data/workspace';
 import { selectTable, teachingIdentifier } from './teachingSql';
 import { useEffect, useRef, useState } from 'react';
@@ -46,17 +66,64 @@ function exportResult(result: Result) {
     ),
   );
 }
-export default function SQLCraft() {
+export default function SQLCraft({
+  target,
+  targetTable,
+  suggested,
+  initialDatabase = 'music',
+  initialQuery,
+  onSelect,
+  onQuery,
+}: {
+  target?: string;
+  targetTable?: string;
+  suggested?: string;
+  initialDatabase?: DatabaseId;
+  initialQuery?: string;
+  onSelect?: (name: string, table?: string) => void;
+  onQuery?: (sql: string) => void;
+}) {
+  const { panel, setPanel, expanded, setExpanded, widths, grid, divider } =
+    usePanels();
+  const insert = useRef<EditorInsert | null>(null);
+  const modal = useRef<HTMLDialogElement>(null);
+  const [duplicate, setDuplicate] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const [visual, setVisual] = useState('');
+  const [selected, setSelected] = useState(targetTable);
+  const [add, setAdd] = useState(false);
+  const workspace = useWorkspace();
+  const drafts = 'sql.workspace.' + (suggested ?? 'default') + '.';
+  function draft(key: string, fallback: string) {
+    try {
+      return workspace.storage.getItem(drafts + key) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   const { listProjects, saveProject, deleteProject } = studioStorage(
-    useWorkspace().database,
+    workspace.database,
   );
   const ref = useRef<StudioEngine | undefined>(undefined);
-  const [practice, setPractice] = useState<DatabaseId | null>('music');
-  const [name, setName] = useState(databases.music.title);
+  const [practice, setPractice] = useState<DatabaseId | null>(initialDatabase);
+  const [name, setName] = useState<string>(databases[initialDatabase].title);
   const [draftName, setDraftName] = useState('MyDatabase');
   const [saved, setSaved] = useState<Saved[]>([]);
   const [reply, setReply] = useState<Reply>();
-  const [query, setQuery] = useState(queryDemo);
+  const [query, setQuery] = useState(
+    initialQuery ??
+      draft(
+        target ? 'saved:' + target : suggested ? 'empty' : initialDatabase,
+        target
+          ? targetTable
+            ? selectTable(targetTable)
+            : ''
+          : !suggested && initialDatabase === 'music'
+            ? queryDemo
+            : '',
+      ),
+  );
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [storage, setStorage] = useState('');
@@ -86,14 +153,25 @@ export default function SQLCraft() {
         }
         if (!live) return;
         setSaved(items);
-        const last = items.sort((a, b) => b.updated - a.updated)[0];
+        const last = items.find((d) => d.name === target);
+        if (target && !last)
+          setError(
+            'The selected database could not be found. Choose it in My databases or create a new one.',
+          );
         const result = await engine.run(
           'open',
-          last ? { bytes: last.bytes } : { practice: 'music' },
+          last
+            ? { bytes: last.bytes }
+            : target || suggested
+              ? {}
+              : { practice: initialDatabase },
         );
         if (!live) return;
-        setPractice(last ? null : 'music');
-        setName(last?.name ?? databases.music.title);
+        setPractice(last || target || suggested ? null : initialDatabase);
+        setName(
+          last?.name ??
+            (target || suggested ? '' : databases[initialDatabase].title),
+        );
         setReply(result);
         setStatus('SQLite ready');
       } catch (e) {
@@ -107,6 +185,55 @@ export default function SQLCraft() {
       engine.dispose();
     };
   }, []);
+  const schema = useMemo(
+    () =>
+      Object.fromEntries(
+        (reply?.schema ?? []).map((t) => [
+          t.name,
+          t.columns.map((c) => String(c[1])),
+        ]),
+      ),
+    [reply?.schema],
+  );
+  useEffect(() => {
+    if (!busy && name)
+      try {
+        workspace.storage.setItem(
+          drafts + (practice ?? 'saved:' + name),
+          query,
+        );
+      } catch {
+        setStorage('Could not save draft.');
+      }
+  }, [query, busy, name, practice]);
+  function create(copy = false) {
+    setDuplicate(copy);
+    setDraftName(copy ? name + ' copy' : (suggested ?? ''));
+    modal.current?.showModal();
+  }
+  function design() {
+    setTab('design');
+    setCsv(undefined);
+    setTable('NewTable');
+    setFields(initialFields);
+    setPanel('Editor');
+    setExpanded(undefined);
+  }
+  useEffect(() => {
+    if (!storage.startsWith('Local saving failed')) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [storage]);
+  const activeTable = reply?.schema.find((t) => t.name === selected);
+  function choose(table: string) {
+    setSelected(table);
+    setAdd(false);
+    if (!practice) onSelect?.(name, table);
+  }
   async function execute(
     op: string,
     payload: unknown,
@@ -117,8 +244,11 @@ export default function SQLCraft() {
     setBusy(true);
     setError('');
     setStatus('Running…');
+    setVisual('');
+    setReply((old) => old && { ...old, results: [] });
     try {
       const data = await ref.current.run(op, payload);
+      setAdd(false);
       if (op === 'retrieve') {
         setReply(
           (previous) => previous && { ...previous, results: data.results },
@@ -128,6 +258,21 @@ export default function SQLCraft() {
       }
       if (op === 'open') {
         setPractice(source);
+        setClosed(false);
+        setSelected(undefined);
+        setError('');
+        if (!source) {
+          setQuery(
+            draft(
+              'saved:' + project,
+              duplicate && payload && 'bytes' in (payload as object)
+                ? query
+                : '',
+            ),
+          );
+          onSelect?.(project);
+        }
+
         setTab('query');
         setCsv(undefined);
       }
@@ -141,12 +286,30 @@ export default function SQLCraft() {
           : 'Database ready',
       );
       if (source) return true;
+      if (op === 'open' && saved.some((s) => s.name === project)) {
+        setStorage('Opened from this browser');
+        return true;
+      }
       try {
-        await saveProject(project, data.bytes);
+        await saveProject(
+          project,
+          data.bytes,
+          saved.find((s) => s.name === project)?.updated ?? null,
+        );
         setSaved(await listProjects());
         setStorage('Saved on this browser');
+        if (
+          op === 'query' &&
+          /^\s*select\b/i.test((payload as { sql: string }).sql) &&
+          data.results.length
+        )
+          onQuery?.((payload as { sql: string }).sql);
       } catch {
         setStorage('Local saving failed. Export your database.');
+        setError(
+          'Storage is full or this database changed in another tab. Export before leaving.',
+        );
+        return false;
       }
       return true;
     } catch (e) {
@@ -158,7 +321,9 @@ export default function SQLCraft() {
     }
   }
   async function run(sql = query) {
-    if (!sql.trim()) return;
+    if (!sql.trim() || !name) return;
+    setPanel('Results');
+    setExpanded(undefined);
     setTab('query');
     setQuery(sql);
     if (await execute(practice ? 'retrieve' : 'query', { sql }))
@@ -169,7 +334,9 @@ export default function SQLCraft() {
       const main = primaryTables[id] ?? databases[id].tables[0].name;
       const sample = id === 'music' ? queryDemo : selectTable(main);
       if (id !== practice)
-        setQuery((current) => (current === query ? sample : current));
+        setQuery((current) =>
+          current === query ? draft(id, sample) : current,
+        );
     }
   }
   async function openNew(duplicate = false) {
@@ -179,7 +346,12 @@ export default function SQLCraft() {
       return;
     }
     if (duplicate && !reply) return;
-    await execute('open', duplicate ? { bytes: reply!.bytes } : {}, n, null);
+    if (
+      await execute('open', duplicate ? { bytes: reply!.bytes } : {}, n, null)
+    ) {
+      modal.current?.close();
+      setPanel('Editor');
+    }
   }
   function changeField(i: number, patch: Partial<Field>) {
     setFields((old) =>
@@ -217,6 +389,7 @@ export default function SQLCraft() {
         setTable(file.name.replace(/\.csv$/i, ''));
         setCsv(rows);
         setTab('design');
+        setPanel('Editor');
       },
       error: (e) => setError(e.message),
     });
@@ -227,72 +400,187 @@ export default function SQLCraft() {
   } catch {
     /* show validation on submit */
   }
-  return (
-    <section className="sc" aria-label="SQLCraft database studio">
-      <header className="sc-heading">
-        <div>
-          <span className="sc-kicker">ITCRAFTLAB / DATABASE STUDIO</span>
-          <h1>
-            SQLCraft <small>Starter</small>
-          </h1>
-          <p>Explore databases, design tables and run real SQLite queries.</p>
-        </div>
-        <span className="sc-pill">
-          {busy
-            ? 'Working…'
-            : practice
-              ? 'Read-only practice database'
-              : 'SQLite · Local workspace'}
-        </span>
-      </header>
-      <div className="sc-tools">
-        <label>
-          New database{' '}
-          <input
-            value={draftName}
-            onChange={(e) => setDraftName(e.target.value)}
-          />
-        </label>
-        <button disabled={busy} onClick={() => void openNew()}>
-          Create empty
+
+  function expand(which: 'Editor' | 'Results') {
+    return (
+      <button
+        aria-label={expanded ? 'Restore panels' : 'Expand ' + which}
+        onClick={() => setExpanded(expanded ? undefined : which)}
+      >
+        <Maximize2 size={16} />
+      </button>
+    );
+  }
+  function tree(
+    id: string,
+    label: string,
+    source?: DatabaseId,
+    bytes?: Uint8Array,
+  ) {
+    const current = source ? practice === source : !practice && name === label;
+    return (
+      <div key={id}>
+        <button
+          className="tree-row"
+          aria-expanded={current && !closed}
+          disabled={busy}
+          onClick={() => {
+            if (current) setClosed(!closed);
+            else if (source) void openPractice(source);
+            else void execute('open', { bytes }, label, null);
+          }}
+        >
+          {current && !closed ? <ChevronDown /> : <ChevronRight />}
+          <Database />
+          {label}
+          {source && <Lock aria-label="Protected" />}
         </button>
-        {practice && (
-          <>
-            <button
-              disabled={busy || !reply}
-              onClick={() => void openNew(true)}
-            >
-              Duplicate to edit
-            </button>
-            <button disabled={busy} onClick={() => void openPractice(practice)}>
-              Reset practice database
-            </button>
-          </>
+        {current && !closed && (
+          <div className="branches">
+            {reply?.schema.map((t) => (
+              <details key={id + t.name} open={selected === t.name}>
+                <summary onClick={() => choose(t.name)}>
+                  <Table2 size={15} /> {t.name}
+                </summary>
+                <div className="sql-tools">
+                  <button onClick={() => run(selectTable(t.name, 200))}>
+                    View records
+                  </button>
+                  <button
+                    onClick={() => {
+                      setQuery(selectTable(t.name));
+                      setPanel('Editor');
+                      setTab('query');
+                    }}
+                  >
+                    Open query
+                  </button>
+                  {!source && (
+                    <button
+                      onClick={() => {
+                        choose(t.name);
+                        setAdd(true);
+                        setTab('query');
+                        setPanel('Editor');
+                      }}
+                    >
+                      Add record
+                    </button>
+                  )}
+                </div>
+                <small>
+                  Table structure {source ? ' · ' + t.records + ' records' : ''}
+                </small>
+                {t.columns.map((c) => {
+                  const col = String(c[1]),
+                    type = String(c[2]),
+                    Icon = c[5]
+                      ? KeyRound
+                      : t.foreignKeys.includes(col)
+                        ? Link2
+                        : (typeIcons[type as keyof typeof typeIcons] ?? Braces);
+                  return (
+                    <button
+                      className="tree-row"
+                      key={col}
+                      onClick={() => insert.current?.(teachingIdentifier(col))}
+                    >
+                      <Icon />
+                      {col}
+                      <small>
+                        {type}
+                        {c[5] ? ' PK' : ''}
+                        {c[3] ? ' *' : ''}
+                      </small>
+                    </button>
+                  );
+                })}
+              </details>
+            ))}
+            {source ? (
+              <div className="sql-tools">
+                <button disabled={busy} onClick={() => create(true)}>
+                  Duplicate database
+                </button>
+                <button disabled={busy} onClick={() => openPractice(source)}>
+                  Reset practice database
+                </button>
+              </div>
+            ) : (
+              <>
+                <button onClick={design}>
+                  <Plus size={14} /> Create table
+                </button>
+                <details>
+                  <summary>
+                    <Ellipsis size={16} /> Manage
+                  </summary>
+                  <button disabled={busy} onClick={() => create(true)}>
+                    Duplicate database
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!confirm('Delete ' + name + ' from this browser?'))
+                        return;
+                      try {
+                        await deleteProject(name);
+                        setSaved(await listProjects());
+                        await openPractice('music');
+                      } catch {
+                        setError('Could not delete database.');
+                      }
+                    }}
+                  >
+                    Delete database
+                  </button>
+                </details>
+              </>
+            )}
+          </div>
         )}
-        <button
-          disabled={busy || !!practice}
-          onClick={() => csvInput.current?.click()}
-        >
-          Import CSV
-        </button>
-        <button disabled={busy} onClick={() => dbInput.current?.click()}>
-          Open SQLite
-        </button>
-        <button
-          disabled={!reply || busy}
-          onClick={() =>
-            reply &&
-            download(
-              name + '.sqlite',
-              new Blob([new Uint8Array(reply.bytes)], {
-                type: 'application/x-sqlite3',
-              }),
-            )
-          }
-        >
-          Export database
-        </button>
       </div>
+    );
+  }
+  return (
+    <section className="sc unified">
+      <dialog ref={modal} aria-labelledby="db-heading">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void openNew(duplicate);
+          }}
+        >
+          <h2 id="db-heading">
+            {duplicate ? 'Duplicate database' : 'Create database'}
+          </h2>
+          <label>
+            Database name
+            <input
+              autoFocus
+              required
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+            />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <div className="sql-tools">
+            <button type="button" onClick={() => modal.current?.close()}>
+              Cancel
+            </button>
+            <button
+              className="sc-primary"
+              disabled={
+                busy ||
+                !draftName.trim() ||
+                saved.some((x) => x.name === draftName.trim())
+              }
+            >
+              {duplicate ? 'Duplicate' : 'Create database'}
+            </button>
+          </div>
+        </form>
+      </dialog>
       <input
         hidden
         ref={csvInput}
@@ -328,241 +616,162 @@ export default function SQLCraft() {
           );
         }}
       />
-      {error && (
-        <div className="sc-error" role="alert">
-          <strong>{explainError(error)}</strong>
-          <details>
-            <summary>Original message</summary>
-            {error}
-          </details>
-        </div>
-      )}
-      <div className="sc-layout">
-        <aside className="sc-panel sc-explorer">
-          <h2>Database explorer</h2>
-          <label>
-            Database
-            <select
-              value={practice ?? 'saved:' + name}
-              disabled={busy}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (!value.startsWith('saved:')) {
-                  void openPractice(value as DatabaseId);
-                  return;
-                }
-                const p = saved.find((s) => s.name === value.slice(6));
-                if (p) void execute('open', { bytes: p.bytes }, p.name, null);
-              }}
-            >
-              <optgroup label="Practice databases · read-only">
-                {Object.entries(databases).map(([id, db]) => (
-                  <option key={id} value={id}>
-                    {db.title}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Saved databases">
-                {!practice && !saved.some((s) => s.name === name) && (
-                  <option value={'saved:' + name}>{name}</option>
-                )}
-                {saved.map((s) => (
-                  <option key={s.name} value={'saved:' + s.name}>
-                    {s.name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
+      <div className="sql-mobile-tabs sql-tools" aria-label="Workspace panels">
+        {panes.map((pane) => (
           <button
-            disabled={busy || !!practice || !saved.some((s) => s.name !== name)}
-            onClick={async () => {
-              const other = saved.find((s) => s.name !== name);
-              if (
-                other &&
-                window.confirm(
-                  `Delete local database ${name}? Export a backup first.`,
-                )
-              ) {
-                const old = name;
-                if (await execute('open', { bytes: other.bytes }, other.name)) {
-                  try {
-                    await deleteProject(old);
-                    setSaved(await listProjects());
-                  } catch {
-                    setStorage('Could not remove local database.');
-                  }
-                }
-              }
-            }}
+            key={pane}
+            aria-pressed={panel === pane}
+            onClick={() => setPanel(pane)}
           >
-            Delete current database
+            {pane}
           </button>
-          <hr />
-          <h3>Tables ({reply?.schema.length ?? 0})</h3>
-          {reply?.schema.map((t) => (
-            <details key={t.name} open>
-              <summary>{t.name}</summary>
-              <button
-                disabled={busy}
-                onClick={() => void run(selectTable(t.name, 200))}
-              >
-                Browse records
+        ))}
+      </div>
+      <div
+        ref={grid}
+        className="sql-grid"
+        data-panel={expanded ?? panel}
+        data-expanded={expanded}
+        style={{
+          gridTemplateColumns: expanded
+            ? 'minmax(0, 1fr)'
+            : `minmax(0, ${widths[0]}fr) 8px minmax(0, ${widths[1]}fr) 8px minmax(0, ${100 - widths[0] - widths[1]}fr)`,
+        }}
+      >
+        <aside className="sql-pane" data-pane="Explorer">
+          <header>
+            <h2>
+              <Database size={18} /> Database Explorer
+            </h2>
+            <button
+              title="Create database"
+              aria-label="Create database"
+              disabled={busy}
+              onClick={() => create()}
+            >
+              <Plus size={18} />
+            </button>
+          </header>
+          <h3>Practice databases</h3>
+          {Object.entries(databases).map(([key, d]) =>
+            tree(key, d.title, key as DatabaseId),
+          )}
+          <h3>My databases</h3>
+          {!saved.length && (
+            <>
+              <p>No databases created yet.</p>
+              <button disabled={busy} onClick={() => create()}>
+                Create database
               </button>
-              {t.columns.map((c, i) => (
-                <div className="sc-field" key={i}>
-                  <span>
-                    {c[5] ? '🔑 ' : ''}
-                    {String(c[1])}
-                  </span>
-                  <small>{String(c[2])}</small>
-                </div>
-              ))}
-            </details>
-          ))}
-          <button
-            disabled={busy || !!practice}
-            onClick={() => {
-              setCsv(undefined);
-              setFields(initialFields);
-              setTable('NewTable');
-              setTab('design');
-            }}
-          >
-            + Create table
-          </button>
-          <hr />
-          <h3>Query history</h3>
-          {history.map((q) => (
-            <button
-              className="sc-history"
-              key={q}
-              disabled={busy}
-              onClick={() => {
-                setQuery(q);
-                setTab('query');
-              }}
-            >
-              {q}
-            </button>
-          ))}
-        </aside>
-        <div className="sc-panel sc-workspace">
-          <div className="sc-tabs">
-            <button
-              aria-pressed={tab === 'query'}
-              onClick={() => setTab('query')}
-            >
-              SQL editor
-            </button>
-            <button
-              disabled={!!practice}
-              aria-pressed={tab === 'design'}
-              onClick={() => setTab('design')}
-            >
-              Table designer
-            </button>
-          </div>
-          {tab === 'query' ? (
-            <>
-              <label htmlFor="sc-query">Write your SQL</label>
-              <textarea
-                id="sc-query"
-                className="sc-editor"
-                spellCheck={false}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                rows={8}
-                onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                    e.preventDefault();
-                    void run();
-                  }
-                }}
-              />
-              <div className="sc-tools">
-                <button
-                  className="sc-primary"
-                  disabled={busy || !query.trim()}
-                  onClick={() => void run()}
-                >
-                  ▶ Run SQL
-                </button>
-                <button disabled={busy} onClick={() => setQuery('')}>
-                  Clear
-                </button>
-                <button onClick={() => setPreview((v) => !v)}>
-                  SQL learning guide
-                </button>
-              </div>
-              {preview && (
-                <div className="sc-guide">
-                  <strong>Logical processing of a simple SELECT query</strong>
-                  <p>
-                    <b>FROM</b> identifies the source table → <b>WHERE</b>{' '}
-                    filters records → <b>SELECT</b> chooses fields. SQL is
-                    written in a different order.
-                  </p>
-                  <p>
-                    Try <code>SELECT * FROM tblMusic;</code> then add{' '}
-                    <code>WHERE Genre = 'Pop'</code> before the semicolon.
-                  </p>
-                  <p>
-                    Use INSERT, UPDATE and DELETE to edit records. SQLite
-                    accepts flexible types; the CSV importer checks numeric and
-                    Boolean values.
-                  </p>
-                </div>
-              )}
-              <h2>Results</h2>
-              {reply?.results.map((r, i) => (
-                <div className="sc-result" key={i}>
-                  <div className="sc-tools">
-                    <span>
-                      {r.values.length} records · {r.columns.length} fields
-                      {r.values.length > 200 ? ' · showing first 200' : ''}
-                    </span>
-                    <button onClick={() => exportResult(r)}>Export CSV</button>
-                  </div>
-                  <div className="sc-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          {r.columns.map((c, j) => (
-                            <th key={j}>{c}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {r.values.slice(0, 200).map((row, j) => (
-                          <tr key={j}>
-                            {row.map((c, k) => (
-                              <td key={k}>
-                                {c === null ? (
-                                  <i>NULL</i>
-                                ) : c instanceof Uint8Array ? (
-                                  '[BLOB]'
-                                ) : (
-                                  String(c)
-                                )}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ))}
-              {!reply?.results.length && (
-                <p className="sc-muted">
-                  Run a SELECT query to see records here.
-                </p>
-              )}
             </>
-          ) : (
+          )}
+          {saved.map((d) =>
+            tree('saved:' + d.name, d.name, undefined, d.bytes),
+          )}
+          <details>
+            <summary>Import and export</summary>
+            <div className="sql-tools">
+              {' '}
+              <button
+                disabled={!name || busy || !!practice}
+                onClick={() => csvInput.current?.click()}
+              >
+                Import CSV
+              </button>
+              <button disabled={busy} onClick={() => dbInput.current?.click()}>
+                Open SQLite
+              </button>
+              <button
+                disabled={!name || !reply || busy}
+                onClick={() =>
+                  reply &&
+                  download(
+                    name + '.sqlite',
+                    new Blob([new Uint8Array(reply.bytes)], {
+                      type: 'application/x-sqlite3',
+                    }),
+                  )
+                }
+              >
+                Export database
+              </button>
+            </div>
+          </details>
+          <details>
+            <summary>SQL learning guide</summary>
+            <p>
+              FROM chooses a table. WHERE filters records. SELECT chooses which
+              fields to show.
+            </p>
+            <pre>
+              {"SELECT Title, Artist\nFROM tblMusic\nWHERE Genre = 'Pop';"}
+            </pre>
+            <p>
+              Duplicate a practice database before using INSERT, UPDATE or
+              DELETE.
+            </p>
+          </details>
+          <details>
+            <summary>Query history</summary>{' '}
+            {history.map((q) => (
+              <button
+                className="sc-history"
+                key={q}
+                disabled={busy}
+                onClick={() => {
+                  setQuery(q);
+                  setTab('query');
+                }}
+              >
+                {q}
+              </button>
+            ))}
+          </details>
+        </aside>
+        {divider(0)}
+        <section className="sql-pane sql-editor-pane" data-pane="Editor">
+          <header>
+            <h2>
+              <Braces size={18} /> SQL Editor
+            </h2>
+            {expand('Editor')}
+          </header>
+          <small>
+            {name || 'Choose or create a database'}
+            {selected ? ' / ' + selected : ''}{' '}
+            {practice && ' · Practice database — read-only'}
+          </small>
+          {name && !practice && (
+            <div className="sc-tabs">
+              <button
+                aria-pressed={tab === 'query'}
+                onClick={() => {
+                  setTab('query');
+                  setAdd(false);
+                }}
+              >
+                SQL Editor
+              </button>
+              <button
+                aria-pressed={tab === 'design'}
+                onClick={() => setTab('design')}
+              >
+                Table Designer
+              </button>
+              {activeTable && (
+                <button onClick={() => run(selectTable(activeTable.name))}>
+                  Records
+                </button>
+              )}
+            </div>
+          )}
+          {tab === 'design' ? (
             <>
-              <h2>{csv ? 'Configure CSV import' : 'Design a table'}</h2>
+              <h2>{csv ? 'Configure CSV import' : 'Create table'}</h2>
+              <small>
+                String → TEXT · Whole number → INTEGER · Decimal → REAL ·
+                BOOLEAN uses 0 or 1.
+              </small>
               <label>
                 Table name
                 <input
@@ -670,8 +879,11 @@ export default function SQLCraft() {
                   </button>
                 )}
               </div>
-              <h3>Generated SQL</h3>
-              <pre>{generated || 'Complete the field definitions.'}</pre>
+              <details>
+                <summary>SQL preview</summary>
+                <pre>{generated || 'Complete the field definitions.'}</pre>
+              </details>
+              <button onClick={() => setTab('query')}>Cancel</button>
               {csv && (
                 <>
                   <h3>Preview (first five records)</h3>
@@ -709,6 +921,7 @@ export default function SQLCraft() {
                     })
                   ) {
                     setCsv(undefined);
+                    choose(table);
                     setQuery(selectTable(table));
                     setTab('query');
                   }
@@ -717,19 +930,153 @@ export default function SQLCraft() {
                 {csv ? 'Import records and create table' : 'Create table'}
               </button>
             </>
+          ) : add && activeTable ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const values = Object.fromEntries(
+                  new FormData(e.currentTarget),
+                );
+                if (
+                  await execute('insert', { table: activeTable.name, values })
+                )
+                  await run(selectTable(activeTable.name));
+              }}
+            >
+              <h2>Add record</h2>
+              {activeTable.columns
+                .filter((c) => !(c[5] && c[2] === 'INTEGER'))
+                .map((c) => (
+                  <label key={String(c[1])}>
+                    {String(c[1])} · {String(c[2])}
+                    <input name={String(c[1])} required={!!c[3]} />
+                  </label>
+                ))}
+              <button type="button" onClick={() => setAdd(false)}>
+                Cancel
+              </button>
+              <button disabled={busy}>Insert record</button>
+            </form>
+          ) : (
+            <>
+              {!name ? (
+                <button onClick={() => create()}>Create database</button>
+              ) : (
+                !practice &&
+                !reply?.schema.length && (
+                  <button onClick={design}>Create your first table</button>
+                )
+              )}
+              <QueryEditor
+                value={query}
+                onChange={setQuery}
+                onRun={() => run()}
+                schema={schema}
+                insertRef={insert}
+              />
+              <div className="sql-tools">
+                <button
+                  className="sc-primary"
+                  disabled={!name || busy || !query.trim()}
+                  onClick={() => run()}
+                >
+                  <Play size={15} /> Run SQL
+                </button>
+                <button onClick={() => setQuery('')}>Clear</button>
+                <button
+                  onClick={() =>
+                    setQuery(
+                      practice === 'music'
+                        ? queryDemo
+                        : selected
+                          ? selectTable(selected)
+                          : '',
+                    )
+                  }
+                >
+                  Reset query
+                </button>
+                {practice && (
+                  <button onClick={() => setVisual(visual ? '' : query)}>
+                    Visualise Query
+                  </button>
+                )}
+              </div>
+            </>
           )}
-        </div>
+        </section>
+        {divider(1)}
+        <section className="sql-pane" data-pane="Results">
+          <header>
+            <h2>
+              <ListChecks size={18} /> Results
+            </h2>
+            {expand('Results')}
+          </header>
+          <p role="status">
+            {!!reply?.results.length && <CheckCircle size={16} />} {status}
+          </p>
+          {error && (
+            <div className="sc-error" role="alert">
+              <strong>{explainError(error)}</strong>
+              <details>
+                <summary>Original message</summary>
+                {error}
+              </details>
+            </div>
+          )}
+          {reply?.results.map((r, i) => (
+            <div className="sc-result" key={i}>
+              <div className="sc-tools">
+                <span>
+                  {r.values.length} records · {r.columns.length} fields
+                  {r.values.length > 200 ? ' · showing first 200' : ''}
+                </span>
+                <button onClick={() => exportResult(r)}>Export CSV</button>
+              </div>
+              <div className="sc-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      {r.columns.map((c, j) => (
+                        <th key={j}>{c}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.values.slice(0, 200).map((row, j) => (
+                      <tr key={j}>
+                        {row.map((c, k) => (
+                          <td key={k}>
+                            {c === null ? (
+                              <i>NULL</i>
+                            ) : c instanceof Uint8Array ? (
+                              '[BLOB]'
+                            ) : (
+                              String(c)
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+          {!error && !reply?.results.length && (
+            <p className="sc-muted">Run a SQL query to see results.</p>
+          )}
+
+          {visual && practice && (
+            <QueryVisualiser key={visual} query={visual} database={practice} />
+          )}
+        </section>
       </div>
-      <footer className="sc-status" role="status">
-        {name} · {status} ·{' '}
-        {practice
-          ? 'Read-only · Duplicate to edit'
-          : storage || 'Local only — export backups regularly'}
-      </footer>
-      <p className="sc-muted">
-        Streams and track lengths are practice values. Do not enter real pupil
-        data. Browser projects are not synced between devices or preview URLs.
-      </p>
+      <small>
+        {practice ? 'Practice data · Duplicate to edit' : storage} · Use
+        fictional data only
+      </small>
     </section>
   );
 }

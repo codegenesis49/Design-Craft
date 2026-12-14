@@ -1,3 +1,7 @@
+import Workbook, { useScores } from './Workbook';
+import { workbookTitle } from './year11';
+import { useLearning, home } from '../learning/session';
+import { recordTask } from '../learning/record';
 import { lazy, Suspense, useState } from 'react';
 import {
   NavLink,
@@ -34,11 +38,11 @@ const Studio = lazy(() => import('./SQLCraft'));
 
 const root = '/sqlcraft';
 const links = [
-  ['/sandbox', 'Sandbox', Terminal],
+  ['/sandbox', 'Workspace', Terminal],
   ['/learn', 'Learn', BookOpen],
   ['/challenges', 'Challenges', Trophy],
   ['/progress', 'Progress', ChartNoAxesColumn],
-  ['/studio', 'Database Studio', Database],
+
   ['/help', 'Help', CircleHelp],
 ] as const;
 const isTheme = (value: unknown): value is 'light' | 'dark' =>
@@ -53,14 +57,20 @@ function ChallengePage({
   update: (id: number, change: 'hint' | boolean) => void;
 }) {
   const { id } = useParams();
+  const context = useLearning();
   const task = challenges.find((item) => String(item.id) === id);
   if (!task) return <Navigate to={root + '/challenges'} replace />;
   return (
     <>
       <div className="sql-row">
         <Link to={root + '/challenges'}>All challenges</Link>
+        <progress
+          aria-label="Challenge progress"
+          value={challenges.filter((t) => activity[t.id]?.complete).length}
+          max={challenges.length}
+        />
         <span>
-          {task.level} ·{' '}
+          Question {task.id} of {challenges.length} · 1 mark · {task.level} ·{' '}
           {activity[task.id]?.complete ? 'Completed' : 'In progress'}
         </span>
         <div className="sql-tools">
@@ -81,7 +91,16 @@ function ChallengePage({
         challenge={task}
         previouslyAttempted={!!activity[task.id]?.attempts}
         onHint={() => update(task.id, 'hint')}
-        onAttempt={(complete) => update(task.id, complete)}
+        onAttempt={(complete, answer, feedback, hints) => {
+          update(task.id, complete);
+          void recordTask(context, 'sql', String(task.id), {
+            complete,
+            answer,
+            feedback,
+            hints,
+            points: Number(complete),
+          });
+        }}
       />
     </>
   );
@@ -94,6 +113,10 @@ function Pathway({
   activity: Activity;
   progress?: boolean;
 }) {
+  const [filter, setFilter] = useState('All Challenges'),
+    [levelFilter, levelSet] = useState('All');
+  const [scores] = useScores();
+  const total = Object.values(scores).reduce((a, b) => a + b, 0);
   const completed = challenges.filter((task) => activity[task.id]?.complete);
   const attempts = Object.values(activity).reduce(
     (sum, entry) => sum + entry.attempts,
@@ -111,7 +134,7 @@ function Pathway({
     'Advanced';
   return (
     <section className="sql-content">
-      <h1>{progress ? 'Your progress' : 'SQL challenges'}</h1>
+      <h1>{progress ? 'Your progress' : 'SQL Challenges'}</h1>
       {progress && (
         <>
           <p>
@@ -132,9 +155,75 @@ function Pathway({
           )}
         </>
       )}
+      {!progress && (
+        <>
+          <p>Build your database and SQL skills through practical tasks.</p>
+          <div className="sql-tools">
+            {['All Challenges', 'Assigned', 'In Progress', 'Completed'].map(
+              (s) => (
+                <button
+                  key={s}
+                  aria-pressed={filter === s}
+                  onClick={() => setFilter(s)}
+                >
+                  {s}
+                </button>
+              ),
+            )}
+            <select
+              aria-label="Difficulty"
+              value={levelFilter}
+              onChange={(e) => levelSet(e.target.value)}
+            >
+              {['All', ...levels].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          {filter === 'Assigned' ? (
+            <Link to="/dashboard/classwork">Open assigned classwork</Link>
+          ) : (
+            (filter === 'All Challenges' ||
+              (filter === 'Completed' && total === 22) ||
+              (filter === 'In Progress' &&
+                total < 22 &&
+                Object.keys(scores).length > 0)) && (
+              <article className="sql-task">
+                <h2>
+                  <Trophy size={18} /> {workbookTitle}
+                </h2>
+                <p>
+                  Music Library · Mixed difficulty · 8 questions · {total}/24
+                  marks
+                </p>
+                <Link
+                  to={
+                    '/sqlcraft/j277/' +
+                    (Array.from({ length: 8 }, (_, i) => i + 1).find(
+                      (n) => !scores[n - 1],
+                    ) ?? 8)
+                  }
+                >
+                  {Object.keys(scores).length ? 'Continue' : 'Start'} challenge
+                </Link>
+              </article>
+            )
+          )}
+        </>
+      )}
       {levels.map((level, index) => {
         const LevelIcon = [Sprout, Layers, Trophy][index];
-        const items = challenges.filter((task) => task.level === level);
+        const items = challenges.filter(
+          (task) =>
+            task.level === level &&
+            (levelFilter === 'All' || level === levelFilter) &&
+            (filter === 'All Challenges' ||
+              (filter === 'Completed' && activity[task.id]?.complete) ||
+              (filter === 'In Progress' &&
+                activity[task.id]?.attempts &&
+                !activity[task.id]?.complete)),
+        );
+        if (!items.length) return null;
         const count = items.filter(
           (task) => activity[task.id]?.complete,
         ).length;
@@ -165,6 +254,7 @@ function Pathway({
               {items.map((task) => (
                 <li key={task.id}>
                   <Link to={challengePath(task.id)}>{task.title}</Link>
+                  <small>{task.concept} · 1 mark</small>
                   <small>
                     {activity[task.id]?.complete ? (
                       <span className="sql-icon-label sql-success">
@@ -251,7 +341,7 @@ function Learn() {
       <Link
         to={root + '/sandbox?' + new URLSearchParams({ lesson: lesson.id })}
       >
-        Open example in Sandbox
+        Open example in Workspace
       </Link>
       <h3>You do · Independent practice</h3>
       <p>{lesson.independent}</p>
@@ -278,26 +368,21 @@ function Sandbox() {
   const [params] = useSearchParams();
   const lesson = lessons.find((item) => item.id === params.get('lesson'));
   return (
-    <>
-      <div className="sql-row">
-        <h1>Sandbox</h1>
-        <Link to={root + '/help'}>SQL reference</Link>
-      </div>
-      <Workspace
-        key={params.toString()}
-        initialDatabase={lesson?.database}
-        initialQuery={params.has('independent') ? '' : lesson?.example}
-      />
-    </>
+    <Studio
+      key={params.toString()}
+      target={params.get('db') || undefined}
+      targetTable={params.get('table') || undefined}
+      initialDatabase={lesson?.database}
+      initialQuery={params.has('independent') ? '' : lesson?.example}
+    />
   );
 }
-
 function Help() {
   return (
     <section className="sql-content">
       <h1>SQL reference</h1>
       <p>
-        Use the reference alongside Sandbox and Challenges. SQLite stores
+        Use the reference alongside Workspace and Challenges. SQLite stores
         Boolean values as integers, 0 for false and 1 for true.
       </p>
       {lessons.map((lesson) => (
@@ -327,6 +412,10 @@ function Help() {
 }
 
 export default function LearningApp() {
+  const { user, visitor } = useLearning();
+  const back = home(user, visitor);
+  const [params] = useSearchParams();
+  const form = params.get('form');
   const [theme, setTheme] = usePreference('sqlcraft.theme.v2', 'dark', isTheme);
   const [activity, setActivity] = usePreference<Activity>(
     'sqlcraft.activity.v2',
@@ -367,8 +456,12 @@ export default function LearningApp() {
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}{' '}
           {theme === 'dark' ? 'Light theme' : 'Dark theme'}
         </button>
-        <Link to="/designcraft">
-          <ArrowLeft size={15} /> DesignCraft
+        {form?.startsWith('/formcraft/') && (
+          <Link to={form}>Back to FormCraft</Link>
+        )}
+        {back !== '/' && <Link to={back}>Dashboard</Link>}
+        <Link to="/">
+          <ArrowLeft size={15} /> ITCraft Lab
         </Link>
       </header>
       <main className="sql-main">
@@ -392,7 +485,8 @@ export default function LearningApp() {
               path="progress"
               element={<Pathway activity={activity} progress />}
             />
-            <Route path="studio" element={<Studio />} />
+            <Route path="studio" element={<Sandbox />} />
+            <Route path="j277/:number" element={<Workbook />} />
             <Route path="help" element={<Help />} />
             <Route
               path="*"

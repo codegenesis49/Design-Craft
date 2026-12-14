@@ -1,3 +1,4 @@
+import { Library, ChallengeLinks, Forms } from '../learning/Library';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import {
   labs,
@@ -19,13 +20,14 @@ function LandingPage() {
       </section>
       <section>
         <h2>Explore our tools</h2>
+        <p>Choose a tool to start learning and experimenting.</p>
         <ToolGrid />
       </section>
       <section className="featured">
         <SectionHeader title="Featured projects">
           <Link to="/projects">View all projects</Link>
         </SectionHeader>
-        <ProjectCard />
+        <Library />
       </section>
     </>
   );
@@ -36,7 +38,9 @@ export function PublicPages() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/labs/:lab?" element={<Labs />} />
-      <Route path="/projects" element={<ProjectLibrary />} />
+      <Route path="/project-library/novafest" element={<Navigate replace to="/project/novafest"/>}/>
+      <Route path="/project-library/canteen" element={<Navigate replace to="/project/canteen"/>}/>
+      <Route path="/projects"  element={<ProjectLibrary />} />
       <Route
         path="/project-library"
         element={<Navigate replace to="/projects" />}
@@ -119,7 +123,7 @@ const qualifications: Qualification[] = [
 export function Curriculum({ personal = false }: { personal?: boolean }) {
   return (
     <section>
-      <h1>Curriculum</h1>
+      <h1>Curriculum</h1><Library/>
       {qualifications.map((qualification) => (
         <article className="panel" key={qualification.title}>
           <h2>{qualification.title}</h2>

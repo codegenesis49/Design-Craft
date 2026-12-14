@@ -13,7 +13,7 @@
   --shadow: 0 2px 4px rgb(15 23 42 / 3%);
   background: var(--paper);
   color: var(--ink);
-  font: 400 15px/1.6 var(--font-body);
+  font: 400 14px/1.5 var(--font-body);
   overflow-wrap: anywhere;
 }
 .platform[data-theme='dark'] {
@@ -26,7 +26,7 @@
   --border: #334155;
   --primary: #818cf8;
   --on-primary: #0f172a;
-  --active: #263454;
+  --active: #26364C;
   --hover: #a5b4fc;
 }
 .platform :is(h1, h2, h3) {
@@ -36,14 +36,14 @@
   letter-spacing: -0.02em;
 }
 .platform h1 {
-  font-size: 30px;
+  font-size: 28px;
 }
 .platform h2 {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
 }
 .platform h3 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
 .platform p {
@@ -196,7 +196,7 @@
 }
 .site-width {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1440px;
   padding-inline: 32px;
   margin-inline: auto;
 }
@@ -255,8 +255,8 @@
 }
 .public-hero h1 {
   font-size: 36px;
-  line-height: 1.15;
-  letter-spacing: -0.045em;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
   margin: 6px 0;
 }
 .public-hero p {
@@ -304,7 +304,7 @@
   font-size: 13px;
   padding-top: 5px;
 }
-@media (min-width: 1200px) {
+@media (min-width: 1280px) {
   .tool-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -599,7 +599,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .platform .learn-links .panel {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
 .learn-links svg:last-child {
