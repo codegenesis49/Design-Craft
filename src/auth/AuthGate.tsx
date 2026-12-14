@@ -440,6 +440,12 @@ function AccountForm({
           },
         });
         if (result.error) setError(result.error.message);
+        // Supabase answers a repeated sign-up for a confirmed address with a
+        // placeholder user that has no identities, and sends no email.
+        else if (result.data.user && result.data.user.identities?.length === 0)
+          setError(
+            'An account already exists for this email. Sign in instead, or use Forgot password if you need a new one. No new confirmation email was sent.',
+          );
         else setSentTo(email);
       } else {
         const result = await client.auth.signInWithPassword({

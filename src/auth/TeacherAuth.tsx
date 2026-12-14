@@ -57,7 +57,7 @@ export function TeacherAuth({
     setBusy(true);
     try {
       if (mode === 'register') {
-        const { error: failure } = await client.auth.signUp({
+        const { data: created, error: failure } = await client.auth.signUp({
           email: address,
           password,
           options: {
@@ -73,6 +73,12 @@ export function TeacherAuth({
             failure.status === 429
               ? 'Too many attempts. Wait a few minutes before trying again.'
               : failure.message,
+          );
+        // Supabase answers a repeated sign-up for a confirmed address with a
+        // placeholder user that has no identities, and sends no email.
+        else if (created.user && created.user.identities?.length === 0)
+          setError(
+            'An account already exists for this email. Sign in instead, or use Forgot password if you need a new one. No new confirmation email was sent.',
           );
         else setSentTo(address);
       } else {
@@ -155,7 +161,9 @@ export function TeacherAuth({
             We sent a confirmation link to <strong>{sentTo}</strong>.
           </p>
           <ol>
-            <li>Open the email from ITCraft Lab. Check spam if it is missing.</li>
+            <li>
+              Open the email from ITCraft Lab. Check spam if it is missing.
+            </li>
             <li>
               Select the link in this same browser to verify your email address.
             </li>
@@ -166,7 +174,10 @@ export function TeacherAuth({
             account is created. Sign in instead. Learner accounts are not
             converted automatically.
           </p>
-          <button type="button" onClick={() => (setSentTo(''), switchMode('signin'))}>
+          <button
+            type="button"
+            onClick={() => (setSentTo(''), switchMode('signin'))}
+          >
             Go to teacher sign in
           </button>
         </div>
@@ -189,7 +200,9 @@ export function TeacherAuth({
             </button>
           </div>
           {!client ? (
-            <p role="alert">Account access is unavailable on this deployment.</p>
+            <p role="alert">
+              Account access is unavailable on this deployment.
+            </p>
           ) : (
             <form onSubmit={submit} key={mode} noValidate={false}>
               {mode === 'register' && (
