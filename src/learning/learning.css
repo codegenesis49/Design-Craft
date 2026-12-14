@@ -706,3 +706,47 @@ dialog::backdrop {
   text-decoration: none;
 }
 
+
+/* Document-style challenge brief */
+.challenge-brief {
+  max-width: 1000px;
+  display: grid;
+  gap: 0;
+}
+.learning .brief-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  margin-top: 0;
+}
+.brief-tag {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--active);
+  color: var(--primary);
+}
+.brief-level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brief-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.brief-columns h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.brief-panel .live-hint {
+  color: var(--ink-soft);
+  background: var(--active);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
