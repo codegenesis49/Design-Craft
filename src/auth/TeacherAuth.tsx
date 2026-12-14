@@ -139,7 +139,9 @@ export function TeacherAuth({
     setBusy(false);
     setStatus(
       failure
-        ? 'Could not request a reset. Try again shortly.'
+        ? failure.status === 429
+          ? 'A reset email was sent a moment ago. Check your inbox (and spam), or wait a minute before asking for another.'
+          : 'Could not request a reset. Try again shortly.'
         : 'Check your inbox and open the reset link in this browser.',
     );
   }

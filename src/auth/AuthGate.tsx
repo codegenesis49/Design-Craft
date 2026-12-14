@@ -674,7 +674,9 @@ function AccountForm({
                     );
                     setReset(
                       error
-                        ? error.message
+                        ? error.status === 429
+                          ? 'A reset email was sent a moment ago. Check your inbox (and spam), or wait a minute before asking for another.'
+                          : error.message
                         : 'Check your inbox and open the reset link in this browser.',
                     );
                   } catch {
