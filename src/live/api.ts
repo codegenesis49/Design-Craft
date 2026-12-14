@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 // All ITCraft Live data goes through one server function. The browser never
 // reads game tables directly, never sees answers before reveal, and never
@@ -10,14 +10,14 @@ export async function live<T = unknown>(
   payload: object = {},
 ): Promise<T> {
   if (!client)
-    throw new Error("ITCraft Live is unavailable on this deployment.");
-  const { data, error } = await client.rpc("itcraft_live", { action, payload });
+    throw new Error('ITCraft Live is unavailable on this deployment.');
+  const { data, error } = await client.rpc('itcraft_live', { action, payload });
   if (error) {
     if (
       /itcraft_live/.test(error.message) &&
       /(not find|does not exist)/.test(error.message)
     )
-      throw new Error("ITCraft Live has not been set up on the server yet.");
+      throw new Error('ITCraft Live has not been set up on the server yet.');
     throw new Error(error.message);
   }
   return data as T;
@@ -47,8 +47,8 @@ export type Question = {
   qualification_id: string;
   topic_id: string;
   subtopic: string;
-  kind: "multiple_choice" | "true_false";
-  difficulty: "foundation" | "intermediate" | "higher";
+  kind: 'multiple_choice' | 'true_false';
+  difficulty: 'foundation' | 'intermediate' | 'higher';
   text: string;
   code: string;
   options: string[];
@@ -56,9 +56,9 @@ export type Question = {
   explanation: string;
   marks: number;
   misconceptions: string[];
-  review_status: "draft" | "awaiting_review" | "reviewed";
+  review_status: 'draft' | 'awaiting_review' | 'reviewed';
   published: boolean;
-  source: "teacher" | "platform_draft" | "import";
+  source: 'teacher' | 'platform_draft' | 'import';
   mine: boolean;
   platform: boolean;
   /** A platform draft this teacher has already reviewed into their bank. */
@@ -77,12 +77,12 @@ export type GameSummary = {
   questions: number;
 };
 export type GameState =
-  | "lobby"
-  | "question_open"
-  | "question_closed"
-  | "answer_revealed"
-  | "leaderboard"
-  | "completed";
+  | 'lobby'
+  | 'question_open'
+  | 'question_closed'
+  | 'answer_revealed'
+  | 'leaderboard'
+  | 'completed';
 export type PublicQuestion = {
   position: number;
   kind: string;
@@ -109,7 +109,7 @@ export type HostState = {
   settings: {
     count: number;
     time_limit: number | null;
-    scoring: "accuracy" | "speed";
+    scoring: 'accuracy' | 'speed';
     leaderboard: boolean;
     show_explanations: boolean;
   };
@@ -178,29 +178,29 @@ export type Report = {
 };
 
 export const STATE_LABEL: Record<GameState, string> = {
-  lobby: "Lobby",
-  question_open: "Question open",
-  question_closed: "Question closed",
-  answer_revealed: "Answer revealed",
-  leaderboard: "Leaderboard",
-  completed: "Completed",
+  lobby: 'Lobby',
+  question_open: 'Question open',
+  question_closed: 'Question closed',
+  answer_revealed: 'Answer revealed',
+  leaderboard: 'Leaderboard',
+  completed: 'Completed',
 };
 
 // Server polling (about every 1.5 seconds). The server clock decides deadlines;
 // the client only counts down between polls for display.
 export function usePoll<T>(load: () => Promise<T>, ms = 1500, enabled = true) {
   const [data, setData] = useState<T>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const loader = useRef(load);
   loader.current = load;
   const refresh = useCallback(async () => {
     try {
       const next = await loader.current();
       setData(next);
-      setError("");
+      setError('');
       return next;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Connection lost. Retrying…");
+      setError(e instanceof Error ? e.message : 'Connection lost. Retrying…');
       return undefined;
     }
   }, []);
@@ -210,7 +210,7 @@ export function usePoll<T>(load: () => Promise<T>, ms = 1500, enabled = true) {
     let timer = 0;
     const tick = async () => {
       if (stop) return;
-      if (document.visibilityState !== "hidden") await refresh();
+      if (document.visibilityState !== 'hidden') await refresh();
       if (!stop) timer = window.setTimeout(tick, ms);
     };
     void tick();
@@ -244,4 +244,4 @@ export function useCountdown(
   );
 }
 
-export const DIFFICULTIES = ["foundation", "intermediate", "higher"] as const;
+export const DIFFICULTIES = ['foundation', 'intermediate', 'higher'] as const;

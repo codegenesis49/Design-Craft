@@ -1,18 +1,18 @@
-import { FormEvent, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { CheckCircle2, Clock, Trophy, XCircle, Zap } from "lucide-react";
-import { live, PlayerState, useCountdown, usePoll } from "./api";
-import { AnswerTiles } from "./Tiles";
-import "./live.css";
+import { FormEvent, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { CheckCircle2, Clock, Trophy, XCircle, Zap } from 'lucide-react';
+import { live, PlayerState, useCountdown, usePoll } from './api';
+import { AnswerTiles } from './Tiles';
+import './live.css';
 
-const KEY = "itcraft.live.player";
+const KEY = 'itcraft.live.player';
 type Seat = { token: string; nickname: string; title: string };
 
 function readSeat(): Seat | null {
   try {
-    const seat = JSON.parse(sessionStorage.getItem(KEY) || "null");
-    return seat && typeof seat.token === "string" ? seat : null;
+    const seat = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    return seat && typeof seat.token === 'string' ? seat : null;
   } catch {
     return null;
   }
@@ -27,8 +27,8 @@ export default function JoinGame({
   client: SupabaseClient | null;
 }) {
   const [seat, setSeat] = useState<Seat | null>(readSeat);
-  const [ended, setEnded] = useState("");
-  function leave(message = "") {
+  const [ended, setEnded] = useState('');
+  function leave(message = '') {
     sessionStorage.removeItem(KEY);
     setSeat(null);
     setEnded(message);
@@ -50,7 +50,7 @@ export default function JoinGame({
             notice={ended}
             onJoin={(s) => {
               sessionStorage.setItem(KEY, JSON.stringify(s));
-              setEnded("");
+              setEnded('');
               setSeat(s);
             }}
           />
@@ -71,26 +71,26 @@ function JoinForm({
 }) {
   const { search } = useLocation();
   const [pin, setPin] = useState(() =>
-    (new URLSearchParams(search).get("pin") || "")
-      .replace(/\D/g, "")
+    (new URLSearchParams(search).get('pin') || '')
+      .replace(/\D/g, '')
       .slice(0, 6),
   );
-  const [nickname, setNickname] = useState("");
-  const [error, setError] = useState("");
+  const [nickname, setNickname] = useState('');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!/^\d{6}$/.test(pin)) return setError("Enter the 6-digit game PIN.");
+    if (!/^\d{6}$/.test(pin)) return setError('Enter the 6-digit game PIN.');
     if (!/^[A-Za-z0-9 _-]{2,20}$/.test(nickname.trim()))
       return setError(
-        "Use a fictional nickname of 2 to 20 letters, numbers or spaces.",
+        'Use a fictional nickname of 2 to 20 letters, numbers or spaces.',
       );
     setBusy(true);
-    setError("");
+    setError('');
     try {
       const r = await live<{ token: string; nickname: string; title: string }>(
         client,
-        "join",
+        'join',
         {
           pin,
           nickname: nickname.trim(),
@@ -98,7 +98,7 @@ function JoinForm({
       );
       onJoin({ token: r.token, nickname: r.nickname, title: r.title });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not join.");
+      setError(err instanceof Error ? err.message : 'Could not join.');
     } finally {
       setBusy(false);
     }
@@ -120,7 +120,7 @@ function JoinForm({
           maxLength={6}
           value={pin}
           onChange={(e) =>
-            setPin(e.target.value.replace(/\D/g, "").slice(0, 6))
+            setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
           }
           placeholder="123456"
           className="pin-input"
@@ -139,7 +139,7 @@ function JoinForm({
       <small>Use a made-up nickname, not your real name.</small>
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>
-        {busy ? "Joining…" : "Join game"}
+        {busy ? 'Joining…' : 'Join game'}
       </button>
     </form>
   );
@@ -155,30 +155,30 @@ function Play({
   leave: (message?: string) => void;
 }) {
   const { data, error, refresh, setData } = usePoll(
-    () => live<PlayerState>(client, "player_state", { token: seat.token }),
+    () => live<PlayerState>(client, 'player_state', { token: seat.token }),
     1500,
   );
   const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState('');
   useEffect(() => {
     if (/ended or you were removed/.test(error)) leave(error);
   }, [error, leave]);
   const seconds = useCountdown(
-    data?.state === "question_open" ? data.remaining_ms : null,
+    data?.state === 'question_open' ? data.remaining_ms : null,
     data?.paused,
   );
   if (!data)
     return (
       <div className="live-card" role="status">
-        {error || "Connecting…"}
+        {error || 'Connecting…'}
       </div>
     );
   async function answer(choice: number) {
     if (!data || data.answer || sending) return;
     setSending(true);
-    setProblem("");
+    setProblem('');
     try {
-      await live(client, "answer", {
+      await live(client, 'answer', {
         token: seat.token,
         position: data.index,
         choice,
@@ -186,7 +186,7 @@ function Play({
       setData({ ...data, answer: { choice } });
       void refresh();
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Answer not sent.");
+      setProblem(e instanceof Error ? e.message : 'Answer not sent.');
       void refresh();
     } finally {
       setSending(false);
@@ -211,14 +211,14 @@ function Play({
       Reconnecting… {error}
     </p>
   );
-  if (data.state === "lobby")
+  if (data.state === 'lobby')
     return (
       <div className="live-card centred">
         {connection}
         <CheckCircle2 size={48} className="ok" />
         <h1>You&apos;re in!</h1>
         <p>
-          You joined <strong>{data.title}</strong> as{" "}
+          You joined <strong>{data.title}</strong> as{' '}
           <strong>{data.nickname}</strong>.
         </p>
         <p>
@@ -228,7 +228,7 @@ function Play({
           type="button"
           className="ghost"
           onClick={() =>
-            void live(client, "leave", { token: seat.token }).finally(() =>
+            void live(client, 'leave', { token: seat.token }).finally(() =>
               leave(),
             )
           }
@@ -237,13 +237,13 @@ function Play({
         </button>
       </div>
     );
-  if (data.state === "completed")
+  if (data.state === 'completed')
     return (
       <div className="live-card centred">
         <Trophy size={48} className="gold" />
         <h1>Game over</h1>
         <p>
-          You scored <strong>{data.score}</strong> points with {data.correct}{" "}
+          You scored <strong>{data.score}</strong> points with {data.correct}{' '}
           correct of {data.total}.
         </p>
         {data.leaderboard && <Top three={data.leaderboard} />}
@@ -252,7 +252,7 @@ function Play({
         </button>
       </div>
     );
-  if (data.state === "leaderboard")
+  if (data.state === 'leaderboard')
     return (
       <div className="live-card centred">
         {connection}
@@ -269,7 +269,7 @@ function Play({
         <p>Waiting for the next question…</p>
       </div>
     );
-  const revealed = data.state === "answer_revealed";
+  const revealed = data.state === 'answer_revealed';
   return (
     <div className="live-question">
       {connection}
@@ -281,7 +281,7 @@ function Play({
           {revealed && (
             <div
               className={
-                "live-feedback " + (data.answer?.correct ? "right" : "wrong")
+                'live-feedback ' + (data.answer?.correct ? 'right' : 'wrong')
               }
               role="status"
             >
@@ -307,9 +307,9 @@ function Play({
               Answer locked in. Wait for your teacher to reveal the answer.
             </p>
           )}
-          {data.state === "question_closed" && !data.answer && (
+          {data.state === 'question_closed' && !data.answer && (
             <p className="live-note" role="status">
-              {data.paused ? "Paused by your teacher." : "Answers are closed."}
+              {data.paused ? 'Paused by your teacher.' : 'Answers are closed.'}
             </p>
           )}
           <AnswerTiles
@@ -317,7 +317,7 @@ function Play({
             correct={revealed ? q.correct : undefined}
             chosen={data.answer?.choice}
             disabled={
-              data.state !== "question_open" || !!data.answer || sending
+              data.state !== 'question_open' || !!data.answer || sending
             }
             onChoose={(i) => void answer(i)}
           />

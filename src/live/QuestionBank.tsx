@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { Download, FileUp, Plus } from "lucide-react";
-import { DIFFICULTIES, live, Question, Topic } from "./api";
-import { readImport, TEMPLATE, type ImportRow } from "./csv";
-import { QuestionPreview, useCatalog } from "./TeacherLive";
+import { useEffect, useMemo, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { Download, FileUp, Plus } from 'lucide-react';
+import { DIFFICULTIES, live, Question, Topic } from './api';
+import { readImport, TEMPLATE, type ImportRow } from './csv';
+import { QuestionPreview, useCatalog } from './TeacherLive';
 
 type Draft = {
   id?: string;
   topic_id: string;
-  kind: "multiple_choice" | "true_false";
+  kind: 'multiple_choice' | 'true_false';
   difficulty: string;
   text: string;
   code: string;
@@ -19,34 +19,34 @@ type Draft = {
   marks: number;
 };
 
-const blank = (topic_id = ""): Draft => ({
+const blank = (topic_id = ''): Draft => ({
   topic_id,
-  kind: "multiple_choice",
-  difficulty: "foundation",
-  text: "",
-  code: "",
-  options: ["", "", "", ""],
+  kind: 'multiple_choice',
+  difficulty: 'foundation',
+  text: '',
+  code: '',
+  options: ['', '', '', ''],
   correct: 0,
-  explanation: "",
-  misconceptions: "",
+  explanation: '',
+  misconceptions: '',
   marks: 1,
 });
 
 function status(q: Question) {
-  if (q.platform && !q.published) return "Platform draft · needs review";
-  if (q.published) return q.platform ? "Published (platform)" : "Published";
-  return q.source === "import" ? "Imported draft" : "Draft";
+  if (q.platform && !q.published) return 'Platform draft · needs review';
+  if (q.published) return q.platform ? 'Published (platform)' : 'Published';
+  return q.source === 'import' ? 'Imported draft' : 'Draft';
 }
 
 export function QuestionBank({ client }: { client: SupabaseClient | null }) {
   const { catalog, error: catalogError } = useCatalog(client);
-  const [qualification, setQualification] = useState("ocr-j277");
+  const [qualification, setQualification] = useState('ocr-j277');
   const [questions, setQuestions] = useState<Question[]>();
   const [filters, setFilters] = useState({
-    topic: "",
-    difficulty: "",
-    status: "all",
-    search: "",
+    topic: '',
+    difficulty: '',
+    status: 'all',
+    search: '',
   });
   const [editing, setEditing] = useState<Draft | null>(null);
   const [importing, setImporting] = useState(false);
@@ -56,8 +56,8 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
     setEditing(d);
   }
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [notice, setNotice] = useState("");
-  const [problem, setProblem] = useState("");
+  const [notice, setNotice] = useState('');
+  const [problem, setProblem] = useState('');
   const topics = useMemo(
     () =>
       (catalog?.topics ?? []).filter(
@@ -68,13 +68,13 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
   async function load() {
     try {
       setQuestions(
-        await live<Question[]>(client, "questions", {
+        await live<Question[]>(client, 'questions', {
           qualification_id: qualification,
           include_drafts: true,
         }),
       );
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Could not load questions.");
+      setProblem(e instanceof Error ? e.message : 'Could not load questions.');
     }
   }
   useEffect(() => {
@@ -94,11 +94,11 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
     )
       return false;
     if (filters.difficulty && q.difficulty !== filters.difficulty) return false;
-    if (filters.status === "mine" && !q.mine) return false;
-    if (filters.status === "published" && !q.published) return false;
-    if (filters.status === "drafts" && (q.published || q.platform))
+    if (filters.status === 'mine' && !q.mine) return false;
+    if (filters.status === 'published' && !q.published) return false;
+    if (filters.status === 'drafts' && (q.published || q.platform))
       return false;
-    if (filters.status === "review" && !(q.platform && !q.published))
+    if (filters.status === 'review' && !(q.platform && !q.published))
       return false;
     if (
       filters.search &&
@@ -108,30 +108,30 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
     return true;
   });
   async function act(fn: () => Promise<unknown>, done: string) {
-    setProblem("");
-    setNotice("");
+    setProblem('');
+    setNotice('');
     try {
       await fn();
       setNotice(done);
       await load();
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Something went wrong.");
+      setProblem(e instanceof Error ? e.message : 'Something went wrong.');
     }
   }
-  const [setTitle, setSetTitle] = useState("");
+  const [setTitle, setSetTitle] = useState('');
   async function saveSet() {
-    const title = setTitle.trim() || "My quiz set";
+    const title = setTitle.trim() || 'My quiz set';
     await act(
-      () => live(client, "save_quiz_set", { title, question_ids: [...picked] }),
-      "Quiz set saved. Find it under My quiz sets.",
+      () => live(client, 'save_quiz_set', { title, question_ids: [...picked] }),
+      'Quiz set saved. Find it under My quiz sets.',
     );
     setPicked(new Set());
-    setSetTitle("");
+    setSetTitle('');
   }
   if (!catalog)
     return (
-      <p role={catalogError ? "alert" : "status"}>
-        {catalogError || "Loading question bank…"}
+      <p role={catalogError ? 'alert' : 'status'}>
+        {catalogError || 'Loading question bank…'}
       </p>
     );
   return (
@@ -215,7 +215,7 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
               setImporting(false);
               openEditor(
                 blank(
-                  filters.topic || topics.find((t) => t.parent_id)?.id || "",
+                  filters.topic || topics.find((t) => t.parent_id)?.id || '',
                 ),
               );
             }}
@@ -246,7 +246,7 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
             disabled={!picked.size}
             onClick={() => void saveSet()}
           >
-            Save {picked.size || ""} as quiz set
+            Save {picked.size || ''} as quiz set
           </button>
         </div>
         {!topics.length && (
@@ -327,13 +327,13 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
                     <td>{topicName(q.topic_id)}</td>
                     <td>{q.difficulty}</td>
                     <td>
-                      {q.kind === "true_false"
-                        ? "True/false"
-                        : "Multiple choice"}
+                      {q.kind === 'true_false'
+                        ? 'True/false'
+                        : 'Multiple choice'}
                     </td>
                     <td>
                       <span
-                        className={"pill " + (q.published ? "ok" : "draft")}
+                        className={'pill ' + (q.published ? 'ok' : 'draft')}
                       >
                         {status(q)}
                       </span>
@@ -353,11 +353,11 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
                               onClick={() =>
                                 void act(
                                   () =>
-                                    live(client, "publish_question", {
+                                    live(client, 'publish_question', {
                                       id: q.id,
                                       published: false,
                                     }),
-                                  "Question unpublished.",
+                                  'Question unpublished.',
                                 )
                               }
                             >
@@ -369,10 +369,10 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
                               onClick={() =>
                                 void act(
                                   () =>
-                                    live(client, "publish_question", {
+                                    live(client, 'publish_question', {
                                       id: q.id,
                                     }),
-                                  "Question published.",
+                                  'Question published.',
                                 )
                               }
                             >
@@ -385,15 +385,15 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
                               onClick={() => {
                                 if (
                                   confirm(
-                                    "Delete this question? This cannot be undone.",
+                                    'Delete this question? This cannot be undone.',
                                   )
                                 )
                                   void act(
                                     () =>
-                                      live(client, "delete_question", {
+                                      live(client, 'delete_question', {
                                         id: q.id,
                                       }),
-                                    "Question deleted.",
+                                    'Question deleted.',
                                   );
                               }}
                             >
@@ -405,7 +405,7 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
                         <button
                           type="button"
                           onClick={() =>
-                            openEditor({ ...toDraft(q), id: "review:" + q.id })
+                            openEditor({ ...toDraft(q), id: 'review:' + q.id })
                           }
                         >
                           Review and add to my bank
@@ -414,7 +414,7 @@ export function QuestionBank({ client }: { client: SupabaseClient | null }) {
                         <button
                           type="button"
                           onClick={() =>
-                            openEditor({ ...toDraft(q), id: "view:" + q.id })
+                            openEditor({ ...toDraft(q), id: 'view:' + q.id })
                           }
                         >
                           View
@@ -450,26 +450,26 @@ function toDraft(q: Question): Draft {
     text: q.text,
     code: q.code,
     options:
-      q.kind === "true_false"
-        ? ["True", "False"]
-        : [...q.options, "", "", ""].slice(0, 4),
+      q.kind === 'true_false'
+        ? ['True', 'False']
+        : [...q.options, '', '', ''].slice(0, 4),
     correct: q.correct,
-    explanation: q.explanation ?? "",
-    misconceptions: (q.misconceptions ?? []).join("\n"),
+    explanation: q.explanation ?? '',
+    misconceptions: (q.misconceptions ?? []).join('\n'),
     marks: q.marks,
   };
 }
 
 function payload(d: Draft) {
   const options =
-    d.kind === "true_false"
-      ? ["True", "False"]
+    d.kind === 'true_false'
+      ? ['True', 'False']
       : d.options.map((o) => o.trim());
   // Keep the correct index pointing at the same text after dropping blanks.
   const filled = options.filter(Boolean);
   const correct = filled.indexOf(options[d.correct]);
   return {
-    ...(d.id && !d.id.includes(":") ? { id: d.id } : {}),
+    ...(d.id && !d.id.includes(':') ? { id: d.id } : {}),
     topic_id: d.topic_id,
     kind: d.kind,
     difficulty: d.difficulty,
@@ -480,7 +480,7 @@ function payload(d: Draft) {
     explanation: d.explanation,
     marks: d.marks,
     misconceptions: d.misconceptions
-      .split("\n")
+      .split('\n')
       .map((m) => m.trim())
       .filter(Boolean),
   };
@@ -501,35 +501,35 @@ function Editor({
 }) {
   const [d, setD] = useState(draft);
   const [preview, setPreview] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const review = draft.id?.startsWith("review:");
-  const readOnly = review || draft.id?.startsWith("view:");
+  const review = draft.id?.startsWith('review:');
+  const readOnly = review || draft.id?.startsWith('view:');
   const change = (patch: Partial<Draft>) => setD({ ...d, ...patch });
   function check() {
     const p = payload(d);
-    if (!p.topic_id) return "Choose a topic.";
-    if (p.text.trim().length < 5) return "Write the question text.";
-    if (p.options.length < 2) return "Add at least two options.";
+    if (!p.topic_id) return 'Choose a topic.';
+    if (p.text.trim().length < 5) return 'Write the question text.';
+    if (p.options.length < 2) return 'Add at least two options.';
     if (p.correct < 0)
-      return "Choose the correct answer from the filled options.";
-    return "";
+      return 'Choose the correct answer from the filled options.';
+    return '';
   }
   async function save(publish: boolean) {
     const issue = check();
     if (issue) return setProblem(issue);
     setBusy(true);
-    setProblem("");
+    setProblem('');
     try {
-      const saved = await live<Question>(client, "save_question", payload(d));
-      if (publish) await live(client, "publish_question", { id: saved.id });
+      const saved = await live<Question>(client, 'save_question', payload(d));
+      if (publish) await live(client, 'publish_question', { id: saved.id });
       onSaved(
         publish
-          ? "Question published."
-          : "Draft saved. It will not appear in games until you publish it.",
+          ? 'Question published.'
+          : 'Draft saved. It will not appear in games until you publish it.',
       );
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Could not save.");
+      setProblem(e instanceof Error ? e.message : 'Could not save.');
     } finally {
       setBusy(false);
     }
@@ -537,12 +537,12 @@ function Editor({
   async function adopt() {
     setBusy(true);
     try {
-      await live(client, "adopt_question", {
-        id: draft.id!.slice("review:".length),
+      await live(client, 'adopt_question', {
+        id: draft.id!.slice('review:'.length),
       });
-      onSaved("Reviewed and added to your bank as a published question.");
+      onSaved('Reviewed and added to your bank as a published question.');
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Could not add.");
+      setProblem(e instanceof Error ? e.message : 'Could not add.');
     } finally {
       setBusy(false);
     }
@@ -552,12 +552,12 @@ function Editor({
     <section className="panel question-editor" aria-label="Question editor">
       <h2>
         {review
-          ? "Review platform draft"
+          ? 'Review platform draft'
           : readOnly
-            ? "Question"
+            ? 'Question'
             : d.id
-              ? "Edit question"
-              : "New question"}
+              ? 'Edit question'
+              : 'New question'}
       </h2>
       {review && (
         <p className="live-hint">
@@ -587,12 +587,12 @@ function Editor({
             value={d.kind}
             onChange={(e) =>
               change({
-                kind: e.target.value as Draft["kind"],
+                kind: e.target.value as Draft['kind'],
                 correct: 0,
                 options:
-                  e.target.value === "true_false"
-                    ? ["True", "False"]
-                    : ["", "", "", ""],
+                  e.target.value === 'true_false'
+                    ? ['True', 'False']
+                    : ['', '', '', ''],
               })
             }
           >
@@ -633,23 +633,23 @@ function Editor({
           role="radiogroup"
           aria-label="Answer options"
         >
-          {(d.kind === "true_false" ? ["True", "False"] : d.options).map(
+          {(d.kind === 'true_false' ? ['True', 'False'] : d.options).map(
             (o, i) => (
               <div key={i} className="option-row">
                 <input
                   type="radio"
                   name="correct"
-                  aria-label={`Option ${"ABCD"[i]} is correct`}
+                  aria-label={`Option ${'ABCD'[i]} is correct`}
                   checked={d.correct === i}
                   onChange={() => change({ correct: i })}
                 />
-                <b>{"ABCD"[i]}</b>
+                <b>{'ABCD'[i]}</b>
                 <input
                   value={o}
-                  readOnly={d.kind === "true_false"}
+                  readOnly={d.kind === 'true_false'}
                   maxLength={200}
-                  aria-label={`Option ${"ABCD"[i]}`}
-                  placeholder={i < 2 ? "Required" : "Optional"}
+                  aria-label={`Option ${'ABCD'[i]}`}
+                  placeholder={i < 2 ? 'Required' : 'Optional'}
                   onChange={(e) => {
                     const options = [...d.options];
                     options[i] = e.target.value;
@@ -680,14 +680,14 @@ function Editor({
       {problem && <p role="alert">{problem}</p>}
       <div className="actions">
         <button type="button" onClick={onClose}>
-          {readOnly ? "Close" : "Cancel"}
+          {readOnly ? 'Close' : 'Cancel'}
         </button>
         <button
           type="button"
           onClick={() => setPreview(!preview)}
           disabled={p.options.length < 2}
         >
-          {preview ? "Hide preview" : "Preview"}
+          {preview ? 'Hide preview' : 'Preview'}
         </button>
         {review ? (
           <button
@@ -746,19 +746,19 @@ function Import({
   qualification: string;
   onDone: (message: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState('');
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [serverErrors, setServerErrors] = useState<
     { row: number; error: string }[]
   >([]);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const valid = rows.filter((r) => r.payload);
   function download() {
-    const url = URL.createObjectURL(new Blob([TEMPLATE], { type: "text/csv" }));
-    const a = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([TEMPLATE], { type: 'text/csv' }));
+    const a = document.createElement('a');
     a.href = url;
-    a.download = "itcraft-live-questions-template.csv";
+    a.download = 'itcraft-live-questions-template.csv';
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -770,14 +770,14 @@ function Import({
   async function submit() {
     if (!valid.length) return;
     if (valid.length > 200)
-      return setProblem("Import up to 200 questions at a time.");
+      return setProblem('Import up to 200 questions at a time.');
     setBusy(true);
-    setProblem("");
+    setProblem('');
     try {
       const r = await live<{
         imported: number;
         errors: { row: number; error: string }[];
-      }>(client, "import_questions", {
+      }>(client, 'import_questions', {
         rows: valid.map((v) => v.payload),
       });
       if (r.errors.length) {
@@ -796,7 +796,7 @@ function Import({
           `${r.imported} questions imported as drafts. Review and publish them before using them in a game.`,
         );
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Import failed.");
+      setProblem(e instanceof Error ? e.message : 'Import failed.');
     } finally {
       setBusy(false);
     }
@@ -854,12 +854,12 @@ function Import({
                   return (
                     <tr
                       key={r.line}
-                      className={r.error || server ? "invalid" : ""}
+                      className={r.error || server ? 'invalid' : ''}
                     >
                       <td>{r.line}</td>
                       <td>{r.preview}</td>
                       <td>
-                        {r.error ?? server?.error ?? "Ready to import as draft"}
+                        {r.error ?? server?.error ?? 'Ready to import as draft'}
                       </td>
                     </tr>
                   );

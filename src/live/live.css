@@ -98,7 +98,7 @@
   border: 1px solid var(--live-soft);
   font-size: 15px;
 }
-.live-student [role="alert"] {
+.live-student [role='alert'] {
   color: #fecaca;
   background: rgb(185 28 60 / 30%);
   padding: 8px 12px;
@@ -671,7 +671,7 @@ tr.invalid td {
   padding: 20px 28px;
   min-width: 160px;
 }
-.podium li[data-place="1"] {
+.podium li[data-place='1'] {
   padding-block: 36px;
   color: #a16207;
 }

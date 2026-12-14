@@ -1,6 +1,6 @@
 const { chromium } = require('playwright-core');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/chromium' });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium' });
   const p = await b.newPage();
   p.on('pageerror', (e) => console.log(e.message));
   const paths = [

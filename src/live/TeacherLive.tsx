@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   ChevronDown,
   ChevronRight,
@@ -11,8 +11,8 @@ import {
   Radio,
   Trophy,
   Zap,
-} from "lucide-react";
-import { useLearning } from "../learning/session";
+} from 'lucide-react';
+import { useLearning } from '../learning/session';
 import {
   Catalog,
   DIFFICULTIES,
@@ -21,26 +21,26 @@ import {
   Question,
   STATE_LABEL,
   Topic,
-} from "./api";
-import { AnswerTiles } from "./Tiles";
-import { HostGame, GameReport } from "./Host";
-import { QuestionBank } from "./QuestionBank";
-import "./live.css";
+} from './api';
+import { AnswerTiles } from './Tiles';
+import { HostGame, GameReport } from './Host';
+import { QuestionBank } from './QuestionBank';
+import './live.css';
 
 const sections = [
-  ["", "Create game", Zap],
-  ["/questions", "Question bank", Library],
-  ["/sets", "My quiz sets", ListChecks],
-  ["/active", "Active games", Radio],
-  ["/results", "Previous results", Trophy],
+  ['', 'Create game', Zap],
+  ['/questions', 'Question bank', Library],
+  ['/sets', 'My quiz sets', ListChecks],
+  ['/active', 'Active games', Radio],
+  ['/results', 'Previous results', Trophy],
 ] as const;
 
 export default function TeacherLive() {
   const { client } = useLearning();
   const { pathname } = useLocation();
-  const [, , , sub, id] = pathname.split("/");
-  if (sub === "host" && id) return <HostGame client={client} id={id} />;
-  if (sub === "report" && id) return <GameReport client={client} id={id} />;
+  const [, , , sub, id] = pathname.split('/');
+  if (sub === 'host' && id) return <HostGame client={client} id={id} />;
+  if (sub === 'report' && id) return <GameReport client={client} id={id} />;
   return (
     <div className="learning live-teacher">
       <header className="live-head">
@@ -54,18 +54,18 @@ export default function TeacherLive() {
       </header>
       <nav className="live-subnav" aria-label="ITCraft Live">
         {sections.map(([path, label, Icon]) => (
-          <NavLink key={path} to={"/teacher/itcraft-live" + path} end>
+          <NavLink key={path} to={'/teacher/itcraft-live' + path} end>
             <Icon size={16} /> {label}
           </NavLink>
         ))}
       </nav>
-      {sub === "questions" ? (
+      {sub === 'questions' ? (
         <QuestionBank client={client} />
-      ) : sub === "sets" ? (
+      ) : sub === 'sets' ? (
         <QuizSets client={client} />
-      ) : sub === "active" ? (
+      ) : sub === 'active' ? (
         <Games client={client} active />
-      ) : sub === "results" ? (
+      ) : sub === 'results' ? (
         <Games client={client} active={false} />
       ) : (
         <CreateGame client={client} />
@@ -76,12 +76,12 @@ export default function TeacherLive() {
 
 export function useCatalog(client: SupabaseClient | null) {
   const [catalog, setCatalog] = useState<Catalog>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const load = () =>
-    live<Catalog>(client, "catalog")
+    live<Catalog>(client, 'catalog')
       .then((c) => {
         setCatalog(c);
-        setError("");
+        setError('');
       })
       .catch((e: Error) => setError(e.message));
   useEffect(() => {
@@ -124,7 +124,7 @@ type Settings = {
   randomise_answers: boolean;
   show_explanations: boolean;
   leaderboard: boolean;
-  scoring: "accuracy" | "speed";
+  scoring: 'accuracy' | 'speed';
   allow_repeat: boolean;
 };
 
@@ -132,7 +132,7 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const { catalog, error } = useCatalog(client);
-  const [qualification, setQualification] = useState("");
+  const [qualification, setQualification] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -142,7 +142,7 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
     question_ids: string[];
   } | null>(null);
   const [settings, setSettings] = useState<Settings>({
-    title: "",
+    title: '',
     count: 10,
     difficulty: [],
     time_limit: 20,
@@ -150,12 +150,12 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
     randomise_answers: true,
     show_explanations: true,
     leaderboard: true,
-    scoring: "accuracy",
+    scoring: 'accuracy',
     allow_repeat: false,
   });
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState('');
   const totals = useMemo(() => topicTotals(catalog?.topics ?? []), [catalog]);
 
   useEffect(() => {
@@ -164,18 +164,18 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
     if (first) setQualification(first.id);
   }, [catalog, qualification]);
   useEffect(() => {
-    const id = new URLSearchParams(search).get("set");
+    const id = new URLSearchParams(search).get('set');
     if (!id) return;
     live<{ id: string; title: string; question_ids: string[] }[]>(
       client,
-      "quiz_sets",
+      'quiz_sets',
     )
       .then((sets) => setSet(sets.find((s) => s.id === id) ?? null))
       .catch(() => undefined);
   }, [client, search]);
   useEffect(() => {
     if (!qualification) return;
-    live<Question[]>(client, "questions", { qualification_id: qualification })
+    live<Question[]>(client, 'questions', { qualification_id: qualification })
       .then((q) => setQuestions(q.filter((x) => x.published)))
       .catch((e: Error) => setProblem(e.message));
   }, [client, qualification]);
@@ -219,22 +219,22 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
   }
   async function create() {
     setBusy(true);
-    setProblem("");
+    setProblem('');
     try {
       const game = await live<{ id: string; pin: string }>(
         client,
-        "create_game",
+        'create_game',
         {
           ...settings,
-          title: settings.title || (set ? set.title : "ITCraft Live"),
+          title: settings.title || (set ? set.title : 'ITCraft Live'),
           topic_ids: set ? undefined : [...chosenTopics],
           question_ids: set ? set.question_ids : undefined,
-          scoring: settings.time_limit ? settings.scoring : "accuracy",
+          scoring: settings.time_limit ? settings.scoring : 'accuracy',
         },
       );
-      navigate("/teacher/itcraft-live/host/" + game.id);
+      navigate('/teacher/itcraft-live/host/' + game.id);
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Could not create the game.");
+      setProblem(e instanceof Error ? e.message : 'Could not create the game.');
     } finally {
       setBusy(false);
     }
@@ -253,7 +253,7 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
             <button
               type="button"
               className="icon-btn"
-              aria-label={(open.has(t.id) ? "Collapse " : "Expand ") + t.title}
+              aria-label={(open.has(t.id) ? 'Collapse ' : 'Expand ') + t.title}
               onClick={() => {
                 const next = new Set(open);
                 if (next.has(t.id)) next.delete(t.id);
@@ -281,8 +281,8 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
               <b>{t.code}</b> {t.title}
             </span>
           </label>
-          <span className={"count" + (n ? "" : " none")}>
-            {n ? `${n} published` : "No reviewed questions"}
+          <span className={'count' + (n ? '' : ' none')}>
+            {n ? `${n} published` : 'No reviewed questions'}
           </span>
         </div>
         {kids.length > 0 && open.has(t.id) && (
@@ -298,8 +298,8 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
 
   if (!catalog)
     return (
-      <p role={error ? "alert" : "status"}>
-        {error || "Loading question catalogue…"}
+      <p role={error ? 'alert' : 'status'}>
+        {error || 'Loading question catalogue…'}
       </p>
     );
   const qual = catalog.qualifications.find((q) => q.id === qualification);
@@ -341,17 +341,17 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
                     <span>
                       {q.published
                         ? `${q.published} published questions`
-                        : "No reviewed questions yet"}
+                        : 'No reviewed questions yet'}
                     </span>
                   </button>
                 ))}
               </div>
               {!catalog.qualifications.some((q) => q.published) && (
                 <p className="live-hint">
-                  No reviewed questions are available yet. Open the{" "}
+                  No reviewed questions are available yet. Open the{' '}
                   <Link to="/teacher/itcraft-live/questions">
                     Question bank
-                  </Link>{" "}
+                  </Link>{' '}
                   to write your own or review the platform drafts into your
                   bank.
                 </p>
@@ -447,7 +447,7 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
                 </button>
               ))}
               <small>
-                {settings.difficulty.length ? "" : "All difficulties"}
+                {settings.difficulty.length ? '' : 'All difficulties'}
               </small>
             </div>
           </fieldset>
@@ -468,7 +468,7 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
                 type="button"
                 aria-pressed={settings.time_limit === null}
                 onClick={() =>
-                  change({ time_limit: null, scoring: "accuracy" })
+                  change({ time_limit: null, scoring: 'accuracy' })
                 }
               >
                 Untimed
@@ -483,16 +483,16 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
             <div className="segments">
               <button
                 type="button"
-                aria-pressed={settings.scoring === "accuracy"}
-                onClick={() => change({ scoring: "accuracy" })}
+                aria-pressed={settings.scoring === 'accuracy'}
+                onClick={() => change({ scoring: 'accuracy' })}
               >
                 Accuracy (100 per correct answer)
               </button>
               <button
                 type="button"
-                aria-pressed={settings.scoring === "speed"}
+                aria-pressed={settings.scoring === 'speed'}
                 disabled={settings.time_limit === null}
-                onClick={() => change({ scoring: "speed" })}
+                onClick={() => change({ scoring: 'speed' })}
               >
                 Accuracy + speed bonus (up to 50)
               </button>
@@ -501,13 +501,13 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
           <div className="toggles">
             {(
               [
-                ["randomise_questions", "Randomise question order"],
-                ["randomise_answers", "Randomise answer order"],
-                ["show_explanations", "Show explanations after each answer"],
-                ["leaderboard", "Use leaderboard between questions"],
+                ['randomise_questions', 'Randomise question order'],
+                ['randomise_answers', 'Randomise answer order'],
+                ['show_explanations', 'Show explanations after each answer'],
+                ['leaderboard', 'Use leaderboard between questions'],
                 [
-                  "allow_repeat",
-                  "Allow questions to repeat when there are not enough",
+                  'allow_repeat',
+                  'Allow questions to repeat when there are not enough',
                 ],
               ] as const
             ).map(([key, label]) => (
@@ -527,14 +527,14 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
         <h2>Summary</h2>
         <dl>
           <dt>Qualification</dt>
-          <dd>{set ? "Saved quiz set" : (qual?.title ?? "None selected")}</dd>
+          <dd>{set ? 'Saved quiz set' : (qual?.title ?? 'None selected')}</dd>
           <dt>Topics</dt>
           <dd>
             {set
-              ? "—"
+              ? '—'
               : chosenTopics.size
                 ? `${selected.size} selected`
-                : "None selected"}
+                : 'None selected'}
           </dd>
           <dt>Matching published questions</dt>
           <dd>
@@ -546,24 +546,24 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
           <dd>
             {settings.time_limit
               ? `${settings.time_limit} seconds each`
-              : "Untimed, teacher-paced"}
+              : 'Untimed, teacher-paced'}
           </dd>
           <dt>Scoring</dt>
           <dd>
-            {settings.time_limit && settings.scoring === "speed"
-              ? "Accuracy + speed"
-              : "Accuracy"}
+            {settings.time_limit && settings.scoring === 'speed'
+              ? 'Accuracy + speed'
+              : 'Accuracy'}
           </dd>
         </dl>
         {matching.length > 0 && short && (
           <p
-            className={settings.allow_repeat ? "live-hint" : "warning"}
+            className={settings.allow_repeat ? 'live-hint' : 'warning'}
             role="status"
           >
-            Only {matching.length} questions match.{" "}
+            Only {matching.length} questions match.{' '}
             {settings.allow_repeat
-              ? "Some questions will repeat."
-              : "Choose fewer questions, more topics, or allow repetition."}
+              ? 'Some questions will repeat.'
+              : 'Choose fewer questions, more topics, or allow repetition.'}
           </p>
         )}
         {problem && <p role="alert">{problem}</p>}
@@ -573,7 +573,7 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
             disabled={!matching.length}
             onClick={() => setPreview(!preview)}
           >
-            <Eye size={16} /> {preview ? "Hide preview" : "Preview questions"}
+            <Eye size={16} /> {preview ? 'Hide preview' : 'Preview questions'}
           </button>
           <button
             type="button"
@@ -581,7 +581,7 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
             disabled={blocked || busy}
             onClick={() => void create()}
           >
-            <Zap size={16} /> {busy ? "Creating…" : "Create game"}
+            <Zap size={16} /> {busy ? 'Creating…' : 'Create game'}
           </button>
         </div>
         {preview && (
@@ -602,23 +602,22 @@ function CreateGame({ client }: { client: SupabaseClient | null }) {
 }
 
 function QuizSets({ client }: { client: SupabaseClient | null }) {
-  const [sets, setSets] =
-    useState<
-      {
-        id: string;
-        title: string;
-        created_at: string;
-        question_ids: string[];
-      }[]
-    >();
-  const [error, setError] = useState("");
+  const [sets, setSets] = useState<
+    {
+      id: string;
+      title: string;
+      created_at: string;
+      question_ids: string[];
+    }[]
+  >();
+  const [error, setError] = useState('');
   useEffect(() => {
-    live<typeof sets>(client, "quiz_sets")
+    live<typeof sets>(client, 'quiz_sets')
       .then(setSets)
       .catch((e: Error) => setError(e.message));
   }, [client]);
   if (!sets)
-    return <p role={error ? "alert" : "status"}>{error || "Loading…"}</p>;
+    return <p role={error ? 'alert' : 'status'}>{error || 'Loading…'}</p>;
   return (
     <section className="panel">
       <h2>My quiz sets</h2>
@@ -647,7 +646,7 @@ function QuizSets({ client }: { client: SupabaseClient | null }) {
                 <td>
                   <Link
                     className="action"
-                    to={"/teacher/itcraft-live?set=" + s.id}
+                    to={'/teacher/itcraft-live?set=' + s.id}
                   >
                     Host this set
                   </Link>
@@ -669,21 +668,21 @@ function Games({
   active: boolean;
 }) {
   const [games, setGames] = useState<GameSummary[]>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   useEffect(() => {
-    live<GameSummary[]>(client, "games")
+    live<GameSummary[]>(client, 'games')
       .then(setGames)
       .catch((e: Error) => setError(e.message));
   }, [client]);
   if (!games)
-    return <p role={error ? "alert" : "status"}>{error || "Loading…"}</p>;
-  const list = games.filter((g) => (g.state === "completed") !== active);
+    return <p role={error ? 'alert' : 'status'}>{error || 'Loading…'}</p>;
+  const list = games.filter((g) => (g.state === 'completed') !== active);
   return (
     <section className="panel">
-      <h2>{active ? "Active games" : "Previous results"}</h2>
+      <h2>{active ? 'Active games' : 'Previous results'}</h2>
       {!list.length ? (
         <p>
-          {active ? "No games are running." : "No completed games yet."}{" "}
+          {active ? 'No games are running.' : 'No completed games yet.'}{' '}
           <Link to="/teacher/itcraft-live">
             <Plus size={14} /> Create a game
           </Link>
@@ -697,7 +696,7 @@ function Games({
               <th>Status</th>
               <th>Players</th>
               <th>Questions</th>
-              <th>{active ? "Created" : "Ended"}</th>
+              <th>{active ? 'Created' : 'Ended'}</th>
               <th />
             </tr>
           </thead>
@@ -713,9 +712,9 @@ function Games({
                 <td>
                   <Link
                     className="action"
-                    to={`/teacher/itcraft-live/${active ? "host" : "report"}/${g.id}`}
+                    to={`/teacher/itcraft-live/${active ? 'host' : 'report'}/${g.id}`}
                   >
-                    {active ? "Open host screen" : "View report"}
+                    {active ? 'Open host screen' : 'View report'}
                   </Link>
                 </td>
               </tr>
@@ -730,7 +729,7 @@ function Games({
 export function QuestionPreview({
   q,
 }: {
-  q: Pick<Question, "text" | "code" | "options" | "correct" | "explanation">;
+  q: Pick<Question, 'text' | 'code' | 'options' | 'correct' | 'explanation'>;
 }) {
   const [reveal, setReveal] = useState(false);
   return (
@@ -742,7 +741,7 @@ export function QuestionPreview({
         correct={reveal ? q.correct : undefined}
       />
       <button type="button" onClick={() => setReveal(!reveal)}>
-        {reveal ? "Hide answer" : "Reveal answer"}
+        {reveal ? 'Hide answer' : 'Reveal answer'}
       </button>
       {reveal && q.explanation && <p>{q.explanation}</p>}
     </div>

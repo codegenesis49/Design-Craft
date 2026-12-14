@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   ArrowLeft,
   Clock,
@@ -17,7 +17,7 @@ import {
   Trophy,
   Users,
   X,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   HostState,
   live,
@@ -25,9 +25,9 @@ import {
   STATE_LABEL,
   useCountdown,
   usePoll,
-} from "./api";
-import { AnswerTiles } from "./Tiles";
-import "./live.css";
+} from './api';
+import { AnswerTiles } from './Tiles';
+import './live.css';
 
 export function joinLink(pin: string) {
   return `${window.location.origin}${window.location.pathname}#/join-game?pin=${pin}`;
@@ -41,26 +41,26 @@ export function HostGame({
   id: string;
 }) {
   const { data, error, setData } = usePoll(
-    () => live<HostState>(client, "host_state", { game_id: id }),
+    () => live<HostState>(client, 'host_state', { game_id: id }),
     1500,
   );
   const [present, setPresent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  const [notice, setNotice] = useState("");
+  const [problem, setProblem] = useState('');
+  const [notice, setNotice] = useState('');
   const seconds = useCountdown(
-    data && (data.state === "question_open" || data.paused)
+    data && (data.state === 'question_open' || data.paused)
       ? data.remaining_ms
       : null,
     data?.paused,
   );
   async function act(action: string, extra: object = {}) {
     setBusy(true);
-    setProblem("");
+    setProblem('');
     try {
       setData(await live<HostState>(client, action, { game_id: id, ...extra }));
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Action failed.");
+      setProblem(e instanceof Error ? e.message : 'Action failed.');
     } finally {
       setBusy(false);
     }
@@ -68,17 +68,17 @@ export function HostGame({
   async function copy() {
     try {
       await navigator.clipboard.writeText(joinLink(data!.pin));
-      setNotice("Join link copied.");
+      setNotice('Join link copied.');
     } catch {
       setNotice(
-        "Clipboard unavailable. Students can go to /join-game and type the PIN.",
+        'Clipboard unavailable. Students can go to /join-game and type the PIN.',
       );
     }
   }
   if (!data)
     return (
       <div className="learning">
-        <p role={error ? "alert" : "status"}>{error || "Loading game…"}</p>
+        <p role={error ? 'alert' : 'status'}>{error || 'Loading game…'}</p>
         <Link to="/teacher/itcraft-live/active">Back to active games</Link>
       </div>
     );
@@ -86,33 +86,33 @@ export function HostGame({
   const last = data.index + 1 >= data.total;
   const controls = (
     <div className="host-controls" aria-label="Host controls">
-      {data.state === "lobby" && (
+      {data.state === 'lobby' && (
         <>
           <button
             type="button"
-            onClick={() => void act("lock", { value: !data.locked })}
+            onClick={() => void act('lock', { value: !data.locked })}
             disabled={busy}
           >
-            {data.locked ? <LockOpen size={16} /> : <Lock size={16} />}{" "}
-            {data.locked ? "Unlock lobby" : "Lock lobby"}
+            {data.locked ? <LockOpen size={16} /> : <Lock size={16} />}{' '}
+            {data.locked ? 'Unlock lobby' : 'Lock lobby'}
           </button>
           <button
             type="button"
             className="primary"
             disabled={busy || !data.players.length}
-            onClick={() => void act("next")}
+            onClick={() => void act('next')}
           >
             <Play size={16} /> Start game
           </button>
         </>
       )}
-      {data.state === "question_open" && (
+      {data.state === 'question_open' && (
         <>
           {data.settings.time_limit && (
             <button
               type="button"
               disabled={busy}
-              onClick={() => void act("pause")}
+              onClick={() => void act('pause')}
             >
               <Pause size={16} /> Pause
             </button>
@@ -120,7 +120,7 @@ export function HostGame({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void act("close")}
+            onClick={() => void act('close')}
           >
             <Square size={16} /> End question
           </button>
@@ -128,19 +128,19 @@ export function HostGame({
             type="button"
             className="primary"
             disabled={busy}
-            onClick={() => void act("reveal")}
+            onClick={() => void act('reveal')}
           >
             Reveal answer
           </button>
         </>
       )}
-      {data.state === "question_closed" && (
+      {data.state === 'question_closed' && (
         <>
           {data.paused && (
             <button
               type="button"
               disabled={busy}
-              onClick={() => void act("resume")}
+              onClick={() => void act('resume')}
             >
               <Play size={16} /> Resume
             </button>
@@ -149,19 +149,19 @@ export function HostGame({
             type="button"
             className="primary"
             disabled={busy}
-            onClick={() => void act("reveal")}
+            onClick={() => void act('reveal')}
           >
             Reveal answer
           </button>
         </>
       )}
-      {(data.state === "answer_revealed" || data.state === "leaderboard") && (
+      {(data.state === 'answer_revealed' || data.state === 'leaderboard') && (
         <>
-          {data.state === "answer_revealed" && data.settings.leaderboard && (
+          {data.state === 'answer_revealed' && data.settings.leaderboard && (
             <button
               type="button"
               disabled={busy}
-              onClick={() => void act("show_leaderboard")}
+              onClick={() => void act('show_leaderboard')}
             >
               <Trophy size={16} /> Show leaderboard
             </button>
@@ -170,19 +170,19 @@ export function HostGame({
             type="button"
             className="primary"
             disabled={busy}
-            onClick={() => void act("next")}
+            onClick={() => void act('next')}
           >
-            <SkipForward size={16} /> {last ? "Finish game" : "Next question"}
+            <SkipForward size={16} /> {last ? 'Finish game' : 'Next question'}
           </button>
         </>
       )}
-      {data.state !== "completed" && (
+      {data.state !== 'completed' && (
         <button
           type="button"
           className="danger"
           disabled={busy}
           onClick={() => {
-            if (confirm("End the game for everyone now?")) void act("end");
+            if (confirm('End the game for everyone now?')) void act('end');
           }}
         >
           End game
@@ -191,16 +191,16 @@ export function HostGame({
     </div>
   );
   return (
-    <div className={"live-host" + (present ? " presenting" : "")}>
+    <div className={'live-host' + (present ? ' presenting' : '')}>
       <header className="host-bar">
         <Link to="/teacher/itcraft-live/active" className="host-back">
           <ArrowLeft size={16} /> Active games
         </Link>
         <strong>{data.title}</strong>
         <span className="pill">
-          {data.paused ? "Paused" : STATE_LABEL[data.state]}
+          {data.paused ? 'Paused' : STATE_LABEL[data.state]}
         </span>
-        {data.state !== "lobby" && data.state !== "completed" && (
+        {data.state !== 'lobby' && data.state !== 'completed' && (
           <span>
             Question {data.index + 1} of {data.total}
           </span>
@@ -210,7 +210,7 @@ export function HostGame({
             <Clock size={18} /> {seconds}s
           </span>
         )}
-        {data.state !== "lobby" && data.state !== "completed" && (
+        {data.state !== 'lobby' && data.state !== 'completed' && (
           <span>
             {data.answers} of {data.players.length} answered
           </span>
@@ -219,7 +219,7 @@ export function HostGame({
         <button
           type="button"
           className="icon-btn"
-          aria-label={present ? "Exit full screen" : "Full screen"}
+          aria-label={present ? 'Exit full screen' : 'Full screen'}
           onClick={() => setPresent(!present)}
         >
           {present ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
@@ -231,11 +231,11 @@ export function HostGame({
         </p>
       )}
       {problem && <p role="alert">{problem}</p>}
-      {data.state === "lobby" ? (
+      {data.state === 'lobby' ? (
         <div className="host-lobby">
           <div className="join-box">
             <p>
-              Go to <b>{window.location.host || "itcraftlab.uk"}/#/join-game</b>{" "}
+              Go to <b>{window.location.host || 'itcraftlab.uk'}/#/join-game</b>{' '}
               and enter
             </p>
             <div className="big-pin" aria-label={`Game PIN ${data.pin}`}>
@@ -253,8 +253,8 @@ export function HostGame({
           </div>
           <div className="lobby-players">
             <h2>
-              <Users size={20} /> {data.players.length}{" "}
-              {data.players.length === 1 ? "player" : "players"}
+              <Users size={20} /> {data.players.length}{' '}
+              {data.players.length === 1 ? 'player' : 'players'}
             </h2>
             {!data.players.length && <p>Waiting for players to join…</p>}
             <ul className="player-cards">
@@ -267,7 +267,7 @@ export function HostGame({
                     aria-label={`Remove ${p.nickname}`}
                     onClick={() => {
                       if (confirm(`Remove ${p.nickname} from the game?`))
-                        void act("remove_player", { participant_id: p.id });
+                        void act('remove_player', { participant_id: p.id });
                     }}
                   >
                     <X size={14} />
@@ -277,18 +277,18 @@ export function HostGame({
             </ul>
           </div>
         </div>
-      ) : data.state === "completed" ? (
+      ) : data.state === 'completed' ? (
         <div className="host-final">
           <h1>Game complete</h1>
           <Podium standings={data.leaderboard} />
           <Link
             className="action primary"
-            to={"/teacher/itcraft-live/report/" + id}
+            to={'/teacher/itcraft-live/report/' + id}
           >
             View full report
           </Link>
         </div>
-      ) : data.state === "leaderboard" ? (
+      ) : data.state === 'leaderboard' ? (
         <div className="host-board">
           <h1>Leaderboard</h1>
           <Standings rows={data.leaderboard} />
@@ -297,7 +297,7 @@ export function HostGame({
               type="checkbox"
               checked={data.show_leaderboard}
               onChange={(e) =>
-                void act("share_leaderboard", { value: e.target.checked })
+                void act('share_leaderboard', { value: e.target.checked })
               }
             />
             Show the top three on student devices
@@ -310,12 +310,12 @@ export function HostGame({
             {q.code && <pre className="live-code">{q.code}</pre>}
             <AnswerTiles
               options={q.options}
-              correct={data.state === "answer_revealed" ? q.correct : undefined}
+              correct={data.state === 'answer_revealed' ? q.correct : undefined}
               counts={
-                data.state === "answer_revealed" ? data.distribution : undefined
+                data.state === 'answer_revealed' ? data.distribution : undefined
               }
             />
-            {data.state === "answer_revealed" && q.explanation && (
+            {data.state === 'answer_revealed' && q.explanation && (
               <p className="live-explain">{q.explanation}</p>
             )}
             {data.paused && (
@@ -327,7 +327,7 @@ export function HostGame({
         )
       )}
       {controls}
-      {data.state !== "lobby" && data.state !== "completed" && (
+      {data.state !== 'lobby' && data.state !== 'completed' && (
         <details className="host-private">
           <summary>
             Teacher view: live scores and players (not for projection)
@@ -346,7 +346,7 @@ function Standings({
   rows,
   answered,
 }: {
-  rows: HostState["leaderboard"];
+  rows: HostState['leaderboard'];
   answered?: Map<string, boolean>;
 }) {
   if (!rows.length) return <p>No players.</p>;
@@ -371,7 +371,7 @@ function Standings({
               {r.correct} / {r.answered}
             </td>
             {answered && (
-              <td>{answered.get(r.id!) ? "Answered" : "Waiting"}</td>
+              <td>{answered.get(r.id!) ? 'Answered' : 'Waiting'}</td>
             )}
           </tr>
         ))}
@@ -380,7 +380,7 @@ function Standings({
   );
 }
 
-function Podium({ standings }: { standings: HostState["leaderboard"] }) {
+function Podium({ standings }: { standings: HostState['leaderboard'] }) {
   if (!standings.length) return <p>No players joined this game.</p>;
   return (
     <ol className="podium">
@@ -395,7 +395,7 @@ function Podium({ standings }: { standings: HostState["leaderboard"] }) {
   );
 }
 
-type SortKey = "position" | "accuracy" | "attempted" | "topic";
+type SortKey = 'position' | 'accuracy' | 'attempted' | 'topic';
 
 export function GameReport({
   client,
@@ -405,11 +405,11 @@ export function GameReport({
   id: string;
 }) {
   const { data, error } = usePoll(
-    () => live<Report>(client, "report", { game_id: id }),
+    () => live<Report>(client, 'report', { game_id: id }),
     15000,
   );
   const [sort, setSort] = useState<{ key: SortKey; up: boolean }>({
-    key: "position",
+    key: 'position',
     up: true,
   });
   const rows = useMemo(() => {
@@ -425,7 +425,7 @@ export function GameReport({
     }));
     const dir = sort.up ? 1 : -1;
     return list.sort((a, b) =>
-      sort.key === "topic"
+      sort.key === 'topic'
         ? a.topic_code.localeCompare(b.topic_code, undefined, {
             numeric: true,
           }) * dir
@@ -435,7 +435,7 @@ export function GameReport({
   if (!data)
     return (
       <div className="learning">
-        <p role={error ? "alert" : "status"}>{error || "Loading report…"}</p>
+        <p role={error ? 'alert' : 'status'}>{error || 'Loading report…'}</p>
       </div>
     );
   const accuracy = data.responses
@@ -448,7 +448,7 @@ export function GameReport({
   const header = (key: SortKey, label: string) => (
     <th
       aria-sort={
-        sort.key === key ? (sort.up ? "ascending" : "descending") : "none"
+        sort.key === key ? (sort.up ? 'ascending' : 'descending') : 'none'
       }
     >
       <button
@@ -456,34 +456,34 @@ export function GameReport({
         className="sort"
         onClick={() => setSort({ key, up: sort.key === key ? !sort.up : true })}
       >
-        {label} {sort.key === key ? (sort.up ? "▲" : "▼") : ""}
+        {label} {sort.key === key ? (sort.up ? '▲' : '▼') : ''}
       </button>
     </th>
   );
   function exportCsv() {
     const lines = [
       [
-        "Nickname",
-        ...data!.questions.map((q) => "Q" + (q.position + 1)),
-        "Points",
-      ].join(","),
+        'Nickname',
+        ...data!.questions.map((q) => 'Q' + (q.position + 1)),
+        'Points',
+      ].join(','),
       ...data!.responses_by_player.map((p) =>
         [
           JSON.stringify(p.nickname),
           ...data!.questions.map((q) => {
             const a = p.answers.find((x) => x.position === q.position);
-            return a ? (a.correct ? "correct" : "incorrect") : "no answer";
+            return a ? (a.correct ? 'correct' : 'incorrect') : 'no answer';
           }),
           p.answers.reduce((s, a) => s + a.points, 0),
-        ].join(","),
+        ].join(','),
       ),
     ];
     const url = URL.createObjectURL(
-      new Blob([lines.join("\n")], { type: "text/csv" }),
+      new Blob([lines.join('\n')], { type: 'text/csv' }),
     );
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `${data!.title.replace(/[^\w-]+/g, "-")}-results.csv`;
+    a.download = `${data!.title.replace(/[^\w-]+/g, '-')}-results.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -520,11 +520,11 @@ export function GameReport({
           <table>
             <thead>
               <tr>
-                {header("position", "#")}
+                {header('position', '#')}
                 <th>Question</th>
-                {header("topic", "Topic")}
-                {header("accuracy", "Correct")}
-                {header("attempted", "Answered")}
+                {header('topic', 'Topic')}
+                {header('accuracy', 'Correct')}
+                {header('attempted', 'Answered')}
                 <th>Most common wrong answer</th>
                 <th>Possible misconception</th>
               </tr>
@@ -533,19 +533,19 @@ export function GameReport({
               {rows.map((q) => (
                 <tr
                   key={q.position}
-                  className={q.attempted && q.accuracy < 50 ? "weak" : ""}
+                  className={q.attempted && q.accuracy < 50 ? 'weak' : ''}
                 >
                   <td>{q.position + 1}</td>
                   <td>{q.text}</td>
                   <td>
                     {q.topic_code} {q.topic}
                   </td>
-                  <td>{q.attempted ? `${q.accuracy}%` : "—"}</td>
+                  <td>{q.attempted ? `${q.accuracy}%` : '—'}</td>
                   <td>{q.attempted}</td>
                   <td>
                     {q.wrong
                       ? `${q.options[q.wrong.choice]} (${q.wrong.count})`
-                      : "—"}
+                      : '—'}
                   </td>
                   <td>
                     {(q.wrong &&
@@ -554,10 +554,10 @@ export function GameReport({
                           .toLowerCase()
                           .startsWith(
                             String(q.options[q.wrong!.choice]).toLowerCase() +
-                              ":",
+                              ':',
                           ),
                       )) ||
-                      "—"}
+                      '—'}
                   </td>
                 </tr>
               ))}
@@ -592,13 +592,13 @@ export function GameReport({
                     return (
                       <td
                         key={q.position}
-                        className={a ? (a.correct ? "right" : "wrong") : ""}
+                        className={a ? (a.correct ? 'right' : 'wrong') : ''}
                       >
                         {a
-                          ? (a.correct ? "✓" : "✗") +
-                            " " +
+                          ? (a.correct ? '✓' : '✗') +
+                            ' ' +
                             q.options[a.choice]?.slice(0, 24)
-                          : "—"}
+                          : '—'}
                       </td>
                     );
                   })}

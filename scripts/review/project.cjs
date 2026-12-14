@@ -2,7 +2,7 @@ const assert = require('node:assert/strict'),
   { chromium } = require('playwright-core');
 (async () => {
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/chromium',
+    executablePath: process.env.CHROME || '/usr/bin/chromium',
     env: { ...process.env, XDG_CONFIG_HOME: '/tmp/itcraft-browser-config' },
   });
   const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });

@@ -7,11 +7,11 @@ import {
   useState,
   type FormEvent,
   type ReactNode,
-} from "react";
-import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { createWorkspace, WorkspaceContext } from "../data/workspace";
-import { isPlatformPath, Platform } from "../platform";
+} from 'react';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { createWorkspace, WorkspaceContext } from '../data/workspace';
+import { isPlatformPath, Platform } from '../platform';
 import {
   Learning,
   classroom,
@@ -19,20 +19,20 @@ import {
   home,
   useLearning,
   type Visitor,
-} from "../learning/session";
-import { Join } from "../learning/Join";
+} from '../learning/session';
+import { Join } from '../learning/Join';
 import {
   LogOut,
   Layers,
   UserRound,
   BookOpen,
   GraduationCap,
-} from "lucide-react";
-import { verificationMessages } from "./startup";
-import { TeacherAuth } from "./TeacherAuth";
-import "./auth.css";
+} from 'lucide-react';
+import { verificationMessages } from './startup';
+import { TeacherAuth } from './TeacherAuth';
+import './auth.css';
 
-const JoinGame = lazy(() => import("../live/JoinGame"));
+const JoinGame = lazy(() => import('../live/JoinGame'));
 
 const protectedPath = /^\/(account|dashboard|workspace|teacher)(\/|$)/;
 const verificationUrl = () => window.location.origin + window.location.pathname;
@@ -69,9 +69,9 @@ export function AuthGate({
     let query;
     try {
       query = authClient
-        .from("profiles")
-        .select("account_type")
-        .eq("id", verified.id)
+        .from('profiles')
+        .select('account_type')
+        .eq('id', verified.id)
         .maybeSingle();
     } catch {
       done(null);
@@ -88,32 +88,32 @@ export function AuthGate({
   const profileReady = !verified || profile?.id === verified.id;
   const user = useMemo(
     () =>
-      verified && profile?.type === "teacher"
+      verified && profile?.type === 'teacher'
         ? {
             ...verified,
-            app_metadata: { ...verified.app_metadata, itcraft_role: "teacher" },
+            app_metadata: { ...verified.app_metadata, itcraft_role: 'teacher' },
           }
         : verified,
     [verified, profile],
   );
   const [guest, setGuest] = useState<Visitor | null>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem("itcraft.visitor") || "null");
+      return JSON.parse(sessionStorage.getItem('itcraft.visitor') || 'null');
     } catch {
       return null;
     }
   });
   const visitor = user ? null : guest;
   function start(v: Visitor | null) {
-    sessionStorage.removeItem("itcraft.assignment");
-    sessionStorage.removeItem("class.error");
-    sessionStorage.removeItem("itcraft.tasks");
+    sessionStorage.removeItem('itcraft.assignment');
+    sessionStorage.removeItem('class.error');
+    sessionStorage.removeItem('itcraft.tasks');
     if (!v && guest?.ticket)
-      void classroom(authClient, "end", { ticket: guest.ticket }).catch(
+      void classroom(authClient, 'end', { ticket: guest.ticket }).catch(
         () => {},
       );
-    if (v) sessionStorage.setItem("itcraft.visitor", JSON.stringify(v));
-    else sessionStorage.removeItem("itcraft.visitor");
+    if (v) sessionStorage.setItem('itcraft.visitor', JSON.stringify(v));
+    else sessionStorage.removeItem('itcraft.visitor');
     setGuest(v);
   }
   useEffect(() => {
@@ -122,7 +122,7 @@ export function AuthGate({
   const workspace = useMemo(
     () =>
       createWorkspace(
-        user?.id ?? (visitor ? "visitor-" + visitor.id : undefined),
+        user?.id ?? (visitor ? 'visitor-' + visitor.id : undefined),
         !!visitor && !visitor.ticket,
       ),
     [user?.id, visitor?.id],
@@ -131,7 +131,7 @@ export function AuthGate({
   useEffect(() => {
     if (!authClient) return;
     const { data } = authClient.auth.onAuthStateChange((event, current) => {
-      setRestored(event === "INITIAL_SESSION" && !!current);
+      setRestored(event === 'INITIAL_SESSION' && !!current);
       setSession(current);
       // Local logout fires before the server finishes revoking the session.
       // Navigate only on this transition so a later response cannot interrupt
@@ -147,23 +147,23 @@ export function AuthGate({
   useEffect(() => {
     if (!visitor?.ticket) return;
     const activity = JSON.parse(
-      sessionStorage.getItem("itcraft.tasks") || "null",
+      sessionStorage.getItem('itcraft.tasks') || 'null',
     )?.activity;
     const prefix =
-      activity === "sql"
-        ? "/sqlcraft/challenges/"
-        : activity === "j277"
-          ? "/sqlcraft/j277/"
-          : activity === "form"
-            ? "/formcraft/challenges/"
-            : "/project/" + activity + "/";
+      activity === 'sql'
+        ? '/sqlcraft/challenges/'
+        : activity === 'j277'
+          ? '/sqlcraft/j277/'
+          : activity === 'form'
+            ? '/formcraft/challenges/'
+            : '/project/' + activity + '/';
     if (!location.pathname.startsWith(prefix)) {
-      sessionStorage.removeItem("itcraft.assignment");
-      sessionStorage.removeItem("itcraft.tasks");
+      sessionStorage.removeItem('itcraft.assignment');
+      sessionStorage.removeItem('itcraft.tasks');
     }
   }, [location.pathname, visitor?.ticket]);
   // Students join live games with a PIN and nickname only, signed in or not.
-  if (location.pathname === "/join-game")
+  if (location.pathname === '/join-game')
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>
         <JoinGame client={authClient} />
@@ -177,21 +177,21 @@ export function AuthGate({
     );
 
   const account = protectedPath.test(location.pathname);
-  const joining = location.pathname === "/join-class";
-  const teacherAccess = ["/teacher-access", "/teacher-sign-in"].includes(
+  const joining = location.pathname === '/join-class';
+  const teacherAccess = ['/teacher-access', '/teacher-sign-in'].includes(
     location.pathname,
   );
-  const registering = location.pathname === "/register" || joining;
-  const guestRoute = location.pathname.startsWith("/guest/");
-  const teacherRoute = location.pathname.startsWith("/teacher/");
-  if (location.pathname === "/reset-password" && !user)
+  const registering = location.pathname === '/register' || joining;
+  const guestRoute = location.pathname.startsWith('/guest/');
+  const teacherRoute = location.pathname.startsWith('/teacher/');
+  if (location.pathname === '/reset-password' && !user)
     return <Navigate replace to="/login?verification=expired" />;
   if (guestRoute && user) return <Navigate replace to={home(user, null)} />;
   if (teacherRoute && user && !teacher(user))
     return <Navigate replace to="/dashboard" />;
-  if (location.pathname === "/dashboard" && teacher(user))
+  if (location.pathname === '/dashboard' && teacher(user))
     return <Navigate replace to="/teacher/dashboard" />;
-  if (location.pathname === "/reset-password" && user && authClient)
+  if (location.pathname === '/reset-password' && user && authClient)
     return (
       <Platform personal={false} user={user} logout={null}>
         <Reset client={authClient} />
@@ -200,8 +200,8 @@ export function AuthGate({
   const authPage =
     registering ||
     teacherAccess ||
-    ["/login", "/sign-in"].includes(location.pathname);
-  const issue = new URLSearchParams(location.search).get("verification");
+    ['/login', '/sign-in'].includes(location.pathname);
+  const issue = new URLSearchParams(location.search).get('verification');
   const verificationError =
     issue && Object.keys(verificationMessages).includes(issue)
       ? verificationMessages[issue as keyof typeof verificationMessages]
@@ -209,7 +209,7 @@ export function AuthGate({
   if (
     account &&
     !user &&
-    (!visitor?.ticket || !location.pathname.startsWith("/dashboard"))
+    (!visitor?.ticket || !location.pathname.startsWith('/dashboard'))
   )
     return <Navigate to="/login" replace state={{ destination: location }} />;
   if (authPage && user && !(restored && verificationError)) {
@@ -219,7 +219,7 @@ export function AuthGate({
       <Navigate
         replace
         to={
-          typeof pathname === "string" && protectedPath.test(pathname)
+          typeof pathname === 'string' && protectedPath.test(pathname)
             ? { pathname, search: destination.search, hash: destination.hash }
             : home(user, null)
         }
@@ -229,11 +229,11 @@ export function AuthGate({
 
   async function signOut() {
     if (!authClient) return;
-    returnHome.current = () => navigate("/", { replace: true });
+    returnHome.current = () => navigate('/', { replace: true });
     setSigningOut(true);
     setSignOutError(false);
     try {
-      const { error } = await authClient.auth.signOut({ scope: "local" });
+      const { error } = await authClient.auth.signOut({ scope: 'local' });
       if (error) setSignOutError(true);
       else returnHome.current?.();
     } catch {
@@ -262,7 +262,7 @@ export function AuthGate({
   return (
     <Learning.Provider value={{ user, client: authClient, visitor, start }}>
       <WorkspaceContext.Provider
-        key={user?.id ?? visitor?.id ?? "guest"}
+        key={user?.id ?? visitor?.id ?? 'guest'}
         value={workspace}
       >
         {guestRoute ||
@@ -280,7 +280,7 @@ export function AuthGate({
                     if (visitor && !visitor.ticket) {
                       if (
                         !confirm(
-                          "End this temporary workspace? Export any databases you need first.",
+                          'End this temporary workspace? Export any databases you need first.',
                         )
                       )
                         return;
@@ -288,7 +288,7 @@ export function AuthGate({
                       workspace.clearTemporary();
                     }
                     start(null);
-                    navigate("/");
+                    navigate('/');
                   }}
                 >
                   <LogOut size={18} /> <span>End session</span>
@@ -307,9 +307,9 @@ export function AuthGate({
                 key={location.pathname}
                 client={authClient}
                 initialMode={
-                  location.pathname === "/teacher-sign-in"
-                    ? "signin"
-                    : "register"
+                  location.pathname === '/teacher-sign-in'
+                    ? 'signin'
+                    : 'register'
                 }
                 onSession={setSession}
               />
@@ -368,38 +368,38 @@ function AccountForm({
   onSession: (session: Session) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(initialError ?? "");
+  const [error, setError] = useState(initialError ?? '');
   const [canResend, setCanResend] = useState(!!initialError);
-  const [sentTo, setSentTo] = useState("");
+  const [sentTo, setSentTo] = useState('');
   const location = useLocation();
 
   const { start } = useLearning();
   const navigate = useNavigate();
   const [role, setRole] = useState(
-    location.pathname === "/join-class" ? "student" : "guest",
+    location.pathname === '/join-class' ? 'student' : 'guest',
   );
   const [independent, setIndependent] = useState(false);
-  const [reset, setReset] = useState("");
+  const [reset, setReset] = useState('');
   const emailField = useRef<HTMLInputElement>(null);
 
   async function resend() {
     if (!client || busy || !emailField.current?.reportValidity()) return;
     const email = emailField.current.value.trim();
     setBusy(true);
-    setError("");
+    setError('');
     try {
       const result = await client.auth.resend({
-        type: "signup",
+        type: 'signup',
         email,
         options: { emailRedirectTo: verificationUrl() },
       });
       if (result.error)
         setError(
-          "Could not send another confirmation. Wait a minute and try again.",
+          'Could not send another confirmation. Wait a minute and try again.',
         );
       else setSentTo(email);
     } catch {
-      setError("Could not reach Supabase. Please try again.");
+      setError('Could not reach Supabase. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -409,14 +409,14 @@ function AccountForm({
     event.preventDefault();
     if (!client || busy) return;
     const fields = new FormData(event.currentTarget);
-    const email = String(fields.get("email")).trim();
-    const password = String(fields.get("password"));
-    if (registering && password !== fields.get("confirm")) {
-      setError("The passwords do not match.");
+    const email = String(fields.get('email')).trim();
+    const password = String(fields.get('password'));
+    if (registering && password !== fields.get('confirm')) {
+      setError('The passwords do not match.');
       return;
     }
     setBusy(true);
-    setError("");
+    setError('');
     try {
       if (registering) {
         const result = await client.auth.signUp({
@@ -426,8 +426,8 @@ function AccountForm({
             emailRedirectTo: verificationUrl(),
             data: {
               account_type:
-                role === "teacher" ? "teacher" : "independent_learner",
-              display_name: String(fields.get("display_name")).trim(),
+                role === 'teacher' ? 'teacher' : 'independent_learner',
+              display_name: String(fields.get('display_name')).trim(),
             },
           },
         });
@@ -439,39 +439,39 @@ function AccountForm({
           password,
         });
         if (
-          result.error?.code === "email_not_confirmed" ||
+          result.error?.code === 'email_not_confirmed' ||
           (result.data.user && !result.data.user.email_confirmed_at)
         ) {
           setCanResend(true);
           setError(
-            "Verify your email using the confirmation link before signing in.",
+            'Verify your email using the confirmation link before signing in.',
           );
         } else if (result.error)
           setError(
             result.error.status === 429
-              ? "Too many attempts. Wait a few minutes before trying again."
-              : "Could not sign in. Check your email and password.",
+              ? 'Too many attempts. Wait a few minutes before trying again.'
+              : 'Could not sign in. Check your email and password.',
           );
         else if (result.data.session?.user.email_confirmed_at)
           onSession(result.data.session);
         else
           setError(
-            "No verified session was returned. Please try signing in again.",
+            'No verified session was returned. Please try signing in again.',
           );
       }
     } catch {
-      setError("Could not reach Supabase. Please try again.");
+      setError('Could not reach Supabase. Please try again.');
     } finally {
       setBusy(false);
     }
   }
 
-  if (registering && role === "teacher" && !sentTo)
+  if (registering && role === 'teacher' && !sentTo)
     return (
       <TeacherAuth
         client={client}
         onSession={onSession}
-        onBack={() => setRole("guest")}
+        onBack={() => setRole('guest')}
       />
     );
   return (
@@ -480,10 +480,10 @@ function AccountForm({
         <Layers size={48} />
         <h1>
           {sentTo
-            ? "Check your inbox"
+            ? 'Check your inbox'
             : registering
-              ? "Welcome to ITCraft Lab"
-              : "Welcome back"}
+              ? 'Welcome to ITCraft Lab'
+              : 'Welcome back'}
         </h1>
         {registering && !sentTo && (
           <p>Choose how you would like to get started.</p>
@@ -494,9 +494,9 @@ function AccountForm({
           <div className="role-picker" role="group" aria-label="Account type">
             {(
               [
-                ["guest", UserRound],
-                ["student", BookOpen],
-                ["teacher", GraduationCap],
+                ['guest', UserRound],
+                ['student', BookOpen],
+                ['teacher', GraduationCap],
               ] as const
             ).map(([key, Icon]) => (
               <button
@@ -504,7 +504,7 @@ function AccountForm({
                 aria-pressed={role === key}
                 onClick={() => {
                   setRole(key);
-                  setError("");
+                  setError('');
                 }}
               >
                 <Icon size={26} />
@@ -512,7 +512,7 @@ function AccountForm({
               </button>
             ))}
           </div>
-          {role === "student" && (
+          {role === 'student' && (
             <div className="segments">
               <button
                 aria-pressed={!independent}
@@ -530,17 +530,17 @@ function AccountForm({
           )}
         </>
       )}
-      {registering && !sentTo && role === "guest" ? (
+      {registering && !sentTo && role === 'guest' ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             start({
               id: crypto.randomUUID(),
               nickname: String(
-                new FormData(e.currentTarget).get("nickname"),
+                new FormData(e.currentTarget).get('nickname'),
               ).trim(),
             });
-            navigate("/guest/dashboard");
+            navigate('/guest/dashboard');
           }}
         >
           <h2>Explore as a guest</h2>
@@ -555,14 +555,14 @@ function AccountForm({
             tab ends access. Export work you want to keep.
           </small>
         </form>
-      ) : registering && role === "student" && !independent ? (
+      ) : registering && role === 'student' && !independent ? (
         <Join />
       ) : !client ? (
         <p role="alert">Account access is unavailable on this deployment.</p>
       ) : sentTo ? (
         <div role="status">
           <p>
-            Look for an ITCraft Lab confirmation email at{" "}
+            Look for an ITCraft Lab confirmation email at{' '}
             <strong>{sentTo}</strong>. Check your spam folder if it is missing.
           </p>
           <p>
@@ -579,11 +579,11 @@ function AccountForm({
           {registering && (
             <>
               <h2>
-                {role === "teacher"
-                  ? "Create a teacher account"
-                  : "Create your learner account"}
+                {role === 'teacher'
+                  ? 'Create a teacher account'
+                  : 'Create your learner account'}
               </h2>
-              {role === "teacher" && (
+              {role === 'teacher' && (
                 <small>
                   Teacher tools require separate approval after email
                   verification.
@@ -617,7 +617,7 @@ function AccountForm({
               name="password"
               type="password"
               minLength={registering ? 8 : undefined}
-              autoComplete={registering ? "new-password" : "current-password"}
+              autoComplete={registering ? 'new-password' : 'current-password'}
             />
           </label>
           {registering && (
@@ -637,12 +637,12 @@ function AccountForm({
           {error && <p role="alert">{error}</p>}
           <button type="submit" disabled={busy}>
             {busy
-              ? "Please wait…"
+              ? 'Please wait…'
               : registering
-                ? role === "teacher"
-                  ? "Create teacher account"
-                  : "Create account"
-                : "Sign in"}
+                ? role === 'teacher'
+                  ? 'Create teacher account'
+                  : 'Create account'
+                : 'Sign in'}
           </button>
           {!registering && (
             <>
@@ -656,15 +656,15 @@ function AccountForm({
                   try {
                     const { error } = await client.auth.resetPasswordForEmail(
                       emailField.current.value.trim(),
-                      { redirectTo: verificationUrl() + "?recover=1" },
+                      { redirectTo: verificationUrl() + '?recover=1' },
                     );
                     setReset(
                       error
                         ? error.message
-                        : "Check your inbox and open the reset link in this browser.",
+                        : 'Check your inbox and open the reset link in this browser.',
                     );
                   } catch {
-                    setReset("Unable to request a reset.");
+                    setReset('Unable to request a reset.');
                   } finally {
                     setBusy(false);
                   }
@@ -683,8 +683,8 @@ function AccountForm({
         </form>
       )}
       <nav>
-        <Link to={registering ? "/login" : "/register"} state={location.state}>
-          {registering ? "Sign in" : "Create account"}
+        <Link to={registering ? '/login' : '/register'} state={location.state}>
+          {registering ? 'Sign in' : 'Create account'}
         </Link>
         <Link to="/guest/dashboard">Continue as guest</Link>
         {!registering && (
@@ -697,7 +697,7 @@ function AccountForm({
 }
 
 function Reset({ client }: { client: SupabaseClient }) {
-  const [error, setError] = useState(""),
+  const [error, setError] = useState(''),
     navigate = useNavigate();
   return (
     <form
@@ -705,13 +705,13 @@ function Reset({ client }: { client: SupabaseClient }) {
       onSubmit={async (e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
-        if (data.get("pass") !== data.get("repeat"))
-          return setError("Passwords must match.");
+        if (data.get('pass') !== data.get('repeat'))
+          return setError('Passwords must match.');
         const { error } = await client.auth.updateUser({
-          password: String(data.get("pass")),
+          password: String(data.get('pass')),
         });
         if (error) setError(error.message);
-        else navigate("/dashboard", { replace: true });
+        else navigate('/dashboard', { replace: true });
       }}
     >
       <h1>Reset password</h1>
@@ -730,11 +730,11 @@ function Reset({ client }: { client: SupabaseClient }) {
 }
 
 function SyncNotice() {
-  const [status, set] = useState(sessionStorage.getItem("class.error"));
+  const [status, set] = useState(sessionStorage.getItem('class.error'));
   useEffect(() => {
-    const refresh = () => set(sessionStorage.getItem("class.error"));
-    window.addEventListener("class-sync", refresh);
-    return () => window.removeEventListener("class-sync", refresh);
+    const refresh = () => set(sessionStorage.getItem('class.error'));
+    window.addEventListener('class-sync', refresh);
+    return () => window.removeEventListener('class-sync', refresh);
   }, []);
   return status ? (
     <div className="sync-notice" role="alert">

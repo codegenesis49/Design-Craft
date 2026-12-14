@@ -5,13 +5,13 @@ import {
   lazy,
   Suspense,
   type ReactNode,
-} from "react";
+} from 'react';
 import {
   Link,
   useLocation,
   useNavigate,
   useSearchParams,
-} from "react-router-dom";
+} from 'react-router-dom';
 import {
   Users,
   Info,
@@ -24,19 +24,19 @@ import {
   FolderPlus,
   ChartColumn,
   Zap,
-} from "lucide-react";
-import { LabGrid, Labs, ProjectLibrary } from "../platform/Catalog";
-import { Curriculum } from "../platform/Public";
-import { projects } from "./workbook";
-import { skills, useWorkList, stages } from "./model";
-import { Library, Forms, ChallengeLinks } from "./Library";
-import { classroom, useLearning, classroomEnabled } from "./session";
-import { challenges, levels } from "../sqlcraft/challenges";
-import { workbook, marks, workbookTitle } from "../sqlcraft/year11";
-import { useWorkspace } from "../data/workspace";
-import { validActivity } from "../sqlcraft/preferences";
+} from 'lucide-react';
+import { LabGrid, Labs, ProjectLibrary } from '../platform/Catalog';
+import { Curriculum } from '../platform/Public';
+import { projects } from './workbook';
+import { skills, useWorkList, stages } from './model';
+import { Library, Forms, ChallengeLinks } from './Library';
+import { classroom, useLearning, classroomEnabled } from './session';
+import { challenges, levels } from '../sqlcraft/challenges';
+import { workbook, marks, workbookTitle } from '../sqlcraft/year11';
+import { useWorkspace } from '../data/workspace';
+import { validActivity } from '../sqlcraft/preferences';
 
-const TeacherLive = lazy(() => import("../live/TeacherLive"));
+const TeacherLive = lazy(() => import('../live/TeacherLive'));
 
 // Available even when classroom services are switched off.
 function HostLiveGame() {
@@ -99,61 +99,61 @@ const packs = [
     id: p.id,
     title: p.title,
     tasks: stages,
-    category: "Projects",
+    category: 'Projects',
     goal: p.short,
   })),
   {
-    id: "j277",
+    id: 'j277',
     title: workbookTitle,
     tasks: workbook.map((t) => t.title),
-    category: "SQL Challenges",
-    goal: "Read a schema, filter tracks and debug SQL.",
+    category: 'SQL Challenges',
+    goal: 'Read a schema, filter tracks and debug SQL.',
   },
   {
-    id: "sql",
-    title: "SQLCraft practice",
+    id: 'sql',
+    title: 'SQLCraft practice',
     tasks: challenges.map((t) => t.title),
-    category: "SQL Challenges",
-    goal: "Practise retrieval, joins and aggregate functions.",
+    category: 'SQL Challenges',
+    goal: 'Practise retrieval, joins and aggregate functions.',
   },
   {
-    id: "form",
-    title: "Validation and verification",
+    id: 'form',
+    title: 'Validation and verification',
     tasks: skills,
-    category: "FormCraft Challenges",
-    goal: "Build working validation checks.",
+    category: 'FormCraft Challenges',
+    goal: 'Build working validation checks.',
   },
 ];
 const taskName = (a: Assignment, t: string) =>
   packs.find((x) => x.id === a.activity)?.tasks[Number(t) - 1];
 const taskPath = (a: Assignment, t: string) =>
-  a.activity === "sql"
-    ? "/sqlcraft/challenges/" + t
-    : a.activity === "j277"
-      ? "/sqlcraft/j277/" + t
-      : a.activity === "form"
-        ? "/formcraft/challenges/" + t
-        : "/project/" + a.activity + "/task/" + t;
+  a.activity === 'sql'
+    ? '/sqlcraft/challenges/' + t
+    : a.activity === 'j277'
+      ? '/sqlcraft/j277/' + t
+      : a.activity === 'form'
+        ? '/formcraft/challenges/' + t
+        : '/project/' + a.activity + '/task/' + t;
 const points = (activity: string, t: string) =>
-  activity === "sql" ? 1 : activity === "j277" ? marks[Number(t) - 1] : 0;
-const date = (s?: string) => (s ? new Date(s).toLocaleString("en-GB") : "—");
+  activity === 'sql' ? 1 : activity === 'j277' ? marks[Number(t) - 1] : 0;
+const date = (s?: string) => (s ? new Date(s).toLocaleString('en-GB') : '—');
 function useClassroom(enabled: boolean, live = false) {
   const { client, visitor } = useLearning();
   const [data, set] = useState<Snapshot>(),
-    [error, fail] = useState(""),
-    [time, stamp] = useState(""),
+    [error, fail] = useState(''),
+    [time, stamp] = useState(''),
     [busy, wait] = useState(false);
   async function refresh() {
     if (!enabled || !classroomEnabled) return;
     try {
       const next = await classroom(
         client,
-        visitor?.ticket ? "work" : "snapshot",
+        visitor?.ticket ? 'work' : 'snapshot',
         { ticket: visitor?.ticket },
       );
       set(next);
       stamp(new Date().toLocaleTimeString());
-      fail("");
+      fail('');
     } catch (e) {
       fail((e as Error).message);
     }
@@ -188,8 +188,8 @@ function useClassroom(enabled: boolean, live = false) {
   ) : enabled && !data ? (
     <p role="status">
       {classroomEnabled
-        ? "Loading classroom…"
-        : "Classroom services are unavailable until approval and setup are complete."}
+        ? 'Loading classroom…'
+        : 'Classroom services are unavailable until approval and setup are complete.'}
     </p>
   ) : null;
   return { data, status, mutate, busy, refresh, time, error };
@@ -219,8 +219,8 @@ function Assigned({ data, kind }: { data?: Snapshot; kind?: string }) {
               <div>
                 <h3>{a.title}</h3>
                 <small>
-                  {a.kind} · {packs.find((p) => p.id === a.activity)?.title}{" "}
-                  {a.due && " · Due " + a.due}
+                  {a.kind} · {packs.find((p) => p.id === a.activity)?.title}{' '}
+                  {a.due && ' · Due ' + a.due}
                 </small>
                 <p>{a.instructions}</p>
                 <small>
@@ -237,21 +237,21 @@ function Assigned({ data, kind }: { data?: Snapshot; kind?: string }) {
                   <Link
                     key={t}
                     onClick={() => {
-                      sessionStorage.setItem("itcraft.assignment", a.id);
+                      sessionStorage.setItem('itcraft.assignment', a.id);
                       sessionStorage.setItem(
-                        "itcraft.tasks",
+                        'itcraft.tasks',
                         JSON.stringify(a),
                       );
                     }}
                     to={taskPath(a, t)}
                   >
                     {complete.includes(t)
-                      ? "Review"
+                      ? 'Review'
                       : data!.progress.some(
                             (e) => e.assignment === a.id && e.task === t,
                           )
-                        ? "Continue"
-                        : "Start"}{" "}
+                        ? 'Continue'
+                        : 'Start'}{' '}
                     · {taskName(a, t)}
                   </Link>
                 ))}
@@ -270,25 +270,25 @@ export function Guest({ toggle }: { toggle: () => void }) {
     { storage, projects: designs } = useWorkspace();
   const group = !!visitor?.ticket,
     { data, status } = useClassroom(group, true);
-  const page = pathname.split("/")[2] || "dashboard";
+  const page = pathname.split('/')[2] || 'dashboard';
   let sql: number | undefined;
   try {
-    const a = JSON.parse(storage.getItem("sqlcraft.activity.v2") || "{}");
+    const a = JSON.parse(storage.getItem('sqlcraft.activity.v2') || '{}');
     if (validActivity(a))
       sql = Object.values(a).filter((t) => t.complete).length;
   } catch {}
   const progress = (
     <section>
-      <h2>{group ? "My Progress" : "Session Progress"}</h2>
+      <h2>{group ? 'My Progress' : 'Session Progress'}</h2>
       <div className="panel">
-        {sql ?? "Unavailable"} SQL challenges completed ·{" "}
+        {sql ?? 'Unavailable'} SQL challenges completed ·{' '}
         {saved.filter((x) => x.work.skillPassed).length} FormCraft challenges
-        completed · {saved.filter((x) => x.work.done.length === 10).length}{" "}
+        completed · {saved.filter((x) => x.work.done.length === 10).length}{' '}
         projects completed
         {data && (
           <>
-            {" "}
-            ·{" "}
+            {' '}
+            ·{' '}
             {
               data.assignments.filter((a) =>
                 a.tasks.every((t) =>
@@ -300,7 +300,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
                   ),
                 ),
               ).length
-            }{" "}
+            }{' '}
             assignments completed
           </>
         )}
@@ -312,37 +312,37 @@ export function Guest({ toggle }: { toggle: () => void }) {
       <Library active />
       <Forms />
       {designs.list().map((d) => (
-        <Link className="panel feature" key={d.id} to={"/projects/" + d.id}>
+        <Link className="panel feature" key={d.id} to={'/projects/' + d.id}>
           {d.name}
         </Link>
       ))}
     </>
   );
-  if (page === "projects") return <ProjectLibrary />;
-  if (page === "labs") return <Labs />;
-  if (page === "challenges")
+  if (page === 'projects') return <ProjectLibrary />;
+  if (page === 'labs') return <Labs />;
+  if (page === 'challenges')
     return (
       <>
         <h1>Challenges</h1>
         <ChallengeLinks />
       </>
     );
-  if (page === "curriculum") return <Curriculum />;
-  if (page === "exam-prep")
+  if (page === 'curriculum') return <Curriculum />;
+  if (page === 'exam-prep')
     return (
       <>
         <h1>ExamPrep</h1>
         <p>Coming soon</p>
       </>
     );
-  if (page === "my-projects")
+  if (page === 'my-projects')
     return (
       <>
         <h1>My Projects</h1>
         {my}
       </>
     );
-  if (page === "settings")
+  if (page === 'settings')
     return (
       <>
         <h1>Settings</h1>
@@ -351,33 +351,33 @@ export function Guest({ toggle }: { toggle: () => void }) {
         </button>
       </>
     );
-  if (page === "progress") return progress;
-  if (page === "classwork" || page === "homework")
+  if (page === 'progress') return progress;
+  if (page === 'classwork' || page === 'homework')
     return (
       <>
-        <h1>{page === "classwork" ? "Classwork" : "Homework"}</h1>
+        <h1>{page === 'classwork' ? 'Classwork' : 'Homework'}</h1>
         {status}
         <Assigned
           data={data}
-          kind={page === "classwork" ? "Classwork" : "Homework"}
+          kind={page === 'classwork' ? 'Classwork' : 'Homework'}
         />
       </>
     );
   return (
     <div className="overview">
-      {group && sessionStorage.getItem("class.error") && (
-        <p role="alert">{sessionStorage.getItem("class.error")}</p>
+      {group && sessionStorage.getItem('class.error') && (
+        <p role="alert">{sessionStorage.getItem('class.error')}</p>
       )}
       <section>
-        <h1>Welcome{visitor?.nickname ? ", " + visitor.nickname : ""}!</h1>
+        <h1>Welcome{visitor?.nickname ? ', ' + visitor.nickname : ''}!</h1>
         {group ? (
           <p>{visitor?.className}</p>
         ) : (
           <div className="notice">
             <Info />
             {visitor
-              ? "Temporary workspace. Closing this tab ends access. Export work before leaving."
-              : "Guest work is saved in this browser. Use a temporary workspace on shared devices."}
+              ? 'Temporary workspace. Closing this tab ends access. Export work before leaving.'
+              : 'Guest work is saved in this browser. Use a temporary workspace on shared devices.'}
             <Link to="/register">Create account</Link>
           </div>
         )}
@@ -411,18 +411,18 @@ function Builder({ service }: { service: Service }) {
   const [params] = useSearchParams(),
     navigate = useNavigate(),
     draft = service.data!.assignments.find(
-      (a) => a.id === params.get("draft") && !a.published,
+      (a) => a.id === params.get('draft') && !a.published,
     );
   const [pack, choose] = useState(
-      packs.find((p) => p.id === (draft?.activity ?? params.get("activity"))),
+      packs.find((p) => p.id === (draft?.activity ?? params.get('activity'))),
     ),
-    [tab, change] = useState(params.get("type") || "Projects"),
-    [search, searchFor] = useState(""),
-    [difficulty, level] = useState("All");
+    [tab, change] = useState(params.get('type') || 'Projects'),
+    [search, searchFor] = useState(''),
+    [difficulty, level] = useState('All');
   const [tasks, select] = useState<string[]>(
     draft?.tasks ?? pack?.tasks.map((_, i) => String(i + 1)) ?? [],
   );
-  const [kind, setKind] = useState(draft?.kind ?? "Classwork");
+  const [kind, setKind] = useState(draft?.kind ?? 'Classwork');
   const available = service.data!.classes.filter((c) => !c.archived);
   if (!pack)
     return (
@@ -430,10 +430,10 @@ function Builder({ service }: { service: Service }) {
         <h1>Assign work</h1>
         <div className="chips">
           {[
-            "Projects",
-            "SQL Challenges",
-            "FormCraft Challenges",
-            "Other Activities",
+            'Projects',
+            'SQL Challenges',
+            'FormCraft Challenges',
+            'Other Activities',
           ].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => change(t)}>
               {t}
@@ -451,7 +451,7 @@ function Builder({ service }: { service: Service }) {
             aria-label="Difficulty"
             onChange={(e) => level(e.target.value)}
           >
-            {["All", ...levels].map((l) => (
+            {['All', ...levels].map((l) => (
               <option key={l}>{l}</option>
             ))}
           </select>
@@ -467,17 +467,17 @@ function Builder({ service }: { service: Service }) {
               .map((_, i) => String(i + 1))
               .filter(
                 (t) =>
-                  difficulty === "All" ||
-                  (p.id === "sql"
+                  difficulty === 'All' ||
+                  (p.id === 'sql'
                     ? challenges[+t - 1].level
-                    : p.id === "j277"
+                    : p.id === 'j277'
                       ? workbook[+t - 1].level
-                      : p.id === "form"
+                      : p.id === 'form'
                         ? +t <= 3
-                          ? "Beginner"
+                          ? 'Beginner'
                           : +t <= 6
-                            ? "Intermediate"
-                            : "Advanced"
+                            ? 'Intermediate'
+                            : 'Advanced'
                         : difficulty) === difficulty,
               );
             return (
@@ -504,7 +504,7 @@ function Builder({ service }: { service: Service }) {
               </article>
             );
           })}
-        {tab === "Other Activities" && <p>No other activities available.</p>}
+        {tab === 'Other Activities' && <p>No other activities available.</p>}
       </section>
     );
   return (
@@ -513,16 +513,16 @@ function Builder({ service }: { service: Service }) {
         e.preventDefault();
         const fields = Object.fromEntries(new FormData(e.currentTarget));
         void service.mutate(
-          "assign",
+          'assign',
           {
             ...fields,
             kind,
             id: draft?.id,
             activity: pack.id,
             tasks,
-            publish: (e.nativeEvent as SubmitEvent).submitter?.id === "publish",
+            publish: (e.nativeEvent as SubmitEvent).submitter?.id === 'publish',
           },
-          () => navigate("/teacher/assignments"),
+          () => navigate('/teacher/assignments'),
         );
       }}
     >
@@ -546,7 +546,7 @@ function Builder({ service }: { service: Service }) {
             <select
               required
               name="class_id"
-              defaultValue={draft?.class_id ?? params.get("class") ?? ""}
+              defaultValue={draft?.class_id ?? params.get('class') ?? ''}
             >
               <option value="">Select class</option>
               {available.map((c) => (
@@ -557,7 +557,7 @@ function Builder({ service }: { service: Service }) {
             </select>
           </label>
           <div className="chips">
-            {["Classwork", "Homework"].map((k) => (
+            {['Classwork', 'Homework'].map((k) => (
               <button
                 type="button"
                 key={k}
@@ -578,10 +578,10 @@ function Builder({ service }: { service: Service }) {
           <h2>{pack.title}</h2>
           <p>{pack.goal}</p>
           <strong>
-            {tasks.length} tasks ·{" "}
+            {tasks.length} tasks ·{' '}
             {tasks.reduce((s, t) => s + points(pack.id, t), 0) ||
-              "Completion only"}{" "}
-            {["sql", "j277"].includes(pack.id) && "marks"}
+              'Completion only'}{' '}
+            {['sql', 'j277'].includes(pack.id) && 'marks'}
           </strong>
           <div className="actions">
             <button
@@ -663,8 +663,8 @@ function Monitor({
         {data.classes.find((c) => c.id === a.class_id)?.name} — Live Progress
       </h1>
       <p>
-        {a.title} ·{" "}
-        {service.error ? "Disconnected" : "Polling every 15 seconds"} · Last
+        {a.title} ·{' '}
+        {service.error ? 'Disconnected' : 'Polling every 15 seconds'} · Last
         updated {service.time}
       </p>
       <button onClick={service.refresh}>Refresh</button>
@@ -677,17 +677,17 @@ function Monitor({
               all.filter((e) => e.person === l.id && complete(e)).length ===
               a.tasks.length,
           ).length,
-          [max ? "Average score" : "Completion"]: max
+          [max ? 'Average score' : 'Completion']: max
             ? group.length
               ? (all.reduce((s, e) => s + score(e), 0) / group.length).toFixed(
                   1,
                 ) +
-                "/" +
+                '/' +
                 max
-              : "—"
+              : '—'
             : group.length
-              ? Math.round((100 * done) / (group.length * a.tasks.length)) + "%"
-              : "—",
+              ? Math.round((100 * done) / (group.length * a.tasks.length)) + '%'
+              : '—',
         }}
       />
       <p>
@@ -699,13 +699,13 @@ function Monitor({
           <thead>
             <tr>
               {[
-                "Nickname",
-                "Progress",
-                "Score",
-                "Attempts",
-                "Last task",
-                "Last activity",
-                "Status",
+                'Nickname',
+                'Progress',
+                'Score',
+                'Attempts',
+                'Last task',
+                'Last activity',
+                'Status',
               ].map((s) => (
                 <th key={s}>{s}</th>
               ))}
@@ -732,18 +732,18 @@ function Monitor({
                   </td>
                   <td>
                     {max
-                      ? rows.reduce((s, e) => s + score(e), 0) + "/" + max
-                      : "—"}
+                      ? rows.reduce((s, e) => s + score(e), 0) + '/' + max
+                      : '—'}
                   </td>
                   <td>{rows.reduce((s, e) => s + e.attempts, 0)}</td>
-                  <td>{taskName(a, rows[0]?.task) ?? "—"}</td>
+                  <td>{taskName(a, rows[0]?.task) ?? '—'}</td>
                   <td>{date(rows[0]?.updated)}</td>
                   <td>
                     {!rows.length
-                      ? "Not started"
+                      ? 'Not started'
                       : count === a.tasks.length
-                        ? "Completed"
-                        : "Working"}
+                        ? 'Completed'
+                        : 'Working'}
                   </td>
                 </tr>
               );
@@ -765,22 +765,22 @@ function Monitor({
             <article className="panel" key={e.task}>
               <b>{taskName(a, e.task)}</b>
               <p>
-                {e.attempts} attempts · {complete(e) ? "Complete" : "Working"}
+                {e.attempts} attempts · {complete(e) ? 'Complete' : 'Working'}
               </p>
-              <pre>{String(e.evidence.answer ?? "")}</pre>
-              <p>{String(e.evidence.feedback ?? "")}</p>
-              {typeof e.evidence.hints === "number" && (
+              <pre>{String(e.evidence.answer ?? '')}</pre>
+              <p>{String(e.evidence.feedback ?? '')}</p>
+              {typeof e.evidence.hints === 'number' && (
                 <small>{e.evidence.hints} hints used</small>
               )}
-              {a.activity === "j277" && e.task === "8" && (
+              {a.activity === 'j277' && e.task === '8' && (
                 <label>
                   Explanation marks · field names and projection (1), matching
                   either genre with OR (1)
                   <select
-                    value={e.review ?? ""}
+                    value={e.review ?? ''}
                     disabled={service.busy}
                     onChange={(event) =>
-                      service.mutate("review", {
+                      service.mutate('review', {
                         class_id: a.class_id,
                         id: a.id,
                         person: e.person,
@@ -802,12 +802,12 @@ function Monitor({
       </dialog>
       <h2>Question analysis</h2>
       <button onClick={() => set(!sort)}>
-        {sort ? "Question order" : "Lowest success first"}
+        {sort ? 'Question order' : 'Lowest success first'}
       </button>
       {analysis.map((x) => (
         <div key={x.t} className="panel">
-          {x.t}. {taskName(a, x.t)} · {x.n} attempted · {x.correct} completed ·{" "}
-          {x.n ? x.pct + "%" : "—"}
+          {x.t}. {taskName(a, x.t)} · {x.n} attempted · {x.correct} completed ·{' '}
+          {x.n ? x.pct + '%' : '—'}
           <progress value={x.pct} max="100" />
         </div>
       ))}
@@ -833,27 +833,27 @@ function Stats({ items }: { items: Record<string, string | number> }) {
 export function Teacher() {
   const { pathname } = useLocation(),
     navigate = useNavigate(),
-    [, , page, id] = pathname.split("/");
-  const service = useClassroom(true, page === "live"),
+    [, , page, id] = pathname.split('/');
+  const service = useClassroom(true, page === 'live'),
     { data, status, mutate } = service;
-  const [tab, setTab] = useState("Overview"),
+  const [tab, setTab] = useState('Overview'),
     [editing, edit] = useState<Class>(),
     dialog = useRef<HTMLDialogElement>(null),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState('');
   useEffect(() => {
-    setTab("Overview");
-    setNotice("");
+    setTab('Overview');
+    setNotice('');
   }, [pathname]);
-  if (page === "itcraft-live")
+  if (page === 'itcraft-live')
     return (
       <Suspense fallback={<p role="status">Loading ITCraft Live…</p>}>
         <TeacherLive />
       </Suspense>
     );
-  if (page === "projects") return <ProjectLibrary />;
-  if (page === "challenges") return <ChallengeLinks />;
-  if (page === "resources") return <Curriculum />;
-  if (page === "settings")
+  if (page === 'projects') return <ProjectLibrary />;
+  if (page === 'challenges') return <ChallengeLinks />;
+  if (page === 'resources') return <Curriculum />;
+  if (page === 'settings')
     return (
       <>
         <h1>Account settings</h1>
@@ -887,7 +887,7 @@ export function Teacher() {
   const assign = (
     <Link
       className="action primary"
-      to={"/teacher/assignments/new" + (current ? "?class=" + id : "")}
+      to={'/teacher/assignments/new' + (current ? '?class=' + id : '')}
     >
       Assign work
     </Link>
@@ -901,12 +901,12 @@ export function Teacher() {
           key={a.id}
           to={
             a.published
-              ? "/teacher/live/" + a.id
-              : "/teacher/assignments/new?draft=" + a.id
+              ? '/teacher/live/' + a.id
+              : '/teacher/assignments/new?draft=' + a.id
           }
         >
           <ClipboardList />
-          {a.title} · {a.published ? a.kind : "Draft"} · {a.tasks.length} tasks
+          {a.title} · {a.published ? a.kind : 'Draft'} · {a.tasks.length} tasks
         </Link>
       ))}
     </>
@@ -914,9 +914,9 @@ export function Teacher() {
   async function copy(s: string) {
     try {
       await navigator.clipboard.writeText(s);
-      setNotice("Copied.");
+      setNotice('Copied.');
     } catch {
-      setNotice("Clipboard unavailable. Select and copy the code manually.");
+      setNotice('Clipboard unavailable. Select and copy the code manually.');
     }
   }
   const join = current && !current.archived && (
@@ -932,7 +932,7 @@ export function Teacher() {
             copy(
               location.origin +
                 location.pathname +
-                "#/join-class?code=" +
+                '#/join-class?code=' +
                 current.code,
             )
           }
@@ -941,8 +941,8 @@ export function Teacher() {
         </button>
         <button
           onClick={() =>
-            confirm("Replace the existing join code?") &&
-            mutate("rotate", { class_id: id })
+            confirm('Replace the existing join code?') &&
+            mutate('rotate', { class_id: id })
           }
         >
           Rotate code
@@ -954,13 +954,13 @@ export function Teacher() {
     <div className="cards">
       {(
         [
-          ["Assign challenge", "assignments/new?type=SQL+Challenges", Trophy],
-          ["Assign project", "assignments/new", FolderPlus],
-          ["Live progress", "live", Activity],
-          ["View reports", "reports", ChartColumn],
+          ['Assign challenge', 'assignments/new?type=SQL+Challenges', Trophy],
+          ['Assign project', 'assignments/new', FolderPlus],
+          ['Live progress', 'live', Activity],
+          ['View reports', 'reports', ChartColumn],
         ] as const
       ).map(([title, path, Icon]) => (
-        <Link key={title} className="panel feature" to={"/teacher/" + path}>
+        <Link key={title} className="panel feature" to={'/teacher/' + path}>
           <Icon />
           {title}
         </Link>
@@ -971,14 +971,14 @@ export function Teacher() {
   const events = [
     ...data.learners.map((l) => ({
       at: l.joined,
-      text: l.nickname + " joined",
+      text: l.nickname + ' joined',
     })),
-    ...active.map((a) => ({ at: a.published!, text: a.title + " published" })),
+    ...active.map((a) => ({ at: a.published!, text: a.title + ' published' })),
     ...data.progress.filter(complete).map((p) => ({
       at: p.updated,
       text:
-        "Task completed · " +
-        (data.assignments.find((a) => a.id === p.assignment)?.title ?? ""),
+        'Task completed · ' +
+        (data.assignments.find((a) => a.id === p.assignment)?.title ?? ''),
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
@@ -987,15 +987,15 @@ export function Teacher() {
       <p role="status">{notice}</p>
       <dialog
         ref={dialog}
-        aria-label={editing ? "Edit class" : "Create a class"}
+        aria-label={editing ? 'Edit class' : 'Create a class'}
       >
         <form
-          key={editing?.id ?? "new"}
+          key={editing?.id ?? 'new'}
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
             void mutate(
-              editing ? "edit" : "create",
+              editing ? 'edit' : 'create',
               {
                 class_id: editing?.id,
                 ...Object.fromEntries(new FormData(form)),
@@ -1003,28 +1003,28 @@ export function Teacher() {
               (value) => {
                 dialog.current?.close();
                 form.reset();
-                if (value) navigate("/teacher/classes/" + value);
+                if (value) navigate('/teacher/classes/' + value);
               },
             );
           }}
         >
-          <h2>{editing ? "Edit class" : "Create a class"}</h2>
+          <h2>{editing ? 'Edit class' : 'Create a class'}</h2>
           {service.error && <p role="alert">{service.error}</p>}
-          {(["name", "subject", "year", "description"] as const).map((k, i) => (
+          {(['name', 'subject', 'year', 'description'] as const).map((k, i) => (
             <label key={k}>
               {
                 [
-                  "Class name",
-                  "Subject",
-                  "Year group (optional)",
-                  "Description (optional)",
+                  'Class name',
+                  'Subject',
+                  'Year group (optional)',
+                  'Description (optional)',
                 ][i]
               }
               <input
                 name={k}
                 maxLength={80}
                 required={i < 2}
-                defaultValue={editing?.[k] ?? ""}
+                defaultValue={editing?.[k] ?? ''}
               />
             </label>
           ))}
@@ -1033,23 +1033,23 @@ export function Teacher() {
               Cancel
             </button>
             <button disabled={service.busy} type="submit">
-              {editing ? "Save changes" : "Create class"}
+              {editing ? 'Save changes' : 'Create class'}
             </button>
           </div>
         </form>
       </dialog>
-      {page === "assignments" && id === "new" ? (
+      {page === 'assignments' && id === 'new' ? (
         <Builder service={service} />
-      ) : page === "live" && live ? (
+      ) : page === 'live' && live ? (
         <Monitor a={live} data={data} service={service} />
-      ) : ["reports", "live", "assignments"].includes(page) ? (
+      ) : ['reports', 'live', 'assignments'].includes(page) ? (
         <>
           <h1>
-            {page === "live"
-              ? "Live Monitor"
-              : page === "reports"
-                ? "Reports"
-                : "Assignments"}
+            {page === 'live'
+              ? 'Live Monitor'
+              : page === 'reports'
+                ? 'Reports'
+                : 'Assignments'}
           </h1>
           {assign}
           {list}
@@ -1069,11 +1069,11 @@ export function Teacher() {
           {join}
           <div className="chips">
             {[
-              "Overview",
-              "Learners",
-              "Assignments",
-              "Progress",
-              "Settings",
+              'Overview',
+              'Learners',
+              'Assignments',
+              'Progress',
+              'Settings',
             ].map((v) => (
               <button
                 key={v}
@@ -1084,14 +1084,14 @@ export function Teacher() {
               </button>
             ))}
           </div>
-          {tab === "Assignments" || tab === "Progress" ? (
+          {tab === 'Assignments' || tab === 'Progress' ? (
             list
-          ) : tab === "Settings" ? (
+          ) : tab === 'Settings' ? (
             <button
               disabled={current.archived}
               onClick={() =>
-                confirm("Archive this class and disable joining?") &&
-                mutate("archive", { class_id: id })
+                confirm('Archive this class and disable joining?') &&
+                mutate('archive', { class_id: id })
               }
             >
               Archive class
@@ -1111,12 +1111,12 @@ export function Teacher() {
                 <thead>
                   <tr>
                     {[
-                      "Nickname",
-                      "Joined",
-                      "Last activity",
-                      "Assigned tasks",
-                      "Completed",
-                      "Actions",
+                      'Nickname',
+                      'Joined',
+                      'Last activity',
+                      'Assigned tasks',
+                      'Completed',
+                      'Actions',
                     ].map((t) => (
                       <th key={t}>{t}</th>
                     ))}
@@ -1137,15 +1137,15 @@ export function Teacher() {
                         </td>
                         <td>{rows.filter(complete).length}</td>
                         <td>
-                          <button onClick={() => setTab("Progress")}>
+                          <button onClick={() => setTab('Progress')}>
                             View progress
                           </button>
                           <button
                             onClick={() =>
-                              confirm("Replace this learner’s access?") &&
-                              mutate("reset", { class_id: id, id: l.id }, (v) =>
+                              confirm('Replace this learner’s access?') &&
+                              mutate('reset', { class_id: id, id: l.id }, (v) =>
                                 window.prompt(
-                                  "Give this replacement privately to the learner.",
+                                  'Give this replacement privately to the learner.',
                                   v,
                                 ),
                               )
@@ -1156,8 +1156,8 @@ export function Teacher() {
                           <button
                             onClick={() =>
                               confirm(
-                                "Remove learner and delete class progress?",
-                              ) && mutate("remove", { class_id: id, id: l.id })
+                                'Remove learner and delete class progress?',
+                              ) && mutate('remove', { class_id: id, id: l.id })
                             }
                           >
                             Remove
@@ -1173,7 +1173,7 @@ export function Teacher() {
         </>
       ) : (
         <>
-          {page === "dashboard" && (
+          {page === 'dashboard' && (
             <>
               <h1>Teacher dashboard</h1>
               <p>Manage your classes and monitor learning.</p>
@@ -1181,8 +1181,8 @@ export function Teacher() {
                 items={{
                   Classes: data.classes.filter((c) => !c.archived).length,
                   Learners: data.learners.length,
-                  "Active assignments": active.length,
-                  "Completed submissions": active.reduce(
+                  'Active assignments': active.length,
+                  'Completed submissions': active.reduce(
                     (s, a) =>
                       s +
                       data.learners.filter(
@@ -1215,17 +1215,17 @@ export function Teacher() {
           <div className="cards">
             {data.classes.map((c) => (
               <article className="panel" key={c.id}>
-                <Link className="feature" to={"/teacher/classes/" + c.id}>
+                <Link className="feature" to={'/teacher/classes/' + c.id}>
                   <Users />
                   <div>
                     <h3>{c.name}</h3>
                     <p>
-                      {c.subject} · {c.year} ·{" "}
-                      {c.archived ? "Archived" : "Active"}
+                      {c.subject} · {c.year} ·{' '}
+                      {c.archived ? 'Archived' : 'Active'}
                     </p>
                     <small>
-                      {data.learners.filter((l) => l.class_id === c.id).length}{" "}
-                      learners ·{" "}
+                      {data.learners.filter((l) => l.class_id === c.id).length}{' '}
+                      learners ·{' '}
                       {active.filter((a) => a.class_id === c.id).length} active
                       assignments
                     </small>
@@ -1236,13 +1236,13 @@ export function Teacher() {
                   <details>
                     <summary>Manage class</summary>
                     <button onClick={() => open(c)}>Edit class</button>
-                    <Link to={"/teacher/classes/" + c.id}>
+                    <Link to={'/teacher/classes/' + c.id}>
                       Manage join code
                     </Link>
                     <button
                       onClick={() =>
-                        confirm("Archive class?") &&
-                        mutate("archive", { class_id: c.id })
+                        confirm('Archive class?') &&
+                        mutate('archive', { class_id: c.id })
                       }
                     >
                       Archive class
@@ -1252,7 +1252,7 @@ export function Teacher() {
               </article>
             ))}
           </div>
-          {page === "dashboard" && (
+          {page === 'dashboard' && (
             <>
               <h2>Quick actions</h2>
               {actions}
