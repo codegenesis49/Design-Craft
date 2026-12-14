@@ -1,5 +1,11 @@
 import { inspect } from './Connection';
-import { normaliseDesign, storable, type Design } from './formcraft/design';
+import {
+  normaliseDesign,
+  storable,
+  type Design,
+  type EventName,
+} from './formcraft/design';
+import { codeToActions } from './formcraft/actions';
 import { checkBindings } from './formcraft/bindings';
 import {
   normal,
@@ -210,20 +216,39 @@ export async function verify(store: string, p: Brief, w: Work, step: number) {
               f.label !== 'New label text',
           ),
       );
+    // Events replace the old per-control action lists; legacy lists are
+    // converted by normaliseDesign. Code-mode events count when they match.
+    const design = w.form
+      ? normaliseDesign(w.form as unknown as Design, w.connection)
+      : undefined;
+    const start = design?.screens[0];
+    const sequences =
+      !design || !start
+        ? []
+        : [start, ...(start?.fields ?? [])].flatMap((owner) =>
+            Object.entries(owner?.events ?? {}).map(([name, event]) =>
+              event?.mode === 'code'
+                ? (codeToActions(
+                    event.code ?? '',
+                    name as EventName,
+                    design,
+                    start,
+                  ) ?? codeOrder(event.code ?? '', design))
+                : (event?.actions ?? []),
+            ),
+          );
     return welcome &&
-      screens[0]?.fields.some((f) => {
-        const a = f.actions ?? [],
-          insert = a.findIndex((x) => x.kind === 'Insert database record');
+      sequences.some((a) => {
+        const insert = a.findIndex((x) => x.kind === 'insert');
         return (
           insert > 0 &&
-          a.slice(0, insert).some((x) => x.kind === 'Validate form') &&
-          a.findIndex(
-            (x) => x.kind === 'Navigate to screen' && x.target === welcome.id,
-          ) > insert
+          a.slice(0, insert).some((x) => x.kind === 'validate') &&
+          a.findIndex((x) => x.kind === 'navigate' && x.screen === welcome.id) >
+            insert
         );
       })
       ? ''
-      : 'Add a Welcome screen with a message. Configure Validate → Insert → Navigate on the starting screen.';
+      : 'Add a Welcome screen with a message. In the Backend tab, configure Validate form → Insert record → Navigate to Welcome on the starting screen.';
   }
   if (step === 7)
     return w.tests?.length && w.tests.every((r) => r.result === 'Pass')
@@ -252,10 +277,7 @@ export async function verify(store: string, p: Brief, w: Work, step: number) {
     }
     if (step === 5) {
       // Bindings live on the controls of the starting screen.
-      const design = normaliseDesign(
-        w.form as unknown as Design,
-        w.connection,
-      );
+      const design = normaliseDesign(w.form as unknown as Design, w.connection);
       const start = design.screens[0];
       const pushed = start.fields.filter(
         (f) =>
@@ -265,7 +287,11 @@ export async function verify(store: string, p: Brief, w: Work, step: number) {
           f.binding.table === p.table,
       );
       if (!pushed.length)
-        return 'Bind the inputs on the starting screen to ' + p.table + ' with Push bindings.';
+        return (
+          'Bind the inputs on the starting screen to ' +
+          p.table +
+          ' with Push bindings.'
+        );
       if (pushed.some((f) => !storable(f)))
         return 'Passwords and confirmation fields must not be stored.';
       const catalog = [
@@ -324,4 +350,26 @@ export async function verify(store: string, p: Brief, w: Work, step: number) {
     }
     return '';
   });
+}
+
+// Hand-written code with no exact visual form: read the order of the
+// validate, insert and navigate calls from the source text.
+function codeOrder(code: string, design: Design) {
+  const found: { at: number; kind: string; screen?: string }[] = [];
+  const add = (
+    re: RegExp,
+    kind: string,
+    screen?: (m: RegExpMatchArray) => string | undefined,
+  ) => {
+    for (const m of code.matchAll(re))
+      found.push({ at: m.index ?? 0, kind, screen: screen?.(m) });
+  };
+  add(/form\.validate\s*\(/g, 'validate');
+  add(/db\.insert\s*\(/g, 'insert');
+  add(
+    /navigate\s*\(\s*["']([^"']+)["']/g,
+    'navigate',
+    (m) => design.screens.find((s) => s.name === m[1])?.id,
+  );
+  return found.sort((a, b) => a.at - b.at);
 }

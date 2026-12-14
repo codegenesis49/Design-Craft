@@ -134,4 +134,18 @@ it('checks designs, feedback and navigation using the actual work', async () => 
   expect(await verify('test', p, w, 6)).toBe('');
   button.actions.reverse();
   expect(await verify('test', p, w, 6)).toBeTruthy();
+  // Events written in the Backend code editor count too.
+  const coded = {
+    ...button,
+    actions: undefined,
+    events: {
+      on_click: {
+        mode: 'code',
+        actions: [],
+        code: 'if not form.validate():\n    fail("Check the form.")\nrecord_id = db.insert("tblVisitors")\nnavigate("Welcome")\n',
+      },
+    },
+  };
+  w.form.screens[0].fields = [name, coded];
+  expect(await verify('test', p, w, 6)).toBe('');
 });
