@@ -94,11 +94,11 @@ export function isPlatformPath(path: string) {
 
 function Brand() {
   return (
-    <Link className="brand" to="/">
+    <Link className="brand" to="/" aria-label="ITCraft Lab">
       <span className="brand-mark">
         <Layers size={22} />
       </span>
-      ITCraft Lab
+      <span className="brand-name">ITCraft Lab</span>
     </Link>
   );
 }
@@ -162,8 +162,8 @@ function PublicLayout({
           <Brand />
           <nav aria-label="Main navigation">
             <ThemeToggle {...theme} />
-            <Link className="join-game" to="/join-game">
-              <Zap size={16} /> Join Game
+            <Link className="join-game" to="/join-game" aria-label="Join Game">
+              <Zap size={16} /> <span>Join Game</span>
             </Link>
             {user ? (
               <Link className="action primary" to={home(user, visitor)}>

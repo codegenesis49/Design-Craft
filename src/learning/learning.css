@@ -750,3 +750,18 @@ dialog::backdrop {
   border-radius: 8px;
   font-size: 14px;
 }
+@media (max-width: 560px) {
+  .site-header .join-game span {
+    display: none;
+  }
+  .site-header .join-game {
+    padding: 6px;
+    min-height: 36px;
+  }
+}
+@media (max-width: 360px) {
+  /* Keep the header within 320px: the brand mark alone identifies the site. */
+  .site-header .brand-name {
+    display: none;
+  }
+}
