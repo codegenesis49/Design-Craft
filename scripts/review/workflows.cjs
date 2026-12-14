@@ -56,6 +56,8 @@ const assert = require('node:assert/strict'),
     await shot('03-join');
     await btn('Teacher').click();
     await shot('04-teacher');
+    // The teacher card replaces the account-type picker; go back to it.
+    await btn('Not a teacher? Choose another account type').click();
     await btn('Guest').click();
     await p.getByLabel(/Fictional nickname/).fill('River');
     await btn('Start exploring').click();
@@ -84,16 +86,7 @@ const assert = require('node:assert/strict'),
     await f.locator('#setLabel').fill('First Name');
     await f.locator('#valPresence').check();
     await f.locator('.tool-item[data-type=submit]').click();
-    for (const [i, kind] of [
-      'Validate form',
-      'Insert database record',
-      'Navigate to screen',
-    ].entries()) {
-      await btn('+ Add action', f).click();
-      await f
-        .getByLabel('Action ' + (i + 1), { exact: true })
-        .selectOption({ label: kind });
-    }
+    // Events are configured in the Backend tab (see formcraft-backend.cjs).
     await btn('Add screen', f).click();
     await f.getByLabel('Screen name').fill('Welcome');
     await f.locator('select[name=template]').selectOption('Welcome');
@@ -101,7 +94,6 @@ const assert = require('node:assert/strict'),
     await shot('16-screens');
     await btn('Registration', f).click();
     await f.locator('.field-block[data-type=submit]').click();
-    await f.getByLabel('Target screen').selectOption({ label: 'Welcome' });
     await shot('17-actions');
     await btn('Switch theme').click();
     await shot('22-dark-form');
@@ -118,24 +110,11 @@ const assert = require('node:assert/strict'),
       'CREATE TABLE tblVisitors (ID INTEGER PRIMARY KEY, FirstName TEXT NOT NULL);',
     );
     await p.locator('summary').filter({ hasText: 'tblVisitors' }).waitFor();
+    // Binding controls, events and the submit-to-database run are covered
+    // step by step in formcraft-backend.cjs (work package D7).
     await link('Connections').click();
-    await p.getByLabel('Destination table').selectOption('tblVisitors');
-    await p.locator('.mapping-line select').first().selectOption('FirstName');
-    await btn('Test connection').click();
-    await p.getByText(/Test passed/).waitFor();
-    await btn('Save connection').click();
-    await p.getByText(/Connected ·/).waitFor();
+    await p.getByRole('heading', { name: 'Connections' }).first().waitFor();
     await shot('18-mapping');
-    await link('FormCraft').click();
-    await f.locator('[data-tab=test]').click();
-    await f.locator('#testSubmitBtn').click();
-    await f.getByText(/Submission blocked/).waitFor();
-    await f.locator('#test_txt_1').fill('Robin');
-    await f.locator('#testSubmitBtn').click();
-    await f.getByText('Opened Welcome').waitFor();
-    await link('SQLCraft').click();
-    await query('SELECT * FROM tblVisitors;');
-    await p.getByText('Robin', { exact: true }).waitFor();
     await link('Testing').click();
     await p.waitForTimeout(280);
     await btn('Run test').click();
