@@ -40,6 +40,8 @@ import { useCatalog } from './formcraft/useCatalog';
 import { vocabulary } from './workbook';
 import { recordTask } from './record';
 import { useLearning, home } from './session';
+import { SkillGuide } from './formcraft/SkillGuide';
+import { skillGuides } from './formcraft/skillGuides';
 export function useTheme() {
   return usePreference(
     'itcraft.theme',
@@ -185,16 +187,6 @@ export function Studio({
     />
   );
 }
-const tasks = [
-  'Require a name so a blank form cannot be submitted.',
-  'Create an integer Age field and enable the data type check.',
-  'Set Year Group to accept integers from 7 to 11.',
-  'Require a password of at least 8 characters.',
-  'Apply the email format check to a text input.',
-  'Restrict a field to Pizza, Pasta, Wrap and Salad.',
-  'Configure a custom NF-0000 ticket mask.',
-  'Link a confirmation field to the original input for double entry.',
-];
 export function skillCheck(f: Control, i: number, all: Control[]) {
   const v = f.validations,
     r = v[rules[i]];
@@ -255,6 +247,7 @@ function FormPage({
     { pathname } = useLocation();
   const { work, save, error } = useWork(id, skills[skill] ?? 'My form');
   const [feedback, set] = useState('');
+  const [guideOpen, setGuideOpen] = useState(true);
   const base = formPath(id),
     back = home(session.user, session.visitor),
     icons = [
@@ -373,43 +366,63 @@ function FormPage({
             </small>
             <Link to={base + '/connections'}>Map fields</Link>
           </div>
-          {skills[skill] && (
-            <div className="form-info">
-              {tasks[skill]}
-              <button
-                onClick={() => {
-                  const fields =
-                      work.form?.screens.flatMap((s) => s.fields) ?? [],
-                    ok = fields.some((f) => skillCheck(f, skill, fields));
-                  save({ skillPassed: ok });
-                  set(
-                    ok
-                      ? 'Configured correctly.'
-                      : 'Check the required control and validation settings.',
-                  );
-                  void recordTask(session, 'form', arg, { complete: ok });
-                }}
-              >
-                Check requirements
-              </button>
-              <span role="status">{feedback}</span>
-              {skill < 7 && (
-                <Link to={'/formcraft/challenges/' + (skill + 2)}>
-                  Next challenge
-                </Link>
-              )}
-            </div>
-          )}
-          <Studio
-            key={testingPage ? 'testing' : 'studio'}
-            work={work}
-            save={save}
-            theme={theme}
-            connections={base + '/connections'}
-            backend={base + '/backend'}
-            select={params.get('select')}
-            tab={testingPage ? 'technical' : undefined}
-          />
+          <div className="skill-layout">
+            {skills[skill] &&
+              (guideOpen ? (
+                <SkillGuide
+                  skill={skill}
+                  title={skills[skill]}
+                  passed={!!work.skillPassed}
+                  feedback={feedback}
+                  onHide={() => setGuideOpen(false)}
+                  onCheck={() => {
+                    const fields =
+                        work.form?.screens.flatMap((s) => s.fields) ?? [],
+                      ok = fields.some((f) => skillCheck(f, skill, fields));
+                    save({ skillPassed: ok });
+                    set(
+                      ok
+                        ? 'Configured correctly. Now test it in the Preview tab.'
+                        : 'Not yet. Check the control type, the field settings and the validation rule against the steps above.',
+                    );
+                    void recordTask(session, 'form', arg, { complete: ok });
+                  }}
+                  onQuiz={(score, total) =>
+                    void recordTask(session, 'form', arg, {
+                      complete: !!work.skillPassed,
+                      quiz: score + '/' + total,
+                    })
+                  }
+                  next={
+                    skill < skills.length - 1 && (
+                      <Link
+                        className="skill-next"
+                        to={'/formcraft/challenges/' + (skill + 2)}
+                      >
+                        Next challenge
+                      </Link>
+                    )
+                  }
+                />
+              ) : (
+                <button
+                  className="skill-show"
+                  onClick={() => setGuideOpen(true)}
+                >
+                  Show task
+                </button>
+              ))}
+            <Studio
+              key={testingPage ? 'testing' : 'studio'}
+              work={work}
+              save={save}
+              theme={theme}
+              connections={base + '/connections'}
+              backend={base + '/backend'}
+              select={params.get('select')}
+              tab={testingPage ? 'technical' : undefined}
+            />
+          </div>
         </>
       ) : (
         <main className="learning lab-content">
@@ -446,7 +459,10 @@ function FormPage({
           ) : page === 'challenges' ? (
             <>
               <h1>FormCraft Challenges</h1>
-              <p>Develop your interface design and data validation skills.</p>
+              <p>
+                Each challenge has three parts: build the validation rule, test
+                it with the test data given, then answer a short quiz.
+              </p>
               <div className="cards">
                 {skills.map((s, i) => {
                   const Icon = icons[i];
@@ -454,7 +470,8 @@ function FormPage({
                     <article className="panel" key={s}>
                       <Icon />
                       <h3>{s}</h3>
-                      <p>{tasks[i]}</p>
+                      <p>{skillGuides[i].goal}</p>
+                      <small>Build it · Test it · Quiz</small>
                       <small>
                         {i < 3
                           ? 'Beginner'

@@ -114,7 +114,7 @@ const packs = [
     title: 'SQLCraft practice',
     tasks: challenges.map((t) => t.title),
     category: 'SQL Challenges',
-    goal: 'Practise retrieval, joins and aggregate functions.',
+    goal: 'GCSE SELECT, FROM and WHERE practice, then joins and aggregate functions beyond GCSE.',
   },
   {
     id: 'form',
@@ -607,15 +607,26 @@ function Builder({ service }: { service: Service }) {
                   )
                 }
               />
+              {pack.id === 'sql' && challenges[i]
+                ? challenges[i].level + ' · '
+                : ''}
               {t}
             </label>
           ))}
+          {tasks.length > 30 && (
+            <p role="alert">
+              Choose 30 tasks or fewer for one assignment. Filter by difficulty,
+              such as GCSE, to pick a smaller set.
+            </p>
+          )}
         </div>
       </div>
       <div className="actions sticky">
-        <button disabled={!tasks.length || service.busy}>Save draft</button>
+        <button disabled={!tasks.length || tasks.length > 30 || service.busy}>
+          Save draft
+        </button>
         <button
-          disabled={!tasks.length || service.busy}
+          disabled={!tasks.length || tasks.length > 30 || service.busy}
           id="publish"
           className="primary"
         >

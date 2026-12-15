@@ -586,3 +586,58 @@
     display: none;
   }
 }
+
+/* The challenge question stays in view while learners scroll the workspace. */
+.sql-app .sql-question {
+  background: var(--sql-panel);
+  border: 1px solid var(--sql-line);
+  border-left: 5px solid var(--sql-accent);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  z-index: 5;
+  max-height: 45vh;
+  overflow: auto;
+}
+@media (min-height: 600px) {
+  .sql-app .sql-question {
+    position: sticky;
+    top: 0;
+    box-shadow: 0 6px 14px rgb(0 0 0 / 0.18);
+  }
+}
+.sql-app .sql-question h2 {
+  font-size: 20px;
+  line-height: 1.35;
+  margin: 4px 0 6px;
+}
+.sql-question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--sql-muted);
+  font-size: 13px;
+}
+.sql-question-meta > span:first-child {
+  color: var(--sql-accent);
+  font-weight: 700;
+}
+.sql-question-meta code {
+  color: var(--sql-identifier);
+  font-weight: 700;
+}
+.sql-question-scenario {
+  color: var(--sql-muted);
+  margin: 0 0 4px;
+}
+.sql-question .sql-achievement {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.sql-level-note {
+  color: var(--sql-muted);
+  margin: 4px 0 8px;
+}
