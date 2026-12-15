@@ -28,6 +28,9 @@ type Props = {
 const kindLabel: Record<Device['kind'], string> = {
   pc: 'Desktop PC',
   laptop: 'Laptop',
+  phone: 'Smartphone',
+  printer: 'Network printer',
+  hub: 'Hub (Layer 1)',
   server: 'Server',
   switch: 'Switch (Layer 2)',
   router: 'Router (Layer 3)',

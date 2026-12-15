@@ -4,8 +4,11 @@
 export type DeviceKind =
   | 'pc'
   | 'laptop'
+  | 'phone'
+  | 'printer'
   | 'server'
   | 'switch'
+  | 'hub'
   | 'router'
   | 'ap';
 
@@ -28,6 +31,11 @@ export type Route = { network: string; mask: string; nextHop: string };
 export type WebPage = { path: string; title: string; body: string };
 
 export type DnsRecord = { name: string; ip: string };
+
+/** Synthetic file. Contents are plain text and are never executed. */
+export type VFile = { name: string; text: string };
+export type SharedFolder = { name: string; files: VFile[] };
+export type FileSharing = { enabled: boolean; folders: SharedFolder[] };
 
 export type Services = {
   http?: { enabled: boolean; pages: WebPage[] };
@@ -61,6 +69,10 @@ export type Device = {
   wifi?: WirelessClient;
   /** Access point settings. */
   ap?: WirelessAp;
+  /** Files on this device (its Documents folder). */
+  files?: VFile[];
+  /** Folders this device shares with others (peer-to-peer or file server). */
+  sharing?: FileSharing;
   /** Management address of a switch or access point (optional). */
   mgmt?: { ip: string; mask: string; gateway?: string; mac: string };
 };
@@ -124,6 +136,8 @@ export type EventKind =
   | 'http-response'
   | 'wireless-accepted'
   | 'wireless-rejected'
+  | 'file-request'
+  | 'file-response'
   | 'info'
   | 'error'
   | 'complete';

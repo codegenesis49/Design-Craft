@@ -1,12 +1,28 @@
 // Configuration forms shared by the inspector panel and the virtual
 // device apps, so a setting changed in one place is the same setting.
 
-import { useId } from 'react';
+import { createContext, useContext, useId } from 'react';
 import { hostAddressProblem, isIp, isMask } from './engine/ip';
 import { setIface } from './engine/devices';
 import type { Device, DnsRecord, Route, WebPage } from './engine/types';
 
 type Change = (next: Device) => void;
+
+// Core (GCSE) mode hides subnet masks, ports and other detail. Masks are
+// filled in as 255.255.255.0 so every LAN still works; the Advanced options
+// switch in the top bar shows them again.
+export const AdvancedContext = createContext(false);
+export const useAdvanced = () => useContext(AdvancedContext);
+export const DEFAULT_MASK = '255.255.255.0';
+
+function MaskNote({ mask }: { mask?: string }) {
+  return (
+    <p className="nc-meta">
+      Subnet mask <code>{mask || DEFAULT_MASK}</code>{' '}
+      <span className="nc-faint">(change it in Advanced options)</span>
+    </p>
+  );
+}
 
 export function Field({
   label,
@@ -71,6 +87,7 @@ export function InterfaceFields({
   ifaceId: string;
   onChange: Change;
 }) {
+  const advanced = useAdvanced();
   const iface = device.ifaces.find((i) => i.id === ifaceId);
   if (!iface) return null;
   const set = (patch: Parameters<typeof setIface>[2]) =>
@@ -89,15 +106,21 @@ export function InterfaceFields({
         value={iface.ip ?? ''}
         placeholder="e.g. 192.168.1.10"
         check={ipCheck}
-        onChange={(ip) => set({ ip })}
+        onChange={(ip) =>
+          set(advanced || iface.mask ? { ip } : { ip, mask: DEFAULT_MASK })
+        }
       />
-      <Field
-        label="Subnet mask"
-        value={iface.mask ?? ''}
-        placeholder="e.g. 255.255.255.0"
-        check={maskCheck}
-        onChange={(mask) => set({ mask })}
-      />
+      {advanced ? (
+        <Field
+          label="Subnet mask"
+          value={iface.mask ?? ''}
+          placeholder="e.g. 255.255.255.0"
+          check={maskCheck}
+          onChange={(mask) => set({ mask })}
+        />
+      ) : (
+        <MaskNote mask={iface.mask} />
+      )}
       {both && <small className="nc-error">⚠ {both}</small>}
       <p className="nc-meta">
         MAC address <code>{iface.mac}</code>
@@ -122,8 +145,10 @@ export function HostSettings({
   onChange: Change;
 }) {
   const iface =
-    device.ifaces.find((i) => i.wireless && device.kind === 'laptop') ??
-    device.ifaces[0];
+    device.ifaces.find(
+      (i) =>
+        i.wireless && (device.kind === 'laptop' || device.kind === 'phone'),
+    ) ?? device.ifaces[0];
   const others = device.ifaces.filter((i) => i !== iface && (i.ip || i.mask));
   return (
     <div className="nc-form">
@@ -171,6 +196,7 @@ export function RouterSettings({
   device: Device;
   onChange: Change;
 }) {
+  const advanced = useAdvanced();
   const routes = device.routes ?? [];
   const setRoute = (i: number, patch: Partial<Route>) =>
     onChange({
@@ -210,7 +236,8 @@ export function RouterSettings({
       <h4>Static routes</h4>
       <p className="nc-hint">
         Tell the router how to reach networks it is not directly connected to.
-        Use network 0.0.0.0 and mask 0.0.0.0 for a default route.
+        {advanced &&
+          ' Use network 0.0.0.0 and mask 0.0.0.0 for a default route.'}
       </p>
       {routes.map((r, i) => (
         <fieldset className="nc-fieldset" key={i}>
@@ -221,12 +248,16 @@ export function RouterSettings({
             check={ipCheck}
             onChange={(network) => setRoute(i, { network })}
           />
-          <Field
-            label="Subnet mask"
-            value={r.mask}
-            check={maskCheck}
-            onChange={(mask) => setRoute(i, { mask })}
-          />
+          {advanced ? (
+            <Field
+              label="Subnet mask"
+              value={r.mask}
+              check={maskCheck}
+              onChange={(mask) => setRoute(i, { mask })}
+            />
+          ) : (
+            <MaskNote mask={r.mask} />
+          )}
           <Field
             label="Next hop"
             value={r.nextHop}
@@ -332,6 +363,7 @@ export function L2Management({
   device: Device;
   onChange: Change;
 }) {
+  const advanced = useAdvanced();
   const mgmt = device.mgmt;
   if (!mgmt) return null;
   return (
@@ -341,14 +373,23 @@ export function L2Management({
         label="IP address"
         value={mgmt.ip}
         check={ipCheck}
-        onChange={(ip) => onChange({ ...device, mgmt: { ...mgmt, ip } })}
+        onChange={(ip) =>
+          onChange({
+            ...device,
+            mgmt: { ...mgmt, ip, mask: mgmt.mask || DEFAULT_MASK },
+          })
+        }
       />
-      <Field
-        label="Subnet mask"
-        value={mgmt.mask}
-        check={maskCheck}
-        onChange={(mask) => onChange({ ...device, mgmt: { ...mgmt, mask } })}
-      />
+      {advanced ? (
+        <Field
+          label="Subnet mask"
+          value={mgmt.mask}
+          check={maskCheck}
+          onChange={(mask) => onChange({ ...device, mgmt: { ...mgmt, mask } })}
+        />
+      ) : (
+        <MaskNote mask={mgmt.mask} />
+      )}
       <Field
         label="Default gateway"
         value={mgmt.gateway ?? ''}

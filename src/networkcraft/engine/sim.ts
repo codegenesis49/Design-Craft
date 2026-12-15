@@ -82,11 +82,19 @@ type Endpoint = { device: Device; iface: Iface };
 
 type Peer = { device: Device; iface: Iface; link: Link; wireless: boolean };
 
+/** A completed application request: who asked whom for which service. */
+export type Exchange = {
+  client: string;
+  server: string;
+  service: 'DNS' | 'HTTP' | 'HTTPS' | 'File sharing';
+};
+
 export type Outcome = {
   ok: boolean;
   message: string;
   failure?: Failure;
   events: SimEvent[];
+  exchanges: Exchange[];
 };
 
 export type PingOutcome = Outcome & { target?: string; hops?: string[] };
@@ -127,7 +135,8 @@ class Abort extends Error {
   }
 }
 
-const isL2 = (d: Device) => d.kind === 'switch' || d.kind === 'ap';
+const isL2 = (d: Device) =>
+  d.kind === 'switch' || d.kind === 'ap' || d.kind === 'hub';
 const lower = (s: string) => s.trim().toLowerCase().replace(/\.$/, '');
 
 function addressed(i: Iface) {
@@ -142,6 +151,7 @@ export class Simulator {
   >();
   private arpCaches = new Map<string, Map<string, string>>();
   private events: SimEvent[] = [];
+  private exchanges: Exchange[] = [];
   private clock = 0;
   private nextId = 1;
 
@@ -201,10 +211,11 @@ export class Simulator {
     return event;
   }
 
-  private run<T extends Omit<Outcome, 'events'>>(
+  private run<T extends Omit<Outcome, 'events' | 'exchanges'>>(
     action: () => T,
-  ): T & { events: SimEvent[] } {
+  ): T & { events: SimEvent[]; exchanges: Exchange[] } {
     this.events = [];
+    this.exchanges = [];
     this.clock = 0;
     let result: T;
     try {
@@ -237,7 +248,7 @@ export class Simulator {
       status: result.ok ? 'ok' : 'fail',
       message: result.message,
     });
-    return { ...result, events: this.events };
+    return { ...result, events: this.events, exchanges: this.exchanges };
   }
 
   // ------------------------------------------------------------------
@@ -352,6 +363,11 @@ export class Simulator {
   }
 
   private peer(device: Device, iface: Iface): Peer | null {
+    return this.peersOf(device, iface)[0] ?? null;
+  }
+
+  private peersOf(device: Device, iface: Iface): Peer[] {
+    const out: Peer[] = [];
     for (const link of this.activeLinks()) {
       const [near, far] =
         link.a.device === device.id && link.a.iface === iface.id
@@ -363,9 +379,14 @@ export class Simulator {
       const other = this.device(far.device);
       const port = other?.ifaces.find((i) => i.id === far.iface);
       if (other && port)
-        return { device: other, iface: port, link, wireless: !!link.wireless };
+        out.push({
+          device: other,
+          iface: port,
+          link,
+          wireless: !!link.wireless,
+        });
     }
-    return null;
+    return out;
   }
 
   // ------------------------------------------------------------------
@@ -427,7 +448,7 @@ export class Simulator {
   private transmit(from: Device, out: Iface, frame: Frame): Endpoint[] {
     const accepted: Endpoint[] = [];
     const visited = new Set<string>(isL2(from) ? [from.id] : []);
-    const queue: { device: Device; iface: Iface }[] =
+    const queue: { device: Device; iface: Iface; via?: Peer }[] =
       out.id === 'mgmt'
         ? this.mgmtPorts(from, frame.dst).map((iface) => ({
             device: from,
@@ -436,7 +457,7 @@ export class Simulator {
         : [{ device: from, iface: out }];
     const protocol = this.protocolOf(frame);
     while (queue.length) {
-      const { device, iface } = queue.shift()!;
+      const { device, iface, via } = queue.shift()!;
       if (!iface.enabled) {
         this.emit(
           'frame-dropped',
@@ -450,7 +471,21 @@ export class Simulator {
         );
         continue;
       }
-      const peer = this.peer(device, iface);
+      let peer = via ?? null;
+      if (!peer) {
+        // A wireless radio can have several associated clients.
+        const all = this.peersOf(device, iface);
+        if (all.length > 1) {
+          const addressed = all.filter(
+            (p) => p.iface.mac === frame.dst || isL2(p.device),
+          );
+          const chosen =
+            frame.dst === BROADCAST || !addressed.length ? all : addressed;
+          queue.unshift(...chosen.map((p) => ({ device, iface, via: p })));
+          continue;
+        }
+        peer = all[0] ?? null;
+      }
       if (!peer) {
         if (device === from)
           this.emit(
@@ -523,6 +558,19 @@ export class Simulator {
       }
       if (visited.has(target.id)) continue;
       visited.add(target.id);
+      if (target.kind === 'hub') {
+        const out = target.ifaces.filter(
+          (i) => i.id !== peer.iface.id && i.enabled && this.peer(target, i),
+        );
+        this.emit(
+          'frame-flooded',
+          target,
+          `${target.name} is a hub: it repeats the frame out of every other port (${out.map((i) => i.name).join(', ') || 'none'}). Hubs never learn MAC addresses.`,
+          { protocol, ports: [peer.iface.name, ...out.map((i) => i.name)] },
+        );
+        for (const port of out) queue.push({ device: target, iface: port });
+        continue;
+      }
       // Learning: remember which port the source MAC came from.
       const table = this.macTable(target.id);
       const known = table.get(frame.src);
@@ -1064,6 +1112,11 @@ export class Simulator {
       { proto: 'UDP', srcPort: 53, dstPort: port, app: answer },
       'DNS query',
       () => {
+        this.exchanges.push({
+          client: src.id,
+          server: dnsServer.id,
+          service: 'DNS',
+        });
         if (!record)
           throw new Abort(
             'name-not-found',
@@ -1221,6 +1274,11 @@ export class Simulator {
         },
         'web request',
         () => {
+          this.exchanges.push({
+            client: src.id,
+            server: server.id,
+            service: protocol,
+          });
           if (!page)
             return {
               ok: false,
@@ -1245,6 +1303,247 @@ export class Simulator {
         },
       );
     });
+  }
+
+  // ------------------------------------------------------------------
+  // File sharing (peer-to-peer or file server). Simplified SMB-style
+  // service on TCP 445. Files are synthetic text and never executed.
+
+  /** Find a device by IP, DNS name or (on the local network) hostname. */
+  private resolveHost(src: Device, target: string): string {
+    const t = target
+      .trim()
+      .replace(/^\\\\/, '')
+      .replace(/[\\/].*$/, '');
+    if (isIp(t)) return t;
+    const local = this.topology.devices.find(
+      (d) => d.name.toLowerCase() === t.toLowerCase(),
+    );
+    const mine = this.ipIfaces(src)[0];
+    const theirs = local && this.ipIfaces(local)[0];
+    if (local && mine && theirs && inSubnet(theirs.ip!, mine.ip!, mine.mask!)) {
+      this.emit(
+        'info',
+        src,
+        `${src.name} finds ${local.name} at ${theirs.ip} by asking the local network (local name discovery, simplified).`,
+        {
+          protocol: 'File sharing',
+        },
+      );
+      return theirs.ip!;
+    }
+    return this.lookup(src, t);
+  }
+
+  private fileSession<T>(
+    sourceId: string,
+    target: string,
+    request: string,
+    handle: (src: Device, server: Device, own: string, address: string) => T,
+  ): T {
+    const src = this.source(sourceId);
+    const address = this.resolveHost(src, target);
+    const srcPort = 51000 + (this.nextId % 1000);
+    this.emit(
+      'tcp-segment',
+      src,
+      `${src.name} connects to ${address} for file sharing (TCP port 445, SYN).`,
+      { protocol: 'TCP' },
+    );
+    let server: Device;
+    try {
+      server = this.send(src, address, {
+        proto: 'TCP',
+        srcPort,
+        dstPort: 445,
+        flags: 'SYN',
+        seq: 0,
+      });
+    } catch (error) {
+      if (error instanceof Abort)
+        throw new Abort(
+          error.failure,
+          `Could not reach ${target}. ${error.message}`,
+        );
+      throw error;
+    }
+    const own = this.sourceIp(src, address);
+    if (!server.sharing?.enabled)
+      return this.reply(
+        server,
+        own,
+        address,
+        { proto: 'TCP', srcPort: 445, dstPort: srcPort, flags: 'RST' },
+        'file request',
+        () => {
+          throw new Abort(
+            'service-disabled',
+            `${server.name} (${address}) is reachable, but file sharing is turned off on it.`,
+          );
+        },
+      );
+    this.reply(
+      server,
+      own,
+      address,
+      {
+        proto: 'TCP',
+        srcPort: 445,
+        dstPort: srcPort,
+        flags: 'SYN-ACK',
+        seq: 0,
+        ack: 1,
+      },
+      'file request',
+      () => null,
+    );
+    this.send(
+      src,
+      address,
+      {
+        proto: 'TCP',
+        srcPort,
+        dstPort: 445,
+        flags: 'ACK PSH',
+        seq: 1,
+        ack: 1,
+        app: { protocol: 'File sharing', summary: request },
+      },
+      own,
+    );
+    this.emit(
+      'file-request',
+      server,
+      `${server.name} receives a file-sharing request: ${request}.`,
+      { protocol: 'File sharing' },
+    );
+    return handle(src, server, own, address);
+  }
+
+  listShares(
+    sourceId: string,
+    target: string,
+  ): Outcome & {
+    device?: string;
+    folders?: { name: string; files: string[] }[];
+  } {
+    return this.run(() =>
+      this.fileSession(
+        sourceId,
+        target,
+        'LIST shared folders',
+        (src, server, own, address) => {
+          const folders = server.sharing!.folders.map((f) => ({
+            name: f.name,
+            files: f.files.map((x) => x.name),
+          }));
+          this.emit(
+            'file-response',
+            server,
+            `${server.name} replies with ${folders.length} shared folder(s).`,
+            { protocol: 'File sharing' },
+          );
+          return this.reply(
+            server,
+            own,
+            address,
+            {
+              proto: 'TCP',
+              srcPort: 445,
+              dstPort: 51000,
+              flags: 'ACK PSH',
+              app: {
+                protocol: 'File sharing',
+                summary: `${folders.length} shared folder(s)`,
+              },
+            },
+            'file request',
+            () => {
+              this.exchanges.push({
+                client: src.id,
+                server: server.id,
+                service: 'File sharing',
+              });
+              return {
+                ok: true,
+                device: server.id,
+                folders,
+                message: `${server.name} shares ${folders.length} folder(s).`,
+              };
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  fetchFile(
+    sourceId: string,
+    target: string,
+    folder: string,
+    file: string,
+  ): Outcome & { file?: { name: string; text: string }; from?: string } {
+    return this.run(() =>
+      this.fileSession(
+        sourceId,
+        target,
+        `GET ${folder}/${file}`,
+        (src, server, own, address) => {
+          const found = server
+            .sharing!.folders.find((f) => f.name === folder)
+            ?.files.find((f) => f.name === file);
+          this.emit(
+            'file-response',
+            server,
+            found
+              ? `${server.name} sends ${file}.`
+              : `${server.name} cannot find ${folder}/${file}.`,
+            {
+              protocol: 'File sharing',
+              status: found ? 'ok' : 'warn',
+            },
+          );
+          return this.reply(
+            server,
+            own,
+            address,
+            {
+              proto: 'TCP',
+              srcPort: 445,
+              dstPort: 51000,
+              flags: 'ACK PSH',
+              app: {
+                protocol: 'File sharing',
+                summary: found
+                  ? `File ${file} (${found.text.length} bytes)`
+                  : 'File not found',
+                data: found?.text,
+              },
+            },
+            'file request',
+            () => {
+              this.exchanges.push({
+                client: src.id,
+                server: server.id,
+                service: 'File sharing',
+              });
+              if (!found)
+                return {
+                  ok: false,
+                  failure: 'not-found' as const,
+                  message: `${folder}/${file} is not shared by ${server.name}.`,
+                };
+              return {
+                ok: true,
+                file: { ...found },
+                from: server.id,
+                message: `Copied ${file} from ${server.name}.`,
+              };
+            },
+          );
+        },
+      ),
+    );
   }
 
   // ------------------------------------------------------------------

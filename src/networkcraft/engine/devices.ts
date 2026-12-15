@@ -1,63 +1,214 @@
 import type { Device, DeviceKind, Iface, Link, Topology } from './types';
 
+import type { HardwareAsset } from '../../shared/assets/hardware';
+
 export type Preset =
   | 'pc'
   | 'laptop'
+  | 'phone'
+  | 'printer'
   | 'server'
   | 'web-server'
   | 'dns-server'
+  | 'file-server'
   | 'switch'
+  | 'hub'
   | 'router'
   | 'ap';
 
-export const presets: Record<
-  Preset,
-  { kind: DeviceKind; label: string; group: string; prefix: string }
-> = {
-  pc: { kind: 'pc', label: 'Desktop PC', group: 'End devices', prefix: 'PC' },
+export type Group =
+  | 'End Devices'
+  | 'Network Devices'
+  | 'Servers'
+  | 'Connections'
+  | 'Wireless'
+  | 'Security'
+  | 'WAN Infrastructure';
+
+export type PresetInfo = {
+  kind: DeviceKind;
+  label: string;
+  group: Group;
+  prefix: string;
+  asset: HardwareAsset;
+  /** Contextual explanation shown in the inspector and library tooltips. */
+  fullName: string;
+  purpose: string;
+  use: string;
+  configure: string;
+  concepts: string;
+};
+
+export const presets: Record<Preset, PresetInfo> = {
+  pc: {
+    kind: 'pc',
+    label: 'Desktop',
+    group: 'End Devices',
+    prefix: 'PC',
+    asset: 'desktop',
+    fullName: 'Desktop computer',
+    purpose:
+      'An end device that people use to run programs and access network services.',
+    use: 'Office and classroom computers connected by Ethernet cable.',
+    configure: 'IP address, default gateway and DNS server.',
+    concepts: 'Client, IP address, MAC address, wired connection.',
+  },
   laptop: {
     kind: 'laptop',
     label: 'Laptop',
-    group: 'End devices',
+    group: 'End Devices',
     prefix: 'Laptop',
+    asset: 'laptop',
+    fullName: 'Laptop computer',
+    purpose: 'A portable end device that usually connects wirelessly.',
+    use: 'Staff and students moving around a building on Wi-Fi.',
+    configure:
+      'Wi-Fi network (SSID) and password, IP address, gateway and DNS.',
+    concepts: 'Wireless LAN, SSID, access point.',
+  },
+  phone: {
+    kind: 'phone',
+    label: 'Smartphone',
+    group: 'End Devices',
+    prefix: 'Phone',
+    asset: 'phone',
+    fullName: 'Smartphone',
+    purpose: 'A mobile end device that connects to a wireless access point.',
+    use: 'Checking a school website or email on Wi-Fi.',
+    configure: 'Wi-Fi network and password, IP address, gateway and DNS.',
+    concepts: 'Wireless communication, mobile devices.',
+  },
+  printer: {
+    kind: 'printer',
+    label: 'Printer',
+    group: 'End Devices',
+    prefix: 'Printer',
+    asset: 'printer',
+    fullName: 'Network printer',
+    purpose: 'A shared device that many computers can reach over the network.',
+    use: 'One printer shared by a whole office.',
+    configure: 'IP address and subnet mask.',
+    concepts: 'Shared resources.',
   },
   server: {
     kind: 'server',
-    label: 'Generic server',
+    label: 'Server',
     group: 'Servers',
     prefix: 'Server',
+    asset: 'server',
+    fullName: 'Generic server',
+    purpose: 'A computer that provides services to other devices (clients).',
+    use: 'Hosting websites, DNS, shared files or email for an organisation.',
+    configure: 'IP address, gateway, and which services are switched on.',
+    concepts: 'Client-server, services, centralised resources.',
   },
   'web-server': {
     kind: 'server',
     label: 'Web server',
     group: 'Servers',
     prefix: 'Web',
+    asset: 'web-server',
+    fullName: 'Web server',
+    purpose: 'Stores web pages and sends them to browsers using HTTP or HTTPS.',
+    use: 'A school intranet or public website.',
+    configure: 'IP address, HTTP/HTTPS service and pages.',
+    concepts: 'HTTP – Hypertext Transfer Protocol, client-server.',
   },
   'dns-server': {
     kind: 'server',
     label: 'DNS server',
     group: 'Servers',
     prefix: 'DNS',
+    asset: 'dns-server',
+    fullName: 'Domain Name System server',
+    purpose: 'Turns domain names such as www.school.example into IP addresses.',
+    use: 'Every device asks it for addresses before visiting a website by name.',
+    configure: 'IP address, DNS service and records (name → IP).',
+    concepts: 'DNS – Domain Name System, name resolution.',
+  },
+  'file-server': {
+    kind: 'server',
+    label: 'File server',
+    group: 'Servers',
+    prefix: 'Files',
+    asset: 'file-server',
+    fullName: 'File server',
+    purpose:
+      'Stores shared folders centrally so many users can open and back up the same files.',
+    use: 'Shared coursework or staff documents.',
+    configure: 'IP address, file sharing and shared folders.',
+    concepts: 'Client-server, centralised storage, backup.',
   },
   switch: {
     kind: 'switch',
     label: 'Switch',
-    group: 'Network devices',
+    group: 'Network Devices',
     prefix: 'Switch',
+    asset: 'switch',
+    fullName: 'Network switch',
+    purpose:
+      'Connects devices in one LAN and sends each frame only to the port where its destination is.',
+    use: 'The centre of a star network in an office or classroom.',
+    configure: 'Nothing is required. Ports can be switched off.',
+    concepts: 'LAN, MAC addresses, MAC address table, star topology.',
+  },
+  hub: {
+    kind: 'hub',
+    label: 'Hub',
+    group: 'Network Devices',
+    prefix: 'Hub',
+    asset: 'hub',
+    fullName: 'Network hub',
+    purpose:
+      'Connects devices in one LAN but repeats every frame to every port.',
+    use: 'Older networks. Shows why switches are more efficient and secure.',
+    configure: 'Nothing to configure.',
+    concepts: 'Broadcasting, collisions, switch vs hub.',
   },
   router: {
     kind: 'router',
     label: 'Router',
-    group: 'Network devices',
+    group: 'Network Devices',
     prefix: 'Router',
+    asset: 'router',
+    fullName: 'Router',
+    purpose:
+      'Connects different networks and forwards packets between them using IP addresses.',
+    use: 'Joining a LAN to another site or to the internet over a WAN.',
+    configure: 'An IP address on each interface and routes to other networks.',
+    concepts: 'Default gateway, routing table, WAN, IP addressing.',
   },
   ap: {
     kind: 'ap',
-    label: 'Wireless access point',
-    group: 'Wireless devices',
+    label: 'Access point',
+    group: 'Wireless',
     prefix: 'AP',
+    asset: 'ap',
+    fullName: 'Wireless access point (WAP)',
+    purpose: 'Lets wireless devices join a wired LAN using radio waves.',
+    use: 'Wi-Fi coverage for laptops and phones in a building.',
+    configure: 'Network name (SSID), security type and password.',
+    concepts: 'Wi-Fi, SSID, WPA2/WPA3, wireless LAN.',
   },
 };
+
+/** Connection tools in the library (they create links, not devices). */
+export const cableTools = [
+  {
+    id: 'ethernet',
+    label: 'Ethernet cable',
+    group: 'Connections' as Group,
+    asset: 'ethernet' as HardwareAsset,
+    help: 'Click two devices to join them with a copper Ethernet cable. Use it inside a LAN: device to switch, switch to router.',
+  },
+  {
+    id: 'wan',
+    label: 'WAN link',
+    group: 'WAN Infrastructure' as Group,
+    asset: 'wan' as HardwareAsset,
+    help: 'Click two routers to join their WAN (serial) ports. A WAN connects networks in different places.',
+  },
+];
 
 function hash(text: string) {
   let h = 2166136261;
@@ -93,6 +244,18 @@ function ports(
   }));
 }
 
+function personalFiles(name: string) {
+  return {
+    files: [
+      {
+        name: `${name.toLowerCase()}-notes.txt`,
+        text: `Notes saved on ${name}.`,
+      },
+    ],
+    sharing: { enabled: false, folders: [] },
+  };
+}
+
 export function newId(kind: string) {
   return `${kind}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -107,12 +270,40 @@ export function createDevice(
   const kind = presets[preset].kind;
   const base = { id, kind, name, x, y, powered: true };
   switch (kind) {
+    case 'printer':
+      return {
+        ...base,
+        ifaces: ports(id, ['Ethernet0']),
+        gateway: '',
+        dns: '',
+      };
+    case 'phone':
+      return {
+        ...base,
+        ifaces: ports(id, ['Wi-Fi'], () => ({ wireless: true })),
+        gateway: '',
+        dns: '',
+        wifi: { ssid: '', password: '' },
+      };
+    case 'hub':
+      return {
+        ...base,
+        ifaces: ports(id, [
+          'Port1',
+          'Port2',
+          'Port3',
+          'Port4',
+          'Port5',
+          'Port6',
+        ]),
+      };
     case 'pc':
       return {
         ...base,
         ifaces: ports(id, ['Ethernet0']),
         gateway: '',
         dns: '',
+        ...personalFiles(name),
       };
     case 'laptop':
       return {
@@ -123,6 +314,7 @@ export function createDevice(
         gateway: '',
         dns: '',
         wifi: { ssid: '', password: '' },
+        ...personalFiles(name),
       };
     case 'server':
       return {
@@ -143,6 +335,24 @@ export function createDevice(
           },
           https: { enabled: false },
           dns: { enabled: preset === 'dns-server', records: [] },
+        },
+        files: [],
+        sharing: {
+          enabled: preset === 'file-server',
+          folders:
+            preset === 'file-server'
+              ? [
+                  {
+                    name: 'Shared',
+                    files: [
+                      {
+                        name: 'timetable.txt',
+                        text: 'Monday: Computing in room 12.',
+                      },
+                    ],
+                  },
+                ]
+              : [],
         },
       };
     case 'switch':

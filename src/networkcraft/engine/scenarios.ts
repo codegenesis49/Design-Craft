@@ -45,12 +45,17 @@ export type Challenge = {
   solution: () => Topology;
 };
 
-const byIp = (topo: Topology, ip: string) =>
+export const byIp = (topo: Topology, ip: string) =>
   topo.devices.find(
     (d) => d.ifaces.some((i) => i.ip === ip) || d.mgmt?.ip === ip,
   );
 
-function pingCheck(id: string, label: string, from: string, to: string): Check {
+export function pingCheck(
+  id: string,
+  label: string,
+  from: string,
+  to: string,
+): Check {
   return {
     id,
     label,
@@ -320,7 +325,7 @@ export const londonManchester: Challenge = {
   steps: [
     'Add the devices for each office (or press "Use the starter layout").',
     'Cable each office: devices to a switch, the switch to its router. Join the two routers with a WAN cable.',
-    'Give every device its IP address, subnet mask and default gateway (the router address on its own LAN).',
+    'Give every device its IP address and default gateway (the router address on its own LAN). The subnet mask fills in as 255.255.255.0.',
     'Set the London access point SSID and password, then connect the laptop to it from its Wi-Fi app.',
     'Give each router a static route to the other office’s LAN.',
     'Add a DNS record on the DNS server for www.school.example and set every device’s DNS server to 192.168.2.20.',
@@ -370,7 +375,7 @@ export const londonManchester: Challenge = {
   requirements: [
     'London LAN 192.168.1.0/24: router 192.168.1.1, Desktop 1 .10, Desktop 2 .11, access point .20, laptop .30.',
     'Manchester LAN 192.168.2.0/24: router 192.168.2.1, desktop .10, DNS server .20, web server .30, email server .40.',
-    'WAN 10.0.0.0/30: London router 10.0.0.1, Manchester router 10.0.0.2.',
+    'WAN link: London router 10.0.0.1, Manchester router 10.0.0.2. (Advanced: real WAN links often use a /30 mask, 255.255.255.252.)',
     'The laptop must connect to the access point wirelessly.',
     'The DNS server must resolve www.school.example to the web server.',
   ],
