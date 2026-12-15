@@ -1,0 +1,523 @@
+// Configuration forms shared by the inspector panel and the virtual
+// device apps, so a setting changed in one place is the same setting.
+
+import { useId } from 'react';
+import { hostAddressProblem, isIp, isMask } from './engine/ip';
+import { setIface } from './engine/devices';
+import type { Device, DnsRecord, Route, WebPage } from './engine/types';
+
+type Change = (next: Device) => void;
+
+export function Field({
+  label,
+  value,
+  onChange,
+  check,
+  placeholder,
+  type = 'text',
+  hint,
+  mono = true,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  check?: (v: string) => string | null;
+  placeholder?: string;
+  type?: string;
+  hint?: string;
+  mono?: boolean;
+}) {
+  const id = useId();
+  const problem = value && check ? check(value) : null;
+  return (
+    <div className="nc-field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type={type}
+        className={mono ? 'nc-mono' : undefined}
+        value={value}
+        placeholder={placeholder}
+        spellCheck={false}
+        autoComplete="off"
+        aria-invalid={!!problem}
+        aria-describedby={problem || hint ? id + '-msg' : undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {(problem || hint) && (
+        <small id={id + '-msg'} className={problem ? 'nc-error' : 'nc-hint'}>
+          {problem ? `⚠ ${problem}` : hint}
+        </small>
+      )}
+    </div>
+  );
+}
+
+// Syntax checks only. A valid-looking but wrong address is allowed so pupils
+// can discover the fault by testing.
+const ipCheck = (v: string) =>
+  isIp(v)
+    ? null
+    : 'Not a valid IPv4 address (four numbers 0–255 separated by dots).';
+const maskCheck = (v: string) =>
+  isMask(v) ? null : 'Not a valid subnet mask, e.g. 255.255.255.0.';
+
+export function InterfaceFields({
+  device,
+  ifaceId,
+  onChange,
+}: {
+  device: Device;
+  ifaceId: string;
+  onChange: Change;
+}) {
+  const iface = device.ifaces.find((i) => i.id === ifaceId);
+  if (!iface) return null;
+  const set = (patch: Parameters<typeof setIface>[2]) =>
+    onChange(setIface(device, iface.id, patch));
+  const both =
+    iface.ip && iface.mask && isIp(iface.ip) && isMask(iface.mask)
+      ? hostAddressProblem(iface.ip, iface.mask)
+      : null;
+  return (
+    <fieldset className="nc-fieldset">
+      <legend>
+        {iface.name} {iface.wan ? '(WAN)' : iface.wireless ? '(wireless)' : ''}
+      </legend>
+      <Field
+        label="IP address"
+        value={iface.ip ?? ''}
+        placeholder="e.g. 192.168.1.10"
+        check={ipCheck}
+        onChange={(ip) => set({ ip })}
+      />
+      <Field
+        label="Subnet mask"
+        value={iface.mask ?? ''}
+        placeholder="e.g. 255.255.255.0"
+        check={maskCheck}
+        onChange={(mask) => set({ mask })}
+      />
+      {both && <small className="nc-error">⚠ {both}</small>}
+      <p className="nc-meta">
+        MAC address <code>{iface.mac}</code>
+      </p>
+      <label className="nc-toggle">
+        <input
+          type="checkbox"
+          checked={iface.enabled}
+          onChange={(e) => set({ enabled: e.target.checked })}
+        />
+        Interface enabled
+      </label>
+    </fieldset>
+  );
+}
+
+export function HostSettings({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: Change;
+}) {
+  const iface =
+    device.ifaces.find((i) => i.wireless && device.kind === 'laptop') ??
+    device.ifaces[0];
+  const others = device.ifaces.filter((i) => i !== iface && (i.ip || i.mask));
+  return (
+    <div className="nc-form">
+      <Field
+        label="Hostname"
+        value={device.name}
+        mono={false}
+        onChange={(name) => onChange({ ...device, name })}
+      />
+      <p className="nc-meta">
+        Addressing: <strong>Static</strong> (automatic DHCP arrives in a later
+        NetworkCraft phase).
+      </p>
+      <InterfaceFields device={device} ifaceId={iface.id} onChange={onChange} />
+      {others.map((i) => (
+        <InterfaceFields
+          key={i.id}
+          device={device}
+          ifaceId={i.id}
+          onChange={onChange}
+        />
+      ))}
+      <Field
+        label="Default gateway"
+        value={device.gateway ?? ''}
+        placeholder="Router address on this LAN"
+        check={ipCheck}
+        onChange={(gateway) => onChange({ ...device, gateway })}
+      />
+      <Field
+        label="DNS server"
+        value={device.dns ?? ''}
+        placeholder="e.g. 192.168.2.20"
+        check={ipCheck}
+        onChange={(dns) => onChange({ ...device, dns })}
+      />
+    </div>
+  );
+}
+
+export function RouterSettings({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: Change;
+}) {
+  const routes = device.routes ?? [];
+  const setRoute = (i: number, patch: Partial<Route>) =>
+    onChange({
+      ...device,
+      routes: routes.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    });
+  return (
+    <div className="nc-form">
+      <Field
+        label="Router name"
+        value={device.name}
+        mono={false}
+        onChange={(name) => onChange({ ...device, name })}
+      />
+      <h4>LAN interfaces</h4>
+      {device.ifaces
+        .filter((i) => !i.wan)
+        .map((i) => (
+          <InterfaceFields
+            key={i.id}
+            device={device}
+            ifaceId={i.id}
+            onChange={onChange}
+          />
+        ))}
+      <h4>WAN interfaces</h4>
+      {device.ifaces
+        .filter((i) => i.wan)
+        .map((i) => (
+          <InterfaceFields
+            key={i.id}
+            device={device}
+            ifaceId={i.id}
+            onChange={onChange}
+          />
+        ))}
+      <h4>Static routes</h4>
+      <p className="nc-hint">
+        Tell the router how to reach networks it is not directly connected to.
+        Use network 0.0.0.0 and mask 0.0.0.0 for a default route.
+      </p>
+      {routes.map((r, i) => (
+        <fieldset className="nc-fieldset" key={i}>
+          <legend>Route {i + 1}</legend>
+          <Field
+            label="Destination network"
+            value={r.network}
+            check={ipCheck}
+            onChange={(network) => setRoute(i, { network })}
+          />
+          <Field
+            label="Subnet mask"
+            value={r.mask}
+            check={maskCheck}
+            onChange={(mask) => setRoute(i, { mask })}
+          />
+          <Field
+            label="Next hop"
+            value={r.nextHop}
+            check={ipCheck}
+            onChange={(nextHop) => setRoute(i, { nextHop })}
+          />
+          <button
+            className="nc-btn nc-btn-ghost"
+            onClick={() =>
+              onChange({ ...device, routes: routes.filter((_, j) => j !== i) })
+            }
+          >
+            Remove route
+          </button>
+        </fieldset>
+      ))}
+      <button
+        className="nc-btn"
+        onClick={() =>
+          onChange({
+            ...device,
+            routes: [
+              ...routes,
+              { network: '', mask: '255.255.255.0', nextHop: '' },
+            ],
+          })
+        }
+      >
+        + Add static route
+      </button>
+    </div>
+  );
+}
+
+export function ApSettings({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: Change;
+}) {
+  const ap = device.ap!;
+  return (
+    <div className="nc-form">
+      <Field
+        label="Device name"
+        value={device.name}
+        mono={false}
+        onChange={(name) => onChange({ ...device, name })}
+      />
+      <Field
+        label="Network name (SSID)"
+        value={ap.ssid}
+        mono={false}
+        onChange={(ssid) => onChange({ ...device, ap: { ...ap, ssid } })}
+      />
+      <div className="nc-field">
+        <label htmlFor={`${device.id}-sec`}>Wireless security</label>
+        <select
+          id={`${device.id}-sec`}
+          value={ap.security}
+          onChange={(e) =>
+            onChange({
+              ...device,
+              ap: { ...ap, security: e.target.value as typeof ap.security },
+            })
+          }
+        >
+          <option value="open">Open (no password, not secure)</option>
+          <option value="wpa2">WPA2 (simulated)</option>
+          <option value="wpa3">WPA3 (simulated)</option>
+        </select>
+      </div>
+      {ap.security !== 'open' && (
+        <Field
+          label="Wireless password (fictional)"
+          value={ap.password}
+          mono={false}
+          onChange={(password) =>
+            onChange({ ...device, ap: { ...ap, password } })
+          }
+        />
+      )}
+      <label className="nc-toggle">
+        <input
+          type="checkbox"
+          checked={ap.enabled}
+          onChange={(e) =>
+            onChange({ ...device, ap: { ...ap, enabled: e.target.checked } })
+          }
+        />
+        Wireless radio on
+      </label>
+      <L2Management device={device} onChange={onChange} />
+    </div>
+  );
+}
+
+export function L2Management({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: Change;
+}) {
+  const mgmt = device.mgmt;
+  if (!mgmt) return null;
+  return (
+    <fieldset className="nc-fieldset">
+      <legend>Management address (optional)</legend>
+      <Field
+        label="IP address"
+        value={mgmt.ip}
+        check={ipCheck}
+        onChange={(ip) => onChange({ ...device, mgmt: { ...mgmt, ip } })}
+      />
+      <Field
+        label="Subnet mask"
+        value={mgmt.mask}
+        check={maskCheck}
+        onChange={(mask) => onChange({ ...device, mgmt: { ...mgmt, mask } })}
+      />
+      <Field
+        label="Default gateway"
+        value={mgmt.gateway ?? ''}
+        check={ipCheck}
+        onChange={(gateway) =>
+          onChange({ ...device, mgmt: { ...mgmt, gateway } })
+        }
+      />
+    </fieldset>
+  );
+}
+
+export function ServiceSettings({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: Change;
+}) {
+  const s = device.services ?? {};
+  const http = s.http ?? { enabled: false, pages: [] };
+  const dns = s.dns ?? { enabled: false, records: [] };
+  const setDns = (records: DnsRecord[]) =>
+    onChange({ ...device, services: { ...s, dns: { ...dns, records } } });
+  const setPages = (pages: WebPage[]) =>
+    onChange({ ...device, services: { ...s, http: { ...http, pages } } });
+  return (
+    <div className="nc-form">
+      <h4>Services</h4>
+      <label className="nc-toggle">
+        <input
+          type="checkbox"
+          checked={http.enabled}
+          onChange={(e) =>
+            onChange({
+              ...device,
+              services: { ...s, http: { ...http, enabled: e.target.checked } },
+            })
+          }
+        />
+        HTTP – Hypertext Transfer Protocol (web server)
+      </label>
+      <label className="nc-toggle">
+        <input
+          type="checkbox"
+          checked={!!s.https?.enabled}
+          onChange={(e) =>
+            onChange({
+              ...device,
+              services: { ...s, https: { enabled: e.target.checked } },
+            })
+          }
+        />
+        HTTPS – HTTP Secure (simulated TLS)
+      </label>
+      <label className="nc-toggle">
+        <input
+          type="checkbox"
+          checked={dns.enabled}
+          onChange={(e) =>
+            onChange({
+              ...device,
+              services: { ...s, dns: { ...dns, enabled: e.target.checked } },
+            })
+          }
+        />
+        DNS – Domain Name System
+      </label>
+      {dns.enabled && (
+        <fieldset className="nc-fieldset">
+          <legend>DNS records (name → IP address)</legend>
+          {dns.records.map((r, i) => (
+            <div className="nc-row" key={i}>
+              <Field
+                label="Domain name"
+                value={r.name}
+                onChange={(name) =>
+                  setDns(
+                    dns.records.map((x, j) => (j === i ? { ...x, name } : x)),
+                  )
+                }
+              />
+              <Field
+                label="IP address"
+                value={r.ip}
+                check={ipCheck}
+                onChange={(ip) =>
+                  setDns(
+                    dns.records.map((x, j) => (j === i ? { ...x, ip } : x)),
+                  )
+                }
+              />
+              <button
+                className="nc-btn nc-btn-ghost"
+                aria-label={`Delete record ${r.name}`}
+                onClick={() => setDns(dns.records.filter((_, j) => j !== i))}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          <button
+            className="nc-btn"
+            onClick={() => setDns([...dns.records, { name: '', ip: '' }])}
+          >
+            + Add record
+          </button>
+        </fieldset>
+      )}
+      {http.enabled && (
+        <fieldset className="nc-fieldset">
+          <legend>Web pages</legend>
+          {http.pages.map((p, i) => (
+            <div key={i} className="nc-page">
+              <Field
+                label="Path"
+                value={p.path}
+                onChange={(path) =>
+                  setPages(
+                    http.pages.map((x, j) => (j === i ? { ...x, path } : x)),
+                  )
+                }
+              />
+              <Field
+                label="Title"
+                value={p.title}
+                mono={false}
+                onChange={(title) =>
+                  setPages(
+                    http.pages.map((x, j) => (j === i ? { ...x, title } : x)),
+                  )
+                }
+              />
+              <div className="nc-field">
+                <label htmlFor={`${device.id}-page-${i}`}>Page text</label>
+                <textarea
+                  id={`${device.id}-page-${i}`}
+                  rows={3}
+                  value={p.body}
+                  onChange={(e) =>
+                    setPages(
+                      http.pages.map((x, j) =>
+                        j === i ? { ...x, body: e.target.value } : x,
+                      ),
+                    )
+                  }
+                />
+              </div>
+              <button
+                className="nc-btn nc-btn-ghost"
+                onClick={() => setPages(http.pages.filter((_, j) => j !== i))}
+              >
+                Delete page
+              </button>
+            </div>
+          ))}
+          <button
+            className="nc-btn"
+            onClick={() =>
+              setPages([
+                ...http.pages,
+                { path: '/new.html', title: 'New page', body: '' },
+              ])
+            }
+          >
+            + Add page
+          </button>
+        </fieldset>
+      )}
+    </div>
+  );
+}
