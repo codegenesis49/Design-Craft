@@ -15,6 +15,7 @@ import { PublicPages } from './platform/Public';
 import StorageNotice from './components/StorageNotice';
 
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
+const NetworkCraft = lazy(() => import('./networkcraft/NetworkCraft'));
 
 export default function App() {
   const loc = useLocation();
@@ -35,6 +36,12 @@ export default function App() {
       </Routes>
     );
   }
+  if (/^\/networkcraft(\/|$)/.test(loc.pathname))
+    return (
+      <Suspense fallback={<p role="status">Loading NetworkCraft…</p>}>
+        <NetworkCraft />
+      </Suspense>
+    );
   if (isPlatformPath(loc.pathname)) return <PublicPages />;
   const inEvidence = loc.pathname.startsWith('/evidence');
   return (

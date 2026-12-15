@@ -64,7 +64,7 @@ export const labs: Record<string, Lab> = {
     icon: Network,
     accent: '#0891B2',
     description: 'Explore computer networks and communication protocols.',
-    url: externalUrl(import.meta.env.VITE_NETWORKCRAFT_URL),
+    url: externalUrl(import.meta.env.VITE_NETWORKCRAFT_URL) ?? '/networkcraft',
   },
 };
 
