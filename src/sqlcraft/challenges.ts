@@ -1,8 +1,17 @@
 import type { DatabaseId } from './databases';
 import type { Result } from './model';
 
-export const levels = ['Beginner', 'Intermediate', 'Advanced'] as const;
-type Level = (typeof levels)[number];
+// GCSE is listed first so classes start with SELECT, FROM and WHERE.
+// Intermediate and Advanced go beyond the GCSE specifications.
+export const levels = ['GCSE', 'Beginner', 'Intermediate', 'Advanced'] as const;
+export const levelNotes: Record<Level, string> = {
+  GCSE: 'SELECT, FROM and WHERE (with AND, OR and LIKE) across different tables. The last two questions add ORDER BY, which AQA GCSE includes.',
+  Beginner: 'More SELECT, FROM and WHERE practice using the Music Library.',
+  Intermediate:
+    'Goes beyond GCSE: NOT, DISTINCT, BETWEEN and IN, alongside AND, OR, ORDER BY and LIKE.',
+  Advanced: 'Beyond GCSE: aggregate functions, GROUP BY, joins and subqueries.',
+};
+export type Level = (typeof levels)[number];
 type Task = [
   title: string,
   output: string,
@@ -23,6 +32,8 @@ export type Challenge = {
   partial: string;
   ordered: boolean;
   starter: string;
+  /** The table or tables the learner needs, shown with the question. */
+  tables: string[];
 };
 const groups: [Level, DatabaseId, Task[]][] = [
   [
@@ -259,7 +270,205 @@ const groups: [Level, DatabaseId, Task[]][] = [
   ],
 ];
 
-export const challenges: Challenge[] = groups.flatMap(
+// GCSE track: one table per question, drawn from different practice
+// databases, so learners read a new table and its field names each time.
+// Ids continue after the original 30 so saved progress and teacher
+// assignments keep working.
+type GcseTask = [
+  database: DatabaseId,
+  table: string,
+  title: string,
+  output: string,
+  concept: string,
+  solution: string,
+  partial: string,
+  hint: string,
+  scenario: string,
+  ordered?: boolean,
+];
+const gcse: GcseTask[] = [
+  [
+    'music',
+    'tblArtists',
+    'Meet the artists',
+    'Show every field and every record in tblArtists.',
+    'SELECT * FROM',
+    'SELECT * FROM tblArtists',
+    'SELECT * FROM ___',
+    'The Music Library has two tables. Use the wildcard * with the artists table after FROM.',
+    'A music website needs a full list of its artists.',
+  ],
+  [
+    'gaming',
+    'tblGames',
+    'Game catalogue',
+    'Show the Title and Genre of every game in tblGames.',
+    'SELECT fields FROM',
+    'SELECT Title, Genre FROM tblGames',
+    'SELECT ___, ___ FROM tblGames',
+    'List the two field names after SELECT, separated by a comma.',
+    'A games shop is printing its catalogue.',
+  ],
+  [
+    'gaming',
+    'tblPlayers',
+    'High scorers',
+    'Show the Player and Score of every player in tblPlayers with a Score greater than 800.',
+    'WHERE with >',
+    'SELECT Player, Score FROM tblPlayers WHERE Score > 800',
+    'SELECT Player, Score FROM tblPlayers WHERE ___',
+    'Use the greater-than operator. Numbers do not need quotation marks.',
+    'A tournament only invites players who scored more than 800.',
+  ],
+  [
+    'library',
+    'tblBooks',
+    'Science shelf',
+    "Show the Title and Pages of books in tblBooks where the Genre is 'Science'.",
+    'WHERE with text',
+    "SELECT Title, Pages FROM tblBooks WHERE Genre = 'Science'",
+    'SELECT Title, Pages FROM tblBooks WHERE Genre = ___',
+    'Text values go inside single quotation marks.',
+    'The school librarian is restocking the science shelf.',
+  ],
+  [
+    'cinema',
+    'tblMovies',
+    'Older films',
+    'Show the Title and ReleaseYear of movies in tblMovies released before 2010.',
+    'WHERE with <',
+    'SELECT Title, ReleaseYear FROM tblMovies WHERE ReleaseYear < 2010',
+    'SELECT Title, ReleaseYear FROM tblMovies WHERE ReleaseYear ___ 2010',
+    '“Before 2010” means less than 2010.',
+    'A film club is planning a classics night.',
+  ],
+  [
+    'wildlife',
+    'tblAnimals',
+    'Night watch',
+    'Show the Animal field for nocturnal animals in tblAnimals. Nocturnal stores 1 for yes and 0 for no.',
+    'WHERE with =',
+    'SELECT Animal FROM tblAnimals WHERE Nocturnal = 1',
+    'SELECT Animal FROM tblAnimals WHERE Nocturnal = ___',
+    'Compare Nocturnal with the number 1.',
+    'A ranger is planning a night-time wildlife walk.',
+  ],
+  [
+    'space',
+    'tblPlanets',
+    'Giant planets',
+    'Show the Planet and RadiusKm of planets in tblPlanets with a RadiusKm of 10000 or more.',
+    'WHERE with >=',
+    'SELECT Planet, RadiusKm FROM tblPlanets WHERE RadiusKm >= 10000',
+    'SELECT Planet, RadiusKm FROM tblPlanets WHERE RadiusKm ___ 10000',
+    '“10000 or more” includes 10000 itself, so use >=.',
+    'A space agency is listing its largest planets.',
+  ],
+  [
+    'shop',
+    'tblProducts',
+    'Travel bargains',
+    "Show the Product and Price of products in tblProducts where the Category is 'Travel' AND the Price is less than 15.",
+    'WHERE with AND',
+    "SELECT Product, Price FROM tblProducts WHERE Category = 'Travel' AND Price < 15",
+    "SELECT Product, Price FROM tblProducts WHERE Category = 'Travel' AND ___",
+    'Both conditions must be true, so join two complete comparisons with AND.',
+    'An online shop is promoting cheap travel items.',
+  ],
+  [
+    'shop',
+    'tblCustomers',
+    'Regional mailing',
+    "Show the Customer field for customers in tblCustomers whose Region is 'North' OR 'West'.",
+    'WHERE with OR',
+    "SELECT Customer FROM tblCustomers WHERE Region = 'North' OR Region = 'West'",
+    "SELECT Customer FROM tblCustomers WHERE Region = 'North' OR ___",
+    'Write a full comparison on each side of OR: Region = ... OR Region = ...',
+    'The shop is sending a mailing to two regions.',
+  ],
+  [
+    'football',
+    'tblPlayers',
+    'Goal-scoring forwards',
+    "Show the Player and Goals of players in tblPlayers whose Position is 'Forward' AND who scored more than 3 goals.",
+    'WHERE with AND',
+    "SELECT Player, Goals FROM tblPlayers WHERE Position = 'Forward' AND Goals > 3",
+    "SELECT Player, Goals FROM tblPlayers WHERE Position = 'Forward' AND ___",
+    'One comparison uses text in quotation marks and the other uses a number.',
+    'A football coach is choosing strikers for the next match.',
+  ],
+  [
+    'library',
+    'tblBooks',
+    'Titles starting with The',
+    "Show the Title of every book in tblBooks whose title starts with 'The '.",
+    'LIKE with %',
+    "SELECT Title FROM tblBooks WHERE Title LIKE 'The %'",
+    'SELECT Title FROM tblBooks WHERE Title LIKE ___',
+    "Use LIKE with a pattern. % stands for any characters, so 'The %' means “starts with The”.",
+    'The librarian is checking how many titles begin with “The”.',
+  ],
+  [
+    'music',
+    'tblMusic',
+    'Pop without a Grammy',
+    "Show the Title and Artist of tracks in tblMusic where the Genre is 'Pop' AND Grammy is 'No'.",
+    'WHERE with AND',
+    "SELECT Title, Artist FROM tblMusic WHERE Genre = 'Pop' AND Grammy = 'No'",
+    "SELECT Title, Artist FROM tblMusic WHERE Genre = 'Pop' AND ___",
+    "Grammy stores the text Yes or No, so 'No' needs quotation marks.",
+    'A radio show is featuring pop songs that missed out on awards.',
+  ],
+  [
+    'library',
+    'tblLoans',
+    'Overdue check',
+    'Show the Reference and Due date of loans in tblLoans that have not been returned. Returned stores 1 for yes and 0 for no.',
+    'WHERE with =',
+    'SELECT Reference, Due FROM tblLoans WHERE Returned = 0',
+    'SELECT Reference, Due FROM tblLoans WHERE Returned = ___',
+    'Not returned means Returned is 0.',
+    'The library needs to chase books that are still out.',
+  ],
+  [
+    'space',
+    'tblMissions',
+    'Failed missions',
+    'Show the Mission and Launch date of missions in tblMissions that were not successful. Successful stores 1 for yes and 0 for no.',
+    'WHERE with =',
+    'SELECT Mission, Launch FROM tblMissions WHERE Successful = 0',
+    'SELECT Mission, Launch FROM tblMissions WHERE ___',
+    'Compare the Successful field with 0.',
+    'Engineers are reviewing missions that went wrong.',
+  ],
+  [
+    'cinema',
+    'tblMovies',
+    'Longest films first',
+    'Show the Title and Runtime of every movie in tblMovies, with the longest Runtime first.',
+    'ORDER BY DESC',
+    'SELECT Title, Runtime FROM tblMovies ORDER BY Runtime DESC',
+    'SELECT Title, Runtime FROM tblMovies ORDER BY ___ DESC',
+    'ORDER BY goes after FROM. DESC sorts from largest to smallest.',
+    'A cinema wants to schedule its longest films in the evening.',
+    true,
+  ],
+  [
+    'wildlife',
+    'tblAnimals',
+    'Heavy animals, lightest first',
+    'Show the Animal and MassKg of animals in tblAnimals heavier than 5 kg, from lightest to heaviest.',
+    'WHERE and ORDER BY ASC',
+    'SELECT Animal, MassKg FROM tblAnimals WHERE MassKg > 5 ORDER BY MassKg ASC',
+    'SELECT Animal, MassKg FROM tblAnimals WHERE ___ ORDER BY ___ ASC',
+    'Filter with WHERE first, then sort with ORDER BY. ASC sorts from smallest to largest.',
+    'A vet is ordering scales for the heavier animals.',
+    true,
+  ],
+];
+
+const tableName = /\btbl\w+/g;
+const original: Challenge[] = groups.flatMap(
   ([level, database, tasks], group) =>
     tasks.map(
       (
@@ -284,8 +493,47 @@ export const challenges: Challenge[] = groups.flatMap(
         partial: partial + ';',
         ordered,
         starter,
+        tables: [...new Set(solution.match(tableName))],
       }),
     ),
+);
+
+export const challenges: Challenge[] = [
+  ...original,
+  ...gcse.map(
+    (
+      [
+        database,
+        table,
+        title,
+        output,
+        concept,
+        solution,
+        partial,
+        ,
+        ,
+        ordered = false,
+      ],
+      index,
+    ): Challenge => ({
+      id: original.length + index + 1,
+      level: 'GCSE',
+      database,
+      title,
+      output,
+      concept,
+      solution: solution + ';',
+      partial: partial + ';',
+      ordered,
+      starter: '',
+      tables: [table],
+    }),
+  ),
+];
+
+/** Challenges in the order learners meet them: GCSE first. */
+export const pathway: Challenge[] = levels.flatMap((level) =>
+  challenges.filter((task) => task.level === level),
 );
 
 export function compareResults(
@@ -364,6 +612,7 @@ export const applicationHints = [
   'Start with tblCustomers so customers without matching orders remain in the result.',
   'Calculate the overall average inside the parentheses, then compare each Price with it.',
   'Use the inner query to build a list of ProductIDs present in tblOrders.',
+  ...gcse.map((task) => task[7]),
 ];
 
 export const scenarios = [
@@ -397,4 +646,5 @@ export const scenarios = [
   'A shop wants a customer list that also shows people with no orders.',
   'A buyer wants to review products that cost more than the catalogue average.',
   'A stock planner needs to identify products that have never sold.',
+  ...gcse.map((task) => task[8]),
 ];

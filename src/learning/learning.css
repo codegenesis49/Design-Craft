@@ -765,3 +765,199 @@ dialog::backdrop {
     display: none;
   }
 }
+
+/* FormCraft challenge task card beside the studio. */
+.skill-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.skill-layout .formcraft-studio {
+  flex: 1;
+  min-width: 0;
+}
+.skill-guide {
+  width: 360px;
+  flex: none;
+  overflow: auto;
+  padding: 12px 16px 24px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.skill-guide header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.skill-guide h2 {
+  margin: 2px 0 6px;
+  font-size: 19px;
+}
+.skill-guide h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 6px;
+  font-size: 15px;
+  color: var(--primary);
+}
+.skill-guide ol {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+.skill-guide li + li {
+  margin-top: 4px;
+}
+.skill-goal {
+  font-size: 15px;
+  padding: 8px 10px;
+  border-left: 4px solid var(--primary);
+  background: var(--active);
+  border-radius: 6px;
+  margin: 6px 0;
+}
+.skill-why {
+  margin: 4px 0;
+  opacity: 0.85;
+}
+.skill-guide ol.skill-stages {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+.skill-stages li {
+  flex: 1;
+  text-align: center;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.skill-guide .skill-stages li + li {
+  margin-top: 0;
+}
+.skill-stages li[data-done='true'] {
+  background: #15803d;
+  border-color: #15803d;
+  color: #fff;
+}
+.skill-stages li[data-done='true']::before {
+  content: '✓ ';
+}
+.skill-guide button.skill-primary,
+.skill-show,
+.skill-next {
+  border: none;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  padding: 7px 12px;
+  font-weight: 600;
+  margin-top: 6px;
+  cursor: pointer;
+  display: inline-block;
+}
+.skill-guide button.skill-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.skill-show {
+  writing-mode: vertical-rl;
+  border-radius: 0;
+  margin: 0;
+  padding: 12px 6px;
+}
+.skill-guide a.skill-next {
+  margin-left: 8px;
+  color: #fff;
+  text-decoration: none;
+}
+.skill-pass {
+  color: #15803d;
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+}
+.skill-retry {
+  color: #b45309;
+}
+[data-theme='dark'] .skill-pass {
+  color: #4ade80;
+}
+[data-theme='dark'] .skill-retry {
+  color: #fbbf24;
+}
+.skill-tests {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin: 6px 0;
+}
+.skill-tests th,
+.skill-tests td {
+  border: 1px solid var(--border);
+  padding: 4px 5px;
+  text-align: left;
+  vertical-align: top;
+}
+.skill-quiz {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 8px 0;
+  padding: 6px 10px 8px;
+}
+.skill-quiz legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+.skill-quiz label {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.skill-quiz p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .skill-layout {
+    flex-direction: column;
+  }
+  .skill-guide {
+    width: auto;
+    max-height: 45dvh;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .skill-show {
+    writing-mode: horizontal-tb;
+  }
+}
+.skill-tests td:first-child {
+  width: 38%;
+  overflow-wrap: anywhere;
+}
+.skill-kind {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.skill-kind[data-kind='Erroneous'],
+.skill-kind[data-kind='Blank'] {
+  color: #b45309;
+}
+.skill-kind[data-kind='Boundary'] {
+  color: var(--primary);
+}

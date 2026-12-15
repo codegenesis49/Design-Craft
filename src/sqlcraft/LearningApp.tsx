@@ -27,7 +27,13 @@ import {
   Trophy,
   CircleHelp,
 } from 'lucide-react';
-import { challenges, levels, scenarios } from './challenges';
+import {
+  challenges,
+  levelNotes,
+  levels,
+  pathway,
+  scenarios,
+} from './challenges';
 import { databases } from './databases';
 import { lessons, glossary } from './lessons';
 import { usePreference, validActivity, type Activity } from './preferences';
@@ -58,8 +64,11 @@ function ChallengePage({
 }) {
   const { id } = useParams();
   const context = useLearning();
-  const task = challenges.find((item) => String(item.id) === id);
+  const position = pathway.findIndex((item) => String(item.id) === id);
+  const task = pathway[position];
   if (!task) return <Navigate to={root + '/challenges'} replace />;
+  const previous = pathway[position - 1],
+    next = pathway[position + 1];
   return (
     <>
       <div className="sql-row">
@@ -70,25 +79,22 @@ function ChallengePage({
           max={challenges.length}
         />
         <span>
-          Question {task.id} of {challenges.length} · 1 mark · {task.level} ·{' '}
+          Question {position + 1} of {pathway.length} · 1 mark · {task.level} ·{' '}
           {activity[task.id]?.complete ? 'Completed' : 'In progress'}
         </span>
         <div className="sql-tools">
-          {task.id > 1 && (
-            <Link to={challengePath(task.id - 1)}>Previous challenge</Link>
+          {previous && (
+            <Link to={challengePath(previous.id)}>Previous challenge</Link>
           )}
-          {task.id < challenges.length && (
-            <Link to={challengePath(task.id + 1)}>Next challenge</Link>
-          )}
+          {next && <Link to={challengePath(next.id)}>Next challenge</Link>}
         </div>
       </div>
-      <p className="sql-brief">
-        {scenarios[task.id - 1]} Use {databases[task.database].title} to
-        practise {task.concept}.
-      </p>
       <Workspace
         key={task.id}
         challenge={task}
+        number={position + 1}
+        scenario={scenarios[task.id - 1]}
+        next={next && challengePath(next.id)}
         previouslyAttempted={!!activity[task.id]?.attempts}
         onHint={() => update(task.id, 'hint')}
         onAttempt={(complete, answer, feedback, hints) => {
@@ -130,8 +136,7 @@ function Pathway({
     (task) => activity[task.id]?.attempts,
   ).length;
   const current =
-    challenges.find((task) => !activity[task.id]?.complete)?.level ??
-    'Advanced';
+    pathway.find((task) => !activity[task.id]?.complete)?.level ?? 'Advanced';
   return (
     <section className="sql-content">
       <h1>{progress ? 'Your progress' : 'SQL Challenges'}</h1>
@@ -157,7 +162,10 @@ function Pathway({
       )}
       {!progress && (
         <>
-          <p>Build your database and SQL skills through practical tasks.</p>
+          <p>
+            Start with the GCSE track: SELECT, FROM and WHERE questions on
+            different tables. Intermediate and Advanced go beyond GCSE.
+          </p>
           <div className="sql-tools">
             {['All Challenges', 'Assigned', 'In Progress', 'Completed'].map(
               (s) => (
@@ -212,7 +220,7 @@ function Pathway({
         </>
       )}
       {levels.map((level, index) => {
-        const LevelIcon = [Sprout, Layers, Trophy][index];
+        const LevelIcon = [BookOpen, Sprout, Layers, Trophy][index];
         const items = challenges.filter(
           (task) =>
             task.level === level &&
@@ -250,7 +258,8 @@ function Pathway({
               max={items.length}
               aria-label={level + ' completion'}
             />
-            <ol start={items[0].id}>
+            <p className="sql-level-note">{levelNotes[level]}</p>
+            <ol start={pathway.indexOf(items[0]) + 1}>
               {items.map((task) => (
                 <li key={task.id}>
                   <Link to={challengePath(task.id)}>{task.title}</Link>

@@ -153,9 +153,9 @@ it('summarises only the signed-in learner’s local activity', () => {
   expect(
     screen.getByText('Completed activities').parentElement?.textContent,
   ).toBe('2Completed activities');
-  expect(screen.getByText('6%')).toBeTruthy();
+  expect(screen.getByText('4%')).toBeTruthy();
   fireEvent.click(screen.getByText('Completed activities'));
-  expect(screen.getByText(/2 of 30 challenges complete/)).toBeTruthy();
+  expect(screen.getByText(/2 of 46 challenges complete/)).toBeTruthy();
 });
 
 it.each(['/formcraft', '/labs/formcraft'])(

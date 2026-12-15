@@ -1,4 +1,5 @@
 import { usePanels, typeIcons, panes } from './panels';
+import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import {
   CircleHelp,
@@ -34,6 +35,10 @@ type Props = {
   initialDatabase?: DatabaseId;
   initialQuery?: string;
   challenge?: Challenge;
+  /** Position of the challenge in the pathway, shown as the question number. */
+  number?: number;
+  scenario?: string;
+  next?: string;
   previouslyAttempted?: boolean;
   onAttempt?: (
     complete: boolean,
@@ -48,6 +53,9 @@ export default function Workspace({
   initialDatabase = 'music',
   initialQuery,
   challenge,
+  number,
+  scenario,
+  next,
   previouslyAttempted = false,
   onAttempt,
   onHint,
@@ -170,12 +178,28 @@ export default function Workspace({
   return (
     <>
       {challenge && (
-        <section className="sql-task">
-          <h2>
-            {challenge.id < 100 ? challenge.id + '. ' : ''}
-            {challenge.title}
-          </h2>
-          <p>{challenge.output}</p>
+        <section
+          className="sql-task sql-question"
+          aria-labelledby="sql-question-text"
+        >
+          <p className="sql-question-meta">
+            <span>
+              Question {number ?? challenge.id}: {challenge.title}
+            </span>
+            <span>
+              Use{' '}
+              {challenge.tables.map((name, i) => (
+                <span key={name}>
+                  {i > 0 && ' and '}
+                  <code>{name}</code>
+                </span>
+              ))}{' '}
+              in {databases[challenge.database].title}
+            </span>
+            <span>{challenge.concept}</span>
+          </p>
+          <h2 id="sql-question-text">{challenge.output}</h2>
+          {scenario && <p className="sql-question-scenario">{scenario}</p>}
           {hint > 0 && (
             <p>
               <strong>Hint {hint} of 3</strong>{' '}
@@ -186,6 +210,12 @@ export default function Workspace({
               ) : (
                 <code>{challenge.partial}</code>
               )}
+            </p>
+          )}
+          {passed && next && (
+            <p className="sql-achievement">
+              <Medal size={16} aria-hidden="true" /> Correct.{' '}
+              <Link to={next}>Next question</Link>
             </p>
           )}
           {attempted && (

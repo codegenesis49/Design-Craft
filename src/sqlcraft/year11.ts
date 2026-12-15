@@ -60,6 +60,7 @@ export const workbook: Challenge[] = [
   concept,
   partial: 'Use tblMusic and check your selected columns.',
   ordered: false,
+  tables: ['tblMusic'],
   starter:
     i === 7
       ? "SELECT Title, Track Length\nFROM tblMusic\nWHERE Genre = 'R&B' OR Genre = 'Rap';"
