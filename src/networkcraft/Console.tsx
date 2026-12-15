@@ -5,6 +5,9 @@ import { useState } from 'react';
 import type { SimEvent } from './engine/types';
 import type { Outcome, Simulator } from './engine/sim';
 import { layerInfo, protocols } from './protocols';
+import { useAdvanced } from './forms';
+
+export type SimMode = 'realtime' | 'step';
 
 export type Trace = { label: string; outcome: Outcome };
 
@@ -22,7 +25,25 @@ function Named({ p }: { p: string }) {
   );
 }
 
+/** Plain-English note on the protocol an event used. */
+export function ProtocolNote({ event }: { event?: SimEvent }) {
+  if (!event) return null;
+  const name = event.layers?.internet?.icmp ? 'ICMP' : event.protocol;
+  const p = protocols.find((x) => x.acronym === name);
+  if (!p) return null;
+  return (
+    <p className="nc-protocol-note">
+      <strong>
+        {p.acronym}
+        {p.name !== p.acronym ? ` (${p.name})` : ''}:
+      </strong>{' '}
+      {p.purpose}
+    </p>
+  );
+}
+
 export function PacketInspector({ event }: { event?: SimEvent }) {
+  const advanced = useAdvanced();
   const l = event?.layers;
   if (!l)
     return (
@@ -56,17 +77,21 @@ export function PacketInspector({ event }: { event?: SimEvent }) {
             <dd>
               <Named p={l.transport.protocol} />
             </dd>
-            <dt>Source port</dt>
-            <dd className="nc-mono">{l.transport.srcPort}</dd>
-            <dt>Destination port</dt>
-            <dd className="nc-mono">{l.transport.dstPort}</dd>
+            {advanced && (
+              <>
+                <dt>Source port</dt>
+                <dd className="nc-mono">{l.transport.srcPort}</dd>
+                <dt>Destination port</dt>
+                <dd className="nc-mono">{l.transport.dstPort}</dd>
+              </>
+            )}
             {l.transport.flags && (
               <>
                 <dt>Flags</dt>
                 <dd className="nc-mono">{l.transport.flags}</dd>
               </>
             )}
-            {l.transport.seq !== undefined && (
+            {advanced && l.transport.seq !== undefined && (
               <>
                 <dt>Sequence / ack</dt>
                 <dd className="nc-mono">
@@ -96,7 +121,7 @@ export function PacketInspector({ event }: { event?: SimEvent }) {
               {l.internet.protocol === 'ARP' ? 'Target IP' : 'Destination IP'}
             </dt>
             <dd className="nc-mono">{l.internet.dst}</dd>
-            {l.internet.ttl !== undefined && (
+            {advanced && l.internet.ttl !== undefined && (
               <>
                 <dt>TTL</dt>
                 <dd className="nc-mono">{l.internet.ttl}</dd>
@@ -104,6 +129,11 @@ export function PacketInspector({ event }: { event?: SimEvent }) {
             )}
           </dl>
         </section>
+      )}
+      {!advanced && (l.transport || l.internet?.ttl !== undefined) && (
+        <p className="nc-meta">
+          Port numbers, sequence numbers and TTL are shown in Advanced options.
+        </p>
       )}
       {l.link && (
         <section className="nc-layer nc-layer-link">
@@ -143,6 +173,10 @@ type Props = {
   setSpeed: (s: number) => void;
   sim: Simulator;
   onClear: () => void;
+  simMode: SimMode;
+  setSimMode: (m: SimMode) => void;
+  reduced: boolean;
+  setReduced: (r: boolean) => void;
 };
 
 export default function Console({
@@ -155,6 +189,10 @@ export default function Console({
   setSpeed,
   sim,
   onClear,
+  simMode,
+  setSimMode,
+  reduced,
+  setReduced,
 }: Props) {
   const [protocol, setProtocol] = useState('all');
   const [device, setDevice] = useState('all');
@@ -232,6 +270,25 @@ export default function Console({
         >
           ▶
         </button>
+        <label className="nc-inline">
+          Mode
+          <select
+            value={simMode}
+            onChange={(e) => setSimMode(e.target.value as SimMode)}
+            title="Real time plays each test straight away. Simulation mode stops at the first event so you can step through it."
+          >
+            <option value="realtime">Real time</option>
+            <option value="step">Simulation (step by step)</option>
+          </select>
+        </label>
+        <label className="nc-toggle">
+          <input
+            type="checkbox"
+            checked={reduced}
+            onChange={(e) => setReduced(e.target.checked)}
+          />
+          Reduce motion
+        </label>
         <label className="nc-inline">
           Speed
           <select
@@ -318,6 +375,7 @@ export default function Console({
         </div>
         <div className="nc-inspector-pane">
           <h4>Packet inspector · TCP/IP layers</h4>
+          <ProtocolNote event={inspected ?? current} />
           <PacketInspector event={inspected} />
         </div>
       </div>

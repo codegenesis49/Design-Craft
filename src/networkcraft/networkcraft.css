@@ -13,6 +13,12 @@
   --nc-fail: #b42335;
   --nc-zone-lan: rgba(14, 143, 143, 0.07);
   --nc-zone-wan: rgba(98, 74, 200, 0.07);
+  --nc-panel: #f7fafb;
+  --nc-faint: #8a9ba4;
+  --nc-border-strong: #a9c2c9;
+  --nc-tile: #16202b;
+  --nc-glow: 0 0 10px rgba(14, 143, 143, 0.35);
+  --nc-cable: #7d939c;
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -27,19 +33,26 @@
     sans-serif;
 }
 .nc-app[data-theme='dark'] {
-  --nc-accent: #33d1c6;
+  /* CyberCraft analyst palette (public/cybercraft). */
+  --nc-accent: #33e6e0;
   --nc-accent-ink: #04201e;
-  --nc-accent-soft: #113a3a;
-  --nc-bg: #0b151c;
-  --nc-surface: #132029;
-  --nc-ink: #e6f1f4;
-  --nc-soft: #9bb2bd;
-  --nc-border: #27404b;
-  --nc-ok: #4ade80;
-  --nc-warn: #fbbf24;
-  --nc-fail: #fb7185;
-  --nc-zone-lan: rgba(51, 209, 198, 0.08);
-  --nc-zone-wan: rgba(167, 139, 250, 0.09);
+  --nc-accent-soft: rgba(51, 230, 224, 0.12);
+  --nc-bg: #090d13;
+  --nc-surface: #0e141d;
+  --nc-panel: #121a24;
+  --nc-ink: #dbe9f2;
+  --nc-soft: #7f93a6;
+  --nc-faint: #4d5c6b;
+  --nc-border: rgba(120, 200, 220, 0.14);
+  --nc-border-strong: rgba(120, 200, 220, 0.32);
+  --nc-ok: #39e896;
+  --nc-warn: #ffb648;
+  --nc-fail: #ff3f52;
+  --nc-tile: #0e141d;
+  --nc-glow: 0 0 18px rgba(51, 230, 224, 0.35);
+  --nc-zone-lan: rgba(51, 230, 224, 0.05);
+  --nc-zone-wan: rgba(167, 139, 250, 0.07);
+  --nc-cable: rgba(120, 200, 220, 0.45);
   color-scheme: dark;
 }
 .nc-app * {
@@ -1039,4 +1052,701 @@ a.nc-card:hover {
 }
 .nc-app[data-theme='dark'] .react-flow__background {
   background: var(--nc-bg);
+}
+
+/* ------------------------------------------------------------------
+   Iteration 2: CyberCraft look (Rajdhani display, Share Tech Mono
+   labels, dark tiles with glowing status borders, thin cables).
+   ------------------------------------------------------------------ */
+.nc-app {
+  font-family:
+    Inter,
+    'Nunito Sans',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+.nc-app h1,
+.nc-app h2,
+.nc-app h3,
+.nc-app h4,
+.nc-brand,
+.nc-question {
+  font-family: Rajdhani, 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.nc-mono,
+.nc-app code {
+  font-family: 'Share Tech Mono', 'JetBrains Mono', ui-monospace, monospace;
+}
+.nc-faint {
+  color: var(--nc-faint);
+}
+.nc-top {
+  gap: 10px;
+  background: var(--nc-surface);
+  border-bottom: 1px solid var(--nc-border-strong);
+}
+.nc-brand-mark {
+  box-shadow: var(--nc-glow);
+}
+.nc-tab {
+  font:
+    600 15px Rajdhani,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.nc-tab-on {
+  box-shadow: var(--nc-glow);
+}
+.nc-mode {
+  font:
+    600 12px 'Share Tech Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-width: 1px;
+}
+.nc-btn {
+  border-color: var(--nc-border-strong);
+}
+.nc-btn-primary:hover:not(:disabled) {
+  box-shadow: var(--nc-glow);
+}
+.nc-seg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.nc-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--nc-soft);
+  font:
+    600 12px 'Share Tech Mono',
+    monospace;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.nc-seg button + button {
+  border-left: 1px solid var(--nc-border);
+}
+.nc-seg .nc-seg-on {
+  background: var(--nc-accent);
+  color: var(--nc-accent-ink);
+}
+.nc-seg-label {
+  font:
+    600 11px 'Share Tech Mono',
+    monospace;
+  color: var(--nc-soft);
+  padding: 0 8px;
+  text-transform: uppercase;
+}
+.nc-switch {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font:
+    600 12px 'Share Tech Mono',
+    monospace;
+  text-transform: uppercase;
+  color: var(--nc-soft);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nc-switch input {
+  accent-color: var(--nc-accent);
+}
+.nc-app .nc-workspace {
+  grid-template-columns: 236px minmax(0, 1fr) 360px;
+}
+.nc-app .nc-workspace:has(.nc-side-closed) {
+  grid-template-columns: 236px minmax(0, 1fr) 48px;
+}
+.nc-library,
+.nc-inspector {
+  background: var(--nc-panel, var(--nc-surface));
+}
+.nc-library h2 {
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.nc-library h3 {
+  font:
+    600 11px 'Share Tech Mono',
+    monospace;
+  letter-spacing: 1.2px;
+  margin: 12px 0 6px;
+}
+
+/* Compact asset library */
+.nc-lib-search {
+  width: 100%;
+  margin-bottom: 4px;
+}
+.nc-lib-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.nc-lib-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px 5px;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  background: var(--nc-tile);
+  color: #dbe9f2;
+  font:
+    10px/1.15 'Share Tech Mono',
+    monospace;
+  text-align: center;
+  cursor: grab;
+  min-height: 60px;
+}
+.nc-lib-tile span {
+  overflow-wrap: anywhere;
+}
+.nc-lib-tile:hover,
+.nc-lib-tile:focus-visible {
+  border-color: var(--nc-accent);
+  box-shadow: var(--nc-glow);
+}
+.nc-lib-tile-on {
+  border-color: var(--nc-accent);
+  box-shadow: var(--nc-glow);
+  outline: 2px solid var(--nc-accent);
+}
+.nc-lib-help {
+  font-size: 12px;
+  margin-top: 12px;
+}
+
+/* Compact device nodes, sized by the Device size control (--nc-node). */
+.nc-canvas {
+  --nc-node: 58px;
+}
+.nc-app .nc-node {
+  width: calc(var(--nc-node) + 48px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nc-ink);
+  text-align: center;
+}
+.nc-node-box {
+  position: relative;
+  width: var(--nc-node);
+  height: var(--nc-node);
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  background: var(--nc-tile);
+  border: 2px solid var(--nc-border-strong);
+  border-radius: 10px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.nc-node-box svg {
+  width: 68%;
+  height: 68%;
+}
+.nc-ok .nc-node-box {
+  border-color: rgba(57, 232, 150, 0.7);
+}
+.nc-warn .nc-node-box {
+  border-color: rgba(255, 182, 72, 0.75);
+}
+.nc-fail .nc-node-box {
+  border-color: var(--nc-fail);
+  box-shadow: 0 0 14px rgba(255, 63, 82, 0.4);
+}
+.nc-off .nc-node-box {
+  border-style: dashed;
+  border-color: var(--nc-faint);
+}
+.nc-app .nc-off {
+  opacity: 0.75;
+}
+.nc-off .nc-node-box svg {
+  filter: grayscale(1) brightness(0.6);
+}
+.nc-app .nc-selected {
+  border: 0;
+  box-shadow: none;
+}
+.nc-selected .nc-node-box {
+  border-color: var(--nc-accent);
+  box-shadow: var(--nc-glow);
+}
+.nc-pending .nc-node-box {
+  outline: 2px dashed var(--nc-accent);
+  outline-offset: 3px;
+}
+.nc-app .nc-active {
+  border: 0;
+}
+.nc-active .nc-node-box {
+  border-color: var(--nc-accent);
+  box-shadow: 0 0 22px rgba(51, 230, 224, 0.6);
+}
+.nc-active-fail .nc-node-box {
+  border-color: var(--nc-fail);
+  box-shadow: 0 0 22px rgba(255, 63, 82, 0.6);
+}
+.nc-app .nc-node-name {
+  font:
+    600 10px/1.2 'Share Tech Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-top: 4px;
+  color: var(--nc-ink);
+}
+.nc-app .nc-node-ip {
+  font:
+    10px/1.2 'Share Tech Mono',
+    monospace;
+  color: var(--nc-accent);
+}
+.nc-node-status {
+  font:
+    8.5px/1.2 'Share Tech Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--nc-soft);
+}
+.nc-status-ok {
+  color: var(--nc-ok);
+}
+.nc-status-warn {
+  color: var(--nc-warn);
+}
+.nc-status-fail {
+  color: var(--nc-fail);
+}
+.nc-app .nc-node-ports {
+  font:
+    10px 'Share Tech Mono',
+    monospace;
+}
+.nc-app .nc-state {
+  width: 14px;
+  height: 14px;
+  right: -6px;
+  top: -6px;
+  background: var(--nc-tile);
+}
+.nc-app .nc-state svg {
+  width: 9px;
+  height: 9px;
+}
+.nc-callout {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 220px;
+  padding: 5px 8px;
+  border: 1px solid var(--nc-accent);
+  border-radius: 8px;
+  background: #0e141d;
+  color: #dbe9f2;
+  font:
+    10.5px/1.3 'Share Tech Mono',
+    monospace;
+  box-shadow: var(--nc-glow);
+  z-index: 10;
+  pointer-events: none;
+}
+.nc-callout-fail {
+  border-color: #ff3f52;
+  color: #ffb3bb;
+  box-shadow: 0 0 16px rgba(255, 63, 82, 0.45);
+}
+.nc-app .nc-handle {
+  width: 9px !important;
+  height: 9px !important;
+  bottom: -4px !important;
+  top: auto !important;
+  opacity: 0.6;
+}
+.nc-node:hover .nc-handle {
+  opacity: 1;
+}
+.nc-canvas-tool .react-flow__node {
+  cursor: crosshair;
+}
+.nc-zone-label {
+  font:
+    600 12px 'Share Tech Mono',
+    monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.nc-app .nc-zone {
+  border-width: 1px;
+}
+
+/* Thin cables with glow */
+.nc-app .nc-cable-line {
+  stroke: var(--nc-cable);
+  stroke-width: 1.8;
+}
+.nc-app .nc-wan .nc-cable-line {
+  stroke: #a78bfa;
+  stroke-width: 2.4;
+}
+.nc-app .nc-wireless .nc-cable-line {
+  stroke: var(--nc-accent);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 5;
+}
+.nc-app .nc-down .nc-cable-line {
+  stroke: var(--nc-fail);
+  stroke-dasharray: 3 5;
+}
+.nc-app .nc-cable-selected .nc-cable-line,
+.nc-app .nc-cable-active .nc-cable-line {
+  stroke: var(--nc-accent);
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 4px rgba(51, 230, 224, 0.8));
+}
+.nc-app .nc-cable-x {
+  font:
+    10px 'Share Tech Mono',
+    monospace;
+}
+
+/* Labelled packets: pill + envelope, coloured by protocol */
+.nc-packet rect {
+  fill: #ffb648;
+  stroke: #090d13;
+  stroke-width: 1;
+}
+.nc-packet-arp rect {
+  fill: #a78bfa;
+}
+.nc-packet-dns rect {
+  fill: #38bdf8;
+}
+.nc-packet-http rect,
+.nc-packet-https rect {
+  fill: #39e896;
+}
+.nc-packet-tcp rect {
+  fill: #fb923c;
+}
+.nc-packet-icmp rect {
+  fill: #33e6e0;
+}
+.nc-packet-file-sharing rect {
+  fill: #f472b6;
+}
+.nc-app .nc-packet text {
+  font:
+    10px 'Share Tech Mono',
+    monospace;
+  fill: #06121a;
+}
+.nc-envelope {
+  fill: #fff;
+  stroke: #06121a;
+  stroke-width: 0.8;
+}
+.nc-link-fail circle {
+  fill: #ff3f52;
+  filter: drop-shadow(0 0 6px rgba(255, 63, 82, 0.9));
+}
+.nc-link-fail text {
+  font: 700 12px system-ui;
+  fill: #fff;
+}
+
+/* Side panel: Inspector | Network Intelligence */
+.nc-side-tabs {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: -4px 0 10px;
+  position: sticky;
+  top: -14px;
+  background: inherit;
+  padding: 4px 0;
+  z-index: 2;
+}
+.nc-side-tab {
+  border: 1px solid var(--nc-border);
+  background: transparent;
+  color: var(--nc-soft);
+  font:
+    600 13px Rajdhani,
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.nc-side-tab-on {
+  border-color: var(--nc-accent);
+  color: var(--nc-accent);
+  box-shadow: var(--nc-glow);
+}
+.nc-side-closed {
+  padding: 8px 6px;
+  overflow: hidden;
+}
+.nc-inspector-art {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: var(--nc-tile);
+  border: 1px solid var(--nc-border-strong);
+}
+.nc-about {
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.nc-about summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.nc-about dt {
+  font:
+    600 11px 'Share Tech Mono',
+    monospace;
+  text-transform: uppercase;
+  color: var(--nc-accent);
+  margin-top: 6px;
+}
+.nc-about dd {
+  margin: 0;
+}
+
+/* Network Intelligence */
+.nc-intel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nc-intel h4 {
+  margin: 10px 0 2px;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--nc-accent);
+}
+.nc-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.nc-finding {
+  border-left: 3px solid var(--nc-border-strong);
+  padding: 3px 8px;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.nc-finding small {
+  color: var(--nc-soft);
+}
+.nc-finding-yes {
+  border-color: var(--nc-ok);
+}
+.nc-finding-warn,
+.nc-finding-no {
+  border-color: var(--nc-fail);
+}
+.nc-finding-unknown {
+  border-color: var(--nc-warn);
+}
+.nc-compare {
+  border: 1px solid var(--nc-accent);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.nc-compare ul {
+  margin: 4px 0;
+  padding-left: 16px;
+}
+.nc-protocol-note {
+  font-size: 13px;
+  border-left: 3px solid var(--nc-accent);
+  padding: 2px 8px;
+  margin: 4px 0 8px;
+}
+.nc-power {
+  margin-top: 10px;
+}
+
+/* Templates and lessons */
+.nc-template-grid {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+.nc-template {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nc-template h2 {
+  margin: 4px 0 0;
+}
+.nc-template-actions {
+  margin-top: auto;
+}
+.nc-preview {
+  width: 100%;
+  height: 150px;
+  background: #090d13;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+}
+.nc-preview line {
+  stroke: rgba(120, 200, 220, 0.5);
+  stroke-width: 3;
+}
+.nc-preview rect {
+  fill: #0e141d;
+  stroke: rgba(57, 232, 150, 0.7);
+  stroke-width: 2;
+}
+.nc-chip-foundation {
+  color: var(--nc-ok);
+}
+.nc-chip-core {
+  color: var(--nc-accent);
+}
+.nc-chip-advanced {
+  color: var(--nc-warn);
+}
+.nc-planned {
+  padding-left: 18px;
+}
+.nc-planned li {
+  margin: 4px 0;
+}
+.nc-proscons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.nc-proscons h3 {
+  font-size: 15px;
+}
+.nc-lessons {
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+}
+
+/* File Manager */
+.nc-files {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+}
+.nc-file-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+}
+.nc-file-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.nc-link {
+  border: 0;
+  background: none;
+  color: #0b6e99;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+.nc-file-view pre {
+  white-space: pre-wrap;
+  background: #fff;
+  border: 1px solid #d6dee6;
+  border-radius: 6px;
+  padding: 8px;
+}
+.nc-app .vd-wbody {
+  /* App windows inside the virtual device are light, like CyberCraft's. */
+  --nc-surface: #fff;
+  --nc-panel: #fff;
+  --nc-ink: #1f2b36;
+  --nc-soft: #4f6570;
+  --nc-border: #c5d0da;
+  --nc-border-strong: #a9b8c4;
+  --nc-accent: #0e8f8f;
+  --nc-accent-ink: #fff;
+  --nc-accent-soft: #e0f5f4;
+  --nc-ok: #0f7b4a;
+  --nc-warn: #9a5b00;
+  --nc-fail: #b42335;
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nc-node-box {
+    transition: none;
+  }
+}
+@media (max-width: 1200px) {
+  .nc-app .nc-workspace {
+    grid-template-columns: 200px minmax(0, 1fr) 320px;
+  }
+  .nc-seg-label {
+    display: none;
+  }
+}
+.nc-app .nc-tab {
+  font-size: 14px;
+  padding: 6px 8px;
+}
+@media (max-width: 1500px) {
+  .nc-app .nc-mode {
+    display: none;
+  }
+}
+.nc-device-packets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 14px;
+  font-size: 13px;
+}
+.nc-device-packets > .nc-meta {
+  grid-column: 1 / -1;
+}
+.nc-device-packets > .nc-events {
+  grid-row: 2 / span 2;
+  max-height: 420px;
+  overflow: auto;
 }

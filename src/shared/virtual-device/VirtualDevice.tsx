@@ -23,7 +23,7 @@ type Props = {
   title: string;
   subtitle?: string;
   status?: string;
-  form?: 'desktop' | 'laptop';
+  form?: 'desktop' | 'laptop' | 'phone';
   apps: DeviceApp[];
   initialApp?: string;
   tray?: ReactNode;
@@ -74,7 +74,7 @@ export default function VirtualDevice({
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="vd-shell"
+        className={`vd-shell vd-shell-${form}`}
         role="dialog"
         aria-modal="true"
         aria-label={`${title} virtual desktop`}

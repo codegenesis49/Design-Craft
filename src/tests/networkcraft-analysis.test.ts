@@ -129,6 +129,16 @@ describe('network analysis', () => {
 });
 
 describe('file sharing and hubs', () => {
+  it('pings a hostname on the same LAN without DNS, but needs DNS beyond it', () => {
+    const t = tpl('p2p').build();
+    const sim = new Simulator(t);
+    const a = t.devices.find((d) => d.name === 'Peer-A')!;
+    expect(sim.ping(a.id, 'Peer-C').ok).toBe(true);
+    const r = sim.ping(a.id, 'www.school.example');
+    expect(r.ok).toBe(false);
+    expect(r.failure).toBe('dns-not-configured');
+  });
+
   it('distinguishes disabled sharing and missing files', () => {
     const t = tpl('p2p').build();
     const off = updateDevice(t, 'p2', (d) => ({

@@ -287,3 +287,25 @@
     backdrop-filter: none;
   }
 }
+
+/* Smartphone form factor: narrow portrait screen, apps fill the screen. */
+.vd-shell-phone {
+  width: min(400px, 100%);
+}
+.vd-phone {
+  height: min(700px, calc(100vh - 120px));
+  border-radius: 30px;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 8px #05070a,
+    0 0 0 10px #232b34;
+}
+.vd-phone .vd-shortcuts {
+  grid-template-columns: repeat(3, 84px);
+}
+.vd-phone .vd-window {
+  inset: 10px 8px 8px 8px;
+}
+.vd-phone .vd-search {
+  display: none;
+}

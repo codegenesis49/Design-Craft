@@ -1,4 +1,5 @@
-// NetworkCraft end-to-end: builds the London/Manchester challenge through the UI.
+// NetworkCraft end-to-end: builds the London/Manchester challenge through the UI
+// in core (GCSE) mode, then runs templates, P2P file sharing and Network Intelligence.
 // Run with the dev server on :4260: CHROME=/path/to/chrome node scripts/review/networkcraft.cjs
 const { chromium } = require('playwright-core');
 (async () => {
@@ -34,7 +35,9 @@ const { chromium } = require('playwright-core');
       .locator('fieldset', { has: p.locator('legend', { hasText: legend }) })
       .first();
     await fs.getByLabel('IP address').fill(ip);
-    await fs.getByLabel('Subnet mask').fill(mask);
+    // Core mode hides masks (filled as 255.255.255.0); Advanced shows them.
+    const m = fs.getByLabel('Subnet mask');
+    if (await m.count()) await m.fill(mask);
   }
   async function host(name, ip, gw, dns = '192.168.2.20') {
     await select(name);
@@ -177,9 +180,79 @@ const { chromium } = require('playwright-core');
   await shot('15-protocols');
   await p.getByRole('button', { name: 'CyberCraft' }).click();
   await shot('16-cyber');
-  await p.locator('.nc-top button[aria-label*="dark"]').click();
+  await p.locator('.nc-top button[aria-label*="light"]').click();
   await p.getByRole('button', { name: 'Network Lab' }).click();
-  await shot('17-dark');
+  await shot('17-light');
+  await p.locator('.nc-top button[aria-label*="dark"]').click();
+
+  // Templates: P2P explore, file copy over the network, observed analysis.
+  await p.getByRole('button', { name: 'Templates', exact: true }).click();
+  await shot('18-templates');
+  await p
+    .locator('.nc-template', { hasText: 'Peer-to-peer network' })
+    .getByRole('button', { name: 'Explore' })
+    .click();
+  await p.getByRole('button', { name: 'Hide details' }).click();
+  await p.locator('.nc-node', { hasText: 'Peer-A' }).dblclick();
+  await p.locator('.vd-shortcut', { hasText: 'File Manager' }).click();
+  await p.getByRole('tab', { name: 'Network' }).click();
+  await p.getByPlaceholder(/Pupil-PC-2/).fill('\\\\Peer-B');
+  await p
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Connect', exact: true })
+    .click();
+  await p.getByRole('button', { name: 'Copy to my Documents' }).first().click();
+  await p.getByRole('tab', { name: 'This device' }).click();
+  console.log(
+    'p2p docs:',
+    await p.locator('.nc-file-list').first().innerText(),
+  );
+  await shot('19-file-manager');
+  await p.getByRole('button', { name: 'Close device ✕' }).click();
+  await p.getByRole('button', { name: 'Network Intelligence' }).click();
+  for (const [id, v] of [
+    ['guess-architecture', 'Peer-to-peer'],
+    ['guess-topology', 'Star'],
+    ['guess-scope', 'One LAN'],
+  ])
+    await p.selectOption('#' + id, v);
+  await p.getByRole('button', { name: /Lock in/ }).click();
+  await p.getByRole('radio', { name: /Observed traffic/ }).click();
+  console.log('compare:', await p.locator('.nc-compare').innerText());
+  console.log(
+    'observed:',
+    await p.locator('.nc-finding').first().innerText(),
+  );
+  await shot('20-intelligence');
+  // Device size control and Advanced options.
+  for (const s of ['Small', 'Large', 'Medium'])
+    await p.getByRole('radio', { name: `${s} devices` }).click();
+  await p.getByRole('checkbox', { name: 'Advanced options' }).check();
+  await p.getByRole('button', { name: 'Inspector', exact: true }).click();
+  await p.locator('.nc-node-name', { hasText: /^Peer-B$/ }).click();
+  console.log(
+    'advanced mask field:',
+    await insp.getByLabel('Subnet mask').count(),
+  );
+  await p.getByRole('checkbox', { name: 'Advanced options' }).uncheck();
+  // Build mode with the click-two-devices cable tool.
+  await p.getByRole('button', { name: 'Templates', exact: true }).click();
+  await p
+    .locator('.nc-template', { hasText: 'Star topology' })
+    .getByRole('button', { name: 'Build' })
+    .click();
+  await p.getByRole('button', { name: 'Hide details' }).click();
+  await p.locator('.nc-lib-tile', { hasText: 'Ethernet cable' }).click();
+  const nodes = p.locator('.react-flow__node-device');
+  const names = await p.locator('.nc-node-name').allTextContents();
+  const sw = names.findIndex((x) => /switch/i.test(x));
+  for (let i = 0; i < names.length; i++)
+    if (i !== sw) {
+      await nodes.nth(i).click();
+      await nodes.nth(sw).click();
+    }
+  console.log('cables made:', await p.locator('.nc-cable-line').count());
+  await shot('21-build-cabled');
   console.log('errors:', errors);
   await b.close();
 })().catch((e) => {

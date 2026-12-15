@@ -8,8 +8,10 @@ import {
   L2Management,
   RouterSettings,
   ServiceSettings,
+  useAdvanced,
 } from './forms';
-import { DeviceIcon } from './icons';
+import { DeviceArt, presetFor } from './icons';
+import { presets } from './engine/devices';
 
 type Props = {
   topology: Topology;
@@ -44,15 +46,26 @@ export default function Inspector(props: Props) {
   const zone = topology.zones.find((z) => z.id === selected);
   if (device) return <DeviceInspector {...props} device={device} />;
   if (link) {
+    const wanLink = [link.a, link.b].every(
+      (e) =>
+        topology.devices
+          .find((d) => d.id === e.device)
+          ?.ifaces.find((i) => i.id === e.iface)?.wan,
+    );
     const end = (e: typeof link.a) => {
       const d = topology.devices.find((x) => x.id === e.device);
       return `${d?.name} ${d?.ifaces.find((i) => i.id === e.iface)?.name}`;
     };
     return (
       <div className="nc-form">
-        <h3>Ethernet cable</h3>
+        <h3>{wanLink ? 'WAN link' : 'Ethernet cable'}</h3>
         <p>
           {end(link.a)} ↔ {end(link.b)}
+        </p>
+        <p className="nc-hint">
+          {wanLink
+            ? 'A wide area network link joins routers in different places. Each end is a router WAN port, and the link is its own small network.'
+            : 'A copper Ethernet cable carries frames between two ports. Unplug it to see what stops working.'}
         </p>
         <label className="nc-toggle">
           <input
@@ -139,7 +152,13 @@ export default function Inspector(props: Props) {
           Drag from the small dot under a device to another device to add a
           cable.
         </li>
-        <li>Double-click a PC, laptop or server to open its desktop.</li>
+        <li>
+          Double-click a computer, laptop, phone or server to open its desktop.
+        </li>
+        <li>
+          Use the Device size buttons in the top bar to make devices smaller or
+          larger.
+        </li>
         <li>Press Delete to remove the selected item.</li>
       </ul>
     </div>
@@ -158,22 +177,41 @@ function DeviceInspector({
   onClearMac,
 }: Props & { device: Device }) {
   const [target, setTarget] = useState('');
+  const advanced = useAdvanced();
+  const info = presets[presetFor(device)];
   const links = topology.links.filter(
     (l) => l.a.device === device.id || l.b.device === device.id,
   );
-  const host =
+  const desktop =
     device.kind === 'pc' ||
     device.kind === 'laptop' ||
+    device.kind === 'phone' ||
     device.kind === 'server';
+  const host = desktop || device.kind === 'printer';
   return (
     <div className="nc-form">
       <div className="nc-inspector-head">
-        <DeviceIcon kind={device.kind} size={34} />
+        <span className="nc-inspector-art">
+          <DeviceArt device={device} size={34} />
+        </span>
         <div>
           <h3>{device.name}</h3>
           <p className="nc-meta">{kindLabel[device.kind]}</p>
         </div>
       </div>
+      <details className="nc-about">
+        <summary>About this device: {info.fullName}</summary>
+        <dl>
+          <dt>What it does</dt>
+          <dd>{info.purpose}</dd>
+          <dt>Where it is used</dt>
+          <dd>{info.use}</dd>
+          <dt>What to configure</dt>
+          <dd>{info.configure}</dd>
+          <dt>Key ideas</dt>
+          <dd>{info.concepts}</dd>
+        </dl>
+      </details>
       <div className="nc-row">
         <label className="nc-toggle">
           <input
@@ -183,7 +221,7 @@ function DeviceInspector({
           />
           Powered on
         </label>
-        {host && (
+        {desktop && (
           <button
             className="nc-btn nc-btn-primary"
             onClick={() => onOpen(device.id)}
@@ -202,10 +240,10 @@ function DeviceInspector({
       {device.kind === 'ap' && (
         <ApSettings device={device} onChange={onDevice} />
       )}
-      {device.kind === 'switch' && (
+      {(device.kind === 'switch' || device.kind === 'hub') && (
         <>
           <Field
-            label="Switch name"
+            label={device.kind === 'hub' ? 'Hub name' : 'Switch name'}
             value={device.name}
             mono={false}
             onChange={(name) => onDevice({ ...device, name })}
@@ -237,7 +275,16 @@ function DeviceInspector({
               </label>
             ))}
           </fieldset>
-          <L2Management device={device} onChange={onDevice} />
+          {device.kind === 'switch' && (
+            <L2Management device={device} onChange={onDevice} />
+          )}
+          {device.kind === 'hub' && (
+            <p className="nc-hint">
+              A hub has no MAC address table: it repeats every frame out of
+              every other port. Watch a ping to see the difference from a
+              switch.
+            </p>
+          )}
         </>
       )}
       {(device.kind === 'switch' || device.kind === 'ap') && (
@@ -269,7 +316,8 @@ function DeviceInspector({
                     {r.type === 'C' ? 'Connected' : 'Static'}
                   </td>
                   <td className="nc-mono">
-                    {r.network}/{r.prefix ?? '?'}
+                    {r.network}
+                    {advanced ? `/${r.prefix ?? '?'}` : ''}
                   </td>
                   <td className="nc-mono">{r.nextHop}</td>
                   <td>{r.iface}</td>

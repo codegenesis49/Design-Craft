@@ -106,6 +106,20 @@ export const protocols: Protocol[] = [
     simulated: false,
   },
   {
+    acronym: 'File sharing',
+    name: 'File sharing (simplified SMB)',
+    purpose:
+      'Lets one computer open folders that another computer has chosen to share over the network.',
+    layer: 'Application',
+    port: 'TCP 445',
+    example:
+      'Pupil-PC-1 opens \\\\Pupil-PC-2\\Homework and copies notes.txt. In a peer-to-peer network every computer can do this.',
+    compare:
+      'FTP also moves files, but a client logs in to a dedicated FTP server.',
+    level: 'core',
+    simulated: true,
+  },
+  {
     acronym: 'TCP',
     name: 'Transmission Control Protocol',
     purpose:

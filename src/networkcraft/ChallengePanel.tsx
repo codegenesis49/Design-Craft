@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { CheckResult, QuizQuestion } from './engine/scenarios';
 
 export type Brief = {
-  kind: 'challenge' | 'fault';
+  kind: 'challenge' | 'fault' | 'explore';
   title: string;
   question: string;
   scenario: string;
@@ -55,7 +55,12 @@ export default function ChallengePanel({
     >
       <div className="nc-brief-top">
         <span className="nc-chip">
-          {brief.kind === 'fault' ? 'Fix the Network' : 'Challenge'} {number}
+          {brief.kind === 'fault'
+            ? 'Fix the Network'
+            : brief.kind === 'explore'
+              ? 'Explore'
+              : 'Challenge'}{' '}
+          {number}
         </span>
         <span className="nc-chip nc-chip-xp">⭐ {brief.xp} XP available</span>
         {results && (
@@ -73,7 +78,7 @@ export default function ChallengePanel({
           {open ? 'Hide details' : 'Show details'}
         </button>
         <button className="nc-btn nc-btn-ghost" onClick={onExit}>
-          Leave challenge
+          {brief.kind === 'explore' ? 'Leave activity' : 'Leave challenge'}
         </button>
       </div>
       <p className="nc-brief-title">{brief.title}</p>
@@ -86,7 +91,9 @@ export default function ChallengePanel({
             <p className="nc-scenario">{brief.scenario}</p>
             {brief.steps && (
               <>
-                <h3>What to do</h3>
+                <h3>
+                  {brief.kind === 'explore' ? 'How it works' : 'What to do'}
+                </h3>
                 <ol>
                   {brief.steps.map((s) => (
                     <li key={s}>{s}</li>
@@ -109,7 +116,9 @@ export default function ChallengePanel({
           <div>
             {brief.tests && (
               <>
-                <h3>Test it yourself</h3>
+                <h3>
+                  {brief.kind === 'explore' ? 'Try this' : 'Test it yourself'}
+                </h3>
                 <ol className="nc-tests">
                   {brief.tests.map((s) => (
                     <li key={s}>{s}</li>
@@ -124,14 +133,16 @@ export default function ChallengePanel({
               >
                 Check my network
               </button>
-              <button
-                className="nc-btn"
-                onClick={onHint}
-                disabled={hintsUsed >= brief.hints.length}
-              >
-                💡 Hint {Math.min(hintsUsed + 1, brief.hints.length)}/
-                {brief.hints.length}
-              </button>
+              {brief.hints.length > 0 && (
+                <button
+                  className="nc-btn"
+                  onClick={onHint}
+                  disabled={hintsUsed >= brief.hints.length}
+                >
+                  💡 Hint {Math.min(hintsUsed + 1, brief.hints.length)}/
+                  {brief.hints.length}
+                </button>
+              )}
             </div>
             {hintsUsed > 0 && (
               <ol className="nc-hints">

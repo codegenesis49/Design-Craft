@@ -34,14 +34,31 @@ Known gaps noticed: no shared challenge/assessment/gamification service yet; dee
 
 Tests: `src/tests/networkcraft-engine.test.ts` (engine) and `scripts/review/networkcraft.cjs` (builds the whole challenge through the UI in Chrome).
 
+## What iteration 2 delivers
+
+- **CyberCraft look**: CyberCraft palette (#090d13 background, cyan/green/amber/red status), Rajdhani headings and Share Tech Mono labels (bundled via @fontsource), dark by default (`networkcraft.theme`), light theme kept.
+- **Hardware assets**: `src/shared/assets/hardware.tsx`, 19 original SVG illustrations (desktop, laptop, phone, printer, router with antennas, 1U switch, hub, access point, firewall, generic/DNS/web/email/file/DHCP servers, internet, WAN, Ethernet, wireless). Original artwork, so no licence or attribution is needed; stored in the repo. Server pictures follow the services a server runs.
+- **Device size**: S/M/L control in the top bar (44/58/76 px boxes, saved per user). Nodes are compact tiles with mono name, IP and a text status line (never colour alone).
+- **Asset library**: 3-column grid with names under icons, search, tooltips, drag or click to add, grouped as End Devices, Network Devices, Servers, Connections, Wireless, WAN Infrastructure. Ethernet and WAN link tools connect two clicked devices. Only simulated items are listed (no firewall/cloud placeholders).
+- **Advanced options** (top bar, `networkcraft.advanced`): core mode hides subnet masks (auto 255.255.255.0), route masks, prefix lengths, ports, sequence numbers and TTL. Advanced shows them.
+- **Engine**: hubs (flood, never learn), phones, printers, several Wi-Fi clients per access point, peer-to-peer file sharing (TCP 445, shared folders, synthetic files), local hostname discovery for ping and file sharing, `Exchange` records of who requested what from whom.
+- **Network analysis** (`engine/analysis.ts`): architecture (client-server, peer-to-peer, hybrid, or not enough information; a server icon alone never counts) separately from topology (star, extended star, full/partial mesh, chain), LAN/WAN scope, wired/wireless/mixed, services, protocols, configuration problems and real reachability between LANs. Configuration and observed-traffic modes.
+- **Network Intelligence panel**: side tab next to the Inspector, collapsible. In any activity pupils classify the network first, then reveal and compare.
+- **Templates** (`engine/templates.ts`): 11 working networks (basic LAN, wireless LAN, client-server, peer-to-peer, star, mesh, hybrid, two LANs over a WAN, three sites, DNS and web, faulty lab) with preview, objectives, protocols, difficulty, time, and Explore / Build / Troubleshoot. Every template passes its own checks, every fault breaks one, Build starts unsolved, and each start is a fresh copy. Five more (email, FTP, TCP/IP lab, packet switching, secure network) are listed as not available yet.
+- **Learn**: star, mesh, LAN/WAN, wired/wireless and client-server vs P2P lessons with advantages, disadvantages, a check question and links to templates.
+- **Virtual desktop**: File Manager (documents, shared folders, browse \\name or IP, copy over the network), device Packet Inspector, smartphone form factor. The "Soon" email and FTP icons were removed.
+- **Explanations**: About-this-device card, cable/WAN explanation toast when connecting, plain-English protocol note in the packet inspectors.
+- **Animation and controls**: labelled packet pills (envelope + protocol, e.g. ICMP echo, TCP SYN, DNS) travelling on the real link, switch port callouts, router decision callouts, failure marker at the device or link, Real time vs Simulation (step) mode, Reduce motion.
+
+Tests: `src/tests/networkcraft-analysis.test.ts` (templates, faults, analysis, file sharing, hubs, hostname ping) and the extended `scripts/review/networkcraft.cjs`.
+
 ## Backlog (in order)
 
 1. **Email**: SMTP/IMAP/POP3 services, accounts, email client app, IMAP vs POP3 comparison, email faults. Completes London/Manchester steps 8–10.
-2. **FTP and file sharing**: file server, permissions, FTP client app, synthetic files.
+2. **FTP**: FTP service and client app, permissions (peer-to-peer file sharing is done).
 3. **DHCP**: pools, exclusions, leases, Discover/Offer/Request/Acknowledge, static vs automatic.
 4. **Packet switching and encapsulation lab**: segmentation, numbered segments, loss, retransmission, reassembly, TCP vs UDP.
-5. **Three-site network and redundancy**: Birmingham, alternative paths, link failure (needs a documented failover model).
-6. **Client-server vs peer-to-peer** and **topology** activities (star, mesh).
+5. **Redundancy**: automatic failover over alternative paths (the three-site template uses static routes, so a cut link is not rerouted yet).
 7. **CyberCraft on NetworkCraft**: firewall device and rules, incidents on pupil-built networks, port the five missions onto `VirtualDevice`.
 8. **Shared services**: cloud save via Phase 3 project storage; XP, streaks and progress through a shared challenge/gamification engine; teacher assignment and analytics; teacher demonstration mode.
-9. Mobile devices (phone/tablet), hubs, printers, firewall and cloud assets.
+9. Firewall device, internet/WAN cloud devices, tablet; drawn assets exist, simulation does not.

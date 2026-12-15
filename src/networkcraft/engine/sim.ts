@@ -979,10 +979,9 @@ export class Simulator {
   ping(sourceId: string, target: string): PingOutcome {
     return this.run(() => {
       const src = this.source(sourceId);
-      if (!isIp(target)) {
-        const res = this.lookup(src, target);
-        target = res;
-      }
+      // A hostname on the same LAN is found by local name discovery;
+      // anything else (such as www.school.example) needs DNS.
+      if (!isIp(target)) target = this.resolveHost(src, target);
       this.emit(
         'info',
         src,
@@ -1326,9 +1325,7 @@ export class Simulator {
         'info',
         src,
         `${src.name} finds ${local.name} at ${theirs.ip} by asking the local network (local name discovery, simplified).`,
-        {
-          protocol: 'File sharing',
-        },
+        { protocol: 'System' },
       );
       return theirs.ip!;
     }

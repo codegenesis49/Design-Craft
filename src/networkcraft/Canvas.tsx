@@ -1,7 +1,14 @@
 // Network canvas renderer. It draws the topology and replays the current
 // SimEvent; it never computes network behaviour itself.
 
-import { useCallback, useMemo, useRef, useState, type DragEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from 'react';
 import {
   ReactFlow,
   Background,
@@ -21,7 +28,7 @@ import {
   type NodeProps,
   ConnectionMode,
 } from '@xyflow/react';
-import { DeviceIcon, StateBadge } from './icons';
+import { DeviceArt, StateBadge, stateText } from './icons';
 import type { Device, SimEvent, Topology, Zone } from './engine/types';
 import type { Simulator } from './engine/sim';
 import { isIp, isMask } from './engine/ip';
@@ -31,7 +38,7 @@ export type DeviceState = 'ok' | 'warn' | 'fail' | 'off';
 
 export function deviceState(d: Device, sim: Simulator): DeviceState {
   if (!d.powered) return 'off';
-  if (d.kind === 'switch') return 'ok';
+  if (d.kind === 'switch' || d.kind === 'hub') return 'ok';
   if (d.kind === 'ap') return d.ap?.ssid && d.ap.enabled ? 'ok' : 'warn';
   const addressed = d.ifaces.some(
     (i) => i.enabled && isIp(i.ip) && isMask(i.mask),
@@ -56,20 +63,34 @@ type DeviceData = {
   state: DeviceState;
   active?: SimEvent;
   ip: string;
+  size: number;
+  pending?: boolean;
 };
+
+/** Short, readable label for a packet travelling on a link. */
+export function packetLabel(e: SimEvent) {
+  const t = e.layers?.transport;
+  if (e.protocol === 'TCP' && t?.flags) return `TCP ${t.flags}`;
+  const icmp = e.layers?.internet?.icmp;
+  if (icmp)
+    return icmp === 'echo-reply'
+      ? 'ICMP reply'
+      : icmp === 'echo-request'
+        ? 'ICMP echo'
+        : 'ICMP';
+  return e.protocol;
+}
+
+const routerDecision = (e?: SimEvent) =>
+  e && (e.kind === 'packet-routed' || e.kind === 'route-unavailable');
 type ZoneData = { zone: Zone; selected?: boolean };
 
 function DeviceNode({ data, selected }: NodeProps<Node<DeviceData>>) {
-  const { device, state, active, ip } = data;
-  const kind =
-    device.kind === 'server' && device.services?.dns?.enabled
-      ? 'dns'
-      : device.kind === 'server' && device.services?.http?.enabled
-        ? 'web'
-        : device.kind;
+  const { device, state, active, ip, size, pending } = data;
+  const failed = active?.status === 'fail';
   return (
     <div
-      className={`nc-node nc-node-${device.kind} nc-${state} ${selected ? 'nc-selected' : ''} ${active ? `nc-active nc-active-${active.status}` : ''}`}
+      className={`nc-node nc-node-${device.kind} nc-${state} ${selected ? 'nc-selected' : ''} ${pending ? 'nc-pending' : ''} ${active ? `nc-active nc-active-${active.status}` : ''}`}
     >
       <Handle
         type="source"
@@ -77,15 +98,28 @@ function DeviceNode({ data, selected }: NodeProps<Node<DeviceData>>) {
         className="nc-handle"
         aria-label={`Drag to cable ${device.name}`}
       />
-      <div className="nc-node-icon">
-        <DeviceIcon kind={kind} size={42} />
+      <div className="nc-node-box">
+        <DeviceArt device={device} size={Math.round(size * 0.68)} />
         <StateBadge state={state} />
       </div>
       <div className="nc-node-name">{device.name}</div>
       {ip && <div className="nc-node-ip">{ip}</div>}
+      <div className={`nc-node-status nc-status-${state}`}>
+        {stateText[state]}
+      </div>
       {active?.ports?.length ? (
         <div className="nc-node-ports">{active.ports.join(' → ')}</div>
       ) : null}
+      {routerDecision(active) && (
+        <div className={`nc-callout ${failed ? 'nc-callout-fail' : ''}`}>
+          {active!.message}
+        </div>
+      )}
+      {failed && !routerDecision(active) && (
+        <div className="nc-callout nc-callout-fail" role="status">
+          ✖ {active!.message}
+        </div>
+      )}
     </div>
   );
 }
@@ -101,18 +135,22 @@ function ZoneNode({ data, selected }: NodeProps<Node<ZoneData>>) {
 
 type CableData = {
   wireless?: boolean;
+  wan?: boolean;
   up: boolean;
   active?: SimEvent;
   label?: string;
+  size: number;
+  motion: boolean;
+  duration: number;
 };
 
-function center(n: ReturnType<typeof useInternalNode>) {
+/** Centre of the device box (not the whole node, which includes labels). */
+function center(n: ReturnType<typeof useInternalNode>, size: number) {
   if (!n) return null;
-  const w = n.measured.width ?? 100;
-  const h = n.measured.height ?? 80;
+  const w = n.measured.width ?? size + 40;
   return {
     x: n.internals.positionAbsolute.x + w / 2,
-    y: n.internals.positionAbsolute.y + 30 + Math.min(0, h - h),
+    y: n.internals.positionAbsolute.y + size / 2,
   };
 }
 
@@ -123,18 +161,19 @@ function CableEdge({
   data,
   selected,
 }: EdgeProps<Edge<CableData>>) {
-  const a = center(useInternalNode(source));
-  const b = center(useInternalNode(target));
+  const size = data?.size ?? 58;
+  const a = center(useInternalNode(source), size);
+  const b = center(useInternalNode(target), size);
   if (!a || !b) return null;
+  const motion = data?.motion ?? true;
   const active = data?.active;
   const forward = active?.from === source;
   const [p, q] = forward || !active ? [a, b] : [b, a];
-  const path = `M${p.x},${p.y} L${q.x},${q.y}`;
   const midX = (a.x + b.x) / 2;
   const midY = (a.y + b.y) / 2;
   return (
     <g
-      className={`nc-cable ${data?.wireless ? 'nc-wireless' : ''} ${data?.up ? '' : 'nc-down'} ${selected ? 'nc-cable-selected' : ''} ${active ? 'nc-cable-active' : ''}`}
+      className={`nc-cable ${data?.wireless ? 'nc-wireless' : ''} ${data?.wan ? 'nc-wan' : ''} ${data?.up ? '' : 'nc-down'} ${selected ? 'nc-cable-selected' : ''} ${active ? 'nc-cable-active' : ''}`}
     >
       <path d={`M${a.x},${a.y} L${b.x},${b.y}`} className="nc-cable-hit" />
       <path
@@ -147,20 +186,79 @@ function CableEdge({
           ✖ cable unplugged
         </text>
       )}
-      {active && (
-        <g
-          className={`nc-packet nc-packet-${active.protocol.toLowerCase()}`}
+      {active && active.status !== 'fail' && (
+        <PacketPill
           key={active.id}
-        >
-          <circle r="9">
-            <animateMotion dur="0.7s" fill="freeze" path={path} />
-          </circle>
-          <text dy="3.5" textAnchor="middle">
-            <animateMotion dur="0.7s" fill="freeze" path={path} />
-            {active.protocol.slice(0, 4)}
+          event={active}
+          from={p}
+          to={q}
+          motion={motion}
+          seconds={data?.duration ?? 0.7}
+        />
+      )}
+      {active?.status === 'fail' && (
+        <g className="nc-link-fail" transform={`translate(${midX},${midY})`}>
+          <circle r="10" />
+          <text dy="4" textAnchor="middle">
+            ✖
           </text>
         </g>
       )}
+    </g>
+  );
+}
+
+type Point = { x: number; y: number };
+
+/**
+ * A labelled packet (envelope + protocol) travelling along the real link.
+ * Driven by requestAnimationFrame so it starts when the event is shown;
+ * with reduced motion it is drawn still, half-way along the link.
+ */
+function PacketPill({
+  event,
+  from,
+  to,
+  motion,
+  seconds,
+}: {
+  event: SimEvent;
+  from: Point;
+  to: Point;
+  motion: boolean;
+  seconds: number;
+}) {
+  const [t, setT] = useState(motion ? 0.1 : 0.5);
+  useEffect(() => {
+    if (!motion) return;
+    let raf = 0;
+    const start = performance.now();
+    const frame = (now: number) => {
+      const k = Math.min(1, (now - start) / (seconds * 1000));
+      // Travel between the two device boxes, staying visible at both ends.
+      setT(0.12 + k * 0.76);
+      if (k < 1) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [motion, seconds]);
+  const label = packetLabel(event);
+  const x = from.x + (to.x - from.x) * t;
+  const y = from.y + (to.y - from.y) * t;
+  const w = label.length * 6.4 + 26;
+  return (
+    <g
+      className={`nc-packet nc-packet-${event.protocol.toLowerCase().replace(/\s+/g, '-')}`}
+      transform={`translate(${x},${y})`}
+    >
+      <rect x={-w / 2} y="-9" width={w} height="18" rx="9" />
+      <path
+        d={`M${-w / 2 + 6},-4 h10 v8 h-10 z l5,4 l5,-4`}
+        className="nc-envelope"
+      />
+      <text x="7" dy="3.5" textAnchor="middle">
+        {label}
+      </text>
     </g>
   );
 }
@@ -182,6 +280,15 @@ type Props = {
   onConnect: (a: string, b: string) => void;
   onDrop: (preset: Preset, x: number, y: number) => void;
   onError: (message: string) => void;
+  /** Device box size in pixels (the Device size control). */
+  size: number;
+  /** Animate packets along links (off for reduced motion or step mode). */
+  motion: boolean;
+  /** Seconds a packet takes to cross a link. */
+  duration: number;
+  /** Click-two-devices cable tool: clicks go here instead of selecting. */
+  onTap?: (id: string) => void;
+  pending?: string | null;
 };
 
 export default function Canvas({
@@ -197,6 +304,11 @@ export default function Canvas({
   onConnect,
   onDrop,
   onError,
+  size,
+  motion,
+  duration,
+  onTap,
+  pending,
 }: Props) {
   const flow = useReactFlow();
   const [tick, setTick] = useState(0);
@@ -228,6 +340,8 @@ export default function Canvas({
           device,
           state: deviceState(device, sim),
           ip: primaryIp(device),
+          size,
+          pending: pending === device.id,
           active:
             active && active.at === device.id && active.kind !== 'frame-sent'
               ? active
@@ -236,14 +350,16 @@ export default function Canvas({
       })),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [topology, sim, active, selected, tick],
+    [topology, sim, active, selected, tick, size, pending],
   );
   const edges = useMemo<Edge<CableData>[]>(() => {
     const out: Edge<CableData>[] = topology.links.map((l) => {
       const a = topology.devices.find((d) => d.id === l.a.device);
       const b = topology.devices.find((d) => d.id === l.b.device);
-      const pa = a?.ifaces.find((i) => i.id === l.a.iface)?.name;
-      const pb = b?.ifaces.find((i) => i.id === l.b.iface)?.name;
+      const ia = a?.ifaces.find((i) => i.id === l.a.iface);
+      const ib = b?.ifaces.find((i) => i.id === l.b.iface);
+      const pa = ia?.name;
+      const pb = ib?.name;
       return {
         id: l.id,
         source: l.a.device,
@@ -253,8 +369,12 @@ export default function Canvas({
         ariaLabel: `Cable ${a?.name} ${pa} to ${b?.name} ${pb}`,
         data: {
           up: l.up,
+          wan: !!(ia?.wan && ib?.wan),
           active: active?.link === l.id ? active : undefined,
           label: `${pa} – ${pb}`,
+          size,
+          motion,
+          duration,
         },
       };
     });
@@ -270,10 +390,13 @@ export default function Canvas({
           wireless: true,
           up: true,
           active: active?.link === l.id ? active : undefined,
+          size,
+          motion,
+          duration,
         },
       });
     return out;
-  }, [topology, sim, active, selected]);
+  }, [topology, sim, active, selected, size, motion, duration]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -308,7 +431,7 @@ export default function Canvas({
             ),
           };
           changed = true;
-        } else if (c.type === 'select' && c.selected) onSelect(c.id);
+        } else if (c.type === 'select' && c.selected && !onTap) onSelect(c.id);
         else if (c.type === 'remove') {
           next = {
             ...next,
@@ -350,7 +473,8 @@ export default function Canvas({
 
   return (
     <div
-      className="nc-canvas"
+      className={`nc-canvas ${onTap ? 'nc-canvas-tool' : ''}`}
+      style={{ ['--nc-node' as string]: `${size}px` }}
       onDragOver={(e: DragEvent) => {
         if (e.dataTransfer.types.includes('application/x-networkcraft')) {
           e.preventDefault();
@@ -364,7 +488,11 @@ export default function Canvas({
         if (!preset) return;
         e.preventDefault();
         const p = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-        onDrop(preset, Math.round(p.x - 50), Math.round(p.y - 30));
+        onDrop(
+          preset,
+          Math.round(p.x - size / 2 - 20),
+          Math.round(p.y - size / 2),
+        );
       }}
     >
       <ReactFlow
@@ -393,7 +521,10 @@ export default function Canvas({
           }
           return true;
         }}
-        onNodeDoubleClick={(_, n) => onOpen(n.id)}
+        onNodeDoubleClick={(_, n) => !onTap && onOpen(n.id)}
+        onNodeClick={(_, n) => {
+          if (onTap && topology.devices.some((d) => d.id === n.id)) onTap(n.id);
+        }}
         onPaneClick={() => onSelect(null)}
         connectionMode={ConnectionMode.Loose}
         elevateNodesOnSelect={false}
