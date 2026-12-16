@@ -542,6 +542,78 @@ assert.equal(ms.display.responses[0].content, 'It finds the IP for a name');
 assert.equal(ms.display.code, undefined);
 assert.ok(!JSON.stringify(ms.display).includes('Nia'));
 
+// Timer and extension challenge.
+await P(() =>
+  fails(
+    db.query("select whiteboard.core('sessions', '{}')"),
+    /permission denied/,
+  ),
+);
+await P(() =>
+  fails(call('timer', { id: s4.id, op: 'start', seconds: 60 }), /./),
+);
+await T(() =>
+  fails(call('timer', { id: s4.id, op: 'start', seconds: 2 }), /between/),
+);
+await T(() => call('timer', { id: s4.id, op: 'start', seconds: 60 }));
+ms = await P(() => call('pupil_state', { token: mA.token }));
+assert.equal(ms.round.timer.seconds, 60);
+assert.ok(ms.round.timer.ends_at && ms.round.timer.server_time);
+assert.equal(ms.display.round.timer.seconds, 60, 'timer on the display');
+mt = await T(() => call('teacher_state', { id: s4.id }));
+const end1 = new Date(mt.round.timer.ends_at).getTime();
+await T(() => call('timer', { id: s4.id, op: 'add', seconds: 30 }));
+mt = await T(() => call('teacher_state', { id: s4.id }));
+assert.ok(new Date(mt.round.timer.ends_at).getTime() >= end1 + 29000);
+await T(() =>
+  fails(call('extension', { id: s4.id, text: 'Go further' }), /finished/),
+);
+await P(() =>
+  call('submit', {
+    token: mA.token,
+    round_id: ms.round.id,
+    content: 'DNS turns names into IP addresses',
+  }),
+);
+// The timer runs out, then Nia submits late.
+await db.query(
+  "update whiteboard.rounds set timer_ends_at = (select max(submitted_at) from whiteboard.responses where round_id = $1) + interval '1 millisecond' where id = $1",
+  [ms.round.id],
+);
+await P(() =>
+  call('submit', {
+    token: mB.token,
+    round_id: ms.round.id,
+    content: 'It finds the IP for a name',
+  }),
+);
+const ext = await T(() =>
+  call('extension', {
+    id: s4.id,
+    text: 'Explain why DNS results are cached.',
+  }),
+);
+assert.equal(ext.count, 1, 'only pupils who finished in time');
+ms = await P(() => call('pupil_state', { token: mA.token }));
+assert.equal(ms.followups.length, 1);
+assert.equal(ms.followups[0].question.origin, 'extension');
+assert.equal(
+  ms.round.question.text,
+  'Explain DNS.',
+  'original stays alongside',
+);
+const late = await P(() => call('pupil_state', { token: mB.token }));
+assert.equal(late.followups.length, 0, 'late finisher gets no challenge');
+mt = await T(() => call('teacher_state', { id: s4.id }));
+assert.equal(mt.followups[0].question.origin, 'extension');
+assert.ok(
+  !mt.questions.some((q) => q.text.includes('cached')),
+  'extension is not listed as a prepared question',
+);
+await T(() => call('timer', { id: s4.id, op: 'stop' }));
+mt = await T(() => call('teacher_state', { id: s4.id }));
+assert.equal(mt.round.timer, null);
+
 // Retention purge.
 await db.query(
   "update whiteboard.sessions set ended_at = now() - interval '40 days' where id = $1",

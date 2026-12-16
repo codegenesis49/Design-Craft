@@ -18,6 +18,7 @@ import {
 import { PupilRound, PupilState, useLiveState, wb } from './api';
 import { Logo, useWhiteboardTheme, ThemeButton } from './common';
 import { DisplayView, LETTERS } from './Display';
+import { ClockTimer } from './Timer';
 import './whiteboard.css';
 
 const SEAT = 'itcraft.wb.seat';
@@ -210,6 +211,9 @@ function Board({
             ? 'Teacher connected'
             : 'Waiting for teacher'}
       </span>
+      {data.status === 'active' && data.membership === 'active' && (
+        <ClockTimer timer={data.round?.timer ?? null} />
+      )}
       <span className="wb-name">{data.name}</span>
       <button
         className="wb-link"
@@ -248,7 +252,7 @@ function Board({
       </main>
     );
   return (
-    <main className="wb-pupil-main">
+    <main className={'wb-pupil-main' + (data.followups.length ? ' wide' : '')}>
       {status}
       <p className="wb-privacy">
         {data.visibility === 'live' ? (
@@ -271,29 +275,37 @@ function Board({
           <DisplayView data={data.display} compact />
         </section>
       )}
-      {data.followups.map((f) => (
-        <RoundBoard
-          key={f.id + ':' + (f.response?.attempt ?? 1)}
-          client={client}
-          token={seat.token}
-          round={f}
-          refresh={refresh}
-          followup
-        />
-      ))}
-      {data.round ? (
-        <RoundBoard
-          key={data.round.id + ':' + (data.round.response?.attempt ?? 1)}
-          client={client}
-          token={seat.token}
-          round={data.round}
-          refresh={refresh}
-        />
-      ) : (
-        <section className="wb-card centred">
-          <p>Waiting for your teacher…</p>
-        </section>
-      )}
+      <div className={'wb-split' + (data.followups.length ? ' two' : '')}>
+        <div className="wb-split-main">
+          {data.round ? (
+            <RoundBoard
+              key={data.round.id + ':' + (data.round.response?.attempt ?? 1)}
+              client={client}
+              token={seat.token}
+              round={data.round}
+              refresh={refresh}
+            />
+          ) : (
+            <section className="wb-card centred">
+              <p>Waiting for your teacher…</p>
+            </section>
+          )}
+        </div>
+        {data.followups.length > 0 && (
+          <div className="wb-split-side">
+            {data.followups.map((f) => (
+              <RoundBoard
+                key={f.id + ':' + (f.response?.attempt ?? 1)}
+                client={client}
+                token={seat.token}
+                round={f}
+                refresh={refresh}
+                followup
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </main>
   );
 }
@@ -427,7 +439,7 @@ function TextBoard({
       className={'wb-board-card' + (followup ? ' followup' : '')}
       aria-label={followup ? 'Follow-up question' : 'Whiteboard'}
     >
-      {followup && <div className="wb-tag">Your teacher asked you</div>}
+      {followup && <FollowupTag round={round} />}
       <h1 className="wb-question">
         {round.question?.text ??
           'Listen to your teacher’s question, then write your answer on your board.'}
@@ -625,7 +637,7 @@ function ChoiceBoard({
       className={'wb-board-card' + (followup ? ' followup' : '')}
       aria-label={followup ? 'Follow-up question' : 'Whiteboard'}
     >
-      {followup && <div className="wb-tag">Your teacher asked you</div>}
+      {followup && <FollowupTag round={round} />}
       <h1 className="wb-question">{round.question?.text}</h1>
       <div
         className={'wb-choices' + (locked ? ' locked' : '')}
@@ -730,5 +742,15 @@ function ChoiceBoard({
         </div>
       )}
     </section>
+  );
+}
+
+function FollowupTag({ round }: { round: PupilRound }) {
+  return round.question?.origin === 'extension' ? (
+    <div className="wb-tag extension">
+      Extension challenge: you finished in time!
+    </div>
+  ) : (
+    <div className="wb-tag">Your teacher asked you</div>
   );
 }
