@@ -717,29 +717,6 @@ export default function NetworkCraft() {
                   onError={say}
                 />
               </ReactFlowProvider>
-              {topology.devices.length === 0 && (
-                <div className="nc-empty">
-                  <p>
-                    <strong>Start building.</strong> Drag a switch and some PCs
-                    from the library, or try the London and Manchester
-                    challenge.
-                  </p>
-                  <div className="nc-row">
-                    <button
-                      className="nc-btn nc-btn-primary"
-                      onClick={() => setView('templates')}
-                    >
-                      Open a template
-                    </button>
-                    <button
-                      className="nc-btn"
-                      onClick={() => setView('challenges')}
-                    >
-                      See challenges
-                    </button>
-                  </div>
-                </div>
-              )}
             </main>
 
             <aside

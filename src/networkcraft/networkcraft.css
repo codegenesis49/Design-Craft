@@ -295,19 +295,6 @@
   flex: 1;
   min-height: 240px;
 }
-.nc-empty {
-  position: absolute;
-  left: 50%;
-  top: 55%;
-  transform: translate(-50%, -50%);
-  background: var(--nc-surface);
-  border: 1px solid var(--nc-border);
-  border-radius: 16px;
-  padding: 20px 24px;
-  text-align: center;
-  max-width: 420px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-}
 .nc-inspector {
   grid-area: insp;
   overflow: auto;
