@@ -317,6 +317,23 @@ export default function Canvas({
   pending,
 }: Props) {
   const flow = useReactFlow();
+  const host = useRef<HTMLDivElement>(null);
+  // Keep the whole demonstration visible when the console or panels resize.
+  useEffect(() => {
+    if (!host.current || typeof ResizeObserver === 'undefined') return;
+    let timer: number;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (flow.getNodes().length) void flow.fitView({ padding: 0.12 });
+      }, 100);
+    });
+    observer.observe(host.current);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [flow]);
   const [tick, setTick] = useState(0);
   const beforeDrag = useRef<Topology | null>(null);
   // Keep measured sizes across re-renders; without them React Flow hides
@@ -479,6 +496,7 @@ export default function Canvas({
 
   return (
     <div
+      ref={host}
       className={`nc-canvas ${onTap ? 'nc-canvas-tool' : ''}`}
       style={{ ['--nc-node' as string]: `${size}px` }}
       onDragOver={(e: DragEvent) => {

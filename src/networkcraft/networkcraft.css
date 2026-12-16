@@ -2111,3 +2111,90 @@ a.nc-card:hover {
 .nc-ft-fail {
   color: #ff6b7a;
 }
+
+.nc-branch {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: var(--nc-accent-soft);
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.nc-branch p {
+  margin: 0;
+}
+.nc-branch label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.nc-branch a {
+  color: var(--nc-accent);
+  font-weight: 700;
+}
+.nc-branch input:not([type='checkbox']),
+.nc-branch select {
+  width: 100%;
+}
+.nc-port-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.nc-port-grid label {
+  display: flex;
+  align-items: center;
+}
+.nc-app .nc-workspace.nc-demo {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) min(46vh, 480px);
+  grid-template-areas: 'main' 'console';
+}
+.nc-demo .nc-library,
+.nc-demo .nc-inspector,
+.nc-demo .nc-path,
+.nc-demo .nc-splitter {
+  display: none;
+}
+.nc-demo .nc-events button,
+.nc-demo .nc-inspector-pane {
+  font-size: 17px;
+}
+.nc-demo-note {
+  font-size: 17px;
+  font-weight: 700;
+  padding: 6px 12px;
+  background: var(--nc-accent-soft);
+}
+.nc-console-controls {
+  max-height: 45%;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.nc-console-grid {
+  overflow: auto;
+}
+.nc-console-grid > * {
+  min-height: 85px;
+}
+.nc-console-body .nc-result {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.nc-workspace:has(.nc-branch) .nc-canvas,
+.nc-demo .nc-canvas {
+  min-height: 0;
+}
+.nc-demo .nc-demo-note {
+  max-height: 20%;
+  overflow: auto;
+}
+.nc-branch select {
+  min-width: 0;
+}
+.nc-toast {
+  pointer-events: none;
+}

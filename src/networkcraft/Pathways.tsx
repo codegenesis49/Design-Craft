@@ -9,7 +9,6 @@ import { Preview } from './Templates';
 import {
   pathChallenges,
   pathways,
-  plannedChallenges,
   type PathChallenge,
   type PathProgress,
   type Pathway,
@@ -18,9 +17,14 @@ import type { CheckResult } from './engine/scenarios';
 
 export type PathStore = Record<string, PathProgress | undefined>;
 
-export function challengeLink(id: string) {
+export function challengeLink(
+  id: string,
+  assessment = new URLSearchParams(window.location.hash.split('?')[1]).get(
+    'assessment',
+  ) === '1',
+) {
   const base = window.location.href.split('#')[0];
-  return `${base}#/networkcraft/challenge/${id}`;
+  return `${base}#/networkcraft/challenge/${id}${assessment ? '?assessment=1' : ''}`;
 }
 
 /** XP, completed count and day streak from saved submissions. */
@@ -50,6 +54,7 @@ export function summary(store: PathStore) {
 }
 
 type PanelProps = {
+  controls?: React.ReactNode;
   challenge: PathChallenge;
   results: CheckResult[] | null;
   progress?: PathProgress;
@@ -151,6 +156,7 @@ export function PathwayBanner({
 
 /** Full challenge brief, shown in the right-hand panel's Challenge tab. */
 export function PathwayDetails({
+  controls,
   challenge: c,
   results,
   progress,
@@ -167,9 +173,11 @@ export function PathwayDetails({
   const total = c.checks.length;
   const ready = !!results && passed === total;
   const submitted = !!progress?.submitted;
+  const [assessmentCopied, setAssessmentCopied] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
     <div className="nc-path-details">
+      {controls}
       {from === 'previous' && (
         <p className="nc-meta">
           You are working on a copy of your network from challenge{' '}
@@ -178,8 +186,8 @@ export function PathwayDetails({
       )}
       {from === 'starter' && c.extends && (
         <p className="nc-meta">
-          You have not completed the previous challenge, so this starts from a
-          ready-made network.
+          This challenge starts with a ready-made network because there is no
+          compatible previous submission.
         </p>
       )}
       <h3>Scenario</h3>
@@ -291,6 +299,21 @@ export function PathwayDetails({
         >
           {copied ? 'Link copied' : 'Copy pupil link'}
         </button>
+        <button
+          className="nc-btn"
+          onClick={async () => {
+            const url = challengeLink(c.id, true);
+            try {
+              await navigator.clipboard.writeText(url);
+              setAssessmentCopied(true);
+            } catch {
+              window.prompt('Copy assessment link', url);
+            }
+          }}
+        >
+          {assessmentCopied ? 'Assessment link copied' : 'Copy assessment link'}
+        </button>
+        <small>Assessment links hide Network Intelligence in this lab.</small>
         <button className="nc-btn nc-btn-ghost" onClick={onRestart}>
           Start again
         </button>
@@ -384,7 +407,6 @@ export function ChallengeGallery({
   const s = summary(store);
   const info = pathways.find((p) => p.id === path)!;
   const playable = pathChallenges.filter((c) => c.pathway === path);
-  const planned = plannedChallenges.filter((c) => c.pathway === path);
   return (
     <div className="nc-page">
       <h1>Challenges</h1>
@@ -395,8 +417,7 @@ export function ChallengeGallery({
       <div className="nc-row nc-stats" aria-label="Your progress">
         <span className="nc-chip nc-chip-xp">⭐ {s.xp} XP</span>
         <span className="nc-chip">
-          ✔ {s.done}/{pathChallenges.length + plannedChallenges.length}{' '}
-          challenges
+          ✔ {s.done}/{pathChallenges.length} challenges
         </span>
         <span className="nc-chip">🔥 {s.streak}-day streak</span>
       </div>
@@ -423,19 +444,6 @@ export function ChallengeGallery({
             <ChallengeCard key={c.id} c={c} p={store[c.id]} onStart={onStart} />
           ))}
         </div>
-      )}
-      {planned.length > 0 && (
-        <>
-          <h2>Coming in later phases</h2>
-          <ol className="nc-planned" start={planned[0].number}>
-            {planned.map((c) => (
-              <li key={c.number}>
-                {c.title}{' '}
-                <span className="nc-meta">(development phase {c.phase})</span>
-              </li>
-            ))}
-          </ol>
-        </>
       )}
       {extra}
     </div>
