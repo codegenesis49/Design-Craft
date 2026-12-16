@@ -559,6 +559,218 @@ export function ServiceSettings({
           </button>
         </fieldset>
       )}
+      <MailSettings device={device} onChange={onChange} />
+      <FtpSettings device={device} onChange={onChange} />
     </div>
+  );
+}
+
+/** Email server settings: domain, protocols and mailboxes. */
+function MailSettings({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: Change;
+}) {
+  const s = device.services ?? {};
+  const mail = s.mail ?? {
+    enabled: false,
+    domain: 'office.example',
+    smtp: true,
+    imap: true,
+    pop3: true,
+    mailboxes: [],
+  };
+  const set = (m: Partial<typeof mail>) =>
+    onChange({ ...device, services: { ...s, mail: { ...mail, ...m } } });
+  return (
+    <>
+      <label className="nc-toggle">
+        <input
+          type="checkbox"
+          checked={mail.enabled}
+          onChange={(e) => set({ enabled: e.target.checked })}
+        />
+        Email server (SMTP, IMAP, POP3)
+      </label>
+      {mail.enabled && (
+        <fieldset className="nc-fieldset">
+          <legend>Email service</legend>
+          <Field
+            label="Email domain"
+            value={mail.domain}
+            placeholder="office.example"
+            hint="Addresses look like name@domain."
+            onChange={(domain) => set({ domain: domain.trim().toLowerCase() })}
+          />
+          {(
+            [
+              ['smtp', 'SMTP – sending and relaying email (port 25)'],
+              ['imap', 'IMAP – read email, kept on the server (port 143)'],
+              [
+                'pop3',
+                'POP3 – download email, removed from the server (port 110)',
+              ],
+            ] as const
+          ).map(([k, label]) => (
+            <label className="nc-toggle" key={k}>
+              <input
+                type="checkbox"
+                checked={mail[k]}
+                onChange={(e) => set({ [k]: e.target.checked })}
+              />
+              {label}
+            </label>
+          ))}
+          <h5>Mailboxes</h5>
+          {mail.mailboxes.map((b, i) => (
+            <div className="nc-row" key={i}>
+              <Field
+                label="User name"
+                value={b.user}
+                placeholder="amy"
+                onChange={(user) =>
+                  set({
+                    mailboxes: mail.mailboxes.map((x, j) =>
+                      j === i ? { ...x, user: user.trim().toLowerCase() } : x,
+                    ),
+                  })
+                }
+              />
+              <Field
+                label="Password (fictional)"
+                value={b.password}
+                onChange={(password) =>
+                  set({
+                    mailboxes: mail.mailboxes.map((x, j) =>
+                      j === i ? { ...x, password } : x,
+                    ),
+                  })
+                }
+              />
+              <span className="nc-meta">{b.mail.length} message(s)</span>
+              <button
+                className="nc-btn nc-btn-ghost"
+                aria-label={`Delete mailbox ${b.user}`}
+                onClick={() =>
+                  set({ mailboxes: mail.mailboxes.filter((_, j) => j !== i) })
+                }
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          <button
+            className="nc-btn"
+            onClick={() =>
+              set({
+                mailboxes: [
+                  ...mail.mailboxes,
+                  { user: '', password: '', mail: [] },
+                ],
+              })
+            }
+          >
+            + Add mailbox
+          </button>
+        </fieldset>
+      )}
+    </>
+  );
+}
+
+/** FTP server settings: accounts and upload permission. */
+function FtpSettings({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: Change;
+}) {
+  const s = device.services ?? {};
+  const ftp = s.ftp ?? {
+    enabled: false,
+    users: [],
+    allowUpload: false,
+    files: [],
+  };
+  const set = (f: Partial<typeof ftp>) =>
+    onChange({ ...device, services: { ...s, ftp: { ...ftp, ...f } } });
+  return (
+    <>
+      <label className="nc-toggle">
+        <input
+          type="checkbox"
+          checked={ftp.enabled}
+          onChange={(e) => set({ enabled: e.target.checked })}
+        />
+        FTP – File Transfer Protocol (port 21)
+      </label>
+      {ftp.enabled && (
+        <fieldset className="nc-fieldset">
+          <legend>FTP service</legend>
+          <p className="nc-hint">
+            Conventional FTP does not encrypt anything: the user name, password
+            and files can be read in the Packet Inspector.
+          </p>
+          {ftp.users.map((u, i) => (
+            <div className="nc-row" key={i}>
+              <Field
+                label="FTP user name"
+                value={u.user}
+                onChange={(user) =>
+                  set({
+                    users: ftp.users.map((x, j) =>
+                      j === i ? { ...x, user: user.trim() } : x,
+                    ),
+                  })
+                }
+              />
+              <Field
+                label="FTP password (fictional)"
+                value={u.password}
+                onChange={(password) =>
+                  set({
+                    users: ftp.users.map((x, j) =>
+                      j === i ? { ...x, password } : x,
+                    ),
+                  })
+                }
+              />
+              <button
+                className="nc-btn nc-btn-ghost"
+                aria-label={`Delete FTP user ${u.user}`}
+                onClick={() =>
+                  set({ users: ftp.users.filter((_, j) => j !== i) })
+                }
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          <button
+            className="nc-btn"
+            onClick={() =>
+              set({ users: [...ftp.users, { user: '', password: '' }] })
+            }
+          >
+            + Add FTP user
+          </button>
+          <label className="nc-toggle">
+            <input
+              type="checkbox"
+              checked={ftp.allowUpload}
+              onChange={(e) => set({ allowUpload: e.target.checked })}
+            />
+            Allow uploads
+          </label>
+          <p className="nc-meta">
+            Files on the FTP server:{' '}
+            {ftp.files.map((f) => f.name).join(', ') || 'none'}
+          </p>
+        </fieldset>
+      )}
+    </>
   );
 }

@@ -28,6 +28,8 @@ export function assetFor(d: Device): HardwareAsset {
       return 'ap';
     case 'server': {
       const s = d.services;
+      if (s?.mail?.enabled && !s.http?.enabled && !s.dns?.enabled)
+        return 'email-server';
       if (s?.dns?.enabled && !s.http?.enabled) return 'dns-server';
       if (s?.http?.enabled && !s.dns?.enabled) return 'web-server';
       if (d.sharing?.enabled && !s?.http?.enabled && !s?.dns?.enabled)
@@ -41,7 +43,14 @@ export function assetFor(d: Device): HardwareAsset {
 export function presetFor(d: Device): Preset {
   const a = assetFor(d);
   if (a === 'desktop') return 'pc';
-  if (a === 'dns-server' || a === 'web-server' || a === 'file-server') return a;
+  if (
+    a === 'dns-server' ||
+    a === 'web-server' ||
+    a === 'file-server' ||
+    a === 'email-server'
+  )
+    return a;
+  if (d.services?.ftp?.enabled) return 'ftp-server';
   return d.kind;
 }
 

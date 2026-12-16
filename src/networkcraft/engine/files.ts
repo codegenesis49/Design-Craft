@@ -82,5 +82,75 @@ export function receivedFiles(topo: Topology, deviceId: string) {
   return [
     ...(d.files ?? []),
     ...(d.sharing?.folders.flatMap((f) => f.files) ?? []),
+    ...(d.services?.ftp?.files ?? []),
   ].filter((f) => f.from && f.from.id !== deviceId);
+}
+
+/** Download a file from an FTP server into a local folder. */
+export function ftpDownload(
+  topo: Topology,
+  sim: Simulator,
+  sourceId: string,
+  target: string,
+  login: { user: string; password: string },
+  file: string,
+  into: LocalFolder = 'Received Files',
+): Transfer {
+  const outcome = sim.ftpGet(
+    sourceId,
+    target,
+    login.user,
+    login.password,
+    file,
+  );
+  if (!outcome.ok || !outcome.file || !outcome.device)
+    return { outcome, topology: topo };
+  const remote = topo.devices.find((d) => d.id === outcome.device)!;
+  const copy: VFile = {
+    ...outcome.file,
+    folder: into,
+    from: { id: remote.id, name: remote.name, via: 'FTP' },
+  };
+  return {
+    outcome,
+    topology: updateDevice(topo, sourceId, (d) => ({
+      ...d,
+      files: put(d.files ?? [], copy),
+    })),
+  };
+}
+
+/** Upload a local file to an FTP server that allows uploads. */
+export function ftpUpload(
+  topo: Topology,
+  sim: Simulator,
+  sourceId: string,
+  target: string,
+  login: { user: string; password: string },
+  file: VFile,
+): Transfer {
+  const outcome = sim.ftpPut(
+    sourceId,
+    target,
+    login.user,
+    login.password,
+    file,
+  );
+  if (!outcome.ok || !outcome.device) return { outcome, topology: topo };
+  const src = topo.devices.find((d) => d.id === sourceId)!;
+  const copy: VFile = {
+    name: file.name,
+    text: file.text,
+    from: { id: src.id, name: src.name, via: 'FTP' },
+  };
+  return {
+    outcome,
+    topology: updateDevice(topo, outcome.device, (d) => ({
+      ...d,
+      services: {
+        ...d.services,
+        ftp: { ...d.services!.ftp!, files: put(d.services!.ftp!.files, copy) },
+      },
+    })),
+  };
 }

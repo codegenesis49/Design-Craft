@@ -12,6 +12,7 @@ import { PacketInspector, ProtocolNote, type Trace } from './Console';
 import type { SimEvent, VFile } from './engine/types';
 import { cidr } from './engine/ip';
 import { FileManager, FileTransfer } from './FileApps';
+import EmailApp from './EmailApp';
 
 type Props = {
   device: Device;
@@ -95,6 +96,26 @@ export default function DeviceDesktop({
       pinned: true,
       render: () => <Browser device={device} sim={sim} onOutcome={onOutcome} />,
     },
+    ...(device.kind !== 'server'
+      ? [
+          {
+            id: 'email',
+            label: 'Email Client',
+            icon: '✉️',
+            pinned: true,
+            render: () => (
+              <EmailApp
+                device={device}
+                topology={topology}
+                sim={sim}
+                onChange={onChange}
+                onTopology={onTopology}
+                onOutcome={onOutcome}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       id: 'cmd',
       label: 'Command Prompt',

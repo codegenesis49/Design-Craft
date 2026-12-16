@@ -438,3 +438,358 @@ export function switchLearned(n: number): Check {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Network Administrator requirements: sharing, servers and services.
+
+const servers = (topo: Topology) => of(topo, ['server']);
+const clients = (topo: Topology) =>
+  of(topo, COMPUTERS).filter((d) => addressOf(d)?.ip);
+
+/** Files a device holds that arrived from another device of the given kinds. */
+function arrivals(topo: Topology, d: Device, fromKinds: DeviceKind[]) {
+  return receivedFiles(topo, d.id).filter((f) => {
+    const src = topo.devices.find((x) => x.id === f.from!.id);
+    return src && fromKinds.includes(src.kind);
+  });
+}
+
+/** Peer-to-peer: two computers share folders and each has received a file from another computer. */
+export function peerToPeerSharing(): Check {
+  return {
+    id: 'p2p',
+    label:
+      'At least two computers share a folder and have each received a file from another computer (peer-to-peer)',
+    investigate:
+      'Turn on sharing on two computers (File Manager, Share in…), then download a file on each one from the other.',
+    run: (_, topo) => {
+      const sharing = of(topo, COMPUTERS).filter(
+        (d) => d.sharing?.enabled && d.sharing.folders.length,
+      );
+      const both = sharing.filter((d) => arrivals(topo, d, COMPUTERS).length);
+      return both.length >= 2
+        ? {
+            pass: true,
+            evidence: `${both.map((d) => `${d.name} shares and received ${arrivals(topo, d, COMPUTERS)[0].name} from ${arrivals(topo, d, COMPUTERS)[0].from!.name}`).join('; ')}.`,
+          }
+        : {
+            pass: false,
+            evidence: `${sharing.length} computer(s) share folders; ${both.length} of them also received a file from another computer (need 2).`,
+          };
+    },
+  };
+}
+
+/** Centralised storage: a server's writable shared folder holds files uploaded by several computers. */
+export function centralStorage(n = 2): Check {
+  return {
+    id: 'central-storage',
+    label: `A file server stores files uploaded by at least ${n} different computers`,
+    investigate:
+      'Add a File server, make its shared folder read & write, then use File Transfer (Upload) from different computers.',
+    run: (_, topo) => {
+      for (const s of servers(topo)) {
+        if (!s.sharing?.enabled) continue;
+        const uploaders = new Set(
+          s.sharing.folders
+            .flatMap((f) => f.files)
+            .filter((f) => f.from && f.from.id !== s.id)
+            .map((f) => f.from!.name),
+        );
+        if (uploaders.size >= n)
+          return {
+            pass: true,
+            evidence: `${s.name} holds files from ${[...uploaders].join(', ')}.`,
+          };
+      }
+      return {
+        pass: false,
+        evidence: `No file server holds uploads from ${n} different computers yet.`,
+      };
+    },
+  };
+}
+
+/** Client-server: several computers downloaded a file from a server. */
+export function clientsDownloaded(n = 3): Check {
+  return {
+    id: 'clients-downloaded',
+    label: `At least ${n} computers have downloaded a file from a server`,
+    investigate:
+      'On each computer open File Transfer, connect to the server and download a file.',
+    run: (_, topo) => {
+      const got = of(topo, COMPUTERS).filter(
+        (d) => arrivals(topo, d, ['server']).length,
+      );
+      return {
+        pass: got.length >= n,
+        evidence: got.length
+          ? `${got.map((d) => d.name).join(', ')} downloaded from a server (need ${n}).`
+          : 'No computer has downloaded a file from a server yet.',
+      };
+    },
+  };
+}
+
+/** One device received files both from a peer and uploaded to a server (hybrid use). */
+export function hybridUse(kinds: DeviceKind[] = COMPUTERS): Check {
+  return {
+    id: 'hybrid',
+    label: `One ${kinds.map((k) => kindName[k]).join('/')} has used both models: it received a file from another computer and uploaded a file to a server`,
+    investigate:
+      'Pick one computer: download a file from another computer’s shared folder, then upload a file to the file server.',
+    run: (_, topo) => {
+      for (const d of of(topo, kinds)) {
+        const peer = arrivals(topo, d, COMPUTERS);
+        const uploaded = servers(topo).some((s) =>
+          receivedFiles(topo, s.id).some((f) => f.from!.id === d.id),
+        );
+        if (peer.length && uploaded)
+          return {
+            pass: true,
+            evidence: `${d.name} received ${peer[0].name} from ${peer[0].from!.name} (peer-to-peer) and uploaded to a server (client-server).`,
+          };
+      }
+      return {
+        pass: false,
+        evidence: 'No single computer has done both yet.',
+      };
+    },
+  };
+}
+
+/** Every computer gets a web page from a web server (by IP address, or by name). */
+export function webReachable(byName: boolean): Check {
+  return {
+    id: byName ? 'web-name' : 'web-ip',
+    label: byName
+      ? 'Every computer opens the intranet by its domain name (DNS works)'
+      : 'Every computer opens the web server’s home page by its IP address',
+    investigate: byName
+      ? 'Add a DNS server with a record (name → web server IP), turn DNS on, and set each computer’s DNS server address.'
+      : 'Turn on HTTP on the server and check its address, then try http://<server IP> in the Web Browser.',
+    run: (sim, topo) => {
+      const web = servers(topo).find((s) => s.services?.http?.enabled);
+      if (!web)
+        return { pass: false, evidence: 'No server has HTTP switched on.' };
+      const webIp = addressOf(web)?.ip;
+      let host = webIp ?? '';
+      if (byName) {
+        const rec = servers(topo)
+          .filter((s) => s.services?.dns?.enabled)
+          .flatMap((s) => s.services!.dns!.records)
+          .find((r) => r.ip === webIp && r.name);
+        if (!rec)
+          return {
+            pass: false,
+            evidence: `No DNS server has a record pointing at ${web.name} (${webIp ?? 'no IP'}).`,
+          };
+        host = rec.name;
+      }
+      const cs = clients(topo);
+      if (!cs.length)
+        return { pass: false, evidence: 'No computers have IP addresses.' };
+      for (const c of cs) {
+        const r = sim.browse(c.id, `http://${host}/`);
+        if (!r.ok)
+          return {
+            pass: false,
+            evidence: `${c.name} → http://${host}: ${r.message}`,
+          };
+      }
+      return {
+        pass: true,
+        evidence: `${cs.length} computer(s) loaded http://${host} from ${web.name}.`,
+      };
+    },
+  };
+}
+
+/** A mail server is set up with SMTP and mailboxes. */
+export function mailServer(n = 2): Check {
+  return {
+    id: 'mail-server',
+    label: `An email server runs SMTP for a domain and has at least ${n} mailboxes with passwords`,
+    investigate:
+      'Add an Email server, set its domain, keep SMTP on and add mailboxes (user name and password).',
+    run: (_, topo) => {
+      const m = servers(topo).find((s) => s.services?.mail?.enabled);
+      const mail = m?.services?.mail;
+      if (!m || !mail)
+        return { pass: false, evidence: 'No server has the email service on.' };
+      const boxes = mail.mailboxes.filter((b) => b.user && b.password);
+      const ok = mail.smtp && !!mail.domain && boxes.length >= n;
+      return {
+        pass: ok,
+        evidence: `${m.name}: domain ${mail.domain || 'not set'}, SMTP ${mail.smtp ? 'on' : 'off'}, ${boxes.length} mailbox(es).`,
+      };
+    },
+  };
+}
+
+const sentMail = (topo: Topology) =>
+  topo.devices.flatMap((d) => (d.email?.sent ?? []).map((m) => ({ d, m })));
+const stored = (topo: Topology) =>
+  servers(topo).flatMap((s) =>
+    (s.services?.mail?.mailboxes ?? []).flatMap((b) =>
+      b.mail.map((m) => ({ s, b, m })),
+    ),
+  );
+const inboxes = (topo: Topology) =>
+  topo.devices.flatMap((d) => (d.email?.inbox ?? []).map((m) => ({ d, m })));
+
+/** An email sent with SMTP reached a mailbox. */
+export function mailDelivered(): Check {
+  return {
+    id: 'mail-delivered',
+    label:
+      'An email sent from a computer was delivered to another person’s mailbox',
+    investigate:
+      'Set up the Email Client account (address, password, mail server), then send an email to another mailbox on the server.',
+    run: (_, topo) => {
+      const ids = new Set([
+        ...stored(topo).map((x) => x.m.id),
+        ...inboxes(topo).map((x) => x.m.id),
+      ]);
+      const hit = sentMail(topo).find(
+        (x) => ids.has(x.m.id) && x.m.to !== x.m.from,
+      );
+      return hit
+        ? {
+            pass: true,
+            evidence: `${hit.d.name} sent “${hit.m.subject}” to ${hit.m.to}, and it was delivered.`,
+          }
+        : {
+            pass: false,
+            evidence:
+              'No delivered email found. Emails that failed to send are not stored.',
+          };
+    },
+  };
+}
+
+/** Mail read with IMAP on at least n devices while it stays on the server. */
+export function imapRead(n = 2): Check {
+  return {
+    id: 'imap-read',
+    label: `The same email was read with IMAP on ${n} devices and is still on the server`,
+    investigate:
+      'Set the same account on two devices with Incoming mail = IMAP, then press Check mail on both.',
+    run: (_, topo) => {
+      for (const { s, m } of stored(topo)) {
+        const readers = inboxes(topo).filter(
+          (x) => x.m.id === m.id && x.m.via === 'IMAP',
+        );
+        if (readers.length >= n)
+          return {
+            pass: true,
+            evidence: `“${m.subject}” is still on ${s.name} and was read on ${readers.map((x) => x.d.name).join(' and ')}.`,
+          };
+      }
+      return {
+        pass: false,
+        evidence: `No email has been read with IMAP on ${n} devices yet.`,
+      };
+    },
+  };
+}
+
+/** Mail downloaded with POP3 and removed from the server. */
+export function pop3Read(): Check {
+  return {
+    id: 'pop3-read',
+    label: 'An email was downloaded with POP3 and is no longer on the server',
+    investigate:
+      'Set an account to Incoming mail = POP3, send it an email, then press Check mail.',
+    run: (_, topo) => {
+      const onServer = new Set(stored(topo).map((x) => x.m.id));
+      const hit = inboxes(topo).find(
+        (x) => x.m.via === 'POP3' && !onServer.has(x.m.id),
+      );
+      return hit
+        ? {
+            pass: true,
+            evidence: `${hit.d.name} downloaded “${hit.m.subject}” with POP3; the server no longer has it.`,
+          }
+        : {
+            pass: false,
+            evidence: 'No email has been downloaded with POP3 yet.',
+          };
+    },
+  };
+}
+
+/** Every device with an email account can log in and read its mailbox now. */
+export function mailboxesWork(): Check {
+  return {
+    id: 'mail-login',
+    label:
+      'Every device with an email account can connect and read its mailbox',
+    investigate:
+      'Check the address, password and mail server in Account settings, and that IMAP/POP3 is on at the server.',
+    run: (sim, topo) => {
+      const users = topo.devices.filter((d) => d.email?.address);
+      if (!users.length)
+        return {
+          pass: false,
+          evidence: 'No device has an email account set up.',
+        };
+      for (const d of users) {
+        const r = sim.fetchMail(d.id);
+        if (!r.ok) return { pass: false, evidence: `${d.name}: ${r.message}` };
+      }
+      return {
+        pass: true,
+        evidence: `${users.map((d) => `${d.name} (${d.email!.incoming})`).join(', ')} can read mail.`,
+      };
+    },
+  };
+}
+
+/** An FTP server is running with an account. */
+export function ftpServer(): Check {
+  return {
+    id: 'ftp-server',
+    label:
+      'An FTP server is running with at least one user account and allows uploads',
+    investigate:
+      'Add an FTP server (or turn on FTP on a server), add a user name and password and tick Allow uploads.',
+    run: (_, topo) => {
+      const s = servers(topo).find((x) => x.services?.ftp?.enabled);
+      const ftp = s?.services?.ftp;
+      if (!s || !ftp) return { pass: false, evidence: 'No server has FTP on.' };
+      const users = ftp.users.filter((u) => u.user && u.password);
+      return {
+        pass: users.length > 0 && ftp.allowUpload,
+        evidence: `${s.name}: ${users.length} FTP user(s), uploads ${ftp.allowUpload ? 'allowed' : 'not allowed'}.`,
+      };
+    },
+  };
+}
+
+/** Files moved by FTP in both directions. */
+export function ftpTransfers(): Check {
+  return {
+    id: 'ftp-transfers',
+    label: 'A computer downloaded a file by FTP and uploaded a file by FTP',
+    investigate:
+      'In File Transfer choose FTP, log in with the FTP user, then Download one file and Upload another.',
+    run: (_, topo) => {
+      const down = of(topo, COMPUTERS).flatMap((d) =>
+        receivedFiles(topo, d.id)
+          .filter((f) => f.from?.via === 'FTP')
+          .map((f) => `${d.name} downloaded ${f.name}`),
+      );
+      const up = servers(topo).flatMap((s) =>
+        (s.services?.ftp?.files ?? [])
+          .filter((f) => f.from?.via === 'FTP' && f.from.id !== s.id)
+          .map((f) => `${f.from!.name} uploaded ${f.name} to ${s.name}`),
+      );
+      return {
+        pass: down.length > 0 && up.length > 0,
+        evidence:
+          [...down, ...up].join('; ') || 'No files have moved by FTP yet.',
+      };
+    },
+  };
+}

@@ -51,7 +51,7 @@ export type VFile = {
   text: string;
   /** Local folder (default Documents). Not used inside shared folders. */
   folder?: LocalFolder;
-  from?: { id: string; name: string };
+  from?: { id: string; name: string; via?: 'FTP' | 'File sharing' };
 };
 export type SharedFolder = {
   name: string;
@@ -61,10 +61,51 @@ export type SharedFolder = {
 };
 export type FileSharing = { enabled: boolean; folders: SharedFolder[] };
 
+/** A fictional email message. Text only, never executed. */
+export type Mail = {
+  id: string;
+  from: string;
+  to: string;
+  subject: string;
+  body: string;
+  /** How a client received it (IMAP leaves it on the server, POP3 removes it). */
+  via?: 'IMAP' | 'POP3';
+};
+export type Mailbox = { user: string; password: string; mail: Mail[] };
+/** Mail server: SMTP sends and relays, IMAP and POP3 let clients read mailboxes. */
+export type MailService = {
+  enabled: boolean;
+  /** Addresses this server is responsible for, e.g. office.example. */
+  domain: string;
+  smtp: boolean;
+  imap: boolean;
+  pop3: boolean;
+  mailboxes: Mailbox[];
+};
+/** A client's email account settings and its local copy of messages. */
+export type EmailAccount = {
+  address: string;
+  password: string;
+  /** Mail server name or IP address. */
+  server: string;
+  incoming: 'IMAP' | 'POP3';
+  inbox: Mail[];
+  sent: Mail[];
+};
+/** Simplified FTP server: one folder, accounts, optional uploads. */
+export type FtpService = {
+  enabled: boolean;
+  users: { user: string; password: string }[];
+  allowUpload: boolean;
+  files: VFile[];
+};
+
 export type Services = {
   http?: { enabled: boolean; pages: WebPage[] };
   https?: { enabled: boolean };
   dns?: { enabled: boolean; records: DnsRecord[] };
+  mail?: MailService;
+  ftp?: FtpService;
 };
 
 export type WirelessClient = { ssid: string; password: string };
@@ -95,6 +136,8 @@ export type Device = {
   ap?: WirelessAp;
   /** Files on this device (its Documents folder). */
   files?: VFile[];
+  /** Email client settings (computers and phones). */
+  email?: EmailAccount;
   /** Folders this device shares with others (peer-to-peer or file server). */
   sharing?: FileSharing;
   /** Management address of a switch or access point (optional). */

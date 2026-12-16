@@ -58,6 +58,13 @@ function servicesOf(d: Device): string[] {
   if (s?.https?.enabled && s.http?.enabled)
     out.push('HTTPS – HTTP Secure (web)');
   if (s?.dns?.enabled) out.push('DNS – Domain Name System');
+  if (s?.mail?.enabled) {
+    if (s.mail.smtp) out.push('SMTP – Simple Mail Transfer Protocol (email)');
+    if (s.mail.imap)
+      out.push('IMAP – Internet Message Access Protocol (email)');
+    if (s.mail.pop3) out.push('POP3 – Post Office Protocol 3 (email)');
+  }
+  if (s?.ftp?.enabled) out.push('FTP – File Transfer Protocol');
   if (d.sharing?.enabled) out.push('File sharing');
   return out;
 }
