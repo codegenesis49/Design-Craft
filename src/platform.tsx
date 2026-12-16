@@ -166,10 +166,10 @@ function PublicLayout({
             <ThemeToggle {...theme} />
             <Link
               className="join-game"
-              to="/whiteboard/join"
-              aria-label="Join Whiteboard"
+              to="/whiteboard"
+              aria-label="Whiteboards"
             >
-              <PenLine size={16} /> <span>Join Whiteboard</span>
+              <PenLine size={16} /> <span>Whiteboards</span>
             </Link>
             <Link className="join-game" to="/join-game" aria-label="Join Game">
               <Zap size={16} /> <span>Join Game</span>

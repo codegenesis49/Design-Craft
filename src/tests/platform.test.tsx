@@ -54,6 +54,10 @@ it('exposes all six tools and keeps working labs directly accessible', () => {
   expect(labs.getByText('SQLCraft').closest('a')?.getAttribute('href')).toBe(
     '/sqlcraft',
   );
+  expect(labs.queryByText('Whiteboards')).toBeNull();
+  expect(
+    screen.getByRole('link', { name: 'Whiteboards' }).getAttribute('href'),
+  ).toBe('/whiteboard');
   fireEvent.click(labs.getByText('DesignCraft'));
   expect(
     screen.getByRole('navigation', { name: 'Main navigation' }),
@@ -74,9 +78,7 @@ it('keeps the project library public and the personal project preview protected'
   fireEvent.click(screen.getByText('Explore project'));
   expect(screen.getByText('Project outline')).toBeTruthy();
   fireEvent.click(screen.getByText('View in My Workspace'));
-  expect(
-    screen.getByRole('heading', { name: 'Welcome back' }),
-  ).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeTruthy();
   expect(screen.queryByText('Project outline')).toBeNull();
 });
 
