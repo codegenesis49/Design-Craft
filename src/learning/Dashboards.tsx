@@ -24,6 +24,7 @@ import {
   FolderPlus,
   ChartColumn,
   Zap,
+  PenLine,
 } from 'lucide-react';
 import { LabGrid, Labs, ProjectLibrary } from '../platform/Catalog';
 import { Curriculum } from '../platform/Public';
@@ -37,6 +38,16 @@ import { useWorkspace } from '../data/workspace';
 import { validActivity } from '../sqlcraft/preferences';
 
 const TeacherLive = lazy(() => import('../live/TeacherLive'));
+const TeacherWhiteboard = lazy(() => import('../whiteboard/TeacherHome'));
+
+function OpenWhiteboard() {
+  return (
+    <Link className="panel feature host-live" to="/teacher/whiteboard">
+      <PenLine />
+      Digital Whiteboard
+    </Link>
+  );
+}
 
 // Available even when classroom services are switched off.
 function HostLiveGame() {
@@ -855,6 +866,12 @@ export function Teacher() {
     setTab('Overview');
     setNotice('');
   }, [pathname]);
+  if (page === 'whiteboard')
+    return (
+      <Suspense fallback={<p role="status">Loading Digital Whiteboard…</p>}>
+        <TeacherWhiteboard />
+      </Suspense>
+    );
   if (page === 'itcraft-live')
     return (
       <Suspense fallback={<p role="status">Loading ITCraft Live…</p>}>
@@ -878,6 +895,7 @@ export function Teacher() {
       <div className="learning">
         <h1>Teacher dashboard</h1>
         <div className="cards">
+          <OpenWhiteboard />
           <HostLiveGame />
         </div>
         {status}
@@ -976,6 +994,7 @@ export function Teacher() {
           {title}
         </Link>
       ))}
+      <OpenWhiteboard />
       <HostLiveGame />
     </div>
   );

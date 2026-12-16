@@ -775,3 +775,45 @@
     width: 30px;
   }
 }
+
+/* Homepage banner */
+.panel.wb-banner {
+  display: flex;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+  padding: 22px 26px;
+  border: 2px solid var(--primary);
+}
+.wb-banner h2 {
+  margin: 2px 0 4px;
+  font-family: 'Nunito', Inter, system-ui, sans-serif;
+  font-weight: 800;
+}
+.wb-banner p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.wb-banner > div:nth-child(2) {
+  flex: 1 1 320px;
+}
+.wb-banner-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wb-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wb-banner-actions a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}

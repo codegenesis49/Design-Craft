@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   Menu,
   Moon,
+  PenLine,
   PanelLeft,
   Settings,
   Sun,
@@ -86,6 +87,7 @@ export function isPlatformPath(path: string) {
   return (
     path === '/' ||
     /^\/projects\/?$/.test(path) ||
+    path === '/whiteboard' ||
     /^\/(curriculum|labs|project-library|examprep|classwork|homework|about|privacy|contact)(\/|$)/.test(
       path,
     )
@@ -162,6 +164,13 @@ function PublicLayout({
           <Brand />
           <nav aria-label="Main navigation">
             <ThemeToggle {...theme} />
+            <Link
+              className="join-game"
+              to="/whiteboard/join"
+              aria-label="Join Whiteboard"
+            >
+              <PenLine size={16} /> <span>Join Whiteboard</span>
+            </Link>
             <Link className="join-game" to="/join-game" aria-label="Join Game">
               <Zap size={16} /> <span>Join Game</span>
             </Link>
@@ -232,6 +241,7 @@ const teaching = [
       ['/assignments', 'Assignments', ClipboardList],
       ['/projects', 'Projects', FolderKanban],
       ['/challenges', 'Challenges', Trophy],
+      ['/whiteboard', 'Digital Whiteboard', PenLine],
       ['/itcraft-live', 'ITCraft Live', Zap],
       ['/live', 'Live Monitor', Activity],
       ['/reports', 'Reports', ChartColumn],

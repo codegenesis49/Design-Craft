@@ -34,6 +34,9 @@ import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
 
 const JoinGame = lazy(() => import('../live/JoinGame'));
+const JoinWhiteboard = lazy(() => import('../whiteboard/Join'));
+const WhiteboardHost = lazy(() => import('../whiteboard/Host'));
+const WhiteboardProjector = lazy(() => import('../whiteboard/Projector'));
 
 const protectedPath = /^\/(account|dashboard|workspace|teacher)(\/|$)/;
 const verificationUrl = () => window.location.origin + window.location.pathname;
@@ -221,6 +224,34 @@ export function AuthGate({
     (!visitor?.ticket || !location.pathname.startsWith('/dashboard'))
   )
     return <Navigate to="/login" replace state={{ destination: location }} />;
+  // Digital Whiteboard: pupils join with a code and a name, signed in or not.
+  if (location.pathname === '/whiteboard/join')
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <JoinWhiteboard
+          client={authClient}
+          displayName={
+            user && !teacher(user)
+              ? String(user.user_metadata?.display_name ?? '').slice(0, 24)
+              : ''
+          }
+        />
+      </Suspense>
+    );
+  // The live teacher dashboard and classroom display use the full screen.
+  // Only teachers reach them (checked above); the server checks again.
+  const whiteboardScreen =
+    /^\/teacher\/whiteboard\/(host|project)\/[\w-]+$/.exec(location.pathname);
+  if (whiteboardScreen && teacher(user))
+    return (
+      <Suspense fallback={<p role="status">Loading Digital Whiteboard…</p>}>
+        {whiteboardScreen[1] === 'host' ? (
+          <WhiteboardHost client={authClient} />
+        ) : (
+          <WhiteboardProjector client={authClient} />
+        )}
+      </Suspense>
+    );
   if (authPage && user && !(restored && verificationError)) {
     const destination = location.state?.destination;
     const pathname = destination?.pathname;
