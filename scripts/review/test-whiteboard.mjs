@@ -1,0 +1,225 @@
+// Digital Whiteboard server rules on PGlite: run with
+//   node scripts/review/test-whiteboard.mjs
+import assert from 'node:assert/strict';
+import { database, signUp, as } from './db.mjs';
+const db = await database();
+const teacher = await signUp(db, 't@example.test', { account_type: 'teacher' });
+const other = await signUp(db, 'o@example.test', { account_type: 'teacher' });
+const learner = await signUp(db, 'l@example.test', {});
+const call = (action, payload = {}) =>
+  db.query('select public.whiteboard($1, $2) v', [action, JSON.stringify(payload)]).then((r) => r.rows[0].v);
+const fails = (promise, pattern) => assert.rejects(promise, pattern);
+const T = (fn) => as(db, teacher, fn);
+const P = (fn) => as(db, null, fn);
+
+// Only teachers create sessions; tables are not reachable directly.
+await P(() => fails(call('create_session', {}), /Teacher access/));
+await as(db, learner, () => fails(call('create_session', {}), /Teacher access/));
+await P(() => fails(db.query('select * from whiteboard.sessions'), /permission denied/));
+await P(() => fails(db.query('select * from whiteboard.answer_keys'), /permission denied/));
+await P(() => fails(db.query('select whiteboard.purge()'), /permission denied/));
+
+const created = await T(() => call('create_session', { title: 'Year 11 Computer Science', topic: 'Network protocols' }));
+assert.match(created.code, /^\d{6}$/);
+const id = created.id;
+await as(db, other, () => fails(call('teacher_state', { id }), /not found/));
+
+// Joining.
+await P(() => fails(call('join', { code: '000000', name: 'Ada' }), /Check the code/));
+const ada = await P(() => call('join', { code: created.code, name: 'Ada' }));
+const bo = await P(() => call('join', { code: created.code, name: 'Bo' }));
+await P(() => fails(call('join', { code: created.code, name: 'ada' }), /already uses that name/));
+await P(() => fails(call('join', { code: created.code, name: 'x' }), /2 to 24/));
+assert.equal(ada.status, 'active');
+assert.ok(ada.token.length >= 32);
+
+// Quick Whiteboard: a blank board is open immediately.
+let st = await P(() => call('pupil_state', { token: ada.token }));
+assert.equal(st.round.question, null);
+const quick = st.round.id;
+await P(() => call('save', { token: ada.token, round_id: quick, content: 'draft words' }));
+let ts = await T(() => call('teacher_state', { id }));
+let a = ts.round.responses.find((r) => r.participant_id === ts.participants.find((p) => p.name === 'Ada').id);
+assert.equal(a.content, null, 'drafts are not shown outside Live Writing');
+assert.equal(a.writing, true);
+await P(() => call('submit', { token: ada.token, round_id: quick, content: 'final words' }));
+// A repeated click is accepted once.
+await P(() => call('submit', { token: ada.token, round_id: quick, content: 'final words' }));
+await P(() => fails(call('submit', { token: ada.token, round_id: quick, content: 'changed' }), /already been submitted/));
+ts = await T(() => call('teacher_state', { id }));
+a = ts.round.responses.find((r) => r.status === 'submitted');
+assert.equal(a.content, 'final words');
+assert.equal(ts.round.responses.length, 1);
+
+// Draft questions stay private; answer keys stay private until reveal.
+const q1 = await T(() =>
+  call('save_question', { id, text: 'Which TCP/IP layer handles IP addressing?', model_answer: 'Network (Internet) layer', explanation: 'It routes packets.' }),
+);
+st = await P(() => call('pupil_state', { token: bo.token }));
+assert.equal(st.round.id, quick, 'a saved draft does not change the pupil board');
+assert.ok(!JSON.stringify(st).includes('TCP/IP'));
+await T(() => call('publish', { id, question_id: q1.question_id }));
+st = await P(() => call('pupil_state', { token: bo.token }));
+assert.equal(st.round.question.text, 'Which TCP/IP layer handles IP addressing?');
+assert.equal(st.round.answer, null);
+assert.ok(!JSON.stringify(st).includes('Internet layer'));
+// The old round is closed: stale submissions are refused.
+await P(() => fails(call('submit', { token: bo.token, round_id: quick, content: 'late' }), /moved on/));
+const r1 = st.round.id;
+await P(() => call('submit', { token: bo.token, round_id: r1, content: 'Transport layer' }));
+// Pupils never see each other's answers.
+st = await P(() => call('pupil_state', { token: ada.token }));
+assert.ok(!JSON.stringify(st).includes('Transport layer'));
+
+// Lock: no edits; unlock: edits allowed again.
+await T(() => call('lock', { id }));
+await P(() => fails(call('save', { token: ada.token, round_id: r1, content: 'x' }), /locked/));
+await T(() => call('unlock', { id }));
+await P(() => call('save', { token: ada.token, round_id: r1, content: 'Network' }));
+
+// Feedback is private to its pupil; revision keeps the original.
+ts = await T(() => call('teacher_state', { id }));
+const boId = ts.participants.find((p) => p.name === 'Bo').id;
+const boResp = ts.round.responses.find((r) => r.participant_id === boId);
+await T(() => call('feedback', { response_id: boResp.id, comment: 'Think about where IP addresses are used.', assessment: 'incorrect' }));
+await T(() => call('request_revision', { response_id: boResp.id, note: 'Which layer routes packets?' }));
+st = await P(() => call('pupil_state', { token: bo.token }));
+assert.equal(st.round.response.attempt, 2);
+assert.equal(st.round.response.original, 'Transport layer');
+assert.equal(st.round.feedback[0].comment, 'Think about where IP addresses are used.');
+assert.ok(!JSON.stringify(st).includes('incorrect'), 'assessment labels stay with the teacher');
+const adaSt = await P(() => call('pupil_state', { token: ada.token }));
+assert.ok(!JSON.stringify(adaSt).includes('Think about'), 'other pupils never get feedback');
+await P(() => call('submit', { token: bo.token, round_id: r1, content: 'Network layer' }));
+ts = await T(() => call('teacher_state', { id }));
+assert.deepEqual(
+  ts.round.responses.filter((r) => r.participant_id === boId).map((r) => r.content),
+  ['Transport layer', 'Network layer'],
+);
+
+// Teacher-controlled reveal.
+await T(() => call('reveal', { id }));
+st = await P(() => call('pupil_state', { token: bo.token }));
+assert.equal(st.round.answer.model_answer, 'Network (Internet) layer');
+assert.equal(st.round.answer.explanation, 'It routes packets.');
+
+// Individual follow-up reaches only its recipient.
+const adaId = ts.participants.find((p) => p.name === 'Ada').id;
+const fu = await T(() => call('followup', { id, participant_ids: [adaId], text: 'Which address does a router inspect?' }));
+st = await P(() => call('pupil_state', { token: ada.token }));
+assert.equal(st.followups.length, 1);
+assert.equal(st.followups[0].question.text, 'Which address does a router inspect?');
+st = await P(() => call('pupil_state', { token: bo.token }));
+assert.equal(st.followups.length, 0);
+await P(() => fails(call('submit', { token: bo.token, round_id: fu.round_id, content: 'IP' }), /moved on/));
+await P(() => call('submit', { token: ada.token, round_id: fu.round_id, content: 'The destination IP address' }));
+
+// Clear boards: a new round, history kept.
+await T(() => call('clear', { id }));
+st = await P(() => call('pupil_state', { token: bo.token }));
+assert.notEqual(st.round.id, r1);
+assert.equal(st.round.response, null);
+assert.equal(st.round.question.text, 'Which TCP/IP layer handles IP addressing?');
+assert.equal(st.round.answer, null, 'a new round starts unrevealed');
+
+// Show Me: hidden until shown, even to the teacher's grid.
+await T(() => call('update_session', { id, visibility: 'show_me' }));
+await T(() => call('quick', { id }));
+st = await P(() => call('pupil_state', { token: ada.token }));
+await P(() => call('submit', { token: ada.token, round_id: st.round.id, content: 'secret' }));
+ts = await T(() => call('teacher_state', { id }));
+assert.equal(ts.round.responses_visible, false);
+assert.equal(ts.round.responses[0].content, null);
+assert.equal(ts.round.responses[0].status, 'submitted');
+await T(() => call('show', { id }));
+ts = await T(() => call('teacher_state', { id }));
+assert.equal(ts.round.responses[0].content, 'secret');
+
+// Live Writing shows drafts.
+await T(() => call('update_session', { id, visibility: 'live' }));
+await T(() => call('quick', { id }));
+st = await P(() => call('pupil_state', { token: bo.token }));
+await P(() => call('save', { token: bo.token, round_id: st.round.id, content: 'typing…' }));
+ts = await T(() => call('teacher_state', { id }));
+assert.equal(ts.round.responses[0].content, 'typing…');
+
+// Individual reveal policy.
+await T(() => call('update_session', { id, reveal_policy: 'individual' }));
+const q2 = await T(() => call('save_question', { id, text: 'What does SMTP stand for?', model_answer: 'Simple Mail Transfer Protocol', publish: true }));
+assert.ok(q2.question_id);
+st = await P(() => call('pupil_state', { token: ada.token }));
+assert.equal(st.round.answer, null);
+await P(() => call('submit', { token: ada.token, round_id: st.round.id, content: 'Simple mail transfer protocol' }));
+st = await P(() => call('pupil_state', { token: ada.token }));
+assert.equal(st.round.answer.model_answer, 'Simple Mail Transfer Protocol');
+st = await P(() => call('pupil_state', { token: bo.token }));
+assert.equal(st.round.answer, null, 'only the pupil who submitted gets it');
+
+// Reveal after all submit.
+await T(() => call('update_session', { id, reveal_policy: 'all_submitted' }));
+await T(() => call('clear', { id }));
+st = await P(() => call('pupil_state', { token: ada.token }));
+await P(() => call('submit', { token: ada.token, round_id: st.round.id, content: 'a' }));
+st = await P(() => call('pupil_state', { token: ada.token }));
+assert.equal(st.round.answer, null);
+await P(() => call('submit', { token: bo.token, round_id: st.round.id, content: 'b' }));
+st = await P(() => call('pupil_state', { token: ada.token }));
+assert.equal(st.round.answer.model_answer, 'Simple Mail Transfer Protocol');
+
+// Approval, rename, remove, lock.
+await T(() => call('update_session', { id, approval_required: true }));
+const cy = await P(() => call('join', { code: created.code, name: 'Cy' }));
+assert.equal(cy.status, 'pending');
+st = await P(() => call('pupil_state', { token: cy.token }));
+assert.equal(st.round, null);
+await P(() => fails(call('save', { token: cy.token, round_id: ts.round.id, content: 'x' }), /Wait for your teacher/));
+ts = await T(() => call('teacher_state', { id }));
+const cyId = ts.participants.find((p) => p.name === 'Cy').id;
+await T(() => call('participant', { id, participant_id: cyId, op: 'approve' }));
+await T(() => call('participant', { id, participant_id: cyId, op: 'rename', name: 'Cy R' }));
+st = await P(() => call('pupil_state', { token: cy.token }));
+assert.equal(st.membership, 'active');
+assert.equal(st.name, 'Cy R');
+await T(() => call('participant', { id, participant_id: cyId, op: 'remove' }));
+await P(() => fails(call('pupil_state', { token: cy.token }), /no longer in this whiteboard/));
+await T(() => call('update_session', { id, join_locked: true }));
+await P(() => fails(call('join', { code: created.code, name: 'Dee' }), /locked/));
+await as(db, other, () => fails(call('lock', { id }), /not found/));
+
+// Projection: anonymous by default.
+ts = await T(() => call('teacher_state', { id }));
+await T(() => call('project', { id, response_ids: ts.round.responses.map((r) => r.id) }));
+const proj = await T(() => call('projection', { id }));
+assert.deepEqual(proj.responses.map((r) => r.label), ['Response A', 'Response B']);
+assert.ok(!JSON.stringify(proj).match(/Ada|"Bo"/));
+
+// Report keeps every round, original and revised answers.
+const rep = await T(() => call('report', { id }));
+assert.ok(rep.rounds.length >= 6);
+assert.ok(JSON.stringify(rep).includes('Transport layer'));
+
+// End: pupils lose access to boards; the code stops working.
+await T(() => call('end', { id }));
+await P(() => fails(call('join', { code: created.code, name: 'Eve' }), /Check the code/));
+st = await P(() => call('pupil_state', { token: ada.token }));
+assert.equal(st.status, 'ended');
+assert.equal(st.round, null);
+await P(() => fails(call('submit', { token: ada.token, round_id: rep.rounds.at(-1).id, content: 'x' }), /ended/));
+
+// Expired sessions refuse joins.
+const s2 = await T(() => call('create_session', {}));
+await db.query("update whiteboard.sessions set expires_at = now() - interval '1 minute' where id = $1", [s2.id]);
+await P(() => fails(call('join', { code: s2.code, name: 'Late' }), /ended/));
+
+// A signed-in pupil rejoining keeps the same board.
+const s3 = await T(() => call('create_session', {}));
+const j1 = await as(db, learner, () => call('join', { code: s3.code, name: 'Lee' }));
+const j2 = await as(db, learner, () => call('join', { code: s3.code, name: 'Lee' }));
+assert.notEqual(j1.token, j2.token);
+await P(() => fails(call('pupil_state', { token: j1.token }), /no longer/));
+assert.equal((await P(() => call('pupil_state', { token: j2.token }))).name, 'Lee');
+
+// Retention purge.
+await db.query("update whiteboard.sessions set ended_at = now() - interval '40 days' where id = $1", [id]);
+assert.equal((await db.query('select whiteboard.purge() n')).rows[0].n, 1);
+console.log('Digital Whiteboard rules: all checks passed');

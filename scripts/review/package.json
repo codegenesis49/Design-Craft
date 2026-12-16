@@ -2,7 +2,8 @@
   "name": "itcraft-review",
   "private": true,
   "devDependencies": {
-    "@electric-sql/pglite":"0.6.3",
-    "playwright-core":"1.58.2"
+    "@electric-sql/pglite": "0.6.3",
+    "pg": "^8.23.1",
+    "playwright-core": "1.58.2"
   }
 }

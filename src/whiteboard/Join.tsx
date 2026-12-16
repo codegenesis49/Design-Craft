@@ -1,0 +1,525 @@
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  CheckCircle2,
+  Code2,
+  Eye,
+  EyeOff,
+  Lock,
+  Minus,
+  Plus,
+  Undo2,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { PupilRound, PupilState, useLiveState, wb } from './api';
+import { Logo, useWhiteboardTheme, ThemeButton } from './common';
+import './whiteboard.css';
+
+const SEAT = 'itcraft.wb.seat';
+type Seat = { token: string; name: string; title: string };
+
+function readSeat(): Seat | null {
+  try {
+    const seat = JSON.parse(localStorage.getItem(SEAT) || 'null');
+    return seat && typeof seat.token === 'string' ? seat : null;
+  } catch {
+    return null;
+  }
+}
+
+// Pupils join with the session code and a name only. The server issues a
+// random token that identifies this seat; it is kept in this browser so a
+// refresh or a dropped connection returns to the same board.
+export default function JoinWhiteboard({
+  client,
+  displayName = '',
+}: {
+  client: SupabaseClient | null;
+  displayName?: string;
+}) {
+  const [seat, setSeat] = useState<Seat | null>(readSeat);
+  const [notice, setNotice] = useState('');
+  const theme = useWhiteboardTheme();
+  function leave(message = '') {
+    localStorage.removeItem(SEAT);
+    setSeat(null);
+    setNotice(message);
+  }
+  return (
+    <div className="wb-app wb-pupil" data-theme={theme.value}>
+      <header className="wb-pupil-bar">
+        <Logo to="/whiteboard" />
+        <ThemeButton {...theme} />
+      </header>
+      {seat ? (
+        <Board client={client} seat={seat} leave={leave} />
+      ) : (
+        <JoinForm
+          client={client}
+          notice={notice}
+          suggested={displayName}
+          onJoin={(s) => {
+            localStorage.setItem(SEAT, JSON.stringify(s));
+            setNotice('');
+            setSeat(s);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function JoinForm({
+  client,
+  notice,
+  suggested,
+  onJoin,
+}: {
+  client: SupabaseClient | null;
+  notice: string;
+  suggested: string;
+  onJoin: (s: Seat) => void;
+}) {
+  const { search } = useLocation();
+  const [code, setCode] = useState(() =>
+    (new URLSearchParams(search).get('code') || '')
+      .replace(/\D/g, '')
+      .slice(0, 6),
+  );
+  const [name, setName] = useState(suggested);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(code)) return setError('Enter the 6-digit code.');
+    if (name.trim().length < 2) return setError('Enter your name.');
+    setBusy(true);
+    setError('');
+    try {
+      const r = await wb<{ token: string; name: string; title: string }>(
+        client,
+        'join',
+        { code, name: name.trim() },
+      );
+      onJoin({ token: r.token, name: r.name, title: r.title });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not join.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="wb-join">
+      <form className="wb-card" onSubmit={submit} noValidate>
+        <h1>Join Whiteboard</h1>
+        <p>Enter the code on your teacher&apos;s screen.</p>
+        {notice && (
+          <p className="wb-note" role="status">
+            {notice}
+          </p>
+        )}
+        <label>
+          Code
+          <input
+            className="wb-code-input"
+            inputMode="numeric"
+            autoComplete="off"
+            autoFocus={!code}
+            value={
+              code.length > 3 ? code.slice(0, 3) + ' ' + code.slice(3) : code
+            }
+            onChange={(e) =>
+              setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+            }
+            placeholder="482 619"
+            aria-describedby="wb-code-help"
+          />
+        </label>
+        <small id="wb-code-help">Six digits. Spaces don&apos;t matter.</small>
+        <label>
+          Your name
+          <input
+            autoComplete="off"
+            autoFocus={!!code}
+            maxLength={24}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="First name and initial"
+          />
+        </label>
+        <small>Use the name your teacher asked for.</small>
+        {error && (
+          <p className="wb-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="wb-btn primary big" disabled={busy}>
+          {busy ? 'Joining…' : 'Join'}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function Board({
+  client,
+  seat,
+  leave,
+}: {
+  client: SupabaseClient | null;
+  seat: Seat;
+  leave: (message?: string) => void;
+}) {
+  const [topic, setTopic] = useState<string | null>(null);
+  const load = useCallback(
+    () => wb<PupilState>(client, 'pupil_state', { token: seat.token }),
+    [client, seat.token],
+  );
+  const { data, error, online, refresh } = useLiveState(client, load, {
+    ms: 3000,
+    topic,
+  });
+  useEffect(() => {
+    if (data?.class_topic) setTopic(data.class_topic);
+  }, [data?.class_topic]);
+  useEffect(() => {
+    if (/no longer in this whiteboard/.test(error))
+      leave(
+        'You left the session or your teacher removed you. Join again with the code.',
+      );
+  }, [error, leave]);
+  if (!data)
+    return (
+      <main className="wb-join">
+        <p role="status">{error || 'Connecting…'}</p>
+      </main>
+    );
+  const status = (
+    <div className="wb-pupil-status">
+      <strong>{data.title}</strong>
+      <span className={'wb-dot ' + (online ? 'on' : 'off')}>
+        {online ? <Wifi size={14} /> : <WifiOff size={14} />}
+        {!online
+          ? 'Reconnecting…'
+          : data.teacher_connected
+            ? 'Teacher connected'
+            : 'Waiting for teacher'}
+      </span>
+      <span className="wb-name">{data.name}</span>
+      <button
+        className="wb-link"
+        onClick={() => {
+          if (!confirm('Leave this whiteboard session?')) return;
+          void wb(client, 'leave', { token: seat.token }).finally(() =>
+            leave(''),
+          );
+        }}
+      >
+        Leave
+      </button>
+    </div>
+  );
+  if (data.status === 'ended')
+    return (
+      <main className="wb-pupil-main">
+        {status}
+        <section className="wb-card centred">
+          <h1>Session ended</h1>
+          <p>Your teacher has ended this whiteboard session.</p>
+          <button className="wb-btn primary" onClick={() => leave('')}>
+            Join another session
+          </button>
+        </section>
+      </main>
+    );
+  if (data.membership === 'pending')
+    return (
+      <main className="wb-pupil-main">
+        {status}
+        <section className="wb-card centred">
+          <h1>Waiting to be let in</h1>
+          <p>Your teacher will let you in shortly.</p>
+        </section>
+      </main>
+    );
+  return (
+    <main className="wb-pupil-main">
+      {status}
+      <p className="wb-privacy">
+        {data.visibility === 'live' ? (
+          <>
+            <Eye size={15} /> Your teacher can see your whiteboard as you type.
+          </>
+        ) : (
+          <>
+            <EyeOff size={15} /> Your board is saved as you type. Your teacher
+            sees your answer when you select Show My Answer.
+          </>
+        )}
+      </p>
+      {data.followups.map((f) => (
+        <RoundBoard
+          key={f.id + ':' + (f.response?.attempt ?? 1)}
+          client={client}
+          token={seat.token}
+          round={f}
+          refresh={refresh}
+          followup
+        />
+      ))}
+      {data.round ? (
+        <RoundBoard
+          key={data.round.id + ':' + (data.round.response?.attempt ?? 1)}
+          client={client}
+          token={seat.token}
+          round={data.round}
+          refresh={refresh}
+        />
+      ) : (
+        <section className="wb-card centred">
+          <p>Waiting for your teacher…</p>
+        </section>
+      )}
+    </main>
+  );
+}
+
+const SAVE_EVERY = 1200;
+
+function RoundBoard({
+  client,
+  token,
+  round,
+  refresh,
+  followup = false,
+}: {
+  client: SupabaseClient | null;
+  token: string;
+  round: PupilRound;
+  refresh: () => Promise<unknown>;
+  followup?: boolean;
+}) {
+  const attempt = round.response?.attempt ?? 1;
+  const backupKey = `itcraft.wb.draft.${round.id}.${attempt}`;
+  const [text, setText] = useState(
+    () => sessionStorage.getItem(backupKey) ?? round.response?.content ?? '',
+  );
+  const [history, setHistory] = useState<string[]>([]);
+  const [size, setSize] = useState(() =>
+    Number(localStorage.getItem('itcraft.wb.size') || 26),
+  );
+  const [mono, setMono] = useState(false);
+  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error' | ''>(
+    '',
+  );
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const sent = useRef(round.response?.content ?? '');
+  const submitted = round.response?.status === 'submitted';
+  const locked = round.status === 'locked';
+  const editable = !submitted && !locked && round.status === 'open';
+
+  useEffect(
+    () => localStorage.setItem('itcraft.wb.size', String(size)),
+    [size],
+  );
+
+  // Throttled draft saving: at most one request every 1.2 seconds, only when
+  // the text changed. Individual keystrokes are never stored.
+  useEffect(() => {
+    if (!editable || text === sent.current) return;
+    sessionStorage.setItem(backupKey, text);
+    const timer = window.setTimeout(async () => {
+      setSaveState('saving');
+      try {
+        await wb(client, 'save', { token, round_id: round.id, content: text });
+        sent.current = text;
+        setSaveState('saved');
+      } catch (e) {
+        setSaveState('error');
+        const m = e instanceof Error ? e.message : '';
+        if (/moved on|locked|submitted|ended/.test(m)) void refresh();
+      }
+    }, SAVE_EVERY);
+    return () => window.clearTimeout(timer);
+  }, [text, editable, client, token, round.id, backupKey, refresh]);
+
+  function change(next: string) {
+    setHistory((h) => [...h.slice(-49), text]);
+    setText(next);
+  }
+  async function submit() {
+    if (!text.trim()) return setMessage('Write your answer first.');
+    setSending(true);
+    setMessage('');
+    try {
+      await wb(client, 'submit', { token, round_id: round.id, content: text });
+      sent.current = text;
+      sessionStorage.removeItem(backupKey);
+      await refresh();
+    } catch (e) {
+      setMessage(
+        e instanceof Error
+          ? e.message +
+              (/reach/.test(e.message)
+                ? ' Your answer was not sent yet. Try again.'
+                : '')
+          : 'Not sent. Try again.',
+      );
+      void refresh();
+    } finally {
+      setSending(false);
+    }
+  }
+  const latestFeedback = round.feedback[round.feedback.length - 1];
+  return (
+    <section
+      className={'wb-board-card' + (followup ? ' followup' : '')}
+      aria-label={followup ? 'Follow-up question' : 'Whiteboard'}
+    >
+      {followup && <div className="wb-tag">Your teacher asked you</div>}
+      <h1 className="wb-question">
+        {round.question?.text ??
+          'Listen to your teacher’s question, then write your answer on your board.'}
+      </h1>
+      {latestFeedback?.revision_note && !submitted && attempt > 1 && (
+        <p className="wb-feedback">
+          <strong>Improve your answer:</strong> {latestFeedback.revision_note}
+        </p>
+      )}
+      {round.response?.original && attempt > 1 && (
+        <details className="wb-original">
+          <summary>Your first answer</summary>
+          <p>{round.response.original}</p>
+        </details>
+      )}
+      <div
+        className={
+          'wb-board' + (submitted ? ' done' : '') + (locked ? ' locked' : '')
+        }
+      >
+        <textarea
+          aria-label="Your answer"
+          value={text}
+          readOnly={!editable}
+          spellCheck
+          onChange={(e) => change(e.target.value)}
+          onKeyDown={(e) => {
+            if (mono && e.key === 'Tab') {
+              e.preventDefault();
+              const t = e.currentTarget;
+              const at = t.selectionStart;
+              change(text.slice(0, at) + '    ' + text.slice(t.selectionEnd));
+              requestAnimationFrame(() => t.setSelectionRange(at + 4, at + 4));
+            }
+          }}
+          style={{ fontSize: size }}
+          className={mono ? 'mono' : ''}
+          placeholder={editable ? 'Write your answer here' : ''}
+          maxLength={5000}
+        />
+        {locked && !submitted && (
+          <div className="wb-lock">
+            <Lock size={16} /> Boards are locked
+          </div>
+        )}
+      </div>
+      <div className="wb-board-tools">
+        <button
+          className="wb-btn"
+          disabled={!editable || !history.length}
+          onClick={() => {
+            setText(history[history.length - 1] ?? '');
+            setHistory((h) => h.slice(0, -1));
+          }}
+        >
+          <Undo2 size={16} /> Undo
+        </button>
+        <button
+          className="wb-btn"
+          disabled={!editable || !text}
+          onClick={() => change('')}
+        >
+          Clear
+        </button>
+        <button
+          className={'wb-btn' + (mono ? ' on' : '')}
+          aria-pressed={mono}
+          onClick={() => setMono(!mono)}
+          title="Code formatting"
+        >
+          <Code2 size={16} /> Code
+        </button>
+        <span className="wb-size">
+          <button
+            className="wb-btn icon"
+            aria-label="Smaller text"
+            onClick={() => setSize(Math.max(16, size - 3))}
+          >
+            <Minus size={16} />
+          </button>
+          <button
+            className="wb-btn icon"
+            aria-label="Larger text"
+            onClick={() => setSize(Math.min(44, size + 3))}
+          >
+            <Plus size={16} />
+          </button>
+        </span>
+        <span className="wb-save" role="status">
+          {editable &&
+            (saveState === 'saving'
+              ? 'Saving…'
+              : saveState === 'saved'
+                ? 'Saved'
+                : saveState === 'error'
+                  ? 'Not saved yet. Retrying when you type.'
+                  : '')}
+        </span>
+        {!submitted && (
+          <button
+            className="wb-btn primary big"
+            disabled={!editable || sending}
+            onClick={() => void submit()}
+          >
+            {sending ? 'Sending…' : 'Show My Answer'}
+          </button>
+        )}
+      </div>
+      {message && (
+        <p className="wb-error" role="alert">
+          {message}
+        </p>
+      )}
+      {submitted && (
+        <p className="wb-submitted" role="status">
+          <CheckCircle2 size={18} /> Your answer has been submitted. Wait for
+          your teacher&apos;s instructions.
+        </p>
+      )}
+      {round.feedback
+        .filter((f) => f.comment)
+        .map((f) => (
+          <p key={f.attempt} className="wb-feedback">
+            <strong>Feedback from your teacher:</strong> {f.comment}
+          </p>
+        ))}
+      {round.answer && (
+        <div className="wb-answer">
+          {round.answer.model_answer && (
+            <p>
+              <strong>Model answer:</strong> {round.answer.model_answer}
+            </p>
+          )}
+          {round.answer.explanation && (
+            <p>
+              <strong>Explanation:</strong> {round.answer.explanation}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
