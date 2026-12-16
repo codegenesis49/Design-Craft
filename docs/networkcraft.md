@@ -68,6 +68,21 @@ Tests: `src/tests/networkcraft-pathways.test.ts` (catalogue, solutions pass, sta
 
 Known limits: challenges 11–40 are not playable yet; packet segmentation, loss and retransmission, DHCP, email, FTP and teacher demonstration mode are later phases; progress is stored per browser/user workspace, not in the cloud; the ARP cache empties whenever the network is edited.
 
+## Progressive challenges, phase 3 (Network Administrator 11–20)
+
+- **Ten playable Administrator challenges** (`engine/pathways.ts`), each extending the previous submission: peer-to-peer file sharing, centralised file storage, client-server network, comparing the two (hybrid), web server, DNS name resolution, SMTP, IMAP, POP3 vs IMAP, FTP. Engineer 21–30 and Specialist 31–40 are listed as planned.
+- **Email in the engine** (`Simulator.sendMail`, `fetchMail`): SMTP on TCP 25 (account login, local delivery, bounce for unknown mailboxes, relay to another domain's mail server found with DNS), IMAP on 143 (mail stays on the server), POP3 on 110 (mail downloaded and removed). `engine/mail.ts` writes messages only after success.
+- **FTP in the engine** (`ftpList`, `ftpGet`, `ftpPut`, TCP 21): login checked, upload permission, `530 Login incorrect`, and the user name and password visible in the Packet Inspector to show FTP is unencrypted. `ftpDownload`/`ftpUpload` in `engine/files.ts` record provenance (`via: 'FTP'`).
+- **New library servers**: Email server (domain, SMTP/IMAP/POP3 toggles, mailboxes) and FTP server (users, allow uploads). Every server's Services panel can turn on email and FTP.
+- **Email Client app** on desktops, laptops and phones: Inbox (Check mail), New email (Send with SMTP), Sent, Account settings (address, password, mail server, IMAP or POP3).
+- **File Transfer** now has a Protocol choice: File sharing (SMB, simplified) or FTP with user name and password.
+- Switches now have 16 ports so the office can hold its servers.
+- **Requirements added** (`engine/requirements.ts`): peerToPeerSharing, centralStorage, clientsDownloaded, hybridUse, webReachable (by IP or by DNS name), mailServer, mailDelivered, imapRead, pop3Read, mailboxesWork, ftpServer, ftpTransfers.
+
+Tests: `src/tests/networkcraft-services.test.ts` (SMTP delivery, bounce, wrong password, SMTP off, IMAP vs POP3, relay across domains via DNS, FTP download/upload, wrong password, uploads off) and `scripts/review/networkcraft-admin.cjs` (challenges 17–20 through the UI).
+
+Still to do from the spec: protocol filters and teacher demonstration mode in playback, a teacher switch to hide Network Intelligence during assessment, challenges 21–40 (routing, WANs, TCP/IP layers and segmentation, troubleshooting, CyberCraft integration).
+
 ## Backlog (in order)
 
 1. **Email**: SMTP/IMAP/POP3 services, accounts, email client app, IMAP vs POP3 comparison, email faults. Completes London/Manchester steps 8–10.

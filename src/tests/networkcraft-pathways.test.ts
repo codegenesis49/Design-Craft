@@ -37,9 +37,11 @@ describe('pathways', () => {
       ...plannedChallenges.map((c) => c.number),
     ].sort((a, b) => a - b);
     expect(all).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
-    expect(plannedChallenges[0].pathway).toBe('Network Administrator');
-    expect(plannedChallenges[10].pathway).toBe('Network Engineer');
-    expect(plannedChallenges[29].pathway).toBe('Network Specialist');
+    expect(pathChallenges.find((c) => c.number === 11)!.pathway).toBe(
+      'Network Administrator',
+    );
+    expect(plannedChallenges[0].pathway).toBe('Network Engineer');
+    expect(plannedChallenges[19].pathway).toBe('Network Specialist');
   });
 
   it('every playable challenge has 3–5 quiz questions, hints and requirements', () => {

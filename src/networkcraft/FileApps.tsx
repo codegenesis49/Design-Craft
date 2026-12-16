@@ -12,7 +12,13 @@ import {
   type Topology,
   type VFile,
 } from './engine/types';
-import { downloadFile, uploadFile, type Transfer } from './engine/files';
+import {
+  downloadFile,
+  ftpDownload,
+  ftpUpload,
+  uploadFile,
+  type Transfer,
+} from './engine/files';
 import { Field } from './forms';
 
 const folderOf = (f: VFile): LocalFolder => f.folder ?? 'Documents';
@@ -588,7 +594,11 @@ export function FileTransfer({
   const [folder, setFolder] = useState<LocalFolder>('Documents');
   const [local, setLocal] = useState<string | null>(null);
   const [address, setAddress] = useState('');
-  const [remote, setRemote] = useState<Remote | null>(null);
+  const [mode, setMode] = useState<'smb' | 'ftp'>('smb');
+  const [login, setLogin] = useState({ user: '', password: '' });
+  const [remote, setRemote] = useState<
+    (Remote & { mode: 'smb' | 'ftp' }) | null
+  >(null);
   const [rFolder, setRFolder] = useState<string | null>(null);
   const [rFile, setRFile] = useState<string | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
@@ -611,11 +621,18 @@ export function FileTransfer({
   function connect() {
     const target = address.trim().replace(/^\\\\/, '');
     if (!target) return;
-    note(`Connecting to ${target}…`);
-    const r = sim.listShares(device.id, target);
-    onOutcome(`File transfer: ${device.name} connects to ${target}`, r);
+    note(
+      mode === 'ftp'
+        ? `Connecting to ${target} by FTP as ${login.user || '(no user)'}…`
+        : `Connecting to ${target}…`,
+    );
+    const r = list(sim, target);
+    onOutcome(
+      `${mode === 'ftp' ? 'FTP' : 'File transfer'}: ${device.name} connects to ${target}`,
+      r,
+    );
     if (r.ok && r.folders && r.device) {
-      setRemote({ target, device: r.device, folders: r.folders });
+      setRemote({ target, device: r.device, folders: r.folders, mode });
       setRFolder(r.folders[0]?.name ?? null);
       setRFile(null);
       note(r.message, 'ok');
@@ -625,10 +642,31 @@ export function FileTransfer({
     }
   }
 
+  /** List the remote side: shared folders, or the FTP server's one folder. */
+  function list(s: Simulator, target: string) {
+    if (mode === 'smb') return s.listShares(device.id, target);
+    const r = s.ftpList(device.id, target, login.user, login.password);
+    return {
+      ...r,
+      folders:
+        r.ok && r.files
+          ? [
+              {
+                name: '/',
+                files: r.files,
+                access: r.allowUpload
+                  ? ('readwrite' as const)
+                  : ('read' as const),
+              },
+            ]
+          : undefined,
+    };
+  }
+
   function refresh(target: string) {
-    const r = latest.current.sim.listShares(device.id, target);
+    const r = list(latest.current.sim, target);
     if (r.ok && r.folders && r.device)
-      setRemote({ target, device: r.device, folders: r.folders });
+      setRemote({ target, device: r.device, folders: r.folders, mode });
   }
 
   /**
@@ -666,7 +704,10 @@ export function FileTransfer({
     run(
       `Uploading ${f.name}`,
       f.text.length,
-      (t, s) => uploadFile(t, s, device.id, remote.target, rFolder, f),
+      (t, s) =>
+        remote.mode === 'ftp'
+          ? ftpUpload(t, s, device.id, remote.target, login, f)
+          : uploadFile(t, s, device.id, remote.target, rFolder, f),
       (r) => {
         onOutcome(`File transfer: upload ${f.name}`, r.outcome);
         if (r.outcome.ok) {
@@ -687,7 +728,10 @@ export function FileTransfer({
     run(
       `Downloading ${rFile}`,
       120,
-      (t, s) => downloadFile(t, s, device.id, remote.target, rFolder, rFile),
+      (t, s) =>
+        remote.mode === 'ftp'
+          ? ftpDownload(t, s, device.id, remote.target, login, rFile)
+          : downloadFile(t, s, device.id, remote.target, rFolder, rFile),
       (r) => {
         onOutcome(`File transfer: download ${rFile}`, r.outcome);
         if (r.outcome.ok) {
@@ -708,6 +752,42 @@ export function FileTransfer({
           connect();
         }}
       >
+        <label className="nc-inline">
+          Protocol
+          <select
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value as 'smb' | 'ftp');
+              setRemote(null);
+            }}
+          >
+            <option value="smb">File sharing (SMB, simplified)</option>
+            <option value="ftp">FTP – File Transfer Protocol</option>
+          </select>
+        </label>
+        {mode === 'ftp' && (
+          <>
+            <label className="nc-inline">
+              User
+              <input
+                className="nc-mono nc-ft-user"
+                value={login.user}
+                onChange={(e) => setLogin({ ...login, user: e.target.value })}
+              />
+            </label>
+            <label className="nc-inline">
+              Password
+              <input
+                type="password"
+                className="nc-mono nc-ft-user"
+                value={login.password}
+                onChange={(e) =>
+                  setLogin({ ...login, password: e.target.value })
+                }
+              />
+            </label>
+          </>
+        )}
         <label className="nc-inline">
           Remote computer
           <input
@@ -863,8 +943,9 @@ export function FileTransfer({
         )}
       </ol>
       <p className="nc-hint">
-        This client uses Windows-style file sharing (simplified SMB). The FTP
-        protocol itself is taught in the Network Administrator pathway.
+        {mode === 'ftp'
+          ? 'FTP – File Transfer Protocol moves files between a client and an FTP server after a login. Conventional FTP does not encrypt: the password and files can be read in the Packet Inspector.'
+          : 'File sharing (simplified SMB) opens folders that another computer has chosen to share. Choose FTP above to use an FTP server.'}
       </p>
     </div>
   );

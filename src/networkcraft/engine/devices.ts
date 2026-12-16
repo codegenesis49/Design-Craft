@@ -11,6 +11,8 @@ export type Preset =
   | 'web-server'
   | 'dns-server'
   | 'file-server'
+  | 'email-server'
+  | 'ftp-server'
   | 'switch'
   | 'hub'
   | 'router'
@@ -138,6 +140,34 @@ export const presets: Record<Preset, PresetInfo> = {
     use: 'Shared coursework or staff documents.',
     configure: 'IP address, file sharing and shared folders.',
     concepts: 'Client-server, centralised storage, backup.',
+  },
+  'email-server': {
+    kind: 'server',
+    label: 'Email server',
+    group: 'Servers',
+    prefix: 'Mail',
+    asset: 'email-server',
+    fullName: 'Email (mail) server',
+    purpose:
+      'Accepts outgoing email with SMTP, stores it in mailboxes and lets users read it with IMAP or POP3.',
+    use: 'A company email system such as @office.example addresses.',
+    configure: 'IP address, email domain, SMTP/IMAP/POP3 and mailboxes.',
+    concepts:
+      'SMTP – Simple Mail Transfer Protocol, IMAP – Internet Message Access Protocol, POP3 – Post Office Protocol 3.',
+  },
+  'ftp-server': {
+    kind: 'server',
+    label: 'FTP server',
+    group: 'Servers',
+    prefix: 'FTP',
+    asset: 'server',
+    fullName: 'FTP server',
+    purpose:
+      'Stores files that users download or upload with FTP after logging in.',
+    use: 'Publishing files for many users, such as resources or backups.',
+    configure: 'IP address, FTP service, user accounts and upload permission.',
+    concepts:
+      'FTP – File Transfer Protocol. Conventional FTP does not encrypt, so passwords travel as plain text.',
   },
   switch: {
     kind: 'switch',
@@ -347,6 +377,28 @@ export function createDevice(
           },
           https: { enabled: false },
           dns: { enabled: preset === 'dns-server', records: [] },
+          mail: {
+            enabled: preset === 'email-server',
+            domain: 'office.example',
+            smtp: true,
+            imap: true,
+            pop3: true,
+            mailboxes: [],
+          },
+          ftp: {
+            enabled: preset === 'ftp-server',
+            users: [],
+            allowUpload: false,
+            files:
+              preset === 'ftp-server'
+                ? [
+                    {
+                      name: 'PriceList.txt',
+                      text: 'Fictional price list: cables £3, switches £40, access points £60.',
+                    },
+                  ]
+                : [],
+          },
         },
         files: [],
         sharing: {
@@ -372,7 +424,7 @@ export function createDevice(
         ...base,
         ifaces: ports(
           id,
-          Array.from({ length: 8 }, (_, i) => `Fa0/${i + 1}`),
+          Array.from({ length: 16 }, (_, i) => `Fa0/${i + 1}`),
         ),
       };
     case 'router':

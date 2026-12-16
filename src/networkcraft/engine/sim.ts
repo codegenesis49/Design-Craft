@@ -21,7 +21,9 @@ import type {
   Link,
   SimEvent,
   Topology,
+  VFile,
   WebPage,
+  Mail,
 } from './types';
 import { inSubnet, isIp, isMask, maskBits, networkOf, parseIp } from './ip';
 
@@ -87,7 +89,15 @@ type Peer = { device: Device; iface: Iface; link: Link; wireless: boolean };
 export type Exchange = {
   client: string;
   server: string;
-  service: 'DNS' | 'HTTP' | 'HTTPS' | 'File sharing';
+  service:
+    | 'DNS'
+    | 'HTTP'
+    | 'HTTPS'
+    | 'File sharing'
+    | 'SMTP'
+    | 'IMAP'
+    | 'POP3'
+    | 'FTP';
 };
 
 export type Outcome = {
@@ -1636,6 +1646,532 @@ export class Simulator {
         },
         file.text,
       ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // Email (SMTP, IMAP, POP3) and FTP. Each is a simplified TCP service:
+  // the client connects to the server's port, the server checks the
+  // service and the account, then replies. The simulator only reports
+  // results; callers write messages and files into device state.
+
+  private tcpService<T>(
+    src: Device,
+    target: string,
+    spec: {
+      port: number;
+      protocol: string;
+      on: (server: Device) => boolean;
+      off: string;
+      request: string;
+      data?: string;
+    },
+    handle: (
+      server: Device,
+      own: string,
+      address: string,
+      srcPort: number,
+    ) => T,
+  ): T {
+    const address = this.resolveHost(src, target);
+    const srcPort = 52000 + (this.nextId % 1000);
+    this.emit(
+      'tcp-segment',
+      src,
+      `${src.name} opens a TCP connection to ${address} port ${spec.port} for ${spec.protocol} (SYN).`,
+      { protocol: 'TCP' },
+    );
+    let server: Device;
+    try {
+      server = this.send(src, address, {
+        proto: 'TCP',
+        srcPort,
+        dstPort: spec.port,
+        flags: 'SYN',
+        seq: 0,
+      });
+    } catch (error) {
+      if (error instanceof Abort)
+        throw new Abort(
+          error.failure,
+          `Could not reach ${target}. ${error.message}`,
+        );
+      throw error;
+    }
+    const own = this.sourceIp(src, address);
+    if (!spec.on(server))
+      return this.reply(
+        server,
+        own,
+        address,
+        { proto: 'TCP', srcPort: spec.port, dstPort: srcPort, flags: 'RST' },
+        `${spec.protocol} request`,
+        () => {
+          throw new Abort(
+            'service-disabled',
+            `${server.name} (${address}) is reachable, but ${spec.off}`,
+          );
+        },
+      );
+    this.reply(
+      server,
+      own,
+      address,
+      {
+        proto: 'TCP',
+        srcPort: spec.port,
+        dstPort: srcPort,
+        flags: 'SYN-ACK',
+        seq: 0,
+        ack: 1,
+      },
+      `${spec.protocol} request`,
+      () => null,
+    );
+    this.send(
+      src,
+      address,
+      {
+        proto: 'TCP',
+        srcPort,
+        dstPort: spec.port,
+        flags: 'ACK PSH',
+        seq: 1,
+        ack: 1,
+        app: {
+          protocol: spec.protocol,
+          summary: spec.request,
+          data: spec.data,
+        },
+      },
+      own,
+    );
+    this.emit(
+      'info',
+      server,
+      `${server.name} receives ${spec.protocol}: ${spec.request}.`,
+      { protocol: spec.protocol },
+    );
+    return handle(server, own, address, srcPort);
+  }
+
+  /** Server's answer to a client, carried back over the network. */
+  private answer<T>(
+    server: Device,
+    own: string,
+    address: string,
+    port: number,
+    srcPort: number,
+    protocol: string,
+    summary: string,
+    data: string | undefined,
+    ok: () => T,
+  ): T {
+    this.emit('info', server, `${server.name} replies: ${summary}.`, {
+      protocol,
+    });
+    return this.reply(
+      server,
+      own,
+      address,
+      {
+        proto: 'TCP',
+        srcPort: port,
+        dstPort: srcPort,
+        flags: 'ACK PSH',
+        seq: 1,
+        ack: 2,
+        app: { protocol, summary, data },
+      },
+      `${protocol} request`,
+      ok,
+    );
+  }
+
+  private account(src: Device) {
+    const a = src.email;
+    if (!a || !a.address.includes('@') || !a.server.trim())
+      throw new Abort(
+        'invalid-config',
+        `${src.name}'s email account is not set up: it needs an email address, password and mail server.`,
+      );
+    const [user, domain] = a.address.toLowerCase().split('@');
+    return { a, user, domain };
+  }
+
+  private mailbox(server: Device, user: string, password: string) {
+    const box = server.services!.mail!.mailboxes.find(
+      (m) => m.user.toLowerCase() === user,
+    );
+    if (!box)
+      throw new Abort(
+        'not-found',
+        `${server.name} has no mailbox called ${user}@${server.services!.mail!.domain}.`,
+      );
+    if (box.password !== password)
+      throw new Abort(
+        'access-denied',
+        `${server.name} rejected the password for ${user}.`,
+      );
+    return box;
+  }
+
+  /**
+   * Send an email with SMTP (port 25). The sender's own mail server accepts
+   * it, then delivers it to a local mailbox or relays it to the mail server
+   * for the recipient's domain (found with DNS).
+   */
+  sendMail(
+    sourceId: string,
+    msg: { to: string; subject: string; body: string },
+  ): Outcome & {
+    delivered?: { server: string; user: string; mail: Mail };
+  } {
+    return this.run(() => {
+      const src = this.source(sourceId);
+      const { a, user } = this.account(src);
+      const to = msg.to.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))
+        throw new Abort('bad-url', `"${msg.to}" is not a valid email address.`);
+      const mail: Mail = {
+        id: `m${this.nextId}`,
+        from: a.address.toLowerCase(),
+        to,
+        subject: msg.subject || '(no subject)',
+        body: msg.body,
+      };
+      const isSmtp = (d: Device) =>
+        !!d.services?.mail?.enabled && !!d.services.mail.smtp;
+      return this.tcpService(
+        src,
+        a.server,
+        {
+          port: 25,
+          protocol: 'SMTP',
+          on: isSmtp,
+          off: 'its SMTP service (sending email) is not running.',
+          request: `MAIL FROM:<${mail.from}> RCPT TO:<${to}>`,
+          data: `From: ${mail.from}\nTo: ${to}\nSubject: ${mail.subject}\n\n${mail.body}`,
+        },
+        (server, own, address, srcPort) => {
+          const svc = server.services!.mail!;
+          this.mailbox(server, user, a.password);
+          const [rUser, rDomain] = to.split('@');
+          let dest = server;
+          if (rDomain !== svc.domain.toLowerCase()) {
+            // Relay to the server responsible for the recipient's domain.
+            this.emit(
+              'info',
+              server,
+              `${to} is not a ${svc.domain} address, so ${server.name} relays it. It asks DNS for ${rDomain}.`,
+              { protocol: 'SMTP' },
+            );
+            dest = this.tcpService(
+              server,
+              rDomain,
+              {
+                port: 25,
+                protocol: 'SMTP',
+                on: isSmtp,
+                off: 'its SMTP service is not running, so it cannot accept the relayed email.',
+                request: `MAIL FROM:<${mail.from}> RCPT TO:<${to}> (relay)`,
+                data: `Subject: ${mail.subject}`,
+              },
+              (relay) => {
+                if (relay.services!.mail!.domain.toLowerCase() !== rDomain)
+                  throw new Abort(
+                    'not-found',
+                    `${relay.name} does not handle email for ${rDomain}.`,
+                  );
+                return relay;
+              },
+            );
+          }
+          const box = dest.services!.mail!.mailboxes.find(
+            (m) => m.user.toLowerCase() === rUser,
+          );
+          if (!box)
+            throw new Abort(
+              'not-found',
+              `${dest.name} has no mailbox for ${to}, so the email bounced.`,
+            );
+          return this.answer(
+            server,
+            own,
+            address,
+            25,
+            srcPort,
+            'SMTP',
+            '250 OK: message accepted for delivery',
+            undefined,
+            () => {
+              this.exchanges.push({
+                client: src.id,
+                server: server.id,
+                service: 'SMTP',
+              });
+              this.emit(
+                'info',
+                dest,
+                `${dest.name} stores the email in ${rUser}'s mailbox.`,
+                { protocol: 'SMTP', status: 'ok' },
+              );
+              return {
+                ok: true,
+                delivered: { server: dest.id, user: box.user, mail },
+                message: `Sent to ${to}. ${dest.name} stored it in the mailbox.`,
+              };
+            },
+          );
+        },
+      );
+    });
+  }
+
+  /**
+   * Check the mailbox with IMAP (port 143, mail stays on the server) or
+   * POP3 (port 110, mail is downloaded and removed from the server).
+   */
+  fetchMail(sourceId: string): Outcome & {
+    protocol?: 'IMAP' | 'POP3';
+    server?: string;
+    user?: string;
+    mail?: Mail[];
+  } {
+    return this.run(() => {
+      const src = this.source(sourceId);
+      const { a, user } = this.account(src);
+      const protocol = a.incoming;
+      const port = protocol === 'IMAP' ? 143 : 110;
+      return this.tcpService(
+        src,
+        a.server,
+        {
+          port,
+          protocol,
+          on: (d) =>
+            !!d.services?.mail?.enabled &&
+            (protocol === 'IMAP'
+              ? !!d.services.mail.imap
+              : !!d.services.mail.pop3),
+          off: `its ${protocol} service (reading email) is not running.`,
+          request:
+            protocol === 'IMAP'
+              ? `LOGIN ${user} / SELECT INBOX`
+              : `USER ${user} / RETR all`,
+        },
+        (server, own, address, srcPort) => {
+          const box = this.mailbox(server, user, a.password);
+          const mail = box.mail.map((m) => ({ ...m, via: protocol }));
+          return this.answer(
+            server,
+            own,
+            address,
+            port,
+            srcPort,
+            protocol,
+            `${mail.length} message(s)${protocol === 'POP3' ? ', deleted from the server after download' : ', kept on the server'}`,
+            mail.map((m) => `${m.from}: ${m.subject}`).join('\n') || undefined,
+            () => {
+              this.exchanges.push({
+                client: src.id,
+                server: server.id,
+                service: protocol,
+              });
+              return {
+                ok: true,
+                protocol,
+                server: server.id,
+                user: box.user,
+                mail,
+                message: `${mail.length} message(s) from ${server.name} using ${protocol}.`,
+              };
+            },
+          );
+        },
+      );
+    });
+  }
+
+  private ftpLogin(
+    sourceId: string,
+    target: string,
+    user: string,
+    password: string,
+    request: string,
+    data: string | undefined,
+    handle: (
+      server: Device,
+      reply: <T>(summary: string, data: string | undefined, ok: () => T) => T,
+      src: Device,
+    ) => unknown,
+  ) {
+    const src = this.source(sourceId);
+    return this.tcpService(
+      src,
+      target,
+      {
+        port: 21,
+        protocol: 'FTP',
+        on: (d) => !!d.services?.ftp?.enabled,
+        off: 'its FTP service is not running.',
+        // FTP sends the login in plain text: pupils can read it in the inspector.
+        request: `USER ${user} PASS ${password} ${request}`,
+        data,
+      },
+      (server, own, address, srcPort) => {
+        const ftp = server.services!.ftp!;
+        if (!ftp.users.some((u) => u.user === user && u.password === password))
+          return this.answer(
+            server,
+            own,
+            address,
+            21,
+            srcPort,
+            'FTP',
+            '530 Login incorrect',
+            undefined,
+            () => {
+              throw new Abort(
+                'access-denied',
+                `${server.name} rejected the FTP user name or password.`,
+              );
+            },
+          );
+        return handle(
+          server,
+          (summary, d, ok) =>
+            this.answer(
+              server,
+              own,
+              address,
+              21,
+              srcPort,
+              'FTP',
+              summary,
+              d,
+              () => {
+                this.exchanges.push({
+                  client: src.id,
+                  server: server.id,
+                  service: 'FTP',
+                });
+                return ok();
+              },
+            ),
+          src,
+        );
+      },
+    );
+  }
+
+  ftpList(
+    sourceId: string,
+    target: string,
+    user: string,
+    password: string,
+  ): Outcome & { device?: string; files?: string[]; allowUpload?: boolean } {
+    return this.run(
+      () =>
+        this.ftpLogin(
+          sourceId,
+          target,
+          user,
+          password,
+          'LIST',
+          undefined,
+          (server, reply) => {
+            const ftp = server.services!.ftp!;
+            const files = ftp.files.map((f) => f.name);
+            return reply(
+              `226 ${files.length} file(s)`,
+              files.join('\n'),
+              () => ({
+                ok: true,
+                device: server.id,
+                files,
+                allowUpload: ftp.allowUpload,
+                message: `Logged in to ${server.name} by FTP. ${files.length} file(s).`,
+              }),
+            );
+          },
+        ) as Omit<Outcome, 'events' | 'exchanges'>,
+    );
+  }
+
+  ftpGet(
+    sourceId: string,
+    target: string,
+    user: string,
+    password: string,
+    file: string,
+  ): Outcome & { device?: string; file?: VFile } {
+    return this.run(
+      () =>
+        this.ftpLogin(
+          sourceId,
+          target,
+          user,
+          password,
+          `RETR ${file}`,
+          undefined,
+          (server, reply) => {
+            const found = server.services!.ftp!.files.find(
+              (f) => f.name === file,
+            );
+            if (!found)
+              return reply('550 File not found', undefined, () => {
+                throw new Abort(
+                  'not-found',
+                  `${server.name} has no file called ${file}.`,
+                );
+              });
+            return reply(
+              `226 Transfer complete (${found.text.length} bytes)`,
+              found.text,
+              () => ({
+                ok: true,
+                device: server.id,
+                file: { name: found.name, text: found.text },
+                message: `Downloaded ${file} from ${server.name} by FTP.`,
+              }),
+            );
+          },
+        ) as Omit<Outcome, 'events' | 'exchanges'>,
+    );
+  }
+
+  ftpPut(
+    sourceId: string,
+    target: string,
+    user: string,
+    password: string,
+    file: { name: string; text: string },
+  ): Outcome & { device?: string } {
+    return this.run(
+      () =>
+        this.ftpLogin(
+          sourceId,
+          target,
+          user,
+          password,
+          `STOR ${file.name}`,
+          file.text,
+          (server, reply) => {
+            if (!server.services!.ftp!.allowUpload)
+              return reply('550 Uploads are not allowed', undefined, () => {
+                throw new Abort(
+                  'access-denied',
+                  `${server.name} does not allow FTP uploads.`,
+                );
+              });
+            return reply(`226 Stored ${file.name}`, undefined, () => ({
+              ok: true,
+              device: server.id,
+              message: `Uploaded ${file.name} to ${server.name} by FTP.`,
+            }));
+          },
+        ) as Omit<Outcome, 'events' | 'exchanges'>,
     );
   }
 
