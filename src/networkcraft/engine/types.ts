@@ -33,8 +33,32 @@ export type WebPage = { path: string; title: string; body: string };
 export type DnsRecord = { name: string; ip: string };
 
 /** Synthetic file. Contents are plain text and are never executed. */
-export type VFile = { name: string; text: string };
-export type SharedFolder = { name: string; files: VFile[] };
+/** Folders in a device's own (fictional) file system. */
+export const LOCAL_FOLDERS = [
+  'Desktop',
+  'Documents',
+  'Downloads',
+  'Received Files',
+] as const;
+export type LocalFolder = (typeof LOCAL_FOLDERS)[number];
+
+/**
+ * A synthetic text file. Files are data only and are never executed.
+ * `from` records a file that really arrived over the simulated network.
+ */
+export type VFile = {
+  name: string;
+  text: string;
+  /** Local folder (default Documents). Not used inside shared folders. */
+  folder?: LocalFolder;
+  from?: { id: string; name: string };
+};
+export type SharedFolder = {
+  name: string;
+  files: VFile[];
+  /** Read-only by default; read & write lets other devices add files. */
+  access?: 'read' | 'readwrite';
+};
 export type FileSharing = { enabled: boolean; folders: SharedFolder[] };
 
 export type Services = {

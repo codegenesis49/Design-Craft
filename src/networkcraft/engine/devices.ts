@@ -44,7 +44,7 @@ export const presets: Record<Preset, PresetInfo> = {
     kind: 'pc',
     label: 'Desktop',
     group: 'End Devices',
-    prefix: 'PC',
+    prefix: 'Desktop',
     asset: 'desktop',
     fullName: 'Desktop computer',
     purpose:
@@ -244,12 +244,24 @@ function ports(
   }));
 }
 
+/** Synthetic starter files for a computer's own file system. */
 function personalFiles(name: string) {
   return {
     files: [
       {
-        name: `${name.toLowerCase()}-notes.txt`,
-        text: `Notes saved on ${name}.`,
+        name: 'Report.txt',
+        folder: 'Documents' as const,
+        text: `Monthly report written on ${name}. Sales were steady and the new office opens next month. (Fictional.)`,
+      },
+      {
+        name: 'ProjectNotes.txt',
+        folder: 'Documents' as const,
+        text: `Project notes on ${name}: order cables, label the switch ports, test every desk.`,
+      },
+      {
+        name: 'EmployeeGuide.txt',
+        folder: 'Desktop' as const,
+        text: 'Welcome to the company. Save your work in Documents and lock your screen when you leave your desk.',
       },
     ],
     sharing: { enabled: false, folders: [] },

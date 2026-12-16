@@ -46,6 +46,7 @@ export type Failure =
   | 'name-not-found'
   | 'service-disabled'
   | 'not-found'
+  | 'access-denied'
   | 'bad-url'
   | 'unknown-device'
   | 'limit';
@@ -596,7 +597,25 @@ export class Simulator {
       const others = target.ifaces.filter(
         (i) => i.id !== peer.iface.id && i.enabled && this.peer(target, i),
       );
+      // An access point relays between wireless clients on the same radio.
+      const radioPeers = peer.iface.wireless
+        ? this.peersOf(target, peer.iface).filter(
+            (p) => p.device.id !== device.id,
+          )
+        : [];
       const entry = frame.dst === BROADCAST ? undefined : table.get(frame.dst);
+      if (entry && entry.port === peer.iface.id && radioPeers.length) {
+        const to = radioPeers.filter((p) => p.iface.mac === frame.dst);
+        this.emit(
+          'frame-forwarded',
+          target,
+          `${target.name} knows ${frame.dst} is another wireless client on ${peer.iface.name}, so it relays the frame over the air.`,
+          { protocol, ports: [peer.iface.name] },
+        );
+        for (const p of to.length ? to : radioPeers)
+          queue.push({ device: target, iface: peer.iface, via: p });
+        continue;
+      }
       if (entry) {
         const port = target.ifaces.find((i) => i.id === entry.port);
         if (!port || entry.port === peer.iface.id) continue;
@@ -620,6 +639,8 @@ export class Simulator {
           { protocol, ports: [peer.iface.name, ...others.map((i) => i.name)] },
         );
         for (const port of others) queue.push({ device: target, iface: port });
+        for (const p of radioPeers)
+          queue.push({ device: target, iface: peer.iface, via: p });
       }
     }
     return accepted;
@@ -1337,6 +1358,7 @@ export class Simulator {
     target: string,
     request: string,
     handle: (src: Device, server: Device, own: string, address: string) => T,
+    data?: string,
   ): T {
     const src = this.source(sourceId);
     const address = this.resolveHost(src, target);
@@ -1404,7 +1426,7 @@ export class Simulator {
         flags: 'ACK PSH',
         seq: 1,
         ack: 1,
-        app: { protocol: 'File sharing', summary: request },
+        app: { protocol: 'File sharing', summary: request, data },
       },
       own,
     );
@@ -1422,7 +1444,11 @@ export class Simulator {
     target: string,
   ): Outcome & {
     device?: string;
-    folders?: { name: string; files: string[] }[];
+    folders?: {
+      name: string;
+      files: string[];
+      access: 'read' | 'readwrite';
+    }[];
   } {
     return this.run(() =>
       this.fileSession(
@@ -1433,6 +1459,7 @@ export class Simulator {
           const folders = server.sharing!.folders.map((f) => ({
             name: f.name,
             files: f.files.map((x) => x.name),
+            access: f.access ?? ('read' as const),
           }));
           this.emit(
             'file-response',
@@ -1539,6 +1566,75 @@ export class Simulator {
             },
           );
         },
+      ),
+    );
+  }
+
+  /**
+   * Upload a file into another device's shared folder. Needs the folder to
+   * allow changes (read & write). The simulator only reports the result;
+   * the caller writes the file into the destination's state on success.
+   */
+  putFile(
+    sourceId: string,
+    target: string,
+    folder: string,
+    file: { name: string; text: string },
+  ): Outcome & { device?: string } {
+    return this.run(() =>
+      this.fileSession(
+        sourceId,
+        target,
+        `PUT ${folder}/${file.name}`,
+        (src, server, own, address) => {
+          const dest = server.sharing!.folders.find((f) => f.name === folder);
+          const problem = !dest
+            ? `${server.name} has no shared folder called ${folder}.`
+            : dest.access !== 'readwrite'
+              ? `${server.name}'s ${folder} folder is read-only, so files cannot be added to it.`
+              : null;
+          this.emit(
+            'file-response',
+            server,
+            problem ?? `${server.name} stores ${file.name} in ${folder}.`,
+            { protocol: 'File sharing', status: problem ? 'fail' : 'ok' },
+          );
+          return this.reply(
+            server,
+            own,
+            address,
+            {
+              proto: 'TCP',
+              srcPort: 445,
+              dstPort: 51000,
+              flags: 'ACK PSH',
+              app: {
+                protocol: 'File sharing',
+                summary: problem ? 'Access denied' : `Stored ${file.name}`,
+              },
+            },
+            'file request',
+            () => {
+              if (problem)
+                return {
+                  ok: false,
+                  failure: (dest ? 'access-denied' : 'not-found') as Failure,
+                  message: problem,
+                };
+              this.exchanges.push({
+                client: src.id,
+                server: server.id,
+                service: 'File sharing',
+              });
+              return {
+                ok: true,
+                device: server.id,
+                message: `Sent ${file.name} to ${server.name} (${folder}).`,
+              };
+            },
+          );
+        },
+        file.text,
       ),
     );
   }

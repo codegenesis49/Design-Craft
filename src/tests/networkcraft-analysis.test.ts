@@ -152,7 +152,7 @@ describe('file sharing and hubs', () => {
       new Simulator(t).fetchFile('p1', 'Peer-B', 'Music', 'nope.txt').failure,
     ).toBe('not-found');
     expect(new Simulator(t).listShares('p1', 'Peer-B').folders).toEqual([
-      { name: 'Music', files: ['playlist.txt'] },
+      { name: 'Music', files: ['playlist.txt'], access: 'read' },
     ]);
   });
 

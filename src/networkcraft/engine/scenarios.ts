@@ -12,10 +12,19 @@ import {
 import { Simulator } from './sim';
 import type { Device, Topology } from './types';
 
+/** What the pupil has actually done in the live lab (not the test copy). */
+export type CheckContext = { live?: Simulator };
+
 export type Check = {
   id: string;
   label: string;
-  run: (sim: Simulator, topo: Topology) => { pass: boolean; evidence: string };
+  /** Where to look when this check fails (shown after Test Network). */
+  investigate?: string;
+  run: (
+    sim: Simulator,
+    topo: Topology,
+    ctx: CheckContext,
+  ) => { pass: boolean; evidence: string };
 };
 
 export type QuizQuestion = {
@@ -607,14 +616,20 @@ export type CheckResult = {
   label: string;
   pass: boolean;
   evidence: string;
+  investigate?: string;
 };
 
 /** Run checks on a private simulator so the pupil's log and tables are untouched. */
-export function assess(topo: Topology, checks: Check[]): CheckResult[] {
+export function assess(
+  topo: Topology,
+  checks: Check[],
+  ctx: CheckContext = {},
+): CheckResult[] {
   const sim = new Simulator(structuredClone(topo));
   return checks.map((c) => ({
     id: c.id,
     label: c.label,
-    ...c.run(sim, sim.topology),
+    investigate: c.investigate,
+    ...c.run(sim, sim.topology, ctx),
   }));
 }

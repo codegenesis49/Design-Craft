@@ -24,7 +24,7 @@ import type { Device, Topology, Zone } from './types';
 
 const MASK = '255.255.255.0';
 
-class Builder {
+export class Builder {
   t: Topology = emptyTopology();
   add(
     preset: Preset,

@@ -11,12 +11,15 @@ import { HostSettings, ServiceSettings, Field } from './forms';
 import { PacketInspector, ProtocolNote, type Trace } from './Console';
 import type { SimEvent, VFile } from './engine/types';
 import { cidr } from './engine/ip';
+import { FileManager, FileTransfer } from './FileApps';
 
 type Props = {
   device: Device;
   topology: Topology;
   sim: Simulator;
   onChange: (d: Device) => void;
+  /** Whole-network change, e.g. a file arriving on another device. */
+  onTopology: (t: Topology) => void;
   onOutcome: (label: string, o: Outcome) => void;
   onClose: () => void;
   trace?: Trace | null;
@@ -27,6 +30,7 @@ export default function DeviceDesktop({
   topology,
   sim,
   onChange,
+  onTopology,
   onOutcome,
   onClose,
   trace,
@@ -121,8 +125,25 @@ export default function DeviceDesktop({
       render: () => (
         <FileManager
           device={device}
+          topology={topology}
           sim={sim}
           onChange={onChange}
+          onTopology={onTopology}
+          onOutcome={onOutcome}
+        />
+      ),
+    },
+    {
+      id: 'transfer',
+      label: 'File Transfer',
+      icon: '⇅',
+      pinned: true,
+      render: () => (
+        <FileTransfer
+          device={device}
+          topology={topology}
+          sim={sim}
+          onTopology={onTopology}
           onOutcome={onOutcome}
         />
       ),
@@ -137,7 +158,7 @@ export default function DeviceDesktop({
       id: 'info',
       label: 'Device Info',
       icon: 'ℹ️',
-      render: () => <DeviceInfo device={device} />,
+      render: () => <DeviceInfo device={device} sim={sim} />,
     },
   ];
   return (
@@ -490,7 +511,8 @@ function Terminal({
   );
 }
 
-function DeviceInfo({ device }: { device: Device }) {
+function DeviceInfo({ device, sim }: { device: Device; sim: Simulator }) {
+  const arp = sim.arpRows(device.id);
   return (
     <div className="nc-form">
       <p>
@@ -516,336 +538,32 @@ function DeviceInfo({ device }: { device: Device }) {
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-/**
- * File Manager: the device's own Documents, the folders it shares, and
- * other computers' shared folders reached over the simulated network.
- */
-function FileManager({
-  device,
-  sim,
-  onChange,
-  onOutcome,
-}: {
-  device: Device;
-  sim: Simulator;
-  onChange: (d: Device) => void;
-  onOutcome: (label: string, o: Outcome) => void;
-}) {
-  const [tab, setTab] = useState<'docs' | 'shared' | 'network'>('docs');
-  const [viewing, setViewing] = useState<VFile | null>(null);
-  const [name, setName] = useState('');
-  const [text, setText] = useState('');
-  const [folderName, setFolderName] = useState('');
-  const [address, setAddress] = useState('');
-  const [remote, setRemote] = useState<{
-    target: string;
-    device: string;
-    folders: { name: string; files: string[] }[];
-  } | null>(null);
-  const [message, setMessage] = useState('');
-  const files = device.files ?? [];
-  const sharing = device.sharing ?? { enabled: false, folders: [] };
-  const setSharing = (next: typeof sharing) =>
-    onChange({ ...device, sharing: next });
-  const saveFile = (f: VFile) =>
-    onChange({
-      ...device,
-      files: [...files.filter((x) => x.name !== f.name), f],
-    });
-
-  function browse() {
-    const target = address.trim().replace(/^\\\\/, '').replace(/\\.*$/, '');
-    if (!target) return;
-    const r = sim.listShares(device.id, target);
-    onOutcome(`File sharing: ${device.name} opens \\\\${target}`, r);
-    if (r.ok && r.folders && r.device)
-      setRemote({ target, device: r.device, folders: r.folders });
-    else setRemote(null);
-    setMessage(r.message);
-  }
-
-  function copy(folder: string, file: string) {
-    if (!remote) return;
-    const r = sim.fetchFile(device.id, remote.target, folder, file);
-    onOutcome(`File sharing: copy ${folder}\\${file}`, r);
-    setMessage(r.message);
-    if (r.ok && r.file) saveFile({ name: r.file.name, text: r.file.text });
-  }
-
-  return (
-    <div className="nc-files">
-      <div className="nc-row" role="tablist" aria-label="File Manager">
-        {(
-          [
-            ['docs', 'This device'],
-            ['shared', 'Shared folders'],
-            ['network', 'Network'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            className={`nc-btn ${tab === id ? 'nc-btn-primary' : ''}`}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'docs' && (
-        <section>
-          <h4>Documents on {device.name}</h4>
-          {files.length ? (
-            <ul className="nc-file-list">
-              {files.map((f) => (
-                <li key={f.name}>
-                  <button className="nc-link" onClick={() => setViewing(f)}>
-                    📄 {f.name}
-                  </button>
-                  <button
-                    className="nc-btn nc-btn-ghost"
-                    onClick={() =>
-                      onChange({
-                        ...device,
-                        files: files.filter((x) => x !== f),
-                      })
-                    }
-                  >
-                    Delete
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="nc-hint">No files yet.</p>
-          )}
-          {viewing && (
-            <div className="nc-file-view">
-              <strong>{viewing.name}</strong>
-              <pre>{viewing.text}</pre>
-            </div>
-          )}
-          <fieldset className="nc-fieldset">
-            <legend>New text file (fictional content)</legend>
-            <Field
-              label="File name"
-              value={name}
-              placeholder="e.g. homework.txt"
-              onChange={setName}
-            />
-            <label className="nc-field">
-              <span>Contents</span>
-              <textarea
-                rows={3}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </label>
-            <button
-              className="nc-btn"
-              disabled={!name.trim()}
-              onClick={() => {
-                saveFile({ name: name.trim(), text });
-                setName('');
-                setText('');
-              }}
-            >
-              Save file
-            </button>
-          </fieldset>
-        </section>
-      )}
-
-      {tab === 'shared' && (
-        <section>
-          <label className="nc-toggle">
-            <input
-              type="checkbox"
-              checked={sharing.enabled}
-              onChange={(e) =>
-                setSharing({ ...sharing, enabled: e.target.checked })
-              }
-            />
-            Share folders with other computers on the network
-          </label>
-          <p className="nc-hint">
-            When sharing is on, other devices can open{' '}
-            <code>\\{device.name}</code> and copy these files. A computer that
-            both shares and uses other computers&apos; files is acting as a
-            peer.
-          </p>
-          {sharing.folders.map((folder) => (
-            <fieldset className="nc-fieldset" key={folder.name}>
-              <legend>📁 {folder.name}</legend>
-              {folder.files.length ? (
-                <ul className="nc-file-list">
-                  {folder.files.map((f) => (
-                    <li key={f.name}>
-                      📄 {f.name}
-                      <button
-                        className="nc-btn nc-btn-ghost"
-                        onClick={() =>
-                          setSharing({
-                            ...sharing,
-                            folders: sharing.folders.map((x) =>
-                              x === folder
-                                ? {
-                                    ...x,
-                                    files: x.files.filter((y) => y !== f),
-                                  }
-                                : x,
-                            ),
-                          })
-                        }
-                      >
-                        Remove
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="nc-hint">Empty folder.</p>
-              )}
-              {files.length > 0 && (
-                <label className="nc-inline">
-                  Put a copy of
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      const f = files.find((x) => x.name === e.target.value);
-                      if (!f) return;
-                      setSharing({
-                        ...sharing,
-                        folders: sharing.folders.map((x) =>
-                          x === folder
-                            ? {
-                                ...x,
-                                files: [
-                                  ...x.files.filter((y) => y.name !== f.name),
-                                  { ...f },
-                                ],
-                              }
-                            : x,
-                        ),
-                      });
-                    }}
-                  >
-                    <option value="">choose a document…</option>
-                    {files.map((f) => (
-                      <option key={f.name}>{f.name}</option>
-                    ))}
-                  </select>
-                  in this folder
-                </label>
-              )}
-              <button
-                className="nc-btn nc-btn-ghost"
-                onClick={() =>
-                  setSharing({
-                    ...sharing,
-                    folders: sharing.folders.filter((x) => x !== folder),
-                  })
-                }
-              >
-                Stop sharing this folder
-              </button>
-            </fieldset>
-          ))}
-          <div className="nc-row">
-            <input
-              aria-label="New shared folder name"
-              placeholder="Folder name, e.g. Homework"
-              value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
-            />
-            <button
-              className="nc-btn"
-              disabled={
-                !folderName.trim() ||
-                sharing.folders.some((f) => f.name === folderName.trim())
-              }
-              onClick={() => {
-                setSharing({
-                  ...sharing,
-                  folders: [
-                    ...sharing.folders,
-                    { name: folderName.trim(), files: [] },
-                  ],
-                });
-                setFolderName('');
-              }}
-            >
-              + Share a new folder
-            </button>
-          </div>
-        </section>
-      )}
-
-      {tab === 'network' && (
-        <section>
-          <form
-            className="nc-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              browse();
-            }}
-          >
-            <label className="nc-inline">
-              Open
-              <input
-                className="nc-mono"
-                value={address}
-                placeholder="\\Pupil-PC-2 or 192.168.50.12"
-                onChange={(e) => setAddress(e.target.value)}
-              />
-            </label>
-            <button className="nc-btn nc-btn-primary" type="submit">
-              Connect
-            </button>
-          </form>
-          <p className="nc-hint">
-            Type another computer&apos;s name or IP address. The request travels
-            over the network (TCP), so cables, addresses and sharing settings
-            all matter.
-          </p>
-          {message && (
-            <p className={remote ? 'nc-ok' : 'nc-error'} role="status">
-              {message}
-            </p>
-          )}
-          {remote &&
-            remote.folders.map((f) => (
-              <fieldset className="nc-fieldset" key={f.name}>
-                <legend>
-                  📁 \\{remote.target}\{f.name}
-                </legend>
-                {f.files.length ? (
-                  <ul className="nc-file-list">
-                    {f.files.map((file) => (
-                      <li key={file}>
-                        📄 {file}
-                        <button
-                          className="nc-btn"
-                          onClick={() => copy(f.name, file)}
-                        >
-                          Copy to my Documents
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="nc-hint">Empty folder.</p>
-                )}
-              </fieldset>
+      <h4>ARP cache (IP address → MAC address)</h4>
+      {arp.length ? (
+        <table className="nc-table" aria-label="ARP cache">
+          <thead>
+            <tr>
+              <th>IP address</th>
+              <th>MAC address</th>
+            </tr>
+          </thead>
+          <tbody>
+            {arp.map((r) => (
+              <tr key={r.ip}>
+                <td className="nc-mono">{r.ip}</td>
+                <td className="nc-mono">{r.mac}</td>
+              </tr>
             ))}
-        </section>
+          </tbody>
+        </table>
+      ) : (
+        <p className="nc-hint">Empty. Ping another device to fill it.</p>
       )}
+      <p className="nc-hint">
+        This computer uses ARP to find the MAC address that belongs to an IP
+        address on its own network. A switch keeps a different table (MAC
+        address → port), and DNS turns names into IP addresses.
+      </p>
     </div>
   );
 }

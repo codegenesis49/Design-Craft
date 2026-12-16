@@ -195,18 +195,18 @@ const { chromium } = require('playwright-core');
   await p.getByRole('button', { name: 'Hide details' }).click();
   await p.locator('.nc-node', { hasText: 'Peer-A' }).dblclick();
   await p.locator('.vd-shortcut', { hasText: 'File Manager' }).click();
-  await p.getByRole('tab', { name: 'Network' }).click();
-  await p.getByPlaceholder(/Pupil-PC-2/).fill('\\\\Peer-B');
+  await p.locator('.nc-fm-side button', { hasText: 'Network' }).click();
+  await p.getByPlaceholder(/Desktop-1 or/).fill('\\\\Peer-B');
   await p
     .getByRole('dialog')
     .getByRole('button', { name: 'Connect', exact: true })
     .click();
-  await p.getByRole('button', { name: 'Copy to my Documents' }).first().click();
-  await p.getByRole('tab', { name: 'This device' }).click();
-  console.log(
-    'p2p docs:',
-    await p.locator('.nc-file-list').first().innerText(),
-  );
+  await p
+    .getByRole('button', { name: 'Copy to Received Files' })
+    .first()
+    .click();
+  await p.locator('.nc-fm-side button', { hasText: 'Received Files' }).click();
+  console.log('p2p docs:', await p.locator('.nc-fm-list').first().innerText());
   await shot('19-file-manager');
   await p.getByRole('button', { name: 'Close device ✕' }).click();
   await p.getByRole('button', { name: 'Network Intelligence' }).click();
@@ -219,10 +219,7 @@ const { chromium } = require('playwright-core');
   await p.getByRole('button', { name: /Lock in/ }).click();
   await p.getByRole('radio', { name: /Observed traffic/ }).click();
   console.log('compare:', await p.locator('.nc-compare').innerText());
-  console.log(
-    'observed:',
-    await p.locator('.nc-finding').first().innerText(),
-  );
+  console.log('observed:', await p.locator('.nc-finding').first().innerText());
   await shot('20-intelligence');
   // Device size control and Advanced options.
   for (const s of ['Small', 'Large', 'Medium'])
