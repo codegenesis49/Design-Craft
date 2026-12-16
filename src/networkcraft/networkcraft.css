@@ -1467,6 +1467,7 @@ a.nc-card:hover {
 /* Side panel: Inspector | Network Intelligence */
 .nc-side-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
   margin: -4px 0 10px;
@@ -1743,15 +1744,77 @@ a.nc-card:hover {
 .nc-path {
   background: var(--nc-surface);
   border-bottom: 3px solid var(--nc-accent);
-  padding: 10px 18px 12px;
-  max-height: 44vh;
-  min-height: 120px;
+  padding: 8px 16px 10px;
+  max-height: 34vh;
   overflow: auto;
-  resize: vertical;
   position: relative;
   z-index: 4;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.nc-path-done {
+  border-bottom-color: var(--nc-ok);
+}
+.nc-path .nc-path-title {
+  margin: 0 0 0 4px;
+}
+.nc-path .nc-path-question {
+  font-size: clamp(18px, 1.6vw, 24px);
+  margin: 4px 0 6px;
+}
+.nc-path-checks {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+}
+.nc-path-checks li {
+  border: 1px solid var(--nc-border);
+  border-radius: 14px;
+  padding: 2px 10px;
+  font-size: 13px;
+  color: var(--nc-soft);
+}
+.nc-path-checks li.nc-ok {
+  border-color: var(--nc-ok);
+  color: var(--nc-ok);
+}
+.nc-path-complete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(57, 232, 150, 0.12);
+  border: 1px solid var(--nc-ok);
+  color: var(--nc-ok);
   font-size: 16px;
+}
+.nc-path-details {
+  padding: 4px 14px 20px;
+  font-size: 15px;
   line-height: 1.45;
+}
+.nc-path-details h3 {
+  font-size: 14px;
+  margin: 12px 0 4px;
+  color: var(--nc-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.nc-path-details ol,
+.nc-path-details ul {
+  padding-left: 20px;
+  margin: 0.2em 0;
+}
+.nc-side-exit {
+  margin-left: auto;
+  font-size: 13px;
+  padding: 4px 10px;
 }
 .nc-path-top {
   display: flex;

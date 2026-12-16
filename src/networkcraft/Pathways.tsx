@@ -1,6 +1,7 @@
-// Progressive challenge pathways: the always-visible challenge panel and the
-// challenge gallery. Assessment is automatic: Test Network runs every
-// success criterion against the pupil's own network with the simulator.
+// Progressive challenge pathways: the always-visible challenge banner, the
+// full brief for the side panel, and the challenge gallery. Assessment is
+// automatic: every success criterion runs against the pupil's own network
+// with the simulator after each change.
 
 import { useMemo, useState } from 'react';
 import { Quiz } from './ChallengePanel';
@@ -48,7 +49,108 @@ export function summary(store: PathStore) {
   return { xp, done, streak };
 }
 
-export function PathwayPanel({
+type PanelProps = {
+  challenge: PathChallenge;
+  results: CheckResult[] | null;
+  progress?: PathProgress;
+  from: 'previous' | 'starter' | 'resume';
+  hintsUsed: number;
+  checking: boolean;
+  onHint: () => void;
+  onTest: () => void;
+  onSubmit: () => void;
+  onQuizDone: (score: number) => void;
+  onNext?: () => void;
+  onRestart: () => void;
+  onDetails: () => void;
+};
+
+/**
+ * Always-visible strip above the canvas: the question and every success
+ * criterion, checked automatically as the pupil builds. When every
+ * criterion passes the work is saved and the next challenge is offered.
+ */
+export function PathwayBanner({
+  challenge: c,
+  results,
+  progress,
+  checking,
+  onNext,
+  onDetails,
+}: PanelProps) {
+  const passed = results?.filter((r) => r.pass).length ?? 0;
+  const total = c.checks.length;
+  const done = !!results && passed === total;
+  const submitted = !!progress?.submitted;
+  return (
+    <section
+      className={`nc-path ${done ? 'nc-path-done' : ''}`}
+      aria-labelledby="nc-path-q"
+    >
+      <div className="nc-path-top">
+        <span className="nc-chip">
+          {c.pathway} · Challenge {c.number}
+        </span>
+        <span className="nc-chip nc-chip-xp">⭐ {c.xp} XP</span>
+        <span className="nc-chip" aria-live="polite">
+          {checking ? 'Checking…' : `${passed}/${total} criteria met`}
+        </span>
+        <span className="nc-path-title">{c.title}</span>
+        <span className="nc-spacer" />
+        <button className="nc-btn nc-btn-ghost" onClick={onDetails}>
+          Scenario, requirements and hints
+        </button>
+      </div>
+      <h2 id="nc-path-q" className="nc-path-question">
+        {c.question}
+      </h2>
+      <ul
+        className="nc-path-checks"
+        aria-label="Success criteria (checked automatically)"
+      >
+        {c.checks.map((ch) => {
+          const r = results?.find((x) => x.id === ch.id);
+          return (
+            <li
+              key={ch.id}
+              className={r?.pass ? 'nc-ok' : ''}
+              title={r ? r.evidence : 'Not checked yet'}
+            >
+              <span aria-hidden="true">{r?.pass ? '✔' : '○'}</span> {ch.label}
+              <span className="sr-only">
+                {r?.pass ? ' (met)' : ' (not met yet)'}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {done && (
+        <div className="nc-path-complete" role="status">
+          <strong>
+            🏆 Challenge complete{submitted ? ' and saved' : ''}. +{c.xp} XP
+          </strong>
+          <span className="nc-spacer" />
+          {!progress?.quiz && (
+            <button className="nc-btn" onClick={onDetails}>
+              Exit quiz
+            </button>
+          )}
+          {onNext && (
+            <button
+              className="nc-btn nc-btn-primary nc-btn-big"
+              onClick={onNext}
+            >
+              Next challenge →
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Full challenge brief, shown in the right-hand panel's Challenge tab. */
+export function PathwayDetails({
   challenge: c,
   results,
   progress,
@@ -58,53 +160,126 @@ export function PathwayPanel({
   onTest,
   onSubmit,
   onQuizDone,
-  onExit,
   onNext,
   onRestart,
-}: {
-  challenge: PathChallenge;
-  results: CheckResult[] | null;
-  progress?: PathProgress;
-  from: 'previous' | 'starter' | 'resume';
-  hintsUsed: number;
-  onHint: () => void;
-  onTest: () => void;
-  onSubmit: () => void;
-  onQuizDone: (score: number) => void;
-  onExit: () => void;
-  onNext?: () => void;
-  onRestart: () => void;
-}) {
+}: PanelProps) {
   const passed = results?.filter((r) => r.pass).length ?? 0;
   const total = c.checks.length;
   const ready = !!results && passed === total;
   const submitted = !!progress?.submitted;
   const [copied, setCopied] = useState(false);
   return (
-    <section className="nc-path" aria-labelledby="nc-path-q">
-      <div className="nc-path-top">
-        <span className="nc-chip">
-          {c.pathway} · Challenge {c.number}
-        </span>
-        <span className="nc-chip nc-chip-xp">⭐ {c.xp} XP</span>
-        <span
-          className="nc-chip"
-          aria-live="polite"
-          title="Success criteria passed in your last test"
+    <div className="nc-path-details">
+      {from === 'previous' && (
+        <p className="nc-meta">
+          You are working on a copy of your network from challenge{' '}
+          {c.number - 1}. Your earlier submission is kept unchanged.
+        </p>
+      )}
+      {from === 'starter' && c.extends && (
+        <p className="nc-meta">
+          You have not completed the previous challenge, so this starts from a
+          ready-made network.
+        </p>
+      )}
+      <h3>Scenario</h3>
+      <p>{c.scenario}</p>
+      <h3>Client requirements</h3>
+      <ol>
+        {c.requirements.map((r) => (
+          <li key={r}>{r}</li>
+        ))}
+      </ol>
+      <h3>Learning objectives</h3>
+      <ul>
+        {c.objectives.map((o) => (
+          <li key={o}>{o}</li>
+        ))}
+      </ul>
+      <details className="nc-guide">
+        <summary>Step-by-step guide (optional support)</summary>
+        <ol>
+          {c.guide.map((g) => (
+            <li key={g}>{g}</li>
+          ))}
+        </ol>
+      </details>
+      <h3>Success criteria</h3>
+      <p className="nc-hint">
+        Checked automatically every time you change the network. Test Network
+        shows the evidence.
+      </p>
+      <ul className="nc-criteria" aria-label="Success criteria">
+        {c.checks.map((ch) => {
+          const r = results?.find((x) => x.id === ch.id);
+          return (
+            <li
+              key={ch.id}
+              className={r ? (r.pass ? 'nc-ok' : 'nc-error') : ''}
+            >
+              <strong>
+                <span aria-hidden="true">{r ? (r.pass ? '✔' : '✖') : '○'}</span>{' '}
+                {ch.label}
+              </strong>
+              {r && <small>{r.evidence}</small>}
+              {r && !r.pass && r.investigate && (
+                <small className="nc-investigate">
+                  Investigate: {r.investigate}
+                </small>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="nc-row nc-path-actions">
+        <button className="nc-btn nc-btn-primary" onClick={onTest}>
+          Test Network
+        </button>
+        <button
+          className="nc-btn"
+          onClick={onSubmit}
+          disabled={!ready}
+          title="Save this version of your network again"
         >
-          {results
-            ? `${passed}/${total} criteria passed`
-            : `${total} success criteria`}
-        </span>
-        {submitted && (
-          <span className="nc-chip nc-chip-done">🏆 Practical complete</span>
-        )}
-        {progress?.quiz && (
-          <span className="nc-chip nc-chip-done">
-            🧠 Quiz {progress.quiz.score}/{progress.quiz.total}
-          </span>
-        )}
-        <span className="nc-spacer" />
+          {submitted ? 'Save again' : 'Submit Challenge'}
+        </button>
+        <button
+          className="nc-btn"
+          onClick={onHint}
+          disabled={hintsUsed >= c.hints.length}
+        >
+          💡 Hint {Math.min(hintsUsed + 1, c.hints.length)}/{c.hints.length}
+        </button>
+      </div>
+      {hintsUsed > 0 && (
+        <ol className="nc-hints">
+          {c.hints.slice(0, hintsUsed).map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ol>
+      )}
+      {submitted ? (
+        <>
+          <Quiz
+            key={c.id}
+            questions={c.quiz}
+            onDone={(score) => onQuizDone(score)}
+          />
+          {onNext && (
+            <button
+              className="nc-btn nc-btn-primary nc-btn-big"
+              onClick={onNext}
+            >
+              Next challenge →
+            </button>
+          )}
+        </>
+      ) : (
+        <p className="nc-hint">
+          The exit quiz opens here when every success criterion is met.
+        </p>
+      )}
+      <div className="nc-row nc-path-actions">
         <button
           className="nc-btn nc-btn-ghost"
           onClick={() => {
@@ -119,136 +294,8 @@ export function PathwayPanel({
         <button className="nc-btn nc-btn-ghost" onClick={onRestart}>
           Start again
         </button>
-        <button className="nc-btn nc-btn-ghost" onClick={onExit}>
-          Exit challenge
-        </button>
       </div>
-      <p className="nc-path-title">{c.title}</p>
-      <h2 id="nc-path-q" className="nc-path-question">
-        {c.question}
-      </h2>
-      {from === 'previous' && (
-        <p className="nc-meta">
-          You are working on a copy of your network from challenge{' '}
-          {c.number - 1}. Your earlier submission is kept unchanged.
-        </p>
-      )}
-      {from === 'starter' && c.extends && (
-        <p className="nc-meta">
-          You have not submitted the previous challenge, so this starts from a
-          ready-made network.
-        </p>
-      )}
-      <div className="nc-path-grid">
-        <div>
-          <h3>Scenario</h3>
-          <p className="nc-path-scenario">{c.scenario}</p>
-          <h3>Learning objectives</h3>
-          <ul>
-            {c.objectives.map((o) => (
-              <li key={o}>{o}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3>Client requirements</h3>
-          <ol>
-            {c.requirements.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ol>
-          <details className="nc-guide">
-            <summary>Step-by-step guide (optional support)</summary>
-            <ol>
-              {c.guide.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ol>
-          </details>
-        </div>
-        <div>
-          <h3>Success criteria</h3>
-          <ul className="nc-criteria" aria-label="Success criteria">
-            {c.checks.map((ch) => {
-              const r = results?.find((x) => x.id === ch.id);
-              return (
-                <li
-                  key={ch.id}
-                  className={r ? (r.pass ? 'nc-ok' : 'nc-error') : ''}
-                >
-                  <strong>
-                    <span aria-hidden="true">
-                      {r ? (r.pass ? '✔' : '✖') : '○'}
-                    </span>{' '}
-                    {ch.label}
-                    <span className="sr-only">
-                      {r ? (r.pass ? ' passed' : ' failed') : ' not tested'}
-                    </span>
-                  </strong>
-                  {r && <small>{r.evidence}</small>}
-                  {r && !r.pass && r.investigate && (
-                    <small className="nc-investigate">
-                      Investigate: {r.investigate}
-                    </small>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <div className="nc-row nc-path-actions">
-            <button
-              className="nc-btn nc-btn-primary nc-btn-big"
-              onClick={onTest}
-            >
-              Test Network
-            </button>
-            <button
-              className="nc-btn nc-btn-big"
-              onClick={onSubmit}
-              disabled={!ready}
-              title={
-                ready
-                  ? 'Save this version and take the exit quiz'
-                  : 'Pass every success criterion with Test Network first'
-              }
-            >
-              Submit Challenge
-            </button>
-            <button
-              className="nc-btn"
-              onClick={onHint}
-              disabled={hintsUsed >= c.hints.length}
-            >
-              💡 Hint {Math.min(hintsUsed + 1, c.hints.length)}/{c.hints.length}
-            </button>
-          </div>
-          {hintsUsed > 0 && (
-            <ol className="nc-hints">
-              {c.hints.slice(0, hintsUsed).map((h) => (
-                <li key={h}>{h}</li>
-              ))}
-            </ol>
-          )}
-          {submitted && (
-            <>
-              <Quiz
-                key={c.id}
-                questions={c.quiz}
-                onDone={(score) => onQuizDone(score)}
-              />
-              {onNext && progress?.quiz && (
-                <button
-                  className="nc-btn nc-btn-primary nc-btn-big"
-                  onClick={onNext}
-                >
-                  Next challenge →
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }
 
