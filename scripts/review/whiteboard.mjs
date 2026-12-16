@@ -150,19 +150,20 @@ try {
   const visitor = await context(false);
   await visitor.goto(url);
   await visitor
-    .locator('.tool-grid')
-    .getByRole('link', { name: /Whiteboards/ })
+    .getByRole('link', { name: 'Whiteboards', exact: true })
     .waitFor();
+  assert.equal(
+    await visitor.locator('.tool-grid').getByText('Whiteboards').count(),
+    0,
+    'Whiteboards is only in the header, not the tool grid',
+  );
   assert.equal(
     await visitor.getByText('Think. Respond. Discuss. Improve.').count(),
     0,
     'old banner removed',
   );
   await shot(visitor, '01-homepage-whiteboards');
-  await visitor
-    .locator('.tool-grid')
-    .getByRole('link', { name: /Whiteboards/ })
-    .click();
+  await visitor.getByRole('link', { name: 'Whiteboards', exact: true }).click();
   await visitor
     .getByRole('heading', { name: 'Digital Whiteboard', level: 1 })
     .waitFor();
@@ -444,15 +445,13 @@ try {
   const round = (await rpc(null, 'pupil_state', { token: extra[0].token }))
     .round.id;
   await Promise.all(
-    extra
-      .slice(0, 26)
-      .map((x, i) =>
-        rpc(null, 'submit', {
-          token: x.token,
-          round_id: round,
-          content: answers[i % 4],
-        }),
-      ),
+    extra.slice(0, 26).map((x, i) =>
+      rpc(null, 'submit', {
+        token: x.token,
+        round_id: round,
+        content: answers[i % 4],
+      }),
+    ),
   );
   await t.getByText('27/34').waitFor();
   await shot(t, '15-teacher-full-class');

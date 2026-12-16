@@ -18,7 +18,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('exposes Whiteboards and all six tools and keeps working labs directly accessible', () => {
+it('exposes all six tools and keeps working labs directly accessible', () => {
   render(
     <MemoryRouter>
       <AuthGate authClient={null}>
@@ -38,10 +38,9 @@ it('exposes Whiteboards and all six tools and keeps working labs directly access
   expect(
     labs
       .getAllByRole('heading', { level: 3 })
-      .slice(0, 7)
+      .slice(0, 6)
       .map((h) => h.textContent),
   ).toEqual([
-    'Whiteboards',
     'FormCraft',
     'SQLCraft',
     'DesignCraft',
@@ -55,9 +54,10 @@ it('exposes Whiteboards and all six tools and keeps working labs directly access
   expect(labs.getByText('SQLCraft').closest('a')?.getAttribute('href')).toBe(
     '/sqlcraft',
   );
-  expect(labs.getByText('Whiteboards').closest('a')?.getAttribute('href')).toBe(
-    '/whiteboard',
-  );
+  expect(labs.queryByText('Whiteboards')).toBeNull();
+  expect(
+    screen.getByRole('link', { name: 'Whiteboards' }).getAttribute('href'),
+  ).toBe('/whiteboard');
   fireEvent.click(labs.getByText('DesignCraft'));
   expect(
     screen.getByRole('navigation', { name: 'Main navigation' }),

@@ -8,7 +8,6 @@ import {
   GraduationCap,
   LayoutTemplate,
   Network,
-  PenLine,
   PenTool,
   type LucideIcon,
 } from 'lucide-react';
@@ -28,7 +27,6 @@ type Lab = {
   accent: string;
   description: string;
   url?: string;
-  action?: string;
 };
 export const labs: Record<string, Lab> = {
   formcraft: {
@@ -79,7 +77,7 @@ function LabCard({
   compact: boolean;
   tool?: boolean;
 }) {
-  const { name, icon: Icon, accent, description, url, action } = lab;
+  const { name, icon: Icon, accent, description, url } = lab;
   const props = {
     className: 'panel lab-card',
     style: { '--accent': accent } as CSSProperties,
@@ -93,8 +91,7 @@ function LabCard({
       {!compact && <p>{description}</p>}
       {url ? (
         <span className="lab-action">
-          {action ?? (compact ? 'Open lab' : 'Launch lab')}{' '}
-          <ArrowRight size={16} />
+          {compact ? 'Open lab' : 'Launch lab'} <ArrowRight size={16} />
         </span>
       ) : (
         <span className="lab-status">Coming soon</span>
@@ -114,14 +111,6 @@ function LabCard({
 }
 
 const tools: Lab[] = [
-  {
-    name: 'Whiteboards',
-    icon: PenLine,
-    accent: '#2563EB',
-    description: 'Join or create a class whiteboard.',
-    url: '/whiteboard',
-    action: 'Open',
-  },
   { ...labs.formcraft, description: 'Forms, validation and testing.' },
   { ...labs.sqlcraft, description: 'Databases and SQL queries.' },
   { ...labs.designcraft, description: 'Wireframes and design tools.' },
