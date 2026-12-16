@@ -14,8 +14,10 @@ Tagline: Think. Respond. Discuss. Improve.
 | `/teacher/whiteboard/project/:id` | teachers (full screen) | Classroom display for the projector |
 | `/teacher/whiteboard/report/:id` | teachers | Session record (printable) |
 
-Entry points: homepage banner, "Join Whiteboard" in the site header, the
-teacher sidebar and a card on the teacher dashboard.
+Entry points: a "Whiteboards" card in the homepage tool grid and a
+"Whiteboards" link in the site header (both open `/whiteboard`, where pupils
+join and teachers create), the teacher sidebar and a card on the teacher
+dashboard.
 
 ## Architecture
 
@@ -59,6 +61,20 @@ Same pattern as ITCraft Live:
 - Revisions create a new attempt; the original is never overwritten.
 - Projection is anonymous by default and never includes feedback or
   assessments.
+- Multiple choice (migration `20261216120000_whiteboard_multiple_choice.sql`):
+  2 to 6 options, each with a "correct" tick and an optional explanation.
+  Correct ticks and explanations live in `answer_keys.option_keys`, never in
+  `questions`. Before reveal pupils get only the option texts; after reveal
+  each pupil gets the correct options and only the explanation for the
+  option they chose. The teacher sees an automatic correct/incorrect chip
+  (labelled "auto") once an answer is submitted.
+- Live writing is the default for new sessions; pupils are told their board
+  is visible as they type and may be shown to the class without their name.
+  The teacher can put any visible board on the display, submitted or not.
+- "Share to pupils' screens" pushes the class display (question, options,
+  chosen boards, and the answer and per-option counts once revealed and
+  "Show model answer" is on) to every pupil's device. It is the same data as
+  the projector minus the join code; it is not a screen share.
 - Join rate limits per network address: 200 attempts a minute and 60 failed
   attempts per 10 minutes (a school can share one address).
 - Pupil text is stored as typed (control characters removed, length capped)
@@ -66,8 +82,9 @@ Same pattern as ITCraft Live:
 
 ## Manual configuration
 
-1. **Apply the migration** (needs approval for production):
-   `supabase/migrations/20261216090000_digital_whiteboard.sql`.
+1. **Apply the migrations** (need approval for production):
+   `supabase/migrations/20261216090000_digital_whiteboard.sql` (applied
+   2026-12-16) and `20261216120000_whiteboard_multiple_choice.sql`.
 2. **Realtime public channels.** In Supabase, Realtime settings, keep
    "Allow public access" on so the browser can listen for the change
    messages. If it is off, the app still works by polling.

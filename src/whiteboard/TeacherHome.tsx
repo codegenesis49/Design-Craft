@@ -163,7 +163,7 @@ export function CreateForm() {
   const [className, setClassName] = useState('');
   const [subject, setSubject] = useState('');
   const [topic, setTopic] = useState('');
-  const [visibility, setVisibility] = useState<Visibility>('submitted');
+  const [visibility, setVisibility] = useState<Visibility>('live');
   const [reveal, setReveal] = useState<RevealPolicy>('teacher');
   const [approval, setApproval] = useState(false);
   const [limit, setLimit] = useState(40);
