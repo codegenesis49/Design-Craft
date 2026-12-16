@@ -19,7 +19,9 @@ import {
   QrCode as QrIcon,
   RotateCcw,
   Settings2,
+  Share2,
   Sparkles,
+  Trash2,
   UserCheck,
   UserX,
   Wifi,
@@ -30,7 +32,9 @@ import {
   ASSESSMENT_LABEL,
   Assessment,
   DraftQuestion,
+  OptionKey,
   Participant,
+  QuestionType,
   REVEAL_LABEL,
   RevealPolicy,
   TeacherResponse,
@@ -50,6 +54,7 @@ import {
   copyText,
   useWhiteboardTheme,
 } from './common';
+import { LETTERS } from './Display';
 import './whiteboard.css';
 
 // Generic probing strategies (teacher-authored templates; no AI).
@@ -167,7 +172,13 @@ export default function WhiteboardHost({
       : `repeat(${layout}, minmax(0, 1fr))`;
   const hasKey =
     !!round?.question &&
-    !!(round.question.model_answer || round.question.explanation);
+    !!(
+      round.question.model_answer ||
+      round.question.explanation ||
+      round.question.option_keys?.some((k) => k.correct || k.feedback)
+    );
+  const mcq =
+    round?.question?.type === 'multiple_choice' ? round.question : null;
 
   function toggleCheck(pid: string) {
     const next = new Set(checked);
@@ -184,6 +195,7 @@ export default function WhiteboardHost({
       response_ids: next,
       show_answer: !!session.projection.show_answer,
       show_names: !!session.projection.show_names,
+      share: !!session.projection.share,
     });
   }
 
@@ -458,24 +470,44 @@ export default function WhiteboardHost({
                     ? 'This session has ended.'
                     : 'Ask your question out loud. Pupils write on blank boards.')}
               </h1>
-              {round?.question && hasKey && (
-                <details className="wb-key">
-                  <summary>
-                    Model answer (only you can see this until you reveal it)
-                  </summary>
-                  {round.question.model_answer && (
-                    <p>
-                      <strong>Model answer:</strong>{' '}
-                      {round.question.model_answer}
-                    </p>
+              {mcq && (
+                <ChoiceSummary
+                  options={mcq.options}
+                  keys={mcq.option_keys}
+                  counts={mcq.options.map(
+                    (_, i) =>
+                      active.filter((p) => {
+                        const r = latestBy.get(p.id);
+                        return r?.choice === i && r.status === 'submitted';
+                      }).length,
                   )}
-                  {round.question.explanation && (
-                    <p>
-                      <strong>Explanation:</strong> {round.question.explanation}
-                    </p>
+                  chosen={mcq.options.map(
+                    (_, i) =>
+                      active.filter((p) => latestBy.get(p.id)?.choice === i)
+                        .length,
                   )}
-                </details>
+                />
               )}
+              {round?.question &&
+                (round.question.model_answer || round.question.explanation) && (
+                  <details className="wb-key">
+                    <summary>
+                      Model answer (only you can see this until you reveal it)
+                    </summary>
+                    {round.question.model_answer && (
+                      <p>
+                        <strong>Model answer:</strong>{' '}
+                        {round.question.model_answer}
+                      </p>
+                    )}
+                    {round.question.explanation && (
+                      <p>
+                        <strong>Explanation:</strong>{' '}
+                        {round.question.explanation}
+                      </p>
+                    )}
+                  </details>
+                )}
             </div>
             <dl className="wb-summary">
               <div>
@@ -616,6 +648,7 @@ export default function WhiteboardHost({
                   p={p}
                   r={latestBy.get(p.id)}
                   round={round}
+                  options={mcq?.options ?? null}
                   selected={selected === p.id}
                   checked={checked.has(p.id)}
                   followups={followupFor(p.id)}
@@ -754,6 +787,7 @@ function Frame({
   p,
   r,
   round,
+  options,
   selected,
   checked,
   followups,
@@ -764,6 +798,7 @@ function Frame({
   p: Participant;
   r: TeacherResponse | undefined;
   round: TeacherRound | null;
+  options: string[] | null;
   selected: boolean;
   checked: boolean;
   followups: TeacherRound[];
@@ -802,7 +837,11 @@ function Frame({
         onClick={onSelect}
         aria-label={'Open ' + p.name + "'s whiteboard"}
       >
-        {r?.content != null && r.content !== '' ? (
+        {options && r?.choice != null ? (
+          <span className="wb-frame-choice">
+            <b>{LETTERS[r.choice]}</b> {options[r.choice]}
+          </span>
+        ) : r?.content != null && r.content !== '' ? (
           <span className="wb-frame-text">{r.content}</span>
         ) : r && r.status === 'submitted' && r.content == null ? (
           <span className="wb-hidden-text">
@@ -817,6 +856,14 @@ function Frame({
         )}
       </button>
       <footer>
+        {r?.auto_correct != null && (
+          <span
+            className={'wb-chip ' + (r.auto_correct ? 'correct' : 'incorrect')}
+            title="Marked automatically from the correct options"
+          >
+            {r.auto_correct ? 'Correct (auto)' : 'Incorrect (auto)'}
+          </span>
+        )}
         {assessed && (
           <span className={'wb-chip ' + assessed}>
             {ASSESSMENT_LABEL[assessed as Assessment]}
@@ -882,8 +929,13 @@ function PupilPanel({
               ? 'Original answer'
               : 'Revised answer ' + (r.attempt - 1)}{' '}
             · {r.status === 'submitted' ? 'submitted' : 'not submitted yet'}
+            {r.auto_correct != null &&
+              (r.auto_correct ? ' · correct (auto)' : ' · incorrect (auto)')}
           </div>
           <div className="wb-enlarged">
+            {r.choice != null && round?.question?.type === 'multiple_choice'
+              ? LETTERS[r.choice] + '. '
+              : ''}
             {r.content ??
               (r.status === 'submitted'
                 ? 'Hidden until you show responses.'
@@ -968,16 +1020,20 @@ function PupilPanel({
           >
             Ask to improve answer
           </button>
-          <button
-            className="wb-btn small"
-            onClick={() => toggleProjected(current.id)}
-          >
-            <MonitorUp size={14} />{' '}
-            {projected.has(current.id)
-              ? 'Remove from display'
-              : 'Add to display (anonymous)'}
-          </button>
         </>
+      )}
+      {current && current.content != null && !ended && (
+        <button
+          className="wb-btn small"
+          onClick={() => toggleProjected(current.id)}
+        >
+          <MonitorUp size={14} />{' '}
+          {projected.has(current.id)
+            ? 'Remove from display'
+            : current.status === 'submitted'
+              ? 'Add to display (anonymous)'
+              : 'Show live board on display (anonymous)'}
+        </button>
       )}
       {followups.map((f) => {
         const fr = f.responses
@@ -1131,11 +1187,33 @@ function ProjectionControls({
       response_ids: ids,
       show_answer: !!session.projection.show_answer,
       show_names: !!session.projection.show_names,
+      share: !!session.projection.share,
       ...patch,
     });
   return (
     <section className="wb-projection-controls">
       <h3>Classroom display</h3>
+      <label className="wb-share">
+        <input
+          type="checkbox"
+          checked={!!session.projection.share}
+          onChange={(e) =>
+            act(
+              'project',
+              {
+                response_ids: ids,
+                show_answer: !!session.projection.show_answer,
+                show_names: !!session.projection.show_names,
+                share: e.target.checked,
+              },
+              e.target.checked
+                ? 'Your class display is now on every pupil’s device.'
+                : 'Pupils no longer see your class display.',
+            )
+          }
+        />{' '}
+        <Share2 size={15} /> Share to pupils&apos; screens
+      </label>
       <p className="wb-muted">
         {ids.length
           ? `${ids.length} answer${ids.length === 1 ? '' : 's'} on display.`
@@ -1270,6 +1348,61 @@ function SettingsForm({
   );
 }
 
+// Teacher-only view of a multiple-choice round: how many pupils picked each
+// option, which options are correct, and the explanation for each option.
+function ChoiceSummary({
+  options,
+  keys,
+  counts,
+  chosen,
+}: {
+  options: string[];
+  keys: OptionKey[];
+  counts: number[];
+  chosen: number[];
+}) {
+  const total = counts.reduce((a, b) => a + b, 0);
+  return (
+    <ol className="wb-choice-summary" aria-label="Answers by option">
+      {options.map((o, i) => {
+        const k = keys[i];
+        const drafting = chosen[i] - counts[i];
+        return (
+          <li key={i} className={k?.correct ? 'correct' : ''}>
+            <div className="wb-choice-row">
+              <b>{LETTERS[i]}</b>
+              <span className="wb-choice-text">
+                {o}
+                {k?.correct && <span className="wb-chip ok">Correct</span>}
+              </span>
+              <span className="wb-choice-count">
+                {counts[i]}
+                {drafting > 0 && <small> +{drafting} choosing</small>}
+              </span>
+            </div>
+            <span className="wb-choice-bar">
+              <i
+                style={{
+                  width: total ? `${(counts[i] / total) * 100}%` : 0,
+                }}
+              />
+            </span>
+            {k?.feedback && (
+              <p className="wb-choice-feedback">If chosen: {k.feedback}</p>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+type OptionRow = { text: string; correct: boolean; feedback: string };
+const blankOptions = (): OptionRow[] => [
+  { text: '', correct: false, feedback: '' },
+  { text: '', correct: false, feedback: '' },
+];
+
 function QuestionEditor({
   questions,
   act,
@@ -1281,20 +1414,43 @@ function QuestionEditor({
 }) {
   const [editing, setEditing] = useState<DraftQuestion | null>(null);
   const [text, setText] = useState('');
+  const [type, setType] = useState<QuestionType>('free_text');
+  const [options, setOptions] = useState<OptionRow[]>(blankOptions);
   const [model, setModel] = useState('');
   const [explanation, setExplanation] = useState('');
   function edit(q: DraftQuestion | null) {
     setEditing(q);
     setText(q?.text ?? '');
+    setType(q?.type === 'multiple_choice' ? 'multiple_choice' : 'free_text');
+    setOptions(
+      q?.type === 'multiple_choice'
+        ? q.options.map((o, i) => ({
+            text: o,
+            correct: !!q.option_keys?.[i]?.correct,
+            feedback: q.option_keys?.[i]?.feedback ?? '',
+          }))
+        : blankOptions(),
+    );
     setModel(q?.model_answer ?? '');
     setExplanation(q?.explanation ?? '');
   }
+  function setOption(i: number, patch: Partial<OptionRow>) {
+    setOptions(options.map((o, j) => (j === i ? { ...o, ...patch } : o)));
+  }
+  const mcq = type === 'multiple_choice';
+  const problem = !text.trim()
+    ? 'Type the question.'
+    : mcq && options.some((o) => !o.text.trim())
+      ? 'Every option needs some text.'
+      : '';
   async function save(publish: boolean) {
     const r = await act(
       'save_question',
       {
         question_id: editing?.id ?? null,
         text,
+        type,
+        options: mcq ? options : [],
         model_answer: model,
         explanation,
         publish,
@@ -1326,6 +1482,26 @@ function QuestionEditor({
             : 'Edit draft question'
           : 'New question'}
       </h2>
+      <div className="wb-type" role="radiogroup" aria-label="Answer type">
+        {(
+          [
+            ['free_text', 'Written answer'],
+            ['multiple_choice', 'Multiple choice'],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={type === v}
+            disabled={locked}
+            className={'wb-btn small' + (type === v ? ' on' : '')}
+            onClick={() => setType(v)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <label className="wb-field">
         Question
         <textarea
@@ -1338,29 +1514,134 @@ function QuestionEditor({
           placeholder="e.g. Which TCP/IP layer is responsible for IP addressing and routing?"
         />
       </label>
+      {mcq && (
+        <div className="wb-options">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Option (tick the correct answer)</th>
+                <th scope="col">
+                  Explanation or action if a pupil picks it{' '}
+                  <small>(optional)</small>
+                </th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {options.map((o, i) => (
+                <tr key={i}>
+                  <td>
+                    <div className="wb-option-cell">
+                      <b>{LETTERS[i]}</b>
+                      <input
+                        value={o.text}
+                        readOnly={locked}
+                        maxLength={300}
+                        onChange={(e) => setOption(i, { text: e.target.value })}
+                        placeholder={'Option ' + LETTERS[i]}
+                        aria-label={'Option ' + LETTERS[i]}
+                      />
+                      <label className="wb-correct">
+                        <input
+                          type="checkbox"
+                          checked={o.correct}
+                          onChange={(e) =>
+                            setOption(i, { correct: e.target.checked })
+                          }
+                        />{' '}
+                        Correct
+                      </label>
+                    </div>
+                  </td>
+                  <td>
+                    <textarea
+                      value={o.feedback}
+                      rows={2}
+                      maxLength={1000}
+                      onChange={(e) =>
+                        setOption(i, { feedback: e.target.value })
+                      }
+                      placeholder={
+                        o.correct
+                          ? 'e.g. Yes: the Internet layer handles IP addressing.'
+                          : 'e.g. This is a common mix-up. The Transport layer handles ports, not addresses.'
+                      }
+                      aria-label={'Explanation for option ' + LETTERS[i]}
+                    />
+                  </td>
+                  <td>
+                    {!locked && options.length > 2 && (
+                      <button
+                        type="button"
+                        className="wb-btn icon small"
+                        aria-label={'Remove option ' + LETTERS[i]}
+                        onClick={() =>
+                          setOptions(options.filter((_, j) => j !== i))
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!locked && options.length < 6 && (
+            <button
+              type="button"
+              className="wb-btn small"
+              onClick={() =>
+                setOptions([
+                  ...options,
+                  { text: '', correct: false, feedback: '' },
+                ])
+              }
+            >
+              <Plus size={14} /> Add option
+            </button>
+          )}
+          <small className="wb-muted">
+            After you reveal the answer, each pupil sees only the explanation
+            for the option they picked.
+            {!options.some((o) => o.correct) &&
+              ' No option is ticked as correct, so answers will not be marked automatically.'}
+          </small>
+        </div>
+      )}
       <label className="wb-field">
-        Model answer <small>(optional, hidden until you reveal it)</small>
+        {mcq ? 'Overall explanation' : 'Model answer'}{' '}
+        <small>(optional, hidden until you reveal it)</small>
         <textarea
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
+          value={mcq ? explanation : model}
+          onChange={(e) =>
+            mcq ? setExplanation(e.target.value) : setModel(e.target.value)
+          }
           rows={2}
-          maxLength={2000}
+          maxLength={mcq ? 3000 : 2000}
         />
       </label>
-      <label className="wb-field">
-        Explanation <small>(optional)</small>
-        <textarea
-          value={explanation}
-          onChange={(e) => setExplanation(e.target.value)}
-          rows={2}
-          maxLength={3000}
-        />
-      </label>
+      {!mcq && (
+        <label className="wb-field">
+          Explanation <small>(optional)</small>
+          <textarea
+            value={explanation}
+            onChange={(e) => setExplanation(e.target.value)}
+            rows={2}
+            maxLength={3000}
+          />
+        </label>
+      )}
+      {problem && text.trim() && (
+        <p className="wb-muted" role="status">
+          {problem}
+        </p>
+      )}
       <div className="wb-row">
         {!locked && (
           <button
             className="wb-btn primary"
-            disabled={!text.trim()}
+            disabled={!!problem}
             onClick={() => save(true)}
           >
             Publish to pupils now
@@ -1368,7 +1649,7 @@ function QuestionEditor({
         )}
         <button
           className="wb-btn"
-          disabled={!text.trim()}
+          disabled={!!problem}
           onClick={() => save(false)}
         >
           {locked ? 'Save answer key' : 'Save for later'}
@@ -1385,7 +1666,12 @@ function QuestionEditor({
           <ul className="wb-qlist">
             {drafts.map((q) => (
               <li key={q.id}>
-                <span>{q.text}</span>
+                <span>
+                  {q.type === 'multiple_choice' && (
+                    <span className="wb-chip">Multiple choice</span>
+                  )}{' '}
+                  {q.text}
+                </span>
                 <button
                   className="wb-btn small primary"
                   onClick={async () => {
@@ -1428,7 +1714,12 @@ function QuestionEditor({
           <ul className="wb-qlist">
             {asked.map((q) => (
               <li key={q.id}>
-                <span>{q.text}</span>
+                <span>
+                  {q.type === 'multiple_choice' && (
+                    <span className="wb-chip">Multiple choice</span>
+                  )}{' '}
+                  {q.text}
+                </span>
                 <button
                   className="wb-btn small"
                   onClick={async () => {

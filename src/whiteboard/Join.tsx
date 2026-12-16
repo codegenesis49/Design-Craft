@@ -8,13 +8,16 @@ import {
   EyeOff,
   Lock,
   Minus,
+  MonitorUp,
   Plus,
+  XCircle,
   Undo2,
   Wifi,
   WifiOff,
 } from 'lucide-react';
 import { PupilRound, PupilState, useLiveState, wb } from './api';
 import { Logo, useWhiteboardTheme, ThemeButton } from './common';
+import { DisplayView, LETTERS } from './Display';
 import './whiteboard.css';
 
 const SEAT = 'itcraft.wb.seat';
@@ -257,8 +260,17 @@ function Board({
             <EyeOff size={15} /> Your board is saved as you type. Your teacher
             sees your answer when you select Show My Answer.
           </>
-        )}
+        )}{' '}
+        Your teacher may show your board to the class without your name.
       </p>
+      {data.display && (
+        <section className="wb-shared" aria-label="Your teacher's screen">
+          <div className="wb-tag">
+            <MonitorUp size={15} /> Your teacher&apos;s screen
+          </div>
+          <DisplayView data={data.display} compact />
+        </section>
+      )}
       {data.followups.map((f) => (
         <RoundBoard
           key={f.id + ':' + (f.response?.attempt ?? 1)}
@@ -301,6 +313,42 @@ function RoundBoard({
   refresh: () => Promise<unknown>;
   followup?: boolean;
 }) {
+  if (round.question?.type === 'multiple_choice')
+    return (
+      <ChoiceBoard
+        client={client}
+        token={token}
+        round={round}
+        refresh={refresh}
+        followup={followup}
+      />
+    );
+  return (
+    <TextBoard
+      client={client}
+      token={token}
+      round={round}
+      refresh={refresh}
+      followup={followup}
+    />
+  );
+}
+
+type BoardProps = {
+  client: SupabaseClient | null;
+  token: string;
+  round: PupilRound;
+  refresh: () => Promise<unknown>;
+  followup?: boolean;
+};
+
+function TextBoard({
+  client,
+  token,
+  round,
+  refresh,
+  followup = false,
+}: BoardProps) {
   const attempt = round.response?.attempt ?? 1;
   const backupKey = `itcraft.wb.draft.${round.id}.${attempt}`;
   const [text, setText] = useState(
@@ -516,6 +564,167 @@ function RoundBoard({
           {round.answer.explanation && (
             <p>
               <strong>Explanation:</strong> {round.answer.explanation}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Multiple choice: one tile per option. The choice is saved as a draft (so
+// a live teacher sees it) and sent with Show My Answer. After the reveal the
+// pupil sees whether they were right and the teacher's explanation for the
+// option they picked.
+function ChoiceBoard({
+  client,
+  token,
+  round,
+  refresh,
+  followup = false,
+}: BoardProps) {
+  const options = round.question?.options ?? [];
+  const [choice, setChoice] = useState<number | null>(
+    round.response?.choice ?? null,
+  );
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const submitted = round.response?.status === 'submitted';
+  const locked = round.status === 'locked';
+  const editable = !submitted && !locked && round.status === 'open';
+  const answer = round.answer;
+  const correct = new Set(answer?.correct_options ?? []);
+
+  async function pick(i: number) {
+    if (!editable) return;
+    setChoice(i);
+    setMessage('');
+    try {
+      await wb(client, 'save', { token, round_id: round.id, choice: i });
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      if (/moved on|locked|submitted|ended/.test(m)) void refresh();
+    }
+  }
+  async function submit() {
+    if (choice == null) return setMessage('Choose one of the answers.');
+    setSending(true);
+    setMessage('');
+    try {
+      await wb(client, 'submit', { token, round_id: round.id, choice });
+      await refresh();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Not sent. Try again.');
+      void refresh();
+    } finally {
+      setSending(false);
+    }
+  }
+  return (
+    <section
+      className={'wb-board-card' + (followup ? ' followup' : '')}
+      aria-label={followup ? 'Follow-up question' : 'Whiteboard'}
+    >
+      {followup && <div className="wb-tag">Your teacher asked you</div>}
+      <h1 className="wb-question">{round.question?.text}</h1>
+      <div
+        className={'wb-choices' + (locked ? ' locked' : '')}
+        role="radiogroup"
+        aria-label="Answer options"
+      >
+        {options.map((o, i) => {
+          const mark = answer
+            ? correct.has(i)
+              ? ' correct'
+              : choice === i
+                ? ' wrong'
+                : ''
+            : '';
+          return (
+            <button
+              key={i}
+              role="radio"
+              aria-checked={choice === i}
+              className={'wb-choice' + (choice === i ? ' on' : '') + mark}
+              disabled={!editable}
+              onClick={() => void pick(i)}
+            >
+              <b>{LETTERS[i]}</b>
+              <span>{o}</span>
+            </button>
+          );
+        })}
+      </div>
+      {locked && !submitted && (
+        <p className="wb-lock inline">
+          <Lock size={16} /> Boards are locked
+        </p>
+      )}
+      <div className="wb-board-tools">
+        {!submitted && (
+          <button
+            className="wb-btn primary big"
+            disabled={!editable || sending || choice == null}
+            onClick={() => void submit()}
+          >
+            {sending ? 'Sending…' : 'Show My Answer'}
+          </button>
+        )}
+      </div>
+      {message && (
+        <p className="wb-error" role="alert">
+          {message}
+        </p>
+      )}
+      {submitted && !answer && (
+        <p className="wb-submitted" role="status">
+          <CheckCircle2 size={18} /> Your answer has been submitted. Wait for
+          your teacher&apos;s instructions.
+        </p>
+      )}
+      {round.feedback
+        .filter((f) => f.comment)
+        .map((f) => (
+          <p key={f.attempt} className="wb-feedback">
+            <strong>Feedback from your teacher:</strong> {f.comment}
+          </p>
+        ))}
+      {answer && (
+        <div className="wb-answer">
+          {answer.choice_correct != null && (
+            <p
+              className={
+                'wb-verdict ' + (answer.choice_correct ? 'right' : 'wrong')
+              }
+            >
+              {answer.choice_correct ? (
+                <>
+                  <CheckCircle2 size={18} /> Correct
+                </>
+              ) : (
+                <>
+                  <XCircle size={18} /> Not quite.{' '}
+                  {correct.size > 0 &&
+                    'The correct answer is ' +
+                      [...correct].map((i) => LETTERS[i]).join(' and ') +
+                      '.'}
+                </>
+              )}
+            </p>
+          )}
+          {answer.choice_feedback && (
+            <p>
+              <strong>About your choice:</strong> {answer.choice_feedback}
+            </p>
+          )}
+          {answer.model_answer && (
+            <p>
+              <strong>Model answer:</strong> {answer.model_answer}
+            </p>
+          )}
+          {answer.explanation && (
+            <p>
+              <strong>Explanation:</strong> {answer.explanation}
             </p>
           )}
         </div>

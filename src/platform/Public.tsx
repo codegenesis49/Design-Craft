@@ -1,37 +1,9 @@
 import { Library, ChallengeLinks, Forms } from '../learning/Library';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
-import { ArrowRight, LogIn, PenLine } from 'lucide-react';
 
 const WhiteboardLanding = lazy(() => import('../whiteboard/Landing'));
 
-// Digital Whiteboard sits at the top of the homepage: a pupil reaches the
-// join form in one click.
-function WhiteboardBanner() {
-  return (
-    <section className="panel wb-banner">
-      <span className="wb-banner-mark" aria-hidden>
-        <PenLine size={28} />
-      </span>
-      <div>
-        <div className="overline">New · Digital Whiteboard</div>
-        <h2>Think. Respond. Discuss. Improve.</h2>
-        <p>
-          Ask questions, collect live responses and check every pupil&apos;s
-          understanding.
-        </p>
-      </div>
-      <div className="wb-banner-actions">
-        <Link className="action primary" to="/whiteboard/join">
-          <LogIn size={18} /> Join Whiteboard
-        </Link>
-        <Link className="action outline" to="/whiteboard">
-          Open Digital Whiteboard <ArrowRight size={16} />
-        </Link>
-      </div>
-    </section>
-  );
-}
 import {
   labs,
   ToolGrid,
@@ -50,7 +22,6 @@ function LandingPage() {
         <h1>Learn computing by building.</h1>
         <p>Interactive labs and real-world computing projects.</p>
       </section>
-      <WhiteboardBanner />
       <section>
         <h2>Explore our tools</h2>
         <p>Choose a tool to start learning and experimenting.</p>

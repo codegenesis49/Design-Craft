@@ -18,7 +18,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('exposes all six tools and keeps working labs directly accessible', () => {
+it('exposes Whiteboards and all six tools and keeps working labs directly accessible', () => {
   render(
     <MemoryRouter>
       <AuthGate authClient={null}>
@@ -38,9 +38,10 @@ it('exposes all six tools and keeps working labs directly accessible', () => {
   expect(
     labs
       .getAllByRole('heading', { level: 3 })
-      .slice(0, 6)
+      .slice(0, 7)
       .map((h) => h.textContent),
   ).toEqual([
+    'Whiteboards',
     'FormCraft',
     'SQLCraft',
     'DesignCraft',
@@ -53,6 +54,9 @@ it('exposes all six tools and keeps working labs directly accessible', () => {
   );
   expect(labs.getByText('SQLCraft').closest('a')?.getAttribute('href')).toBe(
     '/sqlcraft',
+  );
+  expect(labs.getByText('Whiteboards').closest('a')?.getAttribute('href')).toBe(
+    '/whiteboard',
   );
   fireEvent.click(labs.getByText('DesignCraft'));
   expect(
@@ -74,9 +78,7 @@ it('keeps the project library public and the personal project preview protected'
   fireEvent.click(screen.getByText('Explore project'));
   expect(screen.getByText('Project outline')).toBeTruthy();
   fireEvent.click(screen.getByText('View in My Workspace'));
-  expect(
-    screen.getByRole('heading', { name: 'Welcome back' }),
-  ).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeTruthy();
   expect(screen.queryByText('Project outline')).toBeNull();
 });
 

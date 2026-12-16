@@ -57,8 +57,11 @@ export type SessionInfo = {
     response_ids?: string[];
     show_answer?: boolean;
     show_names?: boolean;
+    share?: boolean;
   };
 };
+export type QuestionType = 'free_text' | 'multiple_choice';
+export type OptionKey = { correct: boolean; feedback: string };
 export type TeacherResponse = {
   id: string;
   participant_id: string;
@@ -70,6 +73,8 @@ export type TeacherResponse = {
   writing: boolean;
   length: number;
   content: string | null;
+  choice: number | null;
+  auto_correct: boolean | null;
   assessment: Assessment;
   comment: string;
   revision_note: string;
@@ -86,10 +91,12 @@ export type TeacherRound = {
   question: {
     id: string;
     text: string;
-    type: string;
+    type: QuestionType;
     origin: string;
+    options: string[];
     model_answer: string;
     explanation: string;
+    option_keys: OptionKey[];
   } | null;
   recipients: string[];
   responses: TeacherResponse[];
@@ -106,10 +113,12 @@ export type DraftQuestion = {
   id: string;
   text: string;
   status: 'draft' | 'published';
-  type: string;
+  type: QuestionType;
+  options: string[];
   updated_at: string;
   model_answer: string;
   explanation: string;
+  option_keys: OptionKey[];
 };
 export type TeacherState = {
   session: SessionInfo;
@@ -142,12 +151,24 @@ export type PupilRound = {
   number: number;
   kind: 'class' | 'followup';
   status: 'open' | 'locked' | 'closed';
-  question: { id: string; text: string; type: string } | null;
-  answer: { model_answer: string; explanation: string } | null;
+  question: {
+    id: string;
+    text: string;
+    type: QuestionType;
+    options: string[];
+  } | null;
+  answer: {
+    model_answer: string;
+    explanation: string;
+    correct_options: number[];
+    choice_feedback: string | null;
+    choice_correct: boolean | null;
+  } | null;
   response: {
     id: string;
     attempt: number;
     content: string;
+    choice: number | null;
     status: 'draft' | 'submitted';
     version: number;
     submitted_at: string | null;
@@ -166,27 +187,34 @@ export type PupilState = {
   teacher_connected: boolean;
   round: PupilRound | null;
   followups: PupilRound[];
+  /** The class display, when the teacher shares it to pupils' devices. */
+  display: Display | null;
 };
-export type Projection = {
+export type Display = {
   title: string;
-  code: string;
   status: string;
   join_locked: boolean;
-  teacher_topic: string;
   round: {
     number: number;
     status: string;
     question: string | null;
-    answer: { model_answer: string; explanation: string } | null;
+    options: string[] | null;
+    answer: {
+      model_answer: string;
+      explanation: string;
+      correct_options: number[];
+      counts: number[];
+    } | null;
     submitted: number;
     participants: number;
   } | null;
   responses: { label: string; content: string }[];
 };
+export type Projection = Display & { code: string; teacher_topic: string };
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = {
-  submitted: 'See answers when submitted',
   live: 'Live writing (see boards as pupils type)',
+  submitted: 'See answers when submitted',
   show_me: 'Show Me (hidden until you show them)',
 };
 export const REVEAL_LABEL: Record<RevealPolicy, string> = {

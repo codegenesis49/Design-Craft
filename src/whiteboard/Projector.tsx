@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Projection, formatCode, joinLink, useLiveState, wb } from './api';
 import { Logo, QrCode, useWhiteboardTheme } from './common';
+import { DisplayView } from './Display';
 import './whiteboard.css';
 
 // Classroom display for a projector. It shows only what the teacher chose:
@@ -44,57 +45,18 @@ export default function WhiteboardProjector({
         )}
       </header>
       <main>
-        {data.status !== 'active' ? (
-          <h1>This session has ended.</h1>
-        ) : !r ? null : (
-          <>
-            <h1 className="wb-projector-q">
-              {r.question ?? 'Write your answer on your whiteboard.'}
-            </h1>
-            <p className="wb-projector-count">
-              {r.submitted} of {r.participants} answers submitted
-              {r.status === 'locked' && ' · boards locked'}
-            </p>
-            {data.responses.length > 0 && (
-              <div
-                className="wb-compare"
-                style={{
-                  gridTemplateColumns: `repeat(${Math.min(data.responses.length, 3)}, minmax(0, 1fr))`,
-                }}
-              >
-                {data.responses.map((x) => (
-                  <figure key={x.label}>
-                    <figcaption>{x.label}</figcaption>
-                    <blockquote>{x.content || '(blank)'}</blockquote>
-                  </figure>
-                ))}
-              </div>
-            )}
-            {r.answer && (
-              <section className="wb-answer big">
-                {r.answer.model_answer && (
-                  <p>
-                    <strong>Model answer:</strong> {r.answer.model_answer}
-                  </p>
-                )}
-                {r.answer.explanation && (
-                  <p>
-                    <strong>Explanation:</strong> {r.answer.explanation}
-                  </p>
-                )}
-              </section>
-            )}
-            {!data.responses.length &&
-              !r.answer &&
-              r.participants === 0 &&
-              !data.join_locked && (
-                <div className="wb-projector-join">
-                  <QrCode text={joinLink(data.code)} size={280} />
-                  <div className="wb-big-code">{formatCode(data.code)}</div>
-                </div>
-              )}
-          </>
-        )}
+        <DisplayView data={data} />
+        {data.status === 'active' &&
+          r &&
+          !data.responses.length &&
+          !r.answer &&
+          r.participants === 0 &&
+          !data.join_locked && (
+            <div className="wb-projector-join">
+              <QrCode text={joinLink(data.code)} size={280} />
+              <div className="wb-big-code">{formatCode(data.code)}</div>
+            </div>
+          )}
       </main>
     </div>
   );

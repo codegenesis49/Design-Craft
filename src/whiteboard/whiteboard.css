@@ -35,6 +35,11 @@
   --wb-probe: #c4b5fd;
   --wb-chip: #243056;
 }
+.wb-app *,
+.wb-app *::before,
+.wb-app *::after {
+  box-sizing: border-box;
+}
 .wb-app *:focus-visible {
   outline: 3px solid var(--wb-focus);
   outline-offset: 2px;
@@ -239,8 +244,13 @@
   font-weight: 700;
 }
 .wb-card input {
+  width: 100%;
+  min-width: 0;
   font-size: 20px;
   padding: 12px 14px;
+}
+.wb-card > .wb-btn {
+  justify-content: center;
 }
 .wb-code-input {
   font-size: 34px !important;
@@ -1115,4 +1125,279 @@
 .wb-hero :is(h1, p),
 .wb-hero-btn {
   font-family: 'Nunito', Inter, system-ui, sans-serif;
+}
+
+/* Multiple choice: pupil tiles */
+.wb-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.wb-choice {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  padding: 16px 18px;
+  min-height: 72px;
+  border: 2px solid var(--wb-line);
+  border-radius: 16px;
+  background: var(--wb-board);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wb-choice b,
+.wb-display-options b,
+.wb-choice-summary b,
+.wb-option-cell > b,
+.wb-frame-choice b {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--wb-chip);
+  font-weight: 800;
+}
+.wb-choice:hover:not(:disabled) {
+  border-color: var(--wb-primary);
+}
+.wb-choice.on {
+  border-color: var(--wb-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-primary) 25%, transparent);
+}
+.wb-choice.on b {
+  background: var(--wb-primary);
+  color: var(--wb-primary-ink);
+}
+.wb-choice:disabled {
+  cursor: default;
+}
+.wb-choice.correct {
+  border-color: var(--wb-ok);
+}
+.wb-choice.correct b {
+  background: var(--wb-ok);
+  color: #fff;
+}
+.wb-choice.wrong {
+  border-color: var(--wb-bad);
+}
+.wb-choice.wrong b {
+  background: var(--wb-bad);
+  color: #fff;
+}
+.wb-choices.locked {
+  opacity: 0.8;
+}
+.wb-lock.inline {
+  position: static;
+  justify-self: start;
+  margin: 0;
+}
+.wb-verdict {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 800;
+  font-size: 1.1em;
+}
+.wb-verdict.right {
+  color: var(--wb-ok);
+}
+.wb-verdict.wrong {
+  color: var(--wb-bad);
+}
+
+/* Teacher: question editor options table */
+.wb-type {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wb-options {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.wb-options table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  table-layout: fixed;
+}
+.wb-options th {
+  text-align: left;
+  font-size: 13px;
+  color: var(--wb-soft);
+  font-weight: 700;
+  padding: 0 6px;
+}
+.wb-options th:last-child,
+.wb-options td:last-child {
+  width: 40px;
+}
+.wb-options td {
+  vertical-align: top;
+  padding: 0 6px;
+}
+.wb-option-cell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  align-items: center;
+}
+.wb-option-cell input:not([type='checkbox']),
+.wb-options textarea {
+  width: 100%;
+  min-width: 0;
+}
+.wb-correct {
+  grid-column: 2;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.wb-options textarea {
+  resize: vertical;
+  min-height: 62px;
+}
+
+/* Teacher: answers by option */
+.wb-choice-summary {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.wb-choice-summary li {
+  border: 1px solid var(--wb-line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--wb-surface);
+}
+.wb-choice-summary li.correct {
+  border-color: var(--wb-ok);
+}
+.wb-choice-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.wb-choice-text {
+  flex: 1;
+  font-weight: 700;
+}
+.wb-choice-text .wb-chip {
+  margin-left: 8px;
+}
+.wb-choice-count {
+  font-weight: 800;
+  font-size: 20px;
+}
+.wb-choice-count small {
+  font-size: 12px;
+  color: var(--wb-soft);
+  font-weight: 600;
+}
+.wb-choice-bar,
+.wb-display-count i {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--wb-chip);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.wb-choice-bar i {
+  display: block;
+  height: 100%;
+  background: var(--wb-primary);
+}
+.wb-choice-summary li.correct .wb-choice-bar i {
+  background: var(--wb-ok);
+}
+.wb-choice-feedback {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--wb-soft);
+}
+.wb-frame-choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* Class display (projector and shared to pupils) */
+.wb-display-options {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  display: grid;
+  gap: 10px;
+}
+.wb-display-options li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 2px solid var(--wb-line);
+  border-radius: 14px;
+  background: var(--wb-board);
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.wb-display.compact .wb-display-options li {
+  font-size: 1em;
+}
+.wb-display-options li.correct {
+  border-color: var(--wb-ok);
+}
+.wb-display-options li.correct b {
+  background: var(--wb-ok);
+  color: #fff;
+}
+.wb-display-options li.wrong {
+  opacity: 0.7;
+}
+.wb-display-options li > span:not(.wb-display-count) {
+  flex: 1;
+}
+.wb-display-count {
+  min-width: 120px;
+  font-size: 0.8em;
+  color: var(--wb-soft);
+}
+.wb-display-count i {
+  background: var(--wb-ok);
+  height: 6px;
+}
+.wb-display.compact .wb-projector-q {
+  font-size: 22px;
+  margin: 4px 0 12px;
+}
+.wb-shared {
+  background: var(--wb-surface);
+  border: 2px solid var(--wb-primary);
+  border-radius: 20px;
+  padding: 16px 20px;
+}
+.wb-shared .wb-tag {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.wb-share {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 700;
+  margin-bottom: 6px;
 }
