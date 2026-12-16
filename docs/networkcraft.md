@@ -2,17 +2,17 @@
 
 ## Codebase audit (December 2026, main at d82de76)
 
-| Area | What exists | Reused for NetworkCraft |
-| --- | --- | --- |
-| Frontend | React 18 + Vite + TypeScript, HashRouter, lucide-react, `@xyflow/react` (React Flow 12) already used by DesignCraft | React Flow for the canvas, lucide icons, no new dependencies |
-| Routing | `src/App.tsx` switches on path; labs are lazy-loaded (`/sqlcraft`) | `/networkcraft` added the same way |
-| Catalog | `src/platform/Catalog.tsx` lists labs; NetworkCraft was "Coming soon" | Now links to `/networkcraft` (env override still works) |
-| Auth / storage | Supabase auth; `useWorkspace()` gives per-user prefixed localStorage | Autosave, saved projects and challenge progress use `useWorkspace().storage` |
-| Theme | `itcraft.theme` preference shared across the platform | Same preference, so dark/light follows the user |
-| Undo | `src/hooks/useHistory.ts` | Same hook |
-| Cloud projects | Phase 3 PRs #5–#8 (open) add `projects` / `project_artifacts` | Not touched. Once merged, NetworkCraft saves become a `networkcraft` artifact kind |
-| CyberCraft | Not in the repo before this change. Six standalone HTML missions supplied by Akpan | Copied to `public/cybercraft/`; the analyst-workstation desktop is rebuilt as the shared React `VirtualDevice` |
-| Gamification / challenge engine | No shared engine yet (SQLCraft has its own activity store) | XP shown, progress stored locally. Moves to the shared engine when it exists, to avoid a second engine |
+| Area                            | What exists                                                                                                         | Reused for NetworkCraft                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Frontend                        | React 18 + Vite + TypeScript, HashRouter, lucide-react, `@xyflow/react` (React Flow 12) already used by DesignCraft | React Flow for the canvas, lucide icons, no new dependencies                                                   |
+| Routing                         | `src/App.tsx` switches on path; labs are lazy-loaded (`/sqlcraft`)                                                  | `/networkcraft` added the same way                                                                             |
+| Catalog                         | `src/platform/Catalog.tsx` lists labs; NetworkCraft was "Coming soon"                                               | Now links to `/networkcraft` (env override still works)                                                        |
+| Auth / storage                  | Supabase auth; `useWorkspace()` gives per-user prefixed localStorage                                                | Autosave, saved projects and challenge progress use `useWorkspace().storage`                                   |
+| Theme                           | `itcraft.theme` preference shared across the platform                                                               | Same preference, so dark/light follows the user                                                                |
+| Undo                            | `src/hooks/useHistory.ts`                                                                                           | Same hook                                                                                                      |
+| Cloud projects                  | Phase 3 PRs #5–#8 (open) add `projects` / `project_artifacts`                                                       | Not touched. Once merged, NetworkCraft saves become a `networkcraft` artifact kind                             |
+| CyberCraft                      | Not in the repo before this change. Six standalone HTML missions supplied by Akpan                                  | Copied to `public/cybercraft/`; the analyst-workstation desktop is rebuilt as the shared React `VirtualDevice` |
+| Gamification / challenge engine | No shared engine yet (SQLCraft has its own activity store)                                                          | XP shown, progress stored locally. Moves to the shared engine when it exists, to avoid a second engine         |
 
 Known gaps noticed: no shared challenge/assessment/gamification service yet; deep links rely on HashRouter (fine on Netlify); CyberCraft missions are vanilla HTML and use brand names in their fictional desktops.
 
@@ -52,6 +52,22 @@ Tests: `src/tests/networkcraft-engine.test.ts` (engine) and `scripts/review/netw
 
 Tests: `src/tests/networkcraft-analysis.test.ts` (templates, faults, analysis, file sharing, hubs, hostname ping) and the extended `scripts/review/networkcraft.cjs`.
 
+## Progressive challenges, phase 1 (challenges 1–3 journey)
+
+- **40 challenges in four pathways** (`engine/pathways.ts`): Network Technician 1–10 are playable; Administrator 11–20, Engineer 21–30 and Specialist 31–40 are listed with their development phase and have no buttons. Pathways are learning levels, not certifications.
+- **Requirements library** (`engine/requirements.ts`): reusable checks that test the pupil's real network (device counts, cabled to a switch, valid/unique addresses, same subnet, every pair pings, WAP on the wired LAN, WAP secured, joined Wi-Fi, file transferred with provenance, star topology, switch learned N MACs). Any working design passes; each failed check gives evidence and "Investigate" text.
+- **Challenge panel** (`Pathways.tsx`): always open above the canvas, scrolls on its own and can be resized. Title, number, pathway, XP, scenario, objectives, client requirements, optional step-by-step guide, success criteria with ✔/✖ and evidence, Test Network, Submit Challenge (only when every criterion passes), hints, exit quiz, Next challenge.
+- **Progressive state**: each challenge starts from a copy of the pupil's submitted network for the one before; submissions are never overwritten. Without a submission it starts from a ready-made network. Drafts autosave so pupils can resume (`networkcraft.pathways.v1`).
+- **Teacher links**: `#/networkcraft/challenge/<id>` opens a challenge directly (Copy pupil link in the panel and on cards).
+- **Gallery**: compact cards with preview, number, difficulty, XP, protocols, completion, best attempt and quiz score, Resume / Start Challenge / Link. XP, challenges done and a day streak are computed locally (no shared XP engine yet).
+- **File system and transfers**: Desktop, Documents, Downloads and Received Files folders per device (`engine/types.ts`), File Manager with folder sidebar, open, rename, copy, delete, create, share (read only or read & write). **File Transfer** app with local and remote panes, upload, download, progress bar and log. `engine/files.ts` writes the file only after the simulator reports success; failures write nothing. Underneath it uses simplified SMB; FTP arrives in the Administrator pathway.
+- **Switch window**: double-click a switch, hub or access point for Overview, Ports, MAC Address Table (with Clear), Activity Log and Statistics built from the simulator's events; step teaching mode toggle. Device Info shows the computer's ARP cache, kept separate from the switch's MAC table and DNS.
+- **Canvas**: switch learning, forwarding and flooding get callouts; wireless relay between two clients of the same access point now works; added devices no longer stack on top of each other; library desktops are named Desktop-1, Desktop-2.
+
+Tests: `src/tests/networkcraft-pathways.test.ts` (catalogue, solutions pass, starters fail, progressive copies, alternative designs, wrong Wi-Fi password, transfers, permissions, MAC learning, switch log) and `scripts/review/networkcraft-journey.cjs` (challenges 1 → 2 → 3 through the UI only).
+
+Known limits: challenges 11–40 are not playable yet; packet segmentation, loss and retransmission, DHCP, email, FTP and teacher demonstration mode are later phases; progress is stored per browser/user workspace, not in the cloud; the ARP cache empties whenever the network is edited.
+
 ## Backlog (in order)
 
 1. **Email**: SMTP/IMAP/POP3 services, accounts, email client app, IMAP vs POP3 comparison, email faults. Completes London/Manchester steps 8–10.
@@ -59,6 +75,6 @@ Tests: `src/tests/networkcraft-analysis.test.ts` (templates, faults, analysis, f
 3. **DHCP**: pools, exclusions, leases, Discover/Offer/Request/Acknowledge, static vs automatic.
 4. **Packet switching and encapsulation lab**: segmentation, numbered segments, loss, retransmission, reassembly, TCP vs UDP.
 5. **Redundancy**: automatic failover over alternative paths (the three-site template uses static routes, so a cut link is not rerouted yet).
-7. **CyberCraft on NetworkCraft**: firewall device and rules, incidents on pupil-built networks, port the five missions onto `VirtualDevice`.
-8. **Shared services**: cloud save via Phase 3 project storage; XP, streaks and progress through a shared challenge/gamification engine; teacher assignment and analytics; teacher demonstration mode.
-9. Firewall device, internet/WAN cloud devices, tablet; drawn assets exist, simulation does not.
+6. **CyberCraft on NetworkCraft**: firewall device and rules, incidents on pupil-built networks, port the five missions onto `VirtualDevice`.
+7. **Shared services**: cloud save via Phase 3 project storage; XP, streaks and progress through a shared challenge/gamification engine; teacher assignment and analytics; teacher demonstration mode.
+8. Firewall device, internet/WAN cloud devices, tablet; drawn assets exist, simulation does not.

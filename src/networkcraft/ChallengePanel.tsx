@@ -187,7 +187,7 @@ export default function ChallengePanel({
   );
 }
 
-function Quiz({
+export function Quiz({
   questions,
   onDone,
 }: {

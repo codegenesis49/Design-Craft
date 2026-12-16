@@ -2,7 +2,7 @@
 // console around one shared Simulator instance.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ReactFlowProvider } from '@xyflow/react';
 import {
   Moon,
@@ -18,6 +18,11 @@ import { usePreference } from '../sqlcraft/preferences';
 import { useHistory } from '../hooks/useHistory';
 import { Simulator, type Outcome } from './engine/sim';
 import { templates } from './engine/templates';
+import {
+  pathChallenges,
+  startingNetwork,
+  type PathChallenge,
+} from './engine/pathways';
 import {
   connect,
   createDevice,
@@ -46,7 +51,15 @@ import Library, { type CableTool } from './Library';
 import Intelligence, { type Observed } from './Intelligence';
 import { Learn, TemplateGallery, type TemplateVariant } from './Templates';
 import { AdvancedContext } from './forms';
+import { ChallengeGallery, PathwayPanel, type PathStore } from './Pathways';
+import type { PathProgress } from './engine/pathways';
 import { protocols, simplifications } from './protocols';
+import SwitchWindow, {
+  emptyStats,
+  recordSwitchEvents,
+  type LogEntry,
+  type SwitchStats,
+} from './SwitchWindow';
 import '@fontsource/rajdhani/600.css';
 import '@fontsource/rajdhani/700.css';
 import '@fontsource/share-tech-mono/400.css';
@@ -65,7 +78,8 @@ type Mode =
   | { type: 'free' }
   | { type: 'challenge'; id: string }
   | { type: 'fault'; id: string }
-  | { type: 'template'; id: string; variant: TemplateVariant; fault?: number };
+  | { type: 'template'; id: string; variant: TemplateVariant; fault?: number }
+  | { type: 'path'; id: string; from: 'previous' | 'starter' | 'resume' };
 type Progress = Record<
   string,
   { complete: boolean; quiz?: number; hints: number }
@@ -75,6 +89,7 @@ type Saved = { id: string; name: string; savedAt: string; topology: Topology };
 const AUTOSAVE = 'networkcraft.autosave.v1';
 const SAVED = 'networkcraft.saved.v1';
 const PROGRESS = 'networkcraft.progress.v1';
+const PATHS = 'networkcraft.pathways.v1';
 
 function readJson<T>(
   storage: { getItem(k: string): string | null },
@@ -96,8 +111,22 @@ const SIZES = { S: 44, M: 58, L: 76 } as const;
 type Size = keyof typeof SIZES;
 const noObserved: Observed = { exchanges: [], protocols: [] };
 
+/** First grid position not already covered by a device, so added devices never stack. */
+function freeSpot(t: Topology) {
+  for (let n = 0; n < 60; n++) {
+    const x = 120 + (n % 5) * 150;
+    const y = 110 + Math.floor(n / 5) * 140;
+    if (t.devices.every((d) => Math.hypot(d.x - x, d.y - y) > 110))
+      return { x, y };
+  }
+  return { x: 200 + t.devices.length * 10, y: 120 + t.devices.length * 10 };
+}
+
 /** The topology an activity starts from (always a fresh copy). */
-function startTopology(mode: Mode): Topology {
+function startTopology(mode: Mode, store: PathStore = {}): Topology {
+  if (mode.type === 'path')
+    return startingNetwork(pathChallenges.find((c) => c.id === mode.id)!, store)
+      .topology;
   if (mode.type === 'challenge') return londonManchester.start();
   if (mode.type === 'fault')
     return faultTasks.find((f) => f.id === mode.id)!.start();
@@ -114,9 +143,11 @@ function startTopology(mode: Mode): Topology {
 const keyOf = (m: Mode) =>
   m.type === 'free'
     ? ''
-    : m.type === 'template'
-      ? `template:${m.id}:${m.variant}${m.variant === 'troubleshoot' ? `:${m.fault ?? 0}` : ''}`
-      : `${m.type}:${m.id}`;
+    : m.type === 'path'
+      ? `path:${m.id}`
+      : m.type === 'template'
+        ? `template:${m.id}:${m.variant}${m.variant === 'troubleshoot' ? `:${m.fault ?? 0}` : ''}`
+        : `${m.type}:${m.id}`;
 
 export default function NetworkCraft() {
   const { storage } = useWorkspace();
@@ -167,6 +198,9 @@ export default function NetworkCraft() {
   const [view, setView] = useState<View>('lab');
   const [selected, setSelected] = useState<string | null>(null);
   const [desktop, setDesktop] = useState<string | null>(null);
+  const [switchWin, setSwitchWin] = useState<string | null>(null);
+  const [swLog, setSwLog] = useState<Record<string, LogEntry[]>>({});
+  const [swStats, setSwStats] = useState<Record<string, SwitchStats>>({});
   const [trace, setTrace] = useState<Trace | null>(null);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -181,6 +215,10 @@ export default function NetworkCraft() {
   const [progress, setProgress] = useState<Progress>(() =>
     readJson(storage, PROGRESS, {}),
   );
+  const [paths, setPaths] = useState<PathStore>(() =>
+    readJson(storage, PATHS, {}),
+  );
+  const location = useLocation();
   const history = useHistory<Topology>();
 
   const sim = useMemo(() => new Simulator(topology), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -200,6 +238,22 @@ export default function NetworkCraft() {
       /* ignore */
     }
   }, [storage, progress]);
+  useEffect(() => {
+    try {
+      storage.setItem(PATHS, JSON.stringify(paths));
+    } catch {
+      /* ignore */
+    }
+  }, [storage, paths]);
+  // Keep the pupil's work in progress so they can resume any challenge.
+  useEffect(() => {
+    if (mode.type !== 'path') return;
+    const id = mode.id;
+    setPaths((p) => ({
+      ...p,
+      [id]: { attempts: [], hints: 0, ...p[id], draft: topology },
+    }));
+  }, [mode, topology]);
 
   const say = useCallback((m: string) => {
     setToast(m);
@@ -226,10 +280,23 @@ export default function NetworkCraft() {
     return () => window.clearTimeout(t);
   }, [playing, step, speed, events.length]);
 
+  const swLogRef = useRef(swLog);
+  swLogRef.current = swLog;
+  const swStatsRef = useRef(swStats);
+  swStatsRef.current = swStats;
   const onOutcome = useCallback(
     (label: string, outcome: Outcome) => {
       setTrace({ label, outcome });
       setTick((n) => n + 1);
+      const rec = recordSwitchEvents(
+        sim.topology,
+        outcome.events,
+        label,
+        swLogRef.current,
+        swStatsRef.current,
+      );
+      setSwLog(rec.log);
+      setSwStats(rec.stats);
       setObserved((o) => ({
         exchanges: [...o.exchanges, ...(outcome.exchanges ?? [])].slice(-200),
         protocols: [
@@ -331,15 +398,95 @@ export default function NetworkCraft() {
     setSession((n) => n + 1);
   }
 
+  const pathC =
+    mode.type === 'path'
+      ? pathChallenges.find((c) => c.id === mode.id)
+      : undefined;
+
+  function startPath(c: PathChallenge, resume: boolean) {
+    const saved = paths[c.id];
+    if (resume && saved?.draft) {
+      start(
+        { type: 'path', id: c.id, from: 'resume' },
+        structuredClone(saved.draft),
+      );
+    } else {
+      const { topology: t, from } = startingNetwork(c, paths);
+      start({ type: 'path', id: c.id, from }, t);
+    }
+    setHints(saved?.hints ?? 0);
+    setConsoleOpen(false);
+  }
+
+  function patchPath(id: string, f: (p: PathProgress) => PathProgress) {
+    setPaths((all) => ({
+      ...all,
+      [id]: f({ attempts: [], hints: 0, ...all[id] }),
+    }));
+  }
+
+  function testPath() {
+    if (!pathC) return;
+    const r = assess(topology, pathC.checks, { live: sim });
+    setResults(r);
+    const passed = r.filter((x) => x.pass).length;
+    patchPath(pathC.id, (p) => ({
+      ...p,
+      attempts: [
+        ...p.attempts,
+        { at: new Date().toISOString(), passed, total: r.length },
+      ].slice(-20),
+    }));
+    say(
+      passed === r.length
+        ? 'Every success criterion passed. Submit the challenge to save your network.'
+        : `${passed} of ${r.length} criteria passed. Read the evidence for the ones that failed.`,
+    );
+  }
+
+  function submitPath() {
+    if (!pathC) return;
+    const r = assess(topology, pathC.checks, { live: sim });
+    setResults(r);
+    if (!r.every((x) => x.pass))
+      return say('Some criteria no longer pass. Test the network again.');
+    const attempt = {
+      at: new Date().toISOString(),
+      passed: r.length,
+      total: r.length,
+      topology: structuredClone(topology),
+    };
+    patchPath(pathC.id, (p) => ({
+      ...p,
+      submitted: attempt,
+      attempts: [...p.attempts, { ...attempt, topology: undefined }].slice(-20),
+    }));
+    say(
+      'Challenge submitted and your network is saved. Now answer the exit quiz.',
+    );
+  }
+
+  // Teachers can assign a challenge with a link: #/networkcraft/challenge/<id>
+  const linked = useRef('');
+  useEffect(() => {
+    const m = location.pathname.match(/^\/networkcraft\/challenge\/([\w-]+)/);
+    if (!m || linked.current === m[1]) return;
+    linked.current = m[1];
+    const c = pathChallenges.find((x) => x.id === m[1]);
+    if (c) startPath(c, !!paths[c.id]?.draft && !paths[c.id]?.submitted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
   function addDevice(preset: Preset, x?: number, y?: number) {
     const count =
       topology.devices.filter((d) => d.name.startsWith(presets[preset].prefix))
         .length + 1;
+    const spot = freeSpot(topology);
     const d = createDevice(
       preset,
       `${presets[preset].prefix}-${count}`,
-      x ?? 200 + ((topology.devices.length * 40) % 400),
-      y ?? 120 + ((topology.devices.length * 30) % 300),
+      x ?? spot.x,
+      y ?? spot.y,
     );
     setTopology({ ...topology, devices: [...topology.devices, d] });
     setSelected(d.id);
@@ -496,7 +643,7 @@ export default function NetworkCraft() {
           <span className="nc-mode">
             {mode.type === 'free'
               ? 'Free Build'
-              : mode.type === 'challenge'
+              : mode.type === 'challenge' || mode.type === 'path'
                 ? 'Challenge Mode'
                 : mode.type === 'fault'
                   ? 'Troubleshooting Mode'
@@ -624,7 +771,7 @@ export default function NetworkCraft() {
                         'Remove every device from the canvas? You can undo this.',
                       )
                     )
-                      setTopology(startTopology(mode));
+                      setTopology(startTopology(mode, paths));
                   }}
                 >
                   Reset
@@ -633,6 +780,52 @@ export default function NetworkCraft() {
             </aside>
 
             <main className="nc-main">
+              {pathC && mode.type === 'path' && (
+                <PathwayPanel
+                  key={pathC.id}
+                  challenge={pathC}
+                  results={results}
+                  progress={paths[pathC.id]}
+                  from={mode.from}
+                  hintsUsed={hints}
+                  onHint={() => {
+                    setHints(hints + 1);
+                    patchPath(pathC.id, (p) => ({ ...p, hints: hints + 1 }));
+                  }}
+                  onTest={testPath}
+                  onSubmit={submitPath}
+                  onQuizDone={(score) =>
+                    patchPath(pathC.id, (p) => ({
+                      ...p,
+                      quiz: {
+                        score,
+                        total: pathC.quiz.length,
+                        at: new Date().toISOString(),
+                      },
+                    }))
+                  }
+                  onExit={() => {
+                    start({ type: 'free' }, topology);
+                    setView('challenges');
+                  }}
+                  onRestart={() => {
+                    if (
+                      window.confirm(
+                        'Start this challenge again from the beginning? Your submitted networks are kept.',
+                      )
+                    )
+                      startPath(pathC, false);
+                  }}
+                  onNext={(() => {
+                    const n = pathChallenges.find(
+                      (c) => c.number === pathC.number + 1,
+                    );
+                    return n
+                      ? () => startPath(n, !!paths[n.id]?.draft)
+                      : undefined;
+                  })()}
+                />
+              )}
               {brief && (
                 <ChallengePanel
                   brief={brief}
@@ -708,6 +901,13 @@ export default function NetworkCraft() {
                         d.kind === 'server')
                     )
                       setDesktop(id);
+                    else if (
+                      d &&
+                      (d.kind === 'switch' ||
+                        d.kind === 'hub' ||
+                        d.kind === 'ap')
+                    )
+                      setSwitchWin(id);
                   }}
                   onChange={setTopology}
                   onMove={setTopologyState}
@@ -717,29 +917,6 @@ export default function NetworkCraft() {
                   onError={say}
                 />
               </ReactFlowProvider>
-              {topology.devices.length === 0 && (
-                <div className="nc-empty">
-                  <p>
-                    <strong>Start building.</strong> Drag a switch and some PCs
-                    from the library, or try the London and Manchester
-                    challenge.
-                  </p>
-                  <div className="nc-row">
-                    <button
-                      className="nc-btn nc-btn-primary"
-                      onClick={() => setView('templates')}
-                    >
-                      Open a template
-                    </button>
-                    <button
-                      className="nc-btn"
-                      onClick={() => setView('challenges')}
-                    >
-                      See challenges
-                    </button>
-                  </div>
-                </div>
-              )}
             </main>
 
             <aside
@@ -882,81 +1059,87 @@ export default function NetworkCraft() {
         {view === 'learn' && <Learn onOpen={startTemplate} />}
 
         {view === 'challenges' && (
-          <div className="nc-page">
-            <h1>Challenges</h1>
-            <p className="nc-lead">
-              Build a working network from a client’s requirements. Every check
-              runs real tests on your network, so any working design passes.
-            </p>
-            <div className="nc-cards">
-              <article className="nc-card">
-                <span className="nc-chip">Challenge 1 · GCSE core</span>
-                <h2>{londonManchester.title}</h2>
-                <p>{londonManchester.question}</p>
-                <p className="nc-meta">
-                  ⭐ {londonManchester.xp} XP{' '}
-                  {progress['challenge:london-manchester']?.complete
-                    ? '· 🏆 Completed'
-                    : ''}
+          <ChallengeGallery
+            store={paths}
+            onStart={startPath}
+            extra={
+              <>
+                <h2>More practice</h2>
+                <p className="nc-lead">
+                  Stand-alone build challenges. Every check runs real tests on
+                  your network, so any working design passes.
                 </p>
-                <div className="nc-row">
-                  <button
-                    className="nc-btn nc-btn-primary"
-                    onClick={() =>
-                      start(
-                        { type: 'challenge', id: londonManchester.id },
-                        londonManchester.start(),
-                      )
-                    }
-                  >
-                    Start (devices placed)
-                  </button>
-                  <button
-                    className="nc-btn"
-                    onClick={() =>
-                      start(
-                        { type: 'challenge', id: londonManchester.id },
-                        londonManchester.support!(),
-                      )
-                    }
-                  >
-                    Start with cables done (support)
-                  </button>
-                </div>
-              </article>
-              <article className="nc-card nc-card-locked">
-                <span className="nc-chip">Coming next</span>
-                <h2>Email between offices</h2>
-                <p>
-                  Configure SMTP, IMAP and POP3, then send and receive fictional
-                  emails.
-                </p>
-              </article>
-              {templates
-                .filter((t) => t.difficulty !== 'Foundation')
-                .map((t) => (
-                  <article className="nc-card" key={t.id}>
-                    <span className="nc-chip">
-                      Build challenge · {t.difficulty}
-                    </span>
-                    <h2>{t.title}</h2>
-                    <p>{t.scenario}</p>
+                <div className="nc-cards">
+                  <article className="nc-card">
+                    <span className="nc-chip">Challenge 1 · GCSE core</span>
+                    <h2>{londonManchester.title}</h2>
+                    <p>{londonManchester.question}</p>
                     <p className="nc-meta">
-                      ⭐ 100 XP{' '}
-                      {progress[`template:${t.id}:build`]?.complete
+                      ⭐ {londonManchester.xp} XP{' '}
+                      {progress['challenge:london-manchester']?.complete
                         ? '· 🏆 Completed'
                         : ''}
                     </p>
-                    <button
-                      className="nc-btn nc-btn-primary"
-                      onClick={() => startTemplate(t, 'build')}
-                    >
-                      Start building
-                    </button>
+                    <div className="nc-row">
+                      <button
+                        className="nc-btn nc-btn-primary"
+                        onClick={() =>
+                          start(
+                            { type: 'challenge', id: londonManchester.id },
+                            londonManchester.start(),
+                          )
+                        }
+                      >
+                        Start (devices placed)
+                      </button>
+                      <button
+                        className="nc-btn"
+                        onClick={() =>
+                          start(
+                            { type: 'challenge', id: londonManchester.id },
+                            londonManchester.support!(),
+                          )
+                        }
+                      >
+                        Start with cables done (support)
+                      </button>
+                    </div>
                   </article>
-                ))}
-            </div>
-          </div>
+                  <article className="nc-card nc-card-locked">
+                    <span className="nc-chip">Coming next</span>
+                    <h2>Email between offices</h2>
+                    <p>
+                      Configure SMTP, IMAP and POP3, then send and receive
+                      fictional emails.
+                    </p>
+                  </article>
+                  {templates
+                    .filter((t) => t.difficulty !== 'Foundation')
+                    .map((t) => (
+                      <article className="nc-card" key={t.id}>
+                        <span className="nc-chip">
+                          Build challenge · {t.difficulty}
+                        </span>
+                        <h2>{t.title}</h2>
+                        <p>{t.scenario}</p>
+                        <p className="nc-meta">
+                          ⭐ 100 XP{' '}
+                          {progress[`template:${t.id}:build`]?.complete
+                            ? '· 🏆 Completed'
+                            : ''}
+                        </p>
+                        <button
+                          className="nc-btn nc-btn-primary"
+                          onClick={() => startTemplate(t, 'build')}
+                        >
+                          Start building
+                        </button>
+                      </article>
+                    ))}
+                </div>
+              </>
+            }
+          />
         )}
 
         {view === 'troubleshooting' && (
@@ -1117,11 +1300,38 @@ export default function NetworkCraft() {
             topology={topology}
             sim={sim}
             onChange={updateOne}
+            onTopology={(t) => setTopology(t, false)}
             onOutcome={onOutcome}
             onClose={() => setDesktop(null)}
             trace={trace}
           />
         )}
+        {switchWin &&
+          (() => {
+            const d = topology.devices.find((x) => x.id === switchWin);
+            if (!d) return null;
+            return (
+              <SwitchWindow
+                device={d}
+                topology={topology}
+                sim={sim}
+                log={swLog[d.id] ?? []}
+                stats={swStats[d.id] ?? emptyStats()}
+                stepMode={simMode === 'step'}
+                onStepMode={(on) => setSimMode(on ? 'step' : 'realtime')}
+                onClearTable={() => {
+                  sim.clearMacTable(d.id);
+                  setTick((n) => n + 1);
+                  say(`${d.name}'s MAC address table is now empty.`);
+                }}
+                onClearLog={() => {
+                  setSwLog({ ...swLog, [d.id]: [] });
+                  setSwStats({ ...swStats, [d.id]: emptyStats() });
+                }}
+                onClose={() => setSwitchWin(null)}
+              />
+            );
+          })()}
         {toast && (
           <div className="nc-toast" role="status">
             {toast}

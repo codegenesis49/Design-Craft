@@ -81,8 +81,14 @@ export function packetLabel(e: SimEvent) {
   return e.protocol;
 }
 
+/** Decisions worth a callout: routing, and a switch learning or forwarding. */
 const routerDecision = (e?: SimEvent) =>
-  e && (e.kind === 'packet-routed' || e.kind === 'route-unavailable');
+  e &&
+  (e.kind === 'packet-routed' ||
+    e.kind === 'route-unavailable' ||
+    e.kind === 'mac-learned' ||
+    e.kind === 'frame-forwarded' ||
+    e.kind === 'frame-flooded');
 type ZoneData = { zone: Zone; selected?: boolean };
 
 function DeviceNode({ data, selected }: NodeProps<Node<DeviceData>>) {
