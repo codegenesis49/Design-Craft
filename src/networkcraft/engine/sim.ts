@@ -10,7 +10,8 @@
 // - A frame visits each switch or access point at most once, so Layer 2
 //   loops cannot cause broadcast storms (real networks use STP for this).
 // - ARP caches are cleared whenever the topology or configuration changes.
-// - TCP is shown as a handshake plus one request/response; no congestion
+// - Service TCP is a handshake plus one exchange. Packet lab models
+//   segmentation, loss and a single retransmission. There is no congestion
 //   control or windowing.
 
 import type {
@@ -442,7 +443,10 @@ export class Simulator {
               seq: p.seq,
               ack: p.ack,
             },
-      application: p.app,
+      application:
+        p.app?.protocol === 'HTTPS'
+          ? { protocol: 'HTTPS', summary: 'Encrypted TLS data (simulated)' }
+          : p.app,
     };
   }
 
@@ -921,6 +925,24 @@ export class Simulator {
           `${packet.dst} could not be reached.`,
         );
       }
+      if (
+        packet.dstPort !== undefined &&
+        d.blockedPorts?.includes(packet.dstPort)
+      ) {
+        const message =
+          d.name +
+          ' firewall blocked ' +
+          packet.proto +
+          ' destination port ' +
+          packet.dstPort +
+          '.';
+        this.emit('packet-dropped', d, message, {
+          protocol: 'Firewall',
+          status: 'fail',
+          layers: this.layers(frame, !!next.iface.wireless),
+        });
+        throw new Abort('access-denied', message);
+      }
       packet.ttl -= 1;
       if (packet.ttl <= 0)
         throw new Abort(
@@ -1005,6 +1027,110 @@ export class Simulator {
     if (!d.powered)
       throw new Abort('powered-off', `${d.name} is switched off.`);
     return d;
+  }
+
+  /** A short ASCII message with deterministic loss on the first attempt at
+   * the second chunk. TCP uses byte offsets and a cumulative next-byte ACK.
+   * Each delivered chunk and ACK travels through the normal forwarding path. */
+  experiment(
+    sourceId: string,
+    target: string,
+    protocol: 'TCP' | 'UDP',
+    size: 4 | 8 | 16,
+    loss: boolean,
+  ) {
+    return this.run(() => {
+      const source = this.source(sourceId);
+      const message = 'Meet at noon UTC';
+      const pieces = message.match(new RegExp('.{1,' + size + '}', 'g'))!;
+      const tcp = protocol === 'TCP';
+      const received = new Map<number, string>();
+      let next = 0;
+      this.emit(
+        'info',
+        source,
+        'Application passes "' +
+          message +
+          '" to ' +
+          protocol +
+          ' in ' +
+          pieces.length +
+          ' part(s).',
+        { protocol },
+      );
+      const deliver = (index: number, retry = false) => {
+        const data = pieces[index];
+        const offset = index * size;
+        const part = 'Part ' + (index + 1) + '/' + pieces.length + ' · ' + data;
+        const fields = {
+          proto: protocol,
+          srcPort: 50123,
+          dstPort: 9000,
+          seq: tcp ? offset : undefined,
+          app: { protocol: 'Message', summary: part, data },
+        };
+        this.emit(
+          tcp ? 'tcp-segment' : 'info',
+          source,
+          (retry ? 'Retransmit' : 'Encapsulate') +
+            ' ' +
+            part +
+            ' in ' +
+            protocol +
+            ', IP and a local frame.',
+          { protocol },
+        );
+        if (loss && index === 1 && !retry) {
+          this.emit(
+            'packet-dropped',
+            source,
+            'Simulated loss of part 2 before delivery.',
+            { protocol, status: 'fail' },
+          );
+          return;
+        }
+        const dest = this.send(source, target, fields);
+        received.set(offset, data);
+        this.emit(
+          'info',
+          dest,
+          'Decapsulate ' +
+            part +
+            (tcp && offset > next ? ' · buffered out of order.' : '.'),
+          { protocol },
+        );
+        if (tcp) {
+          while (received.has(next)) next += received.get(next)!.length;
+          this.send(dest, this.sourceIp(source, target), {
+            proto: 'TCP',
+            srcPort: 9000,
+            dstPort: 50123,
+            flags: 'ACK',
+            ack: next,
+          });
+          this.emit(
+            'tcp-segment',
+            source,
+            'ACK ' + next + ' · receiver needs byte ' + next + ' next.',
+            { protocol },
+          );
+        }
+      };
+      pieces.forEach((_, index) => deliver(index));
+      if (tcp && next < message.length) deliver(next / size, true);
+      const result = pieces
+        .map((_, i) => received.get(i * size) ?? '[…]')
+        .join('');
+      const complete = result === message;
+      return {
+        ok: complete,
+        received: result,
+        parts: pieces.length,
+        message: complete
+          ? 'Reassembled: ' + result
+          : 'UDP left a gap: ' + result + ' (no automatic retry).',
+      };
+    });
   }
 
   ping(sourceId: string, target: string): PingOutcome {

@@ -54,7 +54,7 @@ Tests: `src/tests/networkcraft-analysis.test.ts` (templates, faults, analysis, f
 
 ## Progressive challenges, phase 1 (challenges 1–3 journey)
 
-- **40 challenges in four pathways** (`engine/pathways.ts`): Network Technician 1–10 are playable; Administrator 11–20, Engineer 21–30 and Specialist 31–40 are listed with their development phase and have no buttons. Pathways are learning levels, not certifications.
+- **40 challenges in four pathways** (`engine/pathways.ts`): At this stage Network Technician 1–10 were playable; Administrator 11–20, Engineer 21–30 and Specialist 31–40 are listed with their development phase and have no buttons. Pathways are learning levels, not certifications.
 - **Requirements library** (`engine/requirements.ts`): reusable checks that test the pupil's real network (device counts, cabled to a switch, valid/unique addresses, same subnet, every pair pings, WAP on the wired LAN, WAP secured, joined Wi-Fi, file transferred with provenance, star topology, switch learned N MACs). Any working design passes; each failed check gives evidence and "Investigate" text.
 - **Challenge panel** (`Pathways.tsx`): always open above the canvas, scrolls on its own and can be resized. Title, number, pathway, XP, scenario, objectives, client requirements, optional step-by-step guide, success criteria with ✔/✖ and evidence, Test Network, Submit Challenge (only when every criterion passes), hints, exit quiz, Next challenge.
 - **Progressive state**: each challenge starts from a copy of the pupil's submitted network for the one before; submissions are never overwritten. Without a submission it starts from a ready-made network. Drafts autosave so pupils can resume (`networkcraft.pathways.v1`).
@@ -66,7 +66,7 @@ Tests: `src/tests/networkcraft-analysis.test.ts` (templates, faults, analysis, f
 
 Tests: `src/tests/networkcraft-pathways.test.ts` (catalogue, solutions pass, starters fail, progressive copies, alternative designs, wrong Wi-Fi password, transfers, permissions, MAC learning, switch log) and `scripts/review/networkcraft-journey.cjs` (challenges 1 → 2 → 3 through the UI only).
 
-Known limits: challenges 11–40 are not playable yet; packet segmentation, loss and retransmission, DHCP, email, FTP and teacher demonstration mode are later phases; progress is stored per browser/user workspace, not in the cloud; the ARP cache empties whenever the network is edited.
+Limits at the end of phase 1: challenges 11–40 are not playable yet; packet segmentation, loss and retransmission, DHCP, email, FTP and teacher demonstration mode are later phases; progress is stored per browser/user workspace, not in the cloud; the ARP cache empties whenever the network is edited.
 
 ## Progressive challenges, phase 3 (Network Administrator 11–20)
 
@@ -81,15 +81,28 @@ Known limits: challenges 11–40 are not playable yet; packet segmentation, loss
 
 Tests: `src/tests/networkcraft-services.test.ts` (SMTP delivery, bounce, wrong password, SMTP off, IMAP vs POP3, relay across domains via DNS, FTP download/upload, wrong password, uploads off) and `scripts/review/networkcraft-admin.cjs` (challenges 17–20 through the UI).
 
-Still to do from the spec: protocol filters and teacher demonstration mode in playback, a teacher switch to hide Network Intelligence during assessment, challenges 21–40 (routing, WANs, TCP/IP layers and segmentation, troubleshooting, CyberCraft integration).
+## Phase 4 · Network Engineer (21–30)
 
-## Backlog (in order)
+Open Challenges → Network Engineer or launch `#/networkcraft/challenge/engineer-21`. Atlas Studio starts a new two-office commission with a supplied address plan. Cable the offices, configure the gateways, move East onto a WAN, then send a message and download the plan. The guided fields write the same gateways and static routes as the Inspector. Use Advanced options to inspect subnet masks. In challenge 30 the direct link is down. Configure the outbound and return paths through the relay. Failover is manual.
 
-1. **Email**: SMTP/IMAP/POP3 services, accounts, email client app, IMAP vs POP3 comparison, email faults. Completes London/Manchester steps 8–10.
-2. **FTP**: FTP service and client app, permissions (peer-to-peer file sharing is done).
-3. **DHCP**: pools, exclusions, leases, Discover/Offer/Request/Acknowledge, static vs automatic.
-4. **Packet switching and encapsulation lab**: segmentation, numbered segments, loss, retransmission, reassembly, TCP vs UDP.
-5. **Redundancy**: automatic failover over alternative paths (the three-site template uses static routes, so a cut link is not rerouted yet).
-6. **CyberCraft on NetworkCraft**: firewall device and rules, incidents on pupil-built networks, port the five missions onto `VirtualDevice`.
-7. **Shared services**: cloud save via Phase 3 project storage; XP, streaks and progress through a shared challenge/gamification engine; teacher assignment and analytics; teacher demonstration mode.
-8. Firewall device, internet/WAN cloud devices, tablet; drawn assets exist, simulation does not.
+The packet lab uses a 16-byte ASCII message. Choose Protocol → Message and select a frame to see all four layers. The lab sends the segments and acknowledgements through the configured links. Loss exercises omit the second chunk once. TCP buffers later bytes, acknowledges the first gap and retries once. UDP leaves recovery to the application. The demonstration omits handshake timing, congestion control and window negotiation. The simulated TLS label conceals application data in the packet inspector without performing real encryption.
+
+## Phase 5 · Network Specialist (31–40)
+
+Start at `#/networkcraft/challenge/specialist-31`. Repair DNS, outgoing and incoming email, routing and wireless access. Compare web traffic, investigate the Atlas policy and configure the West router. Challenge 39 requires evidence of the original denial and successful retests. The final exercise adds a workstation and restores business services to the existing network.
+
+The simulated policy matches destination ports on forwarded packets. A stopped service cannot earn credit for a firewall denial. **Test these rules in CyberCraft** opens Operation Gatekeeper in a separate tab with a practice copy of six service decisions. Only port numbers travel in the URL fragment. No accounts, messages or files are transferred. Changes in the practice copy stay there.
+
+## Teaching and assessment
+
+- Run a test and open Simulation console → Teacher demo. Replay, pause, filter by protocol or device, and step in either direction. Exit demo to resume editing.
+- Use Teaching → Hide Network Intelligence in the device library, or Copy assessment link in the challenge panel. The link adds `?assessment=1` inside the hash route. This hides the panel and disables its toggle for that link. It is a presentation aid and does not enforce exam security.
+- Challenges 22–40 copy compatible submissions. Direct starts and incompatible layouts use a ready-made starter. The original submission remains available. Three quiz questions per new challenge score separately from practical checks. Progress remains in the current browser workspace.
+
+## Verification
+
+Run `npm test` and `npm run build`. The pathway suite checks all 40 starters and solutions. The advanced tests cover continuity, return routes, frame changes, loss, masked payloads, policy enforcement and incident evidence. With Chromium and the review dependencies installed, serve the build at localhost port 4260 and run `node scripts/review/networkcraft-advanced.cjs` to exercise all twenty new challenges. Set URL to override the server and SHOTS to an existing directory for screenshots.
+
+## Remaining scope
+
+Automatic route failover, DHCP, a dedicated firewall device, full CyberCraft mission imports and central assessment enforcement remain separate work.

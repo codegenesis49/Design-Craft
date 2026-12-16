@@ -67,13 +67,15 @@ const { chromium } = require('playwright-core');
     return win.locator('[role=status]').innerText();
   }
   async function test(n) {
+    await p.locator('.nc-side-tab', { hasText: 'Challenge' }).click();
     await p.getByRole('button', { name: 'Test Network' }).click();
     const crit = await p.locator('.nc-criteria li').allInnerTexts();
     console.log(
       `challenge ${n}:\n  ` + crit.join('\n  ').replace(/\n(?! )/g, ' | '),
     );
     await shot(`${n}-tested`);
-    if (await p.getByRole('button', { name: 'Submit Challenge' }).isDisabled())
+    await p.locator('.nc-path-complete').waitFor({ timeout: 5000 });
+    if (await p.locator('.nc-criteria li.nc-error').count())
       fail(`challenge ${n} not passing`);
   }
   const go = async (id) => {
