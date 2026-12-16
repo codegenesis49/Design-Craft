@@ -60,6 +60,12 @@ export type SessionInfo = {
     share?: boolean;
   };
 };
+export type Timer = {
+  seconds: number;
+  started_at: string;
+  ends_at: string;
+  server_time: string;
+} | null;
 export type QuestionType = 'free_text' | 'multiple_choice';
 export type OptionKey = { correct: boolean; feedback: string };
 export type TeacherResponse = {
@@ -88,6 +94,7 @@ export type TeacherRound = {
   answer_revealed: boolean;
   opened_at: string;
   parent_response_id: string | null;
+  timer: Timer;
   question: {
     id: string;
     text: string;
@@ -156,7 +163,9 @@ export type PupilRound = {
     text: string;
     type: QuestionType;
     options: string[];
+    origin?: string;
   } | null;
+  timer: Timer;
   answer: {
     model_answer: string;
     explanation: string;
@@ -197,6 +206,7 @@ export type Display = {
   round: {
     number: number;
     status: string;
+    timer: Timer;
     question: string | null;
     options: string[] | null;
     answer: {
