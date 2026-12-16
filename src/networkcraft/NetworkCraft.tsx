@@ -51,7 +51,12 @@ import Library, { type CableTool } from './Library';
 import Intelligence, { type Observed } from './Intelligence';
 import { Learn, TemplateGallery, type TemplateVariant } from './Templates';
 import { AdvancedContext } from './forms';
-import { ChallengeGallery, PathwayPanel, type PathStore } from './Pathways';
+import {
+  ChallengeGallery,
+  PathwayBanner,
+  PathwayDetails,
+  type PathStore,
+} from './Pathways';
 import type { PathProgress } from './engine/pathways';
 import { protocols, simplifications } from './protocols';
 import SwitchWindow, {
@@ -180,7 +185,9 @@ export default function NetworkCraft() {
   const [tool, setTool] = useState<CableTool | null>(null);
   const [pendingEnd, setPendingEnd] = useState<string | null>(null);
   const [observed, setObserved] = useState<Observed>(noObserved);
-  const [side, setSide] = useState<'inspector' | 'intel'>('inspector');
+  const [side, setSide] = useState<'challenge' | 'inspector' | 'intel'>(
+    'inspector',
+  );
   const [sideOpen, setSideOpen] = useState(true);
   const initial = useMemo(() => {
     const saved = readJson<{ mode: Mode; topology: Topology } | null>(
@@ -416,6 +423,9 @@ export default function NetworkCraft() {
     }
     setHints(saved?.hints ?? 0);
     setConsoleOpen(false);
+    setPathResults(null);
+    setSide('challenge');
+    setSideOpen(true);
   }
 
   function patchPath(id: string, f: (p: PathProgress) => PathProgress) {
@@ -428,7 +438,7 @@ export default function NetworkCraft() {
   function testPath() {
     if (!pathC) return;
     const r = assess(topology, pathC.checks, { live: sim });
-    setResults(r);
+    setPathResults(r);
     const passed = r.filter((x) => x.pass).length;
     patchPath(pathC.id, (p) => ({
       ...p,
@@ -439,7 +449,7 @@ export default function NetworkCraft() {
     }));
     say(
       passed === r.length
-        ? 'Every success criterion passed. Submit the challenge to save your network.'
+        ? 'Every success criterion passed. Your network is saved.'
         : `${passed} of ${r.length} criteria passed. Read the evidence for the ones that failed.`,
     );
   }
@@ -447,24 +457,59 @@ export default function NetworkCraft() {
   function submitPath() {
     if (!pathC) return;
     const r = assess(topology, pathC.checks, { live: sim });
-    setResults(r);
+    setPathResults(r);
     if (!r.every((x) => x.pass))
       return say('Some criteria no longer pass. Test the network again.');
+    saveSubmission(pathC.id, r.length);
+    say(
+      'Challenge saved. Answer the exit quiz in the Challenge tab, then go to the next challenge.',
+    );
+  }
+
+  /** Keep a copy of the pupil's working network (earlier copies are never changed). */
+  function saveSubmission(id: string, total: number) {
     const attempt = {
       at: new Date().toISOString(),
-      passed: r.length,
-      total: r.length,
+      passed: total,
+      total,
       topology: structuredClone(topology),
     };
-    patchPath(pathC.id, (p) => ({
+    patchPath(id, (p) => ({
       ...p,
       submitted: attempt,
       attempts: [...p.attempts, { ...attempt, topology: undefined }].slice(-20),
     }));
-    say(
-      'Challenge submitted and your network is saved. Now answer the exit quiz.',
-    );
   }
+
+  // Automatic assessment, like SQLCraft: re-check after every change (and
+  // after every test, for criteria such as switch learning). When every
+  // criterion is met the network is saved and the next challenge is offered.
+  const [pathResults, setPathResults] = useState<CheckResult[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const pathsRef = useRef(paths);
+  pathsRef.current = paths;
+  useEffect(() => {
+    if (!pathC) return;
+    setChecking(true);
+    const timer = window.setTimeout(() => {
+      const r = assess(topology, pathC.checks, { live: sim });
+      setPathResults(r);
+      setChecking(false);
+      if (r.every((x) => x.pass) && !pathsRef.current[pathC.id]?.submitted) {
+        saveSubmission(pathC.id, r.length);
+        say(
+          `🏆 Challenge ${pathC.number} complete! Your network is saved. Take the exit quiz or go to the next challenge.`,
+        );
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathC?.id, topology, tick]);
+  const shownSide = side === 'challenge' && !pathC ? 'inspector' : side;
+  // Selecting a device shows its settings.
+  useEffect(() => {
+    if (selected) setSide((s) => (s === 'challenge' ? 'inspector' : s));
+  }, [selected]);
 
   // Teachers can assign a challenge with a link: #/networkcraft/challenge/<id>
   const linked = useRef('');
@@ -781,13 +826,18 @@ export default function NetworkCraft() {
 
             <main className="nc-main">
               {pathC && mode.type === 'path' && (
-                <PathwayPanel
+                <PathwayBanner
                   key={pathC.id}
                   challenge={pathC}
-                  results={results}
+                  results={pathResults}
                   progress={paths[pathC.id]}
                   from={mode.from}
                   hintsUsed={hints}
+                  checking={checking}
+                  onDetails={() => {
+                    setSide('challenge');
+                    setSideOpen(true);
+                  }}
                   onHint={() => {
                     setHints(hints + 1);
                     patchPath(pathC.id, (p) => ({ ...p, hints: hints + 1 }));
@@ -804,10 +854,6 @@ export default function NetworkCraft() {
                       },
                     }))
                   }
-                  onExit={() => {
-                    start({ type: 'free' }, topology);
-                    setView('challenges');
-                  }}
                   onRestart={() => {
                     if (
                       window.confirm(
@@ -941,21 +987,84 @@ export default function NetworkCraft() {
                 {sideOpen &&
                   (
                     [
-                      ['inspector', 'Inspector'],
-                      ['intel', 'Network Intelligence'],
+                      ...(pathC ? [['challenge', 'Challenge'] as const] : []),
+                      ['inspector', 'Inspector'] as const,
+                      ['intel', 'Network Intelligence'] as const,
                     ] as const
                   ).map(([id, label]) => (
                     <button
                       key={id}
-                      className={`nc-side-tab ${side === id ? 'nc-side-tab-on' : ''}`}
-                      aria-pressed={side === id}
+                      className={`nc-side-tab ${shownSide === id ? 'nc-side-tab-on' : ''}`}
+                      aria-pressed={shownSide === id}
                       onClick={() => setSide(id)}
                     >
                       {label}
                     </button>
                   ))}
+                {sideOpen && pathC && (
+                  <button
+                    className="nc-btn nc-btn-ghost nc-side-exit"
+                    onClick={() => {
+                      start({ type: 'free' }, topology);
+                      setSide('inspector');
+                      setView('challenges');
+                    }}
+                  >
+                    Exit challenge
+                  </button>
+                )}
               </div>
-              {sideOpen && side === 'intel' && (
+              {sideOpen &&
+                side === 'challenge' &&
+                pathC &&
+                mode.type === 'path' && (
+                  <PathwayDetails
+                    key={`d-${pathC.id}`}
+                    challenge={pathC}
+                    results={pathResults}
+                    progress={paths[pathC.id]}
+                    from={mode.from}
+                    hintsUsed={hints}
+                    checking={checking}
+                    onDetails={() => {
+                      setSide('challenge');
+                      setSideOpen(true);
+                    }}
+                    onHint={() => {
+                      setHints(hints + 1);
+                      patchPath(pathC.id, (p) => ({ ...p, hints: hints + 1 }));
+                    }}
+                    onTest={testPath}
+                    onSubmit={submitPath}
+                    onQuizDone={(score) =>
+                      patchPath(pathC.id, (p) => ({
+                        ...p,
+                        quiz: {
+                          score,
+                          total: pathC.quiz.length,
+                          at: new Date().toISOString(),
+                        },
+                      }))
+                    }
+                    onRestart={() => {
+                      if (
+                        window.confirm(
+                          'Start this challenge again from the beginning? Your submitted networks are kept.',
+                        )
+                      )
+                        startPath(pathC, false);
+                    }}
+                    onNext={(() => {
+                      const n = pathChallenges.find(
+                        (c) => c.number === pathC.number + 1,
+                      );
+                      return n
+                        ? () => startPath(n, !!paths[n.id]?.draft)
+                        : undefined;
+                    })()}
+                  />
+                )}
+              {sideOpen && shownSide === 'intel' && (
                 <Intelligence
                   key={session}
                   topology={topology}
@@ -964,7 +1073,7 @@ export default function NetworkCraft() {
                   onClearObserved={() => setObserved(noObserved)}
                 />
               )}
-              {sideOpen && side === 'inspector' && (
+              {sideOpen && shownSide === 'inspector' && (
                 <Inspector
                   topology={topology}
                   sim={sim}

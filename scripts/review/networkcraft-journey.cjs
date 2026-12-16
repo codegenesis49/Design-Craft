@@ -65,14 +65,20 @@ const { chromium } = require('playwright-core');
     await p.getByRole('button', { name: 'Close device ✕' }).click();
     return out;
   }
+  // Completion is automatic: once every criterion is met the banner says so
+  // without pressing anything. Then read the evidence and take the quiz.
   async function testAndSubmit(n, answers) {
+    await p.locator('.nc-path-complete').waitFor({ timeout: 5000 });
+    console.log(
+      `challenge ${n} auto:`,
+      await p.locator('.nc-path-complete').innerText(),
+    );
+    await shot(`${n}-complete`);
+    await p.locator('.nc-side-tab', { hasText: 'Challenge' }).click();
     await p.getByRole('button', { name: 'Test Network' }).click();
     const crit = await p.locator('.nc-criteria li').allInnerTexts();
     console.log(`challenge ${n} criteria:\n  ` + crit.join('\n  '));
     await shot(`${n}-tested`);
-    const submit = p.getByRole('button', { name: 'Submit Challenge' });
-    if (await submit.isDisabled()) return fail(`challenge ${n} not passing`);
-    await submit.click();
     const qs = p.locator('.nc-quiz fieldset');
     for (let i = 0; i < answers.length; i++)
       await qs.nth(i).locator('label').nth(answers[i]).click();
@@ -95,11 +101,11 @@ const { chromium } = require('playwright-core');
   await cable('Desktop-1', 'Switch-1');
   await cable('Desktop-2', 'Switch-1');
   await p.keyboard.press('Escape');
-  // Test before configuring: must fail with evidence.
-  await p.getByRole('button', { name: 'Test Network' }).click();
+  // Before configuring, the automatic check shows unmet criteria.
+  await p.waitForTimeout(900);
   console.log(
     'before IPs:',
-    (await p.locator('.nc-criteria li.nc-error').count()) + ' failing',
+    await p.locator('.nc-path-top .nc-chip').nth(2).innerText(),
   );
   await ip('Desktop-1', 'Ethernet', '192.168.1.10');
   await ip('Desktop-2', 'Ethernet', '192.168.1.11');
@@ -112,13 +118,13 @@ const { chromium } = require('playwright-core');
   );
   await shot('1-ping');
   await testAndSubmit(1, [1, 1, 0]);
-  await p.getByRole('button', { name: 'Next challenge →' }).click();
+  await p.getByRole('button', { name: 'Next challenge →' }).first().click();
 
   // ---- Challenge 2: copy of challenge 1's network ----
   await p.waitForSelector('.nc-path');
   console.log(
     'from:',
-    await p.locator('.nc-path .nc-meta').first().innerText(),
+    await p.locator('.nc-path-details .nc-meta').first().innerText(),
   );
   if ((await node('Desktop-1').count()) !== 1)
     fail('challenge 2 did not start from challenge 1');
@@ -156,7 +162,7 @@ const { chromium } = require('playwright-core');
   );
   await shot('2-wireless');
   await testAndSubmit(2, [1, 1, 0, 1]);
-  await p.getByRole('button', { name: 'Next challenge →' }).click();
+  await p.getByRole('button', { name: 'Next challenge →' }).first().click();
 
   // ---- Challenge 3: a real file transfer ----
   await p.waitForSelector('.nc-path');
