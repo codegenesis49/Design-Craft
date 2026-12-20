@@ -231,3 +231,18 @@ describe('ExamPrep progress and mastery', () => {
     expect(recommendations(s).some((r) => r.rule.tag === tag)).toBe(true);
   });
 });
+
+describe('ExamPrep assigned exams', () => {
+  it('keeps answers out of what pupils receive', async () => {
+    const { splitItem } = await import('../examprep/assign');
+    for (const item of allItems) {
+      const { content, key } = splitItem(item);
+      const pub = JSON.stringify(content);
+      expect(pub, item.id).not.toMatch(
+        /"(answer|accept|model|points|levels|criteria|why)"/,
+      );
+      if (item.kind === 'choice') expect(key.answer).toBe(item.answer);
+      if (item.kind === 'categorise') expect(pub).not.toMatch(/"category"/);
+    }
+  });
+});
