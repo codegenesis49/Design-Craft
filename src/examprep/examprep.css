@@ -3478,3 +3478,97 @@ textarea.ep-input {
 .ep-p-point .ep-p-code {
   align-self: flex-start;
 }
+
+/* ---- Round 3: question navigator (no clipping, auto-fit, clear states) ---- */
+.ep-player-body {
+  align-items: flex-start;
+}
+.ep-navigator {
+  width: clamp(240px, 20vw, 280px);
+  box-sizing: border-box;
+  position: sticky;
+  top: 3.6em;
+  max-height: calc(100vh - 3.8em - 4.8em);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1em 0.9em 1.4em;
+}
+.ep-nav-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 0.7em;
+  font-weight: 700;
+}
+.ep-nav-head small {
+  color: var(--ep-muted);
+  font-weight: 600;
+}
+.ep-nav-grid {
+  grid-template-columns: repeat(auto-fill, minmax(3.5em, 1fr));
+  gap: 0.45em;
+  padding: 4px;
+}
+.ep-nav-q {
+  aspect-ratio: auto;
+  min-height: 2.7em;
+  min-width: 0;
+  padding: 0.2em 0.15em;
+  white-space: nowrap;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.ep-nav-q.wide {
+  grid-column: span 2;
+}
+.ep-nav-q:hover {
+  border-color: var(--ep-ink);
+}
+.ep-nav-q.flagged {
+  box-shadow: inset 0 -4px 0 var(--ep-flag);
+}
+.ep-nav-q.current {
+  outline: 3px solid var(--ep-ink);
+  outline-offset: 2px;
+  background: var(--ep-ink);
+  color: var(--ep-card);
+  border-style: solid;
+  border-color: var(--ep-ink);
+}
+.ep-key.flagged {
+  border: 1.5px dashed var(--ep-line-2);
+  box-shadow: inset 0 -4px 0 var(--ep-flag);
+}
+.ep-key.current {
+  background: var(--ep-ink);
+}
+.ep-nav-scrim {
+  display: none;
+}
+@media (max-width: 1099px) {
+  .ep-navigator {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: 0;
+    z-index: 30;
+    width: min(300px, 86vw);
+    max-height: none;
+    border-right: 1px solid var(--ep-line);
+    border-bottom: 0;
+    box-shadow: var(--ep-shadow-lg);
+    padding-top: 1.2em;
+  }
+  .ep-nav-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    border: 0;
+    background: rgb(0 0 0 / 0.35);
+  }
+}

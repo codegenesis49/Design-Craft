@@ -3,9 +3,9 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
-  BookOpenCheck,
   GraduationCap,
   Home,
+  Layers,
   Moon,
   PenSquare,
   Sun,
@@ -75,38 +75,38 @@ export function Shell({
             </span>
           </Link>
           <nav className="ep-tabs" aria-label="ExamPrep">
-            <NavLink to="/examprep" end>
+            <NavLink
+              to="/examprep"
+              end
+              className={() =>
+                pathname === '/examprep' ||
+                (pathname.startsWith('/examprep/spec/') &&
+                  !search.includes('view=papers')) ||
+                pathname.startsWith('/examprep/topics') ||
+                pathname.startsWith('/examprep/practice')
+                  ? 'active'
+                  : ''
+              }
+            >
               <Home size={18} aria-hidden="true" />
               <span>Specifications</span>
             </NavLink>
-            {q && (
-              <NavLink
-                to={`/examprep/spec/${q.id}`}
-                className={() =>
-                  pathname.startsWith('/examprep/spec/') &&
-                  !search.includes('view=papers')
-                    ? 'active'
-                    : ''
-                }
-              >
-                <BookOpenCheck size={18} aria-hidden="true" />
-                <span>Topics</span>
-              </NavLink>
-            )}
-            {q && (
-              <NavLink
-                to={`/examprep/spec/${q.id}?view=papers`}
-                className={() =>
-                  search.includes('view=papers') ||
-                  pathname.startsWith('/examprep/mocks')
-                    ? 'active'
-                    : ''
-                }
-              >
-                <PenSquare size={18} aria-hidden="true" />
-                <span>Full papers</span>
-              </NavLink>
-            )}
+            <NavLink to="/examprep/flashcards">
+              <Layers size={18} aria-hidden="true" />
+              <span>Flashcards</span>
+            </NavLink>
+            <NavLink
+              to={q ? `/examprep/spec/${q.id}?view=papers` : '/examprep/mocks'}
+              className={() =>
+                search.includes('view=papers') ||
+                pathname.startsWith('/examprep/mocks')
+                  ? 'active'
+                  : ''
+              }
+            >
+              <PenSquare size={18} aria-hidden="true" />
+              <span>Full papers</span>
+            </NavLink>
             <NavLink to="/examprep/progress">
               <BarChart3 size={18} aria-hidden="true" />
               <span>Progress</span>

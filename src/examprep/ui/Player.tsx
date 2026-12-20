@@ -55,6 +55,23 @@ export function Player(p: PlayerProps) {
   const [hint, setHint] = useState(false);
   const [scenarioOpen, setScenarioOpen] = useState(true);
   const main = useRef<HTMLElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const label = (it: Item, i: number) => p.labels?.[it.id] ?? String(i + 1);
+  // Keep the current question visible in the navigator and let Escape
+  // close the drawer on small screens.
+  useEffect(() => {
+    grid.current
+      ?.querySelector<HTMLElement>('[aria-current="step"]')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [index, nav]);
+  useEffect(() => {
+    if (!nav) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && window.innerWidth < 1100) setNav(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [nav]);
   const item = items[index];
   const slot = item ? p.get(item.id) : undefined;
   const value = slot?.value;
@@ -73,7 +90,7 @@ export function Player(p: PlayerProps) {
   const format = OCR_FORMATS.find((f) => f.id === item.format);
   const ctx = item.context ? contexts[item.context] : undefined;
   const prevCtx = index > 0 ? items[index - 1].context : undefined;
-  const number = p.labels?.[item.id] ?? String(index + 1);
+  const number = label(item, index);
   const status = (it: Item) => {
     const s = p.get(it.id);
     if (p.reviewed?.includes(it.id) || (!exam && s?.checked)) return 'reviewed';
@@ -133,7 +150,13 @@ export function Player(p: PlayerProps) {
           aria-label="Question navigator"
           hidden={!nav}
         >
-          <div className="ep-nav-grid">
+          <p className="ep-nav-head">
+            Questions{' '}
+            <small>
+              {items.length - unanswered} of {items.length} answered
+            </small>
+          </p>
+          <div className="ep-nav-grid" ref={grid}>
             {items.map((it, i) => {
               const st = status(it);
               const flagged = p.flags.includes(it.id);
@@ -144,16 +167,17 @@ export function Player(p: PlayerProps) {
                     'ep-nav-q ' +
                     st +
                     (i === index ? ' current' : '') +
-                    (flagged ? ' flagged' : '')
+                    (flagged ? ' flagged' : '') +
+                    (label(it, i).length > 5 ? ' wide' : '')
                   }
                   aria-current={i === index ? 'step' : undefined}
-                  aria-label={`Question ${p.labels?.[it.id] ?? i + 1}, ${st}${flagged ? ', flagged' : ''}`}
+                  aria-label={`Question ${label(it, i)}, ${st}${flagged ? ', flagged' : ''}`}
                   onClick={() => {
                     go(i);
                     if (window.innerWidth < 1100) setNav(false);
                   }}
                 >
-                  {p.labels?.[it.id] ?? i + 1}
+                  {label(it, i)}
                   {flagged && (
                     <Flag
                       size={10}
@@ -178,11 +202,23 @@ export function Player(p: PlayerProps) {
               <span className="ep-key reviewed">✓</span>Reviewed
             </li>
             <li>
-              <Flag size={12} aria-hidden="true" /> Flagged
+              <span className="ep-key flagged" />
+              Flagged
+            </li>
+            <li>
+              <span className="ep-key current" />
+              Current question
             </li>
           </ul>
           {p.finish}
         </nav>
+        {nav && (
+          <button
+            className="ep-nav-scrim"
+            aria-label="Close question navigator"
+            onClick={() => setNav(false)}
+          />
+        )}
         <main className="ep-player-main" ref={main}>
           {ctx && (
             <section
@@ -260,11 +296,10 @@ export function Player(p: PlayerProps) {
             <div className="ep-q-line">
               <span className="ep-q-number" aria-hidden="true">
                 {number}
-                {item.part && <small>{item.part}</small>}
               </span>
               <h2 className="ep-q-prompt" tabIndex={-1}>
                 <span className="ep-sr">
-                  Question {number} {item.part ?? ''}.{' '}
+                  Question {number}.{' '}
                 </span>
                 {item.prompt}
               </h2>
