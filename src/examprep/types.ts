@@ -127,6 +127,24 @@ export type ChoiceItem = ItemBase & {
   traps?: Record<number, string>;
 };
 
+/** OCR "Tick (✓) two boxes": several correct options, one mark each. */
+export type MultiItem = ItemBase & {
+  kind: 'multi';
+  options: string[];
+  answers: number[];
+  why: string;
+  traps?: Record<number, string>;
+};
+
+/** OCR "Draw a line to link": each left item links to one right item. */
+export type MatchItem = ItemBase & {
+  kind: 'match';
+  left: string[];
+  right: string[]; // may include options that are not used
+  pairs: number[]; // pairs[i] = index in right for left[i]
+  why?: string;
+};
+
 /** Short recall answers. Marked automatically only when an accepted answer matches. */
 export type ShortItem = ItemBase & {
   kind: 'short';
@@ -179,6 +197,8 @@ export type HierarchyItem = ItemBase & {
 export type WrittenItem = ItemBase & {
   kind: 'written';
   lines: number;
+  /** Labelled answer areas, e.g. ['Advantage', 'Disadvantage']. */
+  parts?: string[];
   points?: MarkPoint[]; // point-based marking
   levels?: Level[]; // levels-of-response marking
   indicative?: string[];
@@ -195,6 +215,8 @@ export type PracticalItem = ItemBase & {
 
 export type Item =
   | ChoiceItem
+  | MultiItem
+  | MatchItem
   | ShortItem
   | TableItem
   | LabelItem

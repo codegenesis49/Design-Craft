@@ -77,6 +77,8 @@ export const STYLE_LABEL: Record<TopicStyle, string> = {
 
 export const KIND_LABEL: Record<ItemKind, string> = {
   choice: 'Multiple choice',
+  multi: 'Tick boxes',
+  match: 'Draw a line to link',
   short: 'Short answer',
   table: 'Table completion',
   label: 'Diagram labelling',

@@ -2989,3 +2989,34 @@ button.ep-step:hover {
     border-style: double;
   }
 }
+
+/* ---- OCR formats: tick boxes, draw a line, labelled parts ---- */
+.ep-tick-note { margin: 0 0 .5rem; color: var(--ep-muted); font-weight: 600; }
+.ep-tickbox {
+  flex: none; width: 1.6rem; height: 1.6rem; border: 2px solid var(--ep-ink);
+  border-radius: 4px; display: grid; place-items: center; font-weight: 800;
+  background: var(--ep-card);
+}
+.ep-choice.on .ep-tickbox { color: var(--ep-primary); border-color: var(--ep-primary); }
+.ep-match {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  column-gap: clamp(3rem, 10vw, 7rem); row-gap: .5rem;
+}
+.ep-match > .ep-tick-note { grid-column: 1 / -1; }
+.ep-match-col { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; align-content: start; }
+.ep-match-item {
+  width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  padding: .7rem .9rem; border: 2px solid var(--ep-line-2); border-radius: var(--ep-radius-sm);
+  background: var(--ep-card); line-height: 1.5;
+}
+.ep-match-item:focus-visible { outline: none; box-shadow: var(--ep-focus); }
+.ep-match-item.active { border-color: var(--ep-primary); background: var(--ep-soft); }
+.ep-match-item.linked { border-color: var(--ep-primary); }
+.ep-match-item:disabled { cursor: default; }
+.ep-match-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ep-match-lines line { stroke: var(--ep-primary); stroke-width: 3; stroke-linecap: round; }
+.ep-match-lines line.good { stroke: var(--ep-good); }
+.ep-match-lines line.bad { stroke: var(--ep-bad); stroke-dasharray: 6 5; }
+.ep-parts { display: grid; gap: .9rem; }
+.ep-part { display: grid; gap: .35rem; }
+.ep-part-label { font-weight: 800; }

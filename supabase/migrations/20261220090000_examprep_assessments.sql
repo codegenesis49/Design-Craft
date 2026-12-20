@@ -12,7 +12,7 @@
 --   * answers are accepted only before submission and before the deadline
 --     (start + exam minutes + any extra time the teacher grants, with a
 --     2-minute network grace); late attempts are closed automatically;
---   * choice, categorise and label items are marked on the server; written,
+--   * choice, multi, match, categorise and label items are marked on the server; written,
 --     table, short, hierarchy and practical items wait for the teacher;
 --   * pupils see no marks, keys or feedback until the teacher releases them.
 --
@@ -43,7 +43,7 @@ create table examprep.items (
   exam_id uuid not null references examprep.exams(id) on delete cascade,
   position integer not null check (position between 1 and 60),
   ref text not null check (char_length(ref) <= 80), -- bank item id or 'custom'
-  kind text not null check (kind in ('choice','short','table','label','categorise','hierarchy','written','practical')),
+  kind text not null check (kind in ('choice','multi','match','short','table','label','categorise','hierarchy','written','practical')),
   marks integer not null check (marks between 1 and 20),
   content jsonb not null check (jsonb_typeof(content) = 'object' and octet_length(content::text) <= 20000),
   primary key (exam_id, position)
@@ -137,6 +137,23 @@ begin
   if kind = 'choice' then
     return case when jsonb_typeof(response -> 'value') = 'number'
       and (response ->> 'value')::int = (key ->> 'answer')::int then marks else 0 end;
+  elsif kind = 'multi' then
+    -- key: {"answers":[0,2]}, response: {"value":[2,0]}; extra ticks score 0
+    if jsonb_typeof(response -> 'value') <> 'array'
+       or jsonb_array_length(response -> 'value') > jsonb_array_length(key -> 'answers') then
+      return 0;
+    end if;
+    select count(distinct v) into right_count
+      from jsonb_array_elements_text(response -> 'value') v
+     where v in (select jsonb_array_elements_text(key -> 'answers'));
+    return least(right_count, marks);
+  elsif kind = 'match' then
+    -- key: {"pairs":[2,0,1]}, response: {"value":{"0":2,"1":0}}
+    total := jsonb_array_length(key -> 'pairs');
+    for i in 0 .. total - 1 loop
+      if (response -> 'value' ->> i::text) = (key -> 'pairs' ->> i) then right_count := right_count + 1; end if;
+    end loop;
+    return least(right_count, marks);
   elsif kind = 'categorise' then
     -- key: {"cards":[category,...]}, response: {"value":{"0":1,...}}
     total := jsonb_array_length(key -> 'cards');

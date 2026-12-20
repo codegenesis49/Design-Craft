@@ -12,6 +12,8 @@ import type {
   WrittenItem,
   PracticalItem,
   ChoiceItem,
+  MultiItem,
+  MatchItem,
 } from './types';
 
 export type ShortValue = { answers: string[]; confirmed?: number[] };
@@ -20,8 +22,10 @@ export type TableValue = {
   self?: Record<string, boolean>;
 };
 export type HierarchyValue = Record<string, string>; // token -> 'root' | 'main' | 'under:<main>'
+export type MatchValue = Record<string, number>; // left index -> right index
 export type WrittenValue = {
   text: string;
+  parts?: string[]; // labelled answer areas; text holds them joined
   ticks?: string[];
   level?: number;
   assessed?: boolean;
@@ -82,6 +86,67 @@ export function markChoice(item: ChoiceItem, value: unknown): Outcome {
       },
     ],
     tags: tag ? [tag] : [],
+  };
+}
+
+export function markMulti(item: MultiItem, value: unknown): Outcome {
+  const picks = Array.isArray(value) ? (value as number[]) : [];
+  const want = new Set(item.answers);
+  // OCR rule: more boxes ticked than asked for earns no marks.
+  const tooMany = picks.length > item.answers.length;
+  const right = tooMany ? 0 : picks.filter((p) => want.has(p)).length;
+  const tags = picks
+    .filter((p) => !want.has(p) && item.traps?.[p])
+    .map((p) => item.traps![p]);
+  const correct = item.answers.map((a) => `“${item.options[a]}”`).join(' and ');
+  return {
+    score: Math.min(item.marks, right),
+    max: item.marks,
+    auto: true,
+    lines: [
+      {
+        ok: right === item.answers.length,
+        label: !picks.length
+          ? 'Not answered'
+          : tooMany
+            ? `You ticked ${picks.length} boxes`
+            : `${right} of ${item.answers.length} correct`,
+        detail:
+          (tooMany
+            ? `Tick only ${item.answers.length}. Extra ticks lose the marks. `
+            : '') +
+          (right === item.answers.length
+            ? ''
+            : `The answers are ${correct}. `) +
+          item.why,
+      },
+    ],
+    tags,
+  };
+}
+
+export function markMatch(item: MatchItem, value: unknown): Outcome {
+  const v = (value as MatchValue) ?? {};
+  let right = 0;
+  const lines: Outcome['lines'] = item.left.map((l, i) => {
+    const pick = v[i];
+    const ok = pick === item.pairs[i];
+    if (ok) right++;
+    return {
+      ok,
+      label: l,
+      detail: ok
+        ? `Linked to “${item.right[pick]}”.`
+        : `${pick === undefined ? 'Not linked. ' : `Not “${item.right[pick]}”. `}Answer: “${item.right[item.pairs[i]]}”.`,
+    };
+  });
+  if (item.why) lines.push({ ok: null, label: 'Why', detail: item.why });
+  return {
+    score: Math.min(item.marks, right),
+    max: item.marks,
+    auto: true,
+    lines,
+    tags: right < item.left.length && item.tags ? item.tags : [],
   };
 }
 
@@ -456,6 +521,10 @@ export function mark(item: Item, value: unknown): Outcome {
   switch (item.kind) {
     case 'choice':
       return markChoice(item, value);
+    case 'multi':
+      return markMulti(item, value);
+    case 'match':
+      return markMatch(item, value);
     case 'short':
       return markShort(item, value);
     case 'table':
@@ -479,6 +548,10 @@ export function answered(item: Item, value: unknown): boolean {
   switch (item.kind) {
     case 'choice':
       return typeof value === 'number';
+    case 'multi':
+      return Array.isArray(value) && value.length > 0;
+    case 'match':
+      return Object.keys(value as object).length > 0;
     case 'short':
       return ((value as ShortValue).answers ?? []).some((a) => a.trim());
     case 'table':

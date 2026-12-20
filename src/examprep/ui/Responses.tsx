@@ -1,6 +1,6 @@
 // Response components, one per question type. The registry at the bottom is
 // the single place that maps a type to its interaction and its marker.
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   CategoriseItem,
   ChoiceItem,
@@ -8,6 +8,8 @@ import type {
   Item,
   ItemKind,
   LabelItem,
+  MatchItem,
+  MultiItem,
   ShortItem,
   TableItem,
   WrittenItem,
@@ -21,6 +23,7 @@ import {
   mark,
   normalise,
   type HierarchyValue,
+  type MatchValue,
   type ShortValue,
   type TableValue,
   type WrittenValue,
@@ -100,6 +103,190 @@ function Choice({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function Multi({
+  item,
+  value,
+  onChange,
+  locked,
+  reveal,
+}: ResponseProps<MultiItem>) {
+  const picks = Array.isArray(value) ? (value as number[]) : [];
+  const need = item.answers.length;
+  const toggle = (i: number) => {
+    if (picks.includes(i)) onChange(picks.filter((p) => p !== i));
+    else if (picks.length < need) onChange([...picks, i]);
+  };
+  return (
+    <div className="ep-choices" role="group" aria-label={`Tick ${need} boxes`}>
+      <p className="ep-tick-note" aria-live="polite">
+        Tick ({'✓'}) {need === 2 ? 'two' : need} boxes. {picks.length} of {need}{' '}
+        ticked.
+      </p>
+      {item.options.map((o, i) => {
+        const on = picks.includes(i);
+        const state = reveal
+          ? item.answers.includes(i)
+            ? 'good'
+            : on
+              ? 'bad'
+              : ''
+          : '';
+        return (
+          <button
+            key={o}
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            disabled={locked || (!on && picks.length >= need)}
+            className={'ep-choice ep-tick ' + (on ? 'on ' : '') + state}
+            onClick={() => toggle(i)}
+          >
+            <span className="ep-tickbox" aria-hidden="true">
+              {on ? '✓' : ''}
+            </span>
+            <span className="ep-choice-text">{o}</span>
+            {state === 'good' && (
+              <span className="ep-mark-icon">
+                ✓<span className="ep-sr"> correct answer</span>
+              </span>
+            )}
+            {state === 'bad' && (
+              <span className="ep-mark-icon">
+                ✗<span className="ep-sr"> incorrect</span>
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** "Draw a line to link": pick a term, then its description. Lines are drawn
+ *  between the two boxes, as on the paper. */
+function Match({
+  item,
+  value,
+  onChange,
+  locked,
+  reveal,
+}: ResponseProps<MatchItem>) {
+  const v = (value as MatchValue) ?? {};
+  const [active, setActive] = useState<number | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [lines, setLines] = useState<
+    { x1: number; y1: number; x2: number; y2: number; l: number }[]
+  >([]);
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const draw = () => {
+      const box = el.getBoundingClientRect();
+      const out: typeof lines = [];
+      for (const [k, r] of Object.entries(v)) {
+        const a = el.querySelector(`[data-left="${k}"]`);
+        const b = el.querySelector(`[data-right="${r}"]`);
+        if (!a || !b) continue;
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        out.push({
+          x1: ra.right - box.left,
+          y1: ra.top + ra.height / 2 - box.top,
+          x2: rb.left - box.left,
+          y2: rb.top + rb.height / 2 - box.top,
+          l: Number(k),
+        });
+      }
+      setLines(out);
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value]);
+  const link = (r: number) => {
+    if (active === null) return;
+    const next: MatchValue = {};
+    for (const [k, x] of Object.entries(v)) if (x !== r) next[k] = x;
+    next[active] = r;
+    onChange(next);
+    setActive(null);
+  };
+  const unlink = (l: number) => {
+    const next = { ...v };
+    delete next[l];
+    onChange(next);
+  };
+  return (
+    <div className="ep-match" ref={wrap}>
+      <p className="ep-tick-note" aria-live="polite">
+        {active === null
+          ? 'Choose a term on the left, then the description it links to.'
+          : `Now choose the description for “${item.left[active]}”.`}
+      </p>
+      <svg className="ep-match-lines" aria-hidden="true">
+        {lines.map((ln) => (
+          <line
+            key={ln.l}
+            {...ln}
+            className={
+              reveal ? (v[ln.l] === item.pairs[ln.l] ? 'good' : 'bad') : ''
+            }
+          />
+        ))}
+      </svg>
+      <ul className="ep-match-col" aria-label="Terms">
+        {item.left.map((l, i) => (
+          <li key={l}>
+            <button
+              type="button"
+              data-left={i}
+              disabled={locked}
+              aria-pressed={active === i}
+              className={
+                'ep-match-item ' +
+                (active === i ? 'active ' : '') +
+                (v[i] !== undefined ? 'linked' : '')
+              }
+              onClick={() =>
+                v[i] !== undefined && active !== i
+                  ? unlink(i)
+                  : setActive(active === i ? null : i)
+              }
+            >
+              {l}
+              {v[i] !== undefined && (
+                <span className="ep-sr">
+                  {' '}
+                  linked to {item.right[v[i]]}. Select to remove the line.
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <ul className="ep-match-col" aria-label="Descriptions">
+        {item.right.map((r, j) => (
+          <li key={r}>
+            <button
+              type="button"
+              data-right={j}
+              disabled={locked || active === null}
+              className={
+                'ep-match-item right ' +
+                (Object.values(v).includes(j) ? 'linked' : '')
+              }
+              onClick={() => link(j)}
+            >
+              {r}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -480,6 +667,41 @@ function Written({
 }: ResponseProps<WrittenItem>) {
   const v = (value as WrittenValue) ?? { text: '' };
   const words = v.text?.trim() ? v.text.trim().split(/\s+/).length : 0;
+  if (item.parts) {
+    const parts = item.parts.map((_, i) => v.parts?.[i] ?? '');
+    const setPart = (i: number, t: string) => {
+      const next = parts.map((p, j) => (j === i ? t : p));
+      onChange({
+        ...v,
+        parts: next,
+        text: item
+          .parts!.map((label, j) =>
+            next[j].trim() ? `${label}: ${next[j]}` : '',
+          )
+          .filter(Boolean)
+          .join('\n'),
+        assessed: false,
+      });
+    };
+    return (
+      <div className="ep-written ep-parts">
+        {item.parts.map((label, i) => (
+          <label key={label} className="ep-part">
+            <span className="ep-part-label">{label}</span>
+            <textarea
+              className="ep-input ep-answer"
+              rows={Math.max(3, Math.ceil(item.lines / item.parts!.length))}
+              disabled={locked}
+              value={parts[i]}
+              maxLength={3000}
+              spellCheck
+              onChange={(e) => setPart(i, e.target.value)}
+            />
+          </label>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="ep-written">
       <textarea
@@ -515,6 +737,8 @@ type Registry = {
 };
 export const responseRegistry: Registry = {
   choice: Choice,
+  multi: Multi,
+  match: Match,
   short: Short,
   table: Table,
   label: Label,

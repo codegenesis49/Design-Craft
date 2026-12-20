@@ -29,6 +29,7 @@ const SECRET: Record<string, true> = {
   tags: true,
   source: true,
   hint: true,
+  pairs: true,
 };
 
 const PUBLIC_BASE = new Set([
@@ -57,6 +58,11 @@ export function splitItem(item: Item): AssignedItem {
     content.cards = item.cards.map((c) => ({ text: c.text }));
     key.cards = item.cards.map((c) => c.category);
     key.why = item.cards.map((c) => c.why);
+  }
+  if (item.kind === 'multi') {
+    delete content.answers;
+    key.answers = item.answers;
+    content.ticks = item.answers.length; // the paper says "Tick two boxes"
   }
   if (item.kind === 'label') {
     content.labels = item.labels.map((l) => ({ id: l.id }));

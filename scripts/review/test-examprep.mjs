@@ -118,4 +118,13 @@ for (const role of ['anon', 'authenticated']) {
 }
 await as(db, pupil, () => assert.rejects(db.query('select * from examprep.attempts'), /permission denied/));
 
+// Tick-two and draw-a-line items are marked on the server.
+const am = async (kind, marks, key, value) =>
+  (await db.query('select examprep.auto_mark($1, $2, $3, $4) as m', [kind, marks, key, { value }])).rows[0].m;
+assert.equal(await am('multi', 2, { answers: [0, 2] }, [2, 0]), 2);
+assert.equal(await am('multi', 2, { answers: [0, 2] }, [0, 1]), 1);
+assert.equal(await am('multi', 2, { answers: [0, 2] }, [0, 1, 2]), 0, 'extra ticks score 0');
+assert.equal(await am('multi', 2, { answers: [0, 2] }, [0, 0]), 1, 'a repeated tick counts once');
+assert.equal(await am('match', 3, { pairs: [2, 0, 1] }, { 0: 2, 1: 0, 2: 0 }), 2);
+
 console.log('test-examprep: all checks passed');

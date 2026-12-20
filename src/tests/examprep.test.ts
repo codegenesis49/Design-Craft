@@ -273,3 +273,65 @@ describe('question bank structure', () => {
     );
   });
 });
+
+describe('new OCR formats', () => {
+  const base = {
+    id: 't',
+    qualification: 'j836-r050',
+    topic: 'r050-ta4',
+    subtopic: 'ta4-threats',
+    style: 'knowledge' as const,
+    difficulty: 1 as const,
+    prompt: 'p',
+  };
+  it('marks tick-two boxes and gives 0 for extra ticks', async () => {
+    const { mark } = await import('../examprep/marking');
+    const item = {
+      ...base,
+      kind: 'multi' as const,
+      marks: 2,
+      options: ['Worm', 'Phishing', 'Trojan', 'Baiting'],
+      answers: [0, 2],
+      why: 'w',
+    };
+    expect(mark(item, [2, 0]).score).toBe(2);
+    expect(mark(item, [0, 1]).score).toBe(1);
+    expect(mark(item, [0, 1, 2]).score).toBe(0);
+  });
+  it('marks draw-a-line links one mark each', async () => {
+    const { mark } = await import('../examprep/marking');
+    const item = {
+      ...base,
+      kind: 'match' as const,
+      marks: 3,
+      left: ['Phishing', 'Baiting', 'Pretexting'],
+      right: ['Fake email', 'Infected USB', 'Invented story', 'Spare'],
+      pairs: [0, 1, 2],
+    };
+    expect(mark(item, { 0: 0, 1: 1, 2: 2 }).score).toBe(3);
+    expect(mark(item, { 0: 1, 1: 0 }).score).toBe(0);
+  });
+  it('keeps tick and link answers out of the pupil copy', async () => {
+    const { splitItem } = await import('../examprep/assign');
+    const multi = splitItem({
+      ...base,
+      kind: 'multi',
+      marks: 2,
+      options: ['a', 'b', 'c'],
+      answers: [0, 1],
+      why: 'w',
+    });
+    expect(multi.content.answers).toBeUndefined();
+    expect(multi.key.answers).toEqual([0, 1]);
+    const match = splitItem({
+      ...base,
+      kind: 'match',
+      marks: 2,
+      left: ['a', 'b'],
+      right: ['x', 'y'],
+      pairs: [1, 0],
+    });
+    expect(match.content.pairs).toBeUndefined();
+    expect(match.key.pairs).toEqual([1, 0]);
+  });
+});
