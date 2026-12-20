@@ -8,8 +8,17 @@ import {
   PenSquare,
   Target,
 } from 'lucide-react';
-import { findItems, getItem, getPaper, getTopic, topics } from '../bank';
 import {
+  findItems,
+  getItem,
+  getPaper,
+  getTopic,
+  topics,
+  R050_SPEC,
+} from '../bank';
+import { cardStats, weakSpecs } from '../flash';
+import {
+  breakdown,
   MASTERY_LEVELS,
   recommendations,
   topicEvidence,
@@ -60,7 +69,7 @@ export function Progress({ store }: { store: Store }) {
               worth six marks or more in a topic, you will see a mastery level
               with the reason for it.
             </p>
-            <Link className="ep-btn primary" to="/examprep/topics">
+            <Link className="ep-btn primary" to="/examprep">
               Choose a topic <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
@@ -177,6 +186,8 @@ export function Progress({ store }: { store: Store }) {
           })}
         </div>
       </section>
+
+      <Breakdown store={store} />
 
       <div className="ep-two">
         <section aria-labelledby="ep-weak-h" className="ep-panel">
@@ -367,12 +378,155 @@ export function Revision({ store }: { store: Store }) {
               up validation and verification) are noted. When one appears twice,
               a focused practice set appears here.
             </p>
-            <Link className="ep-btn primary" to="/examprep/topics">
+            <Link className="ep-btn primary" to="/examprep">
               Practise a topic <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>
       )}
     </>
+  );
+}
+
+const pctOf = (t?: { marks: number; max: number }) =>
+  t && t.max ? Math.round((t.marks / t.max) * 100) + '%' : '–';
+
+/** Supported vs independent work, command words, spec points, terms. */
+function Breakdown({ store }: { store: Store }) {
+  const s = store.state;
+  const b = breakdown(s);
+  const cards = cardStats(s);
+  const weak = weakSpecs(s);
+  const specRows = [...b.spec.entries()]
+    .filter(([, t]) => t.n >= 2)
+    .sort((x, y) => x[1].marks / x[1].max - y[1].marks / y[1].max)
+    .slice(0, 8);
+  const label: Record<string, string> = {
+    full: 'With full support (guided)',
+    reduced: 'With some support',
+    none: 'Independent or exam conditions',
+  };
+  return (
+    <section aria-labelledby="ep-break-h" className="ep-breakdown">
+      <h2 id="ep-break-h">Supported and independent work</h2>
+      <p className="ep-muted">
+        Guided answers show you are learning; only answers with less help count
+        towards mastery. First attempts only.
+      </p>
+      <div className="ep-stats">
+        {(['full', 'reduced', 'none'] as const).map((k) => (
+          <div className="ep-stat" key={k}>
+            <strong>{pctOf(b.support.get(k))}</strong>
+            <span>
+              {label[k]} · {b.support.get(k)?.n ?? 0} questions
+            </span>
+          </div>
+        ))}
+        <div className="ep-stat">
+          <strong>
+            {b.improvement.first === null
+              ? '–'
+              : `${Math.round(b.improvement.first * 100)}% → ${Math.round(b.improvement.best! * 100)}%`}
+          </strong>
+          <span>
+            improvement on {b.improvement.retried} retried questions (
+            {b.improvement.improved} improved)
+          </span>
+        </div>
+      </div>
+      <div className="ep-two">
+        <section className="ep-panel" aria-labelledby="ep-cw-h">
+          <h3 id="ep-cw-h">Command words</h3>
+          {b.command.size ? (
+            <ul className="ep-list">
+              {[...b.command.entries()].map(([cw, t]) => (
+                <li key={cw}>
+                  <Link to={`/examprep/technique/${cw}`}>
+                    {cw[0].toUpperCase() + cw.slice(1)}
+                  </Link>
+                  <small>
+                    {pctOf(t)} of marks · {t.n} questions
+                  </small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ep-muted">No answers yet.</p>
+          )}
+        </section>
+        <section className="ep-panel" aria-labelledby="ep-sp-h">
+          <h3 id="ep-sp-h">Specification points to work on</h3>
+          {specRows.length ? (
+            <ul className="ep-list">
+              {specRows.map(([code, t]) => (
+                <li key={code}>
+                  <Link to={`/examprep/practice?spec=${code}`}>
+                    {code} · {R050_SPEC.find((p) => p.code === code)?.title}
+                  </Link>
+                  <small>
+                    {pctOf(t)} on first tries · {t.n} questions
+                    {weak.some((w) => w.spec === code) && (
+                      <>
+                        {' · '}
+                        <Link
+                          to={`/examprep/flashcards/study?spec=${code}&set=all&mode=flip`}
+                        >
+                          flashcards
+                        </Link>
+                      </>
+                    )}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ep-muted">
+              Answer two or more questions on a specification point to see it
+              here.
+            </p>
+          )}
+        </section>
+        <section className="ep-panel" aria-labelledby="ep-term-h">
+          <h3 id="ep-term-h">Terminology (flashcards)</h3>
+          <p>
+            {cards.studied} of {cards.total} cards studied · {cards.secure}{' '}
+            secure
+          </p>
+          <p className="ep-muted small">
+            Self-rated confidence{' '}
+            {cards.confidence === null
+              ? '–'
+              : Math.round(cards.confidence * 100) + '%'}{' '}
+            · typed answers correct{' '}
+            {cards.accuracy === null
+              ? '–'
+              : Math.round(cards.accuracy * 100) + '%'}
+          </p>
+          {cards.mistakes.length > 0 && (
+            <p>
+              Repeated mistakes:{' '}
+              {cards.mistakes
+                .slice(0, 5)
+                .map((c) => c.back.split(/[.:]/)[0])
+                .join(', ')}
+            </p>
+          )}
+          <Link className="ep-btn small" to="/examprep/flashcards">
+            Open flashcards
+          </Link>
+        </section>
+        <section className="ep-panel" aria-labelledby="ep-flag-h">
+          <h3 id="ep-flag-h">Flagged for review</h3>
+          <p>
+            {s.flags.length} flagged questions · {s.reviewed.length} reviewed
+          </p>
+          {s.flags.length > 0 && (
+            <Link className="ep-btn small" to="/examprep/practice?set=review">
+              Review flagged questions
+            </Link>
+          )}
+        </section>
+      </div>
+    </section>
   );
 }

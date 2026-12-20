@@ -181,7 +181,8 @@ export function applySupport(
     return { ...bare, bank: undefined, recall: true };
   if (bare.kind === 'label') return { ...bare, bank: [], recall: true };
   // Independent design tasks start from an empty canvas with no word bank.
-  if (bare.kind === 'practical') return { ...bare, scaffold: { start: 'empty' } };
+  if (bare.kind === 'practical')
+    return { ...bare, scaffold: { start: 'empty' } };
   return bare;
 }
 
@@ -221,7 +222,12 @@ export const paperItem = (p: Paper, id: string) => {
 function practicalWords(item: Extract<Item, { kind: 'practical' }>) {
   const words = item.criteria
     .filter((c) => c.tag === 'point')
-    .map((c) => c.text.replace(/^Content:\s*/i, '').split(/[(:]/)[0].trim())
+    .map((c) =>
+      c.text
+        .replace(/^Content:\s*/i, '')
+        .split(/[(:]/)[0]
+        .trim(),
+    )
     .filter((w) => w.length > 2 && w.length < 40);
   return [...new Set(words)];
 }

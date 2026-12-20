@@ -32,6 +32,9 @@ export type TopicEvidence = {
 };
 
 const first = (list?: Attempt[]) => list?.find((a) => !a.pending);
+/** Guided work (full support) shows progress but is never evidence of mastery. */
+const firstUnaided = (list?: Attempt[]) =>
+  list?.find((a) => !a.pending && a.support !== 'full');
 
 export function topicEvidence(
   topic: TopicArea,
@@ -45,10 +48,14 @@ export function topicEvidence(
   let completed = 0;
   let higher = 0;
   const subtopics = new Set<string>();
+  let guidedOnly = 0;
   for (const item of pool) {
     const list = state.attempts[item.id];
-    const a = first(list);
-    if (!a) continue;
+    const a = firstUnaided(list);
+    if (!a) {
+      if (first(list)) guidedOnly++;
+      continue;
+    }
     attempted++;
     if (list!.some((x) => !x.pending && x.score === x.max)) completed++;
     // Self-assessed marks count half: they are honest effort, not verified.
@@ -65,8 +72,9 @@ export function topicEvidence(
   let mastery: Mastery | null = null;
   let why = '';
   if (attempted < 3 || max < 6) {
-    why =
-      'Answer at least three questions worth six marks in total to see a mastery level.';
+    why = guidedOnly
+      ? `${guidedOnly} questions answered with full support. Answer some with less help to see a mastery level.`
+      : 'Answer at least three questions worth six marks in total to see a mastery level.';
   } else {
     const acc = accuracy!;
     mastery =
@@ -407,3 +415,51 @@ export const totals = (state: ExamState) => {
   }
   return { attempted, completed, marks, max };
 };
+
+// ------------------------------------------------- progress breakdowns
+type Tally = { marks: number; max: number; n: number };
+const add = (m: Map<string, Tally>, k: string, a: Attempt) => {
+  const t = m.get(k) ?? { marks: 0, max: 0, n: 0 };
+  t.marks += a.score;
+  t.max += a.max;
+  t.n++;
+  m.set(k, t);
+};
+
+/** First-attempt results split by support level, command word and spec point. */
+export function breakdown(state: ExamState) {
+  const support = new Map<string, Tally>();
+  const command = new Map<string, Tally>();
+  const spec = new Map<string, Tally>();
+  let improved = 0;
+  let retried = 0;
+  let firstSum = 0;
+  let bestSum = 0;
+  for (const [id, list] of Object.entries(state.attempts)) {
+    const item = getItem(id);
+    const done = list.filter((a) => !a.pending);
+    const a = done[0];
+    if (!item || !a) continue;
+    add(support, a.support ?? 'none', a);
+    if (item.command) add(command, item.command, a);
+    if (item.spec) add(spec, item.spec, a);
+    if (done.length > 1) {
+      retried++;
+      const best = Math.max(...done.map((x) => x.score));
+      if (best > a.score) improved++;
+      firstSum += a.score / a.max;
+      bestSum += best / a.max;
+    }
+  }
+  return {
+    support,
+    command,
+    spec,
+    improvement: {
+      retried,
+      improved,
+      first: retried ? firstSum / retried : null,
+      best: retried ? bestSum / retried : null,
+    },
+  };
+}

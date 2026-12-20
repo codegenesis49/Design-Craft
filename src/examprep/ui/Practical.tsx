@@ -118,7 +118,10 @@ export function Practical({
         </div>
       ) : null}
       <p className="ep-muted">
-        {item.marks} marks · {guided ? 'Guided: the canvas is started for you.' : 'Independent: you start from an empty canvas.'}{' '}
+        {item.marks} marks ·{' '}
+        {guided
+          ? 'Guided: the canvas is started for you.'
+          : 'Independent: you start from an empty canvas.'}{' '}
         Your design saves automatically in My Projects and reopens after Save
         and exit.
       </p>
@@ -252,7 +255,8 @@ export function seedFor(item: PracticalItem): ArtifactData {
           type: 'mind',
           position: { x: 0, y: 0 },
           data: {
-            label: (item.context && contexts[item.context]?.title) || 'Central idea',
+            label:
+              (item.context && contexts[item.context]?.title) || 'Central idea',
             kind: 'central',
             color: '#3d5ae0',
             icon: null,

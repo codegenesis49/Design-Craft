@@ -609,8 +609,38 @@ describe('design tasks (round 3)', async () => {
     const g = applySupport(it, 'full') as any;
     expect(g.scaffold.start).toBe('partial');
     expect(g.scaffold.words.length).toBeGreaterThan(2);
-    expect((applySupport(it, 'none') as any).scaffold).toEqual({ start: 'empty' });
+    expect((applySupport(it, 'none') as any).scaffold).toEqual({
+      start: 'empty',
+    });
     expect(seedFor(g).nodes[0].data.kind).toBe('central');
-    expect(seedFor(getItem('pp-14b') as any).nodes[0].data.symbol).toBe('start');
+    expect(seedFor(getItem('pp-14b') as any).nodes[0].data.symbol).toBe(
+      'start',
+    );
+  });
+});
+
+describe('progress separates supported and independent work (round 3)', async () => {
+  const { topics, findItems } = await import('../examprep/bank');
+  const { topicEvidence, breakdown } = await import('../examprep/insights');
+  it('guided attempts never produce a mastery level on their own', () => {
+    const t = topics.find((x) => x.id === 'r050-ta4')!;
+    const st: any = { attempts: {} };
+    for (const i of findItems({ topic: t.id }).slice(0, 12))
+      st.attempts[i.id] = [
+        {
+          at: '',
+          score: i.marks,
+          max: i.marks,
+          auto: true,
+          mode: 'practice',
+          support: 'full',
+        },
+      ];
+    const e = topicEvidence(t, st);
+    expect(e.mastery).toBeNull();
+    expect(e.why).toMatch(/full support/);
+    const b = breakdown(st);
+    expect(b.support.get('full')!.n).toBe(12);
+    expect(b.support.get('none')).toBeUndefined();
   });
 });
