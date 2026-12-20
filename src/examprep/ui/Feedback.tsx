@@ -57,9 +57,7 @@ function Score({ o }: { o: Outcome }) {
         <strong>
           {o.score} / {o.max} {o.max === 1 ? 'mark' : 'marks'}
         </strong>
-        <span>
-          {SOURCE_LABEL[o.source ?? (o.auto ? 'auto' : 'self')]}
-        </span>
+        <span>{SOURCE_LABEL[o.source ?? (o.auto ? 'auto' : 'self')]}</span>
       </div>
     </div>
   );

@@ -156,6 +156,8 @@ export type ShortItem = ItemBase & {
   reject?: string[];
   /** Only exact (normalised) answers; no filler words around them. */
   strict?: boolean;
+  /** Guided support: a word bank of answers and distractors. */
+  bank?: string[];
   why: string;
 };
 
@@ -173,6 +175,8 @@ export type TableItem = ItemBase & {
   bank?: string[]; // word bank (may include distractors)
   reuse?: boolean; // tokens can be used more than once
   traps?: Record<string, string>; // token -> misconception tag
+  example?: boolean; // guided support: first row completed as an example
+  recall?: boolean; // exam conditions: no word bank, answers are typed
 };
 
 export type LabelItem = ItemBase & {
@@ -181,6 +185,7 @@ export type LabelItem = ItemBase & {
   labels: { id: string; answer: string[]; why: string }[];
   bank: string[];
   traps?: Record<string, string>;
+  recall?: boolean; // exam conditions: labels are typed
 };
 
 export type CategoriseItem = ItemBase & {
@@ -208,6 +213,8 @@ export type WrittenItem = ItemBase & {
   levels?: Level[]; // levels-of-response marking
   indicative?: string[];
   model: ModelAnswer;
+  /** Guided support: sentence starters the learner can insert. */
+  starters?: string[];
 };
 
 export type PracticalItem = ItemBase & {
@@ -232,10 +239,24 @@ export type Item =
 
 export type ItemKind = Item['kind'];
 
+export type PaperSeries =
+  | 'guided'
+  | 'intermediate'
+  | 'independent'
+  | 'mock'
+  | 'mastery';
+
 export type Paper = {
   id: string;
   qualification: string;
-  title: string;
+  /** The paper's name comes from its series and number, e.g. Guided Practice 01. */
+  series: PaperSeries;
+  number: number;
+  /** How much scaffolding is given (support.ts). Separate from difficulty. */
+  support: 'full' | 'reduced' | 'none';
+  /** Teacher-curated, not statistical: no attempt data supports a measured difficulty yet. */
+  difficulty: 'foundation' | 'standard' | 'challenging';
+  title: string; // the scenario, shown second
   subtitle: string;
   minutes: number;
   marks: number;

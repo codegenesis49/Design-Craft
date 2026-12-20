@@ -10,8 +10,12 @@ export const papers: Paper[] = [
   {
     id: 'tool-library',
     qualification: 'j836-r050',
+    series: 'intermediate',
+    number: 1,
+    support: 'reduced',
+    difficulty: 'standard',
     title: 'The tool library',
-    subtitle: 'Practice paper 1',
+    subtitle: 'Some word banks; no sentence starters or worked examples.',
     minutes: 90,
     marks: 70,
     source: 'Original ITCraft Lab practice paper. Not an OCR paper.',
@@ -46,8 +50,12 @@ export const papers: Paper[] = [
   {
     id: 'gep1',
     qualification: 'j836-r050',
+    series: 'guided',
+    number: 1,
+    support: 'full',
+    difficulty: 'foundation',
     title: 'Riverside and StudentWell',
-    subtitle: 'Guided exam practice 1',
+    subtitle: 'Word banks, hints, sentence starters and worked examples.',
     minutes: 90,
     marks: 70,
     source:

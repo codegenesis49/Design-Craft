@@ -3572,3 +3572,91 @@ textarea.ep-input {
     background: rgb(0 0 0 / 0.35);
   }
 }
+
+/* ---- Round 3: support levels and levelled papers ---- */
+.ep-wordbank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0 0 0.8em;
+  padding: 0.7em 0.8em;
+  border: 1.5px dashed var(--ep-line-2);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ep-card) 70%, transparent);
+}
+.ep-wordbank-label {
+  font-weight: 700;
+  font-size: 0.85em;
+  color: var(--ep-muted);
+  margin-right: 0.3em;
+}
+.ep-wordbank .ep-chip[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.ep-support-note {
+  margin: 0 0 0.6em;
+  font-weight: 600;
+  color: var(--ep-muted);
+}
+.ep-support-banner {
+  margin: 0.4em 0 1em;
+  padding: 0.7em 0.9em;
+  border-radius: 12px;
+  border-left: 5px solid var(--ep-primary);
+  background: var(--ep-soft);
+}
+.ep-support-banner.support-none {
+  border-left-color: var(--ep-ink);
+  background: color-mix(in srgb, var(--ep-ink) 6%, var(--ep-card));
+}
+.ep-support-banner.support-full {
+  border-left-color: var(--ep-good);
+  background: var(--ep-good-bg);
+}
+.ep-support-pick {
+  margin: 0 0 1.4em;
+  padding: 0;
+  border: 0;
+}
+.ep-support-pick legend {
+  font-weight: 700;
+  margin-bottom: 0.45em;
+}
+.ep-levels {
+  display: grid;
+  gap: 1.6em;
+}
+.ep-level-title {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: 700;
+}
+.ep-level-intro {
+  margin: 0.2em 0 0.7em;
+  color: var(--ep-muted);
+}
+.ep-p-scenario {
+  display: block;
+  font-weight: 600;
+  color: var(--ep-muted);
+}
+.ep-p-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin-top: 0.35em;
+}
+.ep-pill.support-full {
+  background: var(--ep-good-bg);
+  color: var(--ep-good);
+}
+.ep-pill.support-none {
+  background: color-mix(in srgb, var(--ep-ink) 10%, var(--ep-card));
+  color: var(--ep-ink);
+}
+.ep-pill.on {
+  background: var(--ep-soft);
+  color: var(--ep-primary);
+}

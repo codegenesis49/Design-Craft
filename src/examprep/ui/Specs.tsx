@@ -1,5 +1,7 @@
 // The way in to ExamPrep: choose a specification, then practise it by topic
 // (down to each official spec point) or sit a full paper.
+import { PaperLevels } from './Papers';
+import { SUPPORT_DETAIL } from '../support';
 import { useEffect } from 'react';
 import {
   Link,
@@ -192,30 +194,7 @@ export function SpecHome({ store }: { store: Store }) {
           })}
         </ul>
       ) : (
-        <ul className="ep-p-list" aria-label="Full papers" role="tabpanel">
-          {papers
-            .filter((p) => p.qualification === q.id)
-            .map((p) => (
-              <li key={p.id}>
-                <Link className="ep-p-row" to={`/examprep/mocks/${p.id}`}>
-                  <span className="ep-p-code">
-                    <FileText size={22} aria-hidden="true" />
-                  </span>
-                  <span className="ep-p-main">
-                    <strong>{p.title}</strong>
-                    <span className="ep-p-meta">
-                      {p.minutes} minutes · {p.marks} marks · {p.subtitle}
-                    </span>
-                  </span>
-                  <ArrowRight
-                    className="ep-p-go"
-                    size={22}
-                    aria-hidden="true"
-                  />
-                </Link>
-              </li>
-            ))}
-        </ul>
+        <PaperLevels store={store} qualification={q.id} />
       )}
     </section>
   );
@@ -263,6 +242,7 @@ export function SpecTopic({ store }: { store: Store }) {
           </Link>
         </div>
       </header>
+      <SupportPicker store={store} />
       <h2 className="ep-p-h2">Specification points</h2>
       <ul className="ep-p-list">
         {points.map((p) => {
@@ -302,5 +282,37 @@ export function SpecTopic({ store }: { store: Store }) {
         })}
       </ul>
     </section>
+  );
+}
+
+/** How much help topic practice gives. Separate from question difficulty. */
+export function SupportPicker({ store }: { store: Store }) {
+  const level = store.state.settings.practiceSupport ?? 'reduced';
+  return (
+    <fieldset className="ep-support-pick">
+      <legend>How much help do you want?</legend>
+      <div className="ep-seg wide">
+        {(['full', 'reduced', 'none'] as const).map((l) => (
+          <button
+            key={l}
+            type="button"
+            aria-pressed={level === l}
+            onClick={() =>
+              store.update((st) => ({
+                ...st,
+                settings: { ...st.settings, practiceSupport: l },
+              }))
+            }
+          >
+            {l === 'full'
+              ? 'Guided'
+              : l === 'reduced'
+                ? 'Some help'
+                : 'From memory'}
+          </button>
+        ))}
+      </div>
+      <p className="ep-muted small">{SUPPORT_DETAIL[level]}</p>
+    </fieldset>
   );
 }

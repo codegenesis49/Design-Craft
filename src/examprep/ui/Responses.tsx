@@ -292,8 +292,34 @@ function Match({
 
 function Short({ item, value, onChange, locked }: ResponseProps<ShortItem>) {
   const v = (value as ShortValue) ?? { answers: [] };
+  const use = (word: string) => {
+    const answers = Array.from(
+      { length: item.answers },
+      (_, i) => v.answers?.[i] ?? '',
+    );
+    const at = answers.findIndex((a) => !a.trim());
+    if (at < 0) return;
+    answers[at] = word;
+    onChange({ ...v, answers, confirmed: [] });
+  };
   return (
     <div className="ep-shorts">
+      {item.bank && !locked && (
+        <div className="ep-wordbank" role="group" aria-label="Word bank">
+          <span className="ep-wordbank-label">Word bank</span>
+          {item.bank.map((w) => (
+            <button
+              key={w}
+              type="button"
+              className="ep-chip"
+              disabled={(v.answers ?? []).includes(w)}
+              onClick={() => use(w)}
+            >
+              {w}
+            </button>
+          ))}
+        </div>
+      )}
       {Array.from({ length: item.answers }, (_, i) => (
         <label key={i} className="ep-short">
           <span>{item.answers > 1 ? i + 1 : 'Answer'}</span>
@@ -330,7 +356,7 @@ function Table({
     if (t === undefined) delete next[k];
     else next[k] = t;
     // Without reuse, a token moves rather than copies.
-    if (t && !item.reuse)
+    if (t && !item.reuse && !item.recall)
       for (const key of Object.keys(next))
         if (key !== k && next[key] === t && isBank(key)) delete next[key];
     onChange({ ...v, cells: next });
@@ -350,6 +376,11 @@ function Table({
           tokens={item.reuse ? bank : bank.filter((t) => !placed.includes(t))}
           used={[]}
         />
+      )}
+      {item.example && (
+        <p className="ep-support-note">
+          The first row is completed for you as an example. It is not marked.
+        </p>
       )}
       <div className="ep-table-wrap">
         <table className="ep-table">
@@ -382,11 +413,30 @@ function Table({
                         —
                       </td>
                     );
+                  if ('bank' in cell && item.recall) {
+                    const st = reveal
+                      ? cell.bank.some((b) => sameAnswer(b, cells[k] ?? ''))
+                      : null;
+                    return (
+                      <td key={k}>
+                        <input
+                          className={
+                            'ep-input' +
+                            (st === true ? ' good' : st === false ? ' bad' : '')
+                          }
+                          aria-label={label}
+                          disabled={locked}
+                          value={cells[k] ?? ''}
+                          maxLength={80}
+                          autoComplete="off"
+                          onChange={(e) => set(k, e.target.value)}
+                        />
+                      </td>
+                    );
+                  }
                   if ('bank' in cell) {
                     const st = reveal
-                      ? cell.bank.some(
-                          (b) => sameAnswer(b, cells[k] ?? ''),
-                        )
+                      ? cell.bank.some((b) => sameAnswer(b, cells[k] ?? ''))
                       : null;
                     return (
                       <td key={k}>
@@ -467,27 +517,46 @@ function Label({
           <Figure name={item.figure} />
         </div>
         <div className="ep-label-side">
-          <Bank tokens={item.bank.filter((t) => !placed.includes(t))} />
+          {!item.recall && (
+            <Bank tokens={item.bank.filter((t) => !placed.includes(t))} />
+          )}
           <ol className="ep-label-slots">
             {item.labels.map((l) => (
               <li key={l.id}>
                 <span className="ep-label-badge" aria-hidden="true">
                   {l.id}
                 </span>
-                <Slot
-                  label={`Label ${l.id}`}
-                  value={v[l.id]}
-                  status={
-                    reveal
-                      ? l.answer.some(
-                          (a) => sameAnswer(a, v[l.id] ?? ''),
-                        )
-                      : null
-                  }
-                  onPlace={(t) => set(l.id, t)}
-                  onClear={() => set(l.id)}
-                  wide
-                />
+                {item.recall ? (
+                  <input
+                    className={
+                      'ep-input' +
+                      (reveal
+                        ? l.answer.some((a) => sameAnswer(a, v[l.id] ?? ''))
+                          ? ' good'
+                          : ' bad'
+                        : '')
+                    }
+                    aria-label={`Label ${l.id}`}
+                    disabled={locked}
+                    value={v[l.id] ?? ''}
+                    maxLength={80}
+                    autoComplete="off"
+                    onChange={(e) => onChange({ ...v, [l.id]: e.target.value })}
+                  />
+                ) : (
+                  <Slot
+                    label={`Label ${l.id}`}
+                    value={v[l.id]}
+                    status={
+                      reveal
+                        ? l.answer.some((a) => sameAnswer(a, v[l.id] ?? ''))
+                        : null
+                    }
+                    onPlace={(t) => set(l.id, t)}
+                    onClear={() => set(l.id)}
+                    wide
+                  />
+                )}
               </li>
             ))}
           </ol>
@@ -703,6 +772,31 @@ function Written({
   }
   return (
     <div className="ep-written">
+      {item.starters && item.starters.length > 0 && !locked && (
+        <div
+          className="ep-wordbank"
+          role="group"
+          aria-label="Sentence starters"
+        >
+          <span className="ep-wordbank-label">Sentence starters</span>
+          {item.starters.map((st) => (
+            <button
+              key={st}
+              type="button"
+              className="ep-chip"
+              onClick={() =>
+                onChange({
+                  ...v,
+                  text: (v.text?.trim() ? v.text.trimEnd() + ' ' : '') + st,
+                  assessed: false,
+                })
+              }
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         className="ep-input ep-answer"
         aria-label="Your answer"

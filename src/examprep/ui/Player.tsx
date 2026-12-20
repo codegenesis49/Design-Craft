@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Item, Outcome } from '../types';
 import { contexts, getItem, getTopic, OCR_FORMATS } from '../bank';
+import { applySupport, type SupportLevel } from '../support';
 import { ReadAloud, speakable } from './Reading';
 import { answered, mark } from '../marking';
 import { ResponseFor } from './Responses';
@@ -41,12 +42,24 @@ export type PlayerProps = {
   finish?: ReactNode; // exam: submit button
   submitted?: boolean;
   start?: number;
+  /** Scaffolding level (support.ts). Hints show in exam mode only with full support. */
+  support?: SupportLevel;
+  /** Worked example rows (topic practice only; they reduce the marks). */
+  examples?: boolean;
 };
 
 export function Player(p: PlayerProps) {
   const items = useMemo(
-    () => p.ids.map(getItem).filter((i): i is Item => !!i),
-    [p.ids],
+    () =>
+      p.ids
+        .map(getItem)
+        .filter((i): i is Item => !!i)
+        .map((i) =>
+          p.support
+            ? applySupport(i, p.support, { examples: !!p.examples })
+            : i,
+        ),
+    [p.ids, p.support, p.examples],
   );
   const [index, setIndex] = useState(() =>
     Math.min(p.start ?? 0, items.length - 1),
@@ -298,9 +311,7 @@ export function Player(p: PlayerProps) {
                 {number}
               </span>
               <h2 className="ep-q-prompt" tabIndex={-1}>
-                <span className="ep-sr">
-                  Question {number}.{' '}
-                </span>
+                <span className="ep-sr">Question {number}. </span>
                 {item.prompt}
               </h2>
               <span className="ep-q-marks">
@@ -316,7 +327,7 @@ export function Player(p: PlayerProps) {
                 <Figure name={item.figure} />
               </div>
             )}
-            {!exam && item.hint && !showFeedback && (
+            {(!exam || p.support === 'full') && item.hint && !showFeedback && (
               <div className="ep-hint">
                 <button
                   className="ep-btn ghost small"

@@ -51,6 +51,12 @@ export function Practice({ store }: { store: Store }) {
   const set = params.get('set');
   const kind = params.get('kind') ?? undefined;
   const spec = params.get('spec') ?? undefined;
+  const support =
+    (['full', 'reduced', 'none'] as const).find(
+      (l) => l === params.get('support'),
+    ) ??
+    s.settings.practiceSupport ??
+    'reduced';
   const ids = useMemo(() => {
     if (params.get('ids'))
       return params
@@ -127,6 +133,8 @@ export function Practice({ store }: { store: Store }) {
       title={title}
       ids={ids}
       mode="practice"
+      support={support}
+      examples
       start={firstOpen}
       get={(id) => s.responses[id] as Slot | undefined}
       set={(id, slot) =>
@@ -135,7 +143,9 @@ export function Practice({ store }: { store: Store }) {
           responses: { ...st.responses, [id]: slot },
         }))
       }
-      onChecked={(id, o) => store.update((st) => recordAttempt(st, id, o))}
+      onChecked={(id, o) =>
+        store.update((st) => recordAttempt(st, id, o, 'practice', support))
+      }
       flags={s.flags}
       onFlag={(id) =>
         store.update((st) => ({ ...st, flags: toggle(st.flags, id) }))

@@ -14,6 +14,9 @@ export type Attempt = {
   pending?: boolean;
   tags?: string[];
   mode: 'practice' | 'mock';
+  /** Support given: guided work never counts as independent evidence. */
+  support?: 'full' | 'reduced' | 'none';
+  source?: Outcome['source'];
 };
 
 export type MockSession = {
@@ -36,6 +39,8 @@ export type Settings = {
   tint: 'cream' | 'white' | 'blue' | 'green' | 'grey';
   font: 'lexend' | 'standard';
   ruler: boolean; // reading ruler that follows the pointer
+  /** Help given in topic practice (support.ts). */
+  practiceSupport?: 'full' | 'reduced' | 'none';
 };
 
 export type ExamState = {
@@ -149,6 +154,7 @@ export const recordAttempt = (
   id: string,
   o: Outcome,
   mode: Attempt['mode'] = 'practice',
+  support?: Attempt['support'],
 ): ExamState => {
   const list = s.attempts[id] ?? [];
   const attempt: Attempt = {
@@ -159,6 +165,8 @@ export const recordAttempt = (
     pending: o.pending,
     tags: o.tags,
     mode,
+    support,
+    source: o.source,
   };
   // A self-assessment completes the pending attempt rather than adding one.
   const last = list[list.length - 1];

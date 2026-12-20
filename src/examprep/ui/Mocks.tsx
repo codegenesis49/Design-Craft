@@ -17,6 +17,13 @@ import { answered, mark } from '../marking';
 import { recordAttempt, toggle, type MockSession, type Store } from '../store';
 import type { Item, Paper } from '../types';
 import { Player, type Slot } from './Player';
+import { PaperLevels, paperMarks } from './Papers';
+import {
+  SUPPORT_DETAIL,
+  SUPPORT_LABEL,
+  paperItem,
+  paperName,
+} from '../support';
 import { Countdown } from './Timer';
 
 const paperIds = (p: Paper) => p.sections.flatMap((s) => s.items);
@@ -25,7 +32,7 @@ function labels(p: Paper) {
   let n = 0;
   let last = '';
   for (const id of paperIds(p)) {
-    const it = getItem(id)!;
+    const it = paperItem(p, id)!;
     if (it.group) {
       out[id] = it.group + (it.part ?? '');
     } else {
@@ -46,84 +53,14 @@ export function MockList({ store }: { store: Store }) {
   return (
     <>
       <div className="ep-page-head">
-        <p className="ep-overline">Mock Examinations</p>
+        <p className="ep-overline">Full papers</p>
         <h1>Full practice papers</h1>
         <p>
           Each paper is 70 marks with a suggested time of 1 hour 30 minutes,
-          like the real R050 exam.
+          like the real R050 exam. Work up through the levels.
         </p>
       </div>
-      <div className="ep-paper-grid">
-        {papers.map((p) => {
-          const live = s.mocks[p.id];
-          const last = s.mockHistory
-            .filter((h) => h.paper === p.id)
-            .slice(-1)[0];
-          return (
-            <article key={p.id} className="ep-paper">
-              <div className="ep-paper-sheet" aria-hidden="true">
-                <span>R050</span>
-                <FileText size={34} />
-                <span>{p.marks}</span>
-              </div>
-              <div className="ep-paper-body">
-                <p className="ep-overline">{p.subtitle}</p>
-                <h2>{p.title}</h2>
-                <p className="ep-muted">
-                  {p.sections
-                    .map(
-                      (x) =>
-                        `${x.title}: ${x.items.reduce((m, id) => m + (getItem(id)?.marks ?? 0), 0)} marks`,
-                    )
-                    .join(' · ')}
-                </p>
-                <p className="ep-muted small">
-                  <Clock size={14} aria-hidden="true" /> {p.minutes} minutes ·{' '}
-                  {paperIds(p).length} questions
-                </p>
-                {last && (
-                  <p className="ep-paper-last">
-                    Last result: {last.score} / {last.max} marked
-                    {last.pending
-                      ? `, ${last.pending} written answers to mark`
-                      : ''}
-                  </p>
-                )}
-                <div className="ep-row">
-                  {live && !live.submittedAt ? (
-                    <Link
-                      className="ep-btn primary"
-                      to={`/examprep/mocks/${p.id}/sit`}
-                    >
-                      Resume <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <Link
-                      className="ep-btn primary"
-                      to={`/examprep/mocks/${p.id}`}
-                    >
-                      Start <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                  )}
-                  {live?.submittedAt && (
-                    <Link
-                      className="ep-btn"
-                      to={`/examprep/mocks/${p.id}/results`}
-                    >
-                      Results
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      <p className="ep-footnote">
-        These papers are unofficial practice. The current specification splits
-        the exam into Section A (15 marks) and Section B (55 marks); these
-        papers use 20 and 50.
-      </p>
+      <PaperLevels store={store} />
     </>
   );
 }
@@ -135,6 +72,9 @@ export function MockStart({ store }: { store: Store }) {
   const [mode, setMode] = useState<'exam' | 'practice'>('exam');
   const [minutes, setMinutes] = useState<number | null>(90);
   if (!p) return <p>Paper not found.</p>;
+  // Mock and Mastery papers keep answers back until the paper is finished.
+  const examOnly = p.series === 'mock' || p.series === 'mastery';
+  const marks = paperMarks(p);
   const live = store.state.mocks[p.id];
   const begin = () => {
     if (
@@ -147,7 +87,7 @@ export function MockStart({ store }: { store: Store }) {
       return;
     const session: MockSession = {
       paper: p.id,
-      mode,
+      mode: examOnly ? 'exam' : mode,
       startedAt: new Date().toISOString(),
       minutes,
       responses: {},
@@ -162,12 +102,15 @@ export function MockStart({ store }: { store: Store }) {
         <ArrowLeft size={16} aria-hidden="true" /> All papers
       </Link>
       <div className="ep-instructions">
-        <p className="ep-overline">{p.subtitle}</p>
-        <h1>{p.title}</h1>
+        <p className="ep-overline">{p.title}</p>
+        <h1>{paperName(p)}</h1>
+        <p className={'ep-support-banner support-' + p.support}>
+          <strong>{SUPPORT_LABEL[p.support]}.</strong>{' '}
+          {SUPPORT_DETAIL[p.support]}
+        </p>
         <ul className="ep-instr-list">
           <li>
-            <strong>{p.marks} marks</strong> · suggested time {p.minutes}{' '}
-            minutes.
+            <strong>{marks} marks</strong> · suggested time {p.minutes} minutes.
           </li>
           <li>
             Answer all the questions. Marks for each question are shown next to
@@ -182,35 +125,42 @@ export function MockStart({ store }: { store: Store }) {
         </ul>
         <p className="ep-muted small">{p.source}</p>
       </div>
-      <fieldset className="ep-options">
-        <legend>Mode</legend>
-        <label className={'ep-option' + (mode === 'exam' ? ' on' : '')}>
-          <input
-            type="radio"
-            name="mode"
-            checked={mode === 'exam'}
-            onChange={() => setMode('exam')}
-          />
-          <PenSquare size={20} aria-hidden="true" />
-          <span>
-            <strong>Exam mode</strong> No hints, answers or marks until you
-            submit.
-          </span>
-        </label>
-        <label className={'ep-option' + (mode === 'practice' ? ' on' : '')}>
-          <input
-            type="radio"
-            name="mode"
-            checked={mode === 'practice'}
-            onChange={() => setMode('practice')}
-          />
-          <Eye size={20} aria-hidden="true" />
-          <span>
-            <strong>Practice mode</strong> Check each answer, see model
-            responses and try again.
-          </span>
-        </label>
-      </fieldset>
+      {examOnly ? (
+        <p className="ep-muted">
+          This paper runs in exam mode only: answers, model responses and marks
+          appear when you finish the paper.
+        </p>
+      ) : (
+        <fieldset className="ep-options">
+          <legend>Mode</legend>
+          <label className={'ep-option' + (mode === 'exam' ? ' on' : '')}>
+            <input
+              type="radio"
+              name="mode"
+              checked={mode === 'exam'}
+              onChange={() => setMode('exam')}
+            />
+            <PenSquare size={20} aria-hidden="true" />
+            <span>
+              <strong>Exam mode</strong> No hints, answers or marks until you
+              submit.
+            </span>
+          </label>
+          <label className={'ep-option' + (mode === 'practice' ? ' on' : '')}>
+            <input
+              type="radio"
+              name="mode"
+              checked={mode === 'practice'}
+              onChange={() => setMode('practice')}
+            />
+            <Eye size={20} aria-hidden="true" />
+            <span>
+              <strong>Practice mode</strong> Check each answer, see model
+              responses and try again.
+            </span>
+          </label>
+        </fieldset>
+      )}
       <fieldset className="ep-options">
         <legend>Timer</legend>
         <div className="ep-seg wide">
@@ -253,7 +203,7 @@ export function MockSit({ store }: { store: Store }) {
     if (!session) navigate(`/examprep/mocks/${paper}`, { replace: true });
   }, [session, paper, navigate]);
   if (!p || !session) return null;
-  const items = ids.map(getItem) as Item[];
+  const items = ids.map((id) => paperItem(p!, id)) as Item[];
   const exam = session.mode === 'exam';
   const submitted = !!session.submittedAt;
   const unanswered = items.filter(
@@ -283,7 +233,7 @@ export function MockSit({ store }: { store: Store }) {
           exam &&
           answered(it, (m.responses[it.id] as Slot | undefined)?.value)
         )
-          next = recordAttempt(next, it.id, o, 'mock');
+          next = recordAttempt(next, it.id, o, 'mock', p.support);
       }
       return {
         ...next,
@@ -314,8 +264,9 @@ export function MockSit({ store }: { store: Store }) {
   return (
     <>
       <Player
-        title={`${p.title}${exam ? '' : ' · practice mode'}`}
+        title={`${paperName(p)} · ${p.title}${exam ? '' : ' · practice mode'}`}
         ids={ids}
+        support={p.support}
         mode={exam ? 'exam' : 'practice'}
         labels={lbl}
         get={(id) => session.responses[id] as Slot | undefined}
@@ -328,7 +279,8 @@ export function MockSit({ store }: { store: Store }) {
         onChecked={
           exam
             ? undefined
-            : (id, o) => store.update((s) => recordAttempt(s, id, o, 'mock'))
+            : (id, o) =>
+                store.update((s) => recordAttempt(s, id, o, 'mock', p.support))
         }
         flags={session.flags}
         onFlag={(id) =>
@@ -434,7 +386,7 @@ export function MockResults({ store }: { store: Store }) {
   const ids = paperIds(p);
   const lbl = labels(p);
   const rows = ids.map((id) => {
-    const it = getItem(id)!;
+    const it = paperItem(p, id)!;
     return {
       it,
       o: mark(it, (session.responses[id] as Slot | undefined)?.value),
@@ -450,7 +402,8 @@ export function MockResults({ store }: { store: Store }) {
   if (review !== null)
     return (
       <Player
-        title={`${p.title} · review`}
+        title={`${paperName(p)} · review`}
+        support={p.support}
         ids={ids}
         mode="exam"
         labels={lbl}
@@ -470,7 +423,7 @@ export function MockResults({ store }: { store: Store }) {
           }))
         }
         onChecked={(id, o) =>
-          store.update((s) => recordAttempt(s, id, o, 'mock'))
+          store.update((s) => recordAttempt(s, id, o, 'mock', p.support))
         }
         flags={session.flags}
         onFlag={() => {}}
@@ -485,7 +438,9 @@ export function MockResults({ store }: { store: Store }) {
       </Link>
       <header className="ep-results-head">
         <div>
-          <p className="ep-overline">Results · {p.title}</p>
+          <p className="ep-overline">
+            Results · {paperName(p)} · {p.title}
+          </p>
           <h1>
             {score} <span>/ {max} marks so far</span>
           </h1>
