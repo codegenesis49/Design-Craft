@@ -4,15 +4,15 @@ Reviewed 2026-12-20 against the live site and this repository.
 
 ## What ships in this change
 
-| Item | File | Notes |
-| --- | --- | --- |
-| robots.txt | `public/robots.txt` | Allows all crawlers, points to the sitemap. Guidance only, not a security control. |
-| Sitemap | `public/sitemap.xml` | Lists the crawlable public URLs: `/`, `/formcraft/`, `/cybercraft/` and its mission pages. |
-| Favicon | `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192/512.png`, `site.webmanifest` | The header brand mark (white layers icon on `#4054d8`). |
-| Head tags | `index.html` | Description, canonical `https://itcraftlab.uk/`, theme colour, icon links. |
-| Branded 404 | `public/404.html` | Netlify serves it for any unknown path, with `noindex`. |
-| Sensitive paths | `netlify.toml` | Forced 404 for `/.env`, `/.git/*`, `/src/*`, `/supabase/*`, `/scripts/*`, `/node_modules/*`, `package*.json`, `netlify.toml`. |
-| Headers | `netlify.toml` | `nosniff`, `Referrer-Policy`, long cache for hashed `/assets/*`, correct types for robots/sitemap. |
+| Item            | File                                                                                                | Notes                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| robots.txt      | `public/robots.txt`                                                                                 | Allows all crawlers, points to the sitemap. Guidance only, not a security control.                                            |
+| Sitemap         | `public/sitemap.xml`                                                                                | Lists the crawlable public URLs: `/`, `/formcraft/`, `/cybercraft/` and its mission pages.                                    |
+| Favicon         | `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192/512.png`, `site.webmanifest` | The header brand mark (white layers icon on `#4054d8`).                                                                       |
+| Head tags       | `index.html`                                                                                        | Description, canonical `https://itcraftlab.uk/`, theme colour, icon links.                                                    |
+| Branded 404     | `public/404.html`                                                                                   | Netlify serves it for any unknown path, with `noindex`.                                                                       |
+| Sensitive paths | `netlify.toml`                                                                                      | Forced 404 for `/.env`, `/.git/*`, `/src/*`, `/supabase/*`, `/scripts/*`, `/node_modules/*`, `package*.json`, `netlify.toml`. |
+| Headers         | `netlify.toml`                                                                                      | `nosniff`, `Referrer-Policy`, long cache for hashed `/assets/*`, correct types for robots/sitemap.                            |
 
 ## Findings
 
