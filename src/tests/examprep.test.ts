@@ -246,3 +246,30 @@ describe('ExamPrep assigned exams', () => {
     }
   });
 });
+
+describe('question bank structure', () => {
+  it('tags every item with a known spec code, OCR format and section', async () => {
+    const { allItems, R050_SPEC, OCR_FORMATS } =
+      await import('../examprep/bank');
+    const codes = new Set(R050_SPEC.map((s) => s.code));
+    const formats = new Set(OCR_FORMATS.map((f) => f.id));
+    for (const i of allItems) {
+      expect(codes.has(i.spec ?? ''), `${i.id} spec ${i.spec}`).toBe(true);
+      expect(formats.has(i.format!), `${i.id} format`).toBe(true);
+      expect(['A', 'B']).toContain(i.section);
+      expect(R050_SPEC.find((s) => s.code === i.spec)!.topic).toBe(
+        i.topic.split('-')[1].toUpperCase(),
+      );
+    }
+  });
+
+  it('filters by spec code prefix and format', async () => {
+    const { findItems } = await import('../examprep/bank');
+    const data = findItems({ spec: '3.2' });
+    expect(data.length).toBeGreaterThan(0);
+    expect(data.every((i) => i.spec!.startsWith('3.2.'))).toBe(true);
+    expect(findItems({ format: 'F01' }).every((i) => i.kind === 'choice')).toBe(
+      true,
+    );
+  });
+});

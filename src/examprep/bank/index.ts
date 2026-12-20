@@ -3,12 +3,26 @@
 // Classwork, homework, ITCraft Live and whiteboards use the adapters below
 // instead of keeping their own copies.
 import type { Item, ItemKind, TopicStyle, CommandWord } from '../types';
-import { items } from './r050-items';
+import { items as rawItems } from './r050-items';
+import { LEGACY_META, R050_SPEC, OCR_FORMATS } from './structure';
+import type { OcrFormatId, Section } from './structure';
 import { qualifications, topics, contexts } from './r050-topics';
 import { papers } from './papers';
 import { plainModel } from '../marking';
 
-export { qualifications, topics, contexts, papers };
+export { qualifications, topics, contexts, papers, R050_SPEC, OCR_FORMATS };
+
+/** Every item carries its structure tags (spec code, OCR format, section). */
+const items: Item[] = rawItems.map((i) => {
+  const meta = LEGACY_META[i.id];
+  return {
+    ...i,
+    spec: i.spec ?? meta?.spec,
+    format: i.format ?? meta?.format,
+    section: i.section ?? meta?.section,
+    status: i.status ?? 'draft',
+  } as Item;
+});
 
 const byId = new Map(items.map((i) => [i.id, i]));
 export const allItems = items;
@@ -26,6 +40,9 @@ export type Filter = {
   kind?: ItemKind | ItemKind[];
   command?: CommandWord;
   tag?: string;
+  spec?: string; // matches the code and anything under it (3.2 -> 3.2.3)
+  format?: OcrFormatId | OcrFormatId[];
+  section?: Section;
 };
 const has = <T>(want: T | T[] | undefined, v: T) =>
   want === undefined || (Array.isArray(want) ? want.includes(v) : want === v);
@@ -39,6 +56,11 @@ export function findItems(f: Filter = {}): Item[] {
       has(f.style, i.style) &&
       has(f.kind, i.kind) &&
       has(f.command, i.command) &&
+      (!f.spec ||
+        i.spec === f.spec ||
+        (i.spec ?? '').startsWith(f.spec + '.')) &&
+      (f.format === undefined || (i.format && has(f.format, i.format))) &&
+      has(f.section, i.section) &&
       (!f.tag ||
         i.tags?.includes(f.tag) ||
         Object.values(('traps' in i && i.traps) || {}).includes(f.tag)),

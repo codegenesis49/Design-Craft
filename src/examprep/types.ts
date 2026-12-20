@@ -6,6 +6,8 @@
 // exams are marked by the examprep RPC, which keeps keys server-side
 // (supabase/migrations/20261220090000_examprep.sql).
 
+import type { OcrFormatId, Section, ItemStatus } from './bank/structure';
+
 export type TopicStyle =
   | 'knowledge'
   | 'guided'
@@ -89,6 +91,12 @@ type ItemBase = {
   improve?: string;
   tags?: string[]; // misconception tags this item gives evidence about
   source?: string;
+  // Structure tags (bank/structure.ts). Filled from LEGACY_META for older items.
+  spec?: string; // official spec code, e.g. 3.2.3
+  element?: string; // named item in the sub-topic, e.g. Range check
+  format?: OcrFormatId;
+  section?: Section;
+  status?: ItemStatus;
 };
 
 export type CommandWord =
