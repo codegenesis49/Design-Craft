@@ -1,0 +1,6 @@
+# ITCraft Lab: crawler guidance only. This file is public and is NOT a
+# security control. Private areas are protected by sign-in and Supabase RLS.
+User-agent: *
+Allow: /
+
+Sitemap: https://itcraftlab.uk/sitemap.xml

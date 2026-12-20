@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Public, crawlable pages only. The main app uses hash routes (/#/...),
+     which search engines treat as one page, so only "/" is listed for it. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://itcraftlab.uk/</loc><lastmod>2026-12-20</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://itcraftlab.uk/formcraft/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://itcraftlab.uk/cybercraft/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://itcraftlab.uk/cybercraft/virus.html</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://itcraftlab.uk/cybercraft/worm.html</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://itcraftlab.uk/cybercraft/ransomware.html</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://itcraftlab.uk/cybercraft/firewall.html</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+</urlset>
