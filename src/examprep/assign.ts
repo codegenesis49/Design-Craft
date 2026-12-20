@@ -4,6 +4,7 @@
 // the server keeps (key: answers, mark scheme and model answer).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Item } from './types';
+import { shuffle } from './support';
 
 export type AssignedItem = {
   ref: string;
@@ -30,6 +31,8 @@ const SECRET: Record<string, true> = {
   source: true,
   hint: true,
   pairs: true,
+  policy: true, // marking rules stay on the server
+  strict: true,
 };
 
 const PUBLIC_BASE = new Set([
@@ -56,13 +59,24 @@ export function splitItem(item: Item): AssignedItem {
   // Kind-specific answers nested inside otherwise public fields.
   if (item.kind === 'categorise') {
     content.cards = item.cards.map((c) => ({ text: c.text }));
-    key.cards = item.cards.map((c) => c.category);
+    key.cards = item.cards.map((c) => c.category); // -1: a distractor
+    key.policy = item.policy ?? 'scaled';
     key.why = item.cards.map((c) => c.why);
   }
   if (item.kind === 'multi') {
     delete content.answers;
     key.answers = item.answers;
     content.ticks = item.answers.length; // the paper says "Tick two boxes"
+  }
+  if (item.kind === 'match') {
+    // Authoring order often lines the answers up with the terms, so the
+    // pupil copy gets a shuffled right column and the key is remapped.
+    const order = shuffle(
+      item.right.map((_, i) => i),
+      item.id + ':right',
+    );
+    content.right = order.map((i) => item.right[i]);
+    key.pairs = item.pairs.map((p) => order.indexOf(p));
   }
   if (item.kind === 'label') {
     content.labels = item.labels.map((l) => ({ id: l.id }));

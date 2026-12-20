@@ -127,4 +127,35 @@ assert.equal(await am('multi', 2, { answers: [0, 2] }, [0, 1, 2]), 0, 'extra tic
 assert.equal(await am('multi', 2, { answers: [0, 2] }, [0, 0]), 1, 'a repeated tick counts once');
 assert.equal(await am('match', 3, { pairs: [2, 0, 1] }, { 0: 2, 1: 0, 2: 0 }), 2);
 
+// Round 3: classification policies, distractors, many-to-one lines, short answers.
+const per = { cards: [0, 0, 0, 1, 1], policy: 'per-category' };
+assert.equal(await am('categorise', 2, per, { 0: 0, 1: 0, 2: 0, 3: 1, 4: 1 }), 2);
+assert.equal(await am('categorise', 2, per, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 1 }), 0, 'one misplaced card spoils both groups');
+const dis = { cards: [0, 1, 2, -1], policy: 'per-category' };
+assert.equal(await am('categorise', 3, dis, { 0: 0, 1: 1, 2: 2 }), 3);
+assert.equal(await am('categorise', 3, dis, { 0: 0, 1: 1, 2: 2, 3: 0 }), 2, 'a placed distractor spoils its group');
+assert.equal(await am('categorise', 3, { cards: [0, 1, 2, -1], policy: 'per-card' }, { 0: 0, 1: 1, 2: 2, 3: 1 }), 2);
+assert.equal(await am('match', 5, { pairs: [0, 1, 0, 1, 0] }, { 0: 0, 1: 1, 2: 0, 3: 1, 4: 0 }), 5, 'many-to-one');
+const sk = { accept: [['interview'], ['questionnaire'], ['network attached storage'], ['two factor authentication']] };
+assert.equal(await am('short', 2, sk, { answers: ['Interviews', 'questionnaires.'] }), 2, 'plurals');
+assert.equal(await am('short', 2, sk, { answers: ['NAS', '2FA'] }), 2, 'abbreviations');
+assert.equal(await am('short', 2, sk, { answers: ['interview', 'Interviews'] }), 1, 'no repeat credit');
+assert.equal(await am('short', 2, sk, { answers: ['interview', 'a long answer about interviews'] }), null, 'unmatched goes to the teacher');
+const canon = async (s) => (await db.query('select examprep.canon($1) c', [s])).rows[0].c;
+assert.equal(await canon('Firewalls!'), 'firewall');
+assert.equal(await canon('Viruses'), 'virus');
+
+// Flashcard progress: confirmed accounts only, own rows only.
+const cards = (action, payload = {}) =>
+  db.query('select public.examprep_cards($1, $2) v', [action, JSON.stringify(payload)]).then((r) => r.rows[0].v);
+const learner = await signUp(db, 'learner@example.test');
+const learner2 = await signUp(db, 'learner2@example.test');
+await as(db, pupil, () => assert.rejects(cards('get'), /confirmed account/));
+await as(db, null, () => assert.rejects(cards('get'), /permission denied|confirmed account/));
+await as(db, learner, () => cards('save', { cards: { 'fc-worm@1': { box: 2 } } }));
+assert.deepEqual(await as(db, learner, () => cards('get')), { 'fc-worm@1': { box: 2 } });
+assert.deepEqual(await as(db, learner2, () => cards('get')), {}, 'no other learner sees it');
+await as(db, learner, () => assert.rejects(cards('save', { cards: { 'bad id': {} } }), /check/));
+await as(db, learner, () => assert.rejects(db.query('select * from examprep.card_progress'), /permission denied/));
+
 console.log('test-examprep: all checks passed');
