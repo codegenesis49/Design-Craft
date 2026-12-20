@@ -108,7 +108,10 @@ describe('ExamPrep bank', () => {
     for (const item of allItems.filter(
       (i) => i.kind === 'written' || i.kind === 'practical',
     )) {
-      const o = mark(item, { text: 'A long answer that mentions everything.' });
+      const o = mark(item, {
+        text: 'A long answer that mentions everything.',
+        projectId: 'p1',
+      });
       expect(o.pending, item.id).toBe(true);
       expect(o.auto).toBe(false);
       expect(o.score).toBe(0);

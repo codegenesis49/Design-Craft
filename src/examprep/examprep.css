@@ -1874,8 +1874,8 @@ button.ep-step:hover {
 .ep-zone-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5em;
+  justify-content: flex-start;
+  gap: 0.35em;
   width: 100%;
   padding: 0.6em 0.8em;
   border: 0;
@@ -1884,6 +1884,7 @@ button.ep-step:hover {
   text-align: left;
 }
 .ep-zone-hint {
+  margin-left: auto;
   font-size: 0.78em;
   color: var(--ep-primary);
   font-weight: 900;
@@ -1963,16 +1964,25 @@ button.ep-step:hover {
   flex-direction: column;
   align-items: stretch;
 }
-.ep-tree-root {
+.ep-tree-root.ep-zone {
   align-self: center;
-  padding: 0.7em 1.6em;
-  border-radius: 999px;
+  width: min(22em, 100%);
+  min-height: 0;
+  border: 2px solid var(--topic, var(--ep-primary));
+  border-radius: 20px;
+  box-shadow: var(--ep-shadow);
+}
+.ep-tree-root .ep-zone-head {
+  justify-content: center;
   background: var(--topic, var(--ep-primary));
   color: #fff;
-  font-weight: 900;
-  font-size: 1.05em;
-  box-shadow: var(--ep-shadow);
-  border: 0;
+}
+.ep-tree-root .ep-zone-head .ep-zone-hint {
+  color: #fff;
+}
+.ep-tree-root .ep-zone-body {
+  justify-content: center;
+  min-height: 3.2em;
 }
 .ep-tree-lines {
   width: 100%;
@@ -2014,6 +2024,13 @@ button.ep-step:hover {
   padding: 1em 1.2em;
   border-radius: var(--ep-radius);
   font-weight: 800;
+}
+.ep-score > div {
+  display: flex;
+  flex-direction: column;
+}
+.ep-score > div > span {
+  font-size: 0.9em;
 }
 .ep-score strong {
   font-size: 1.6em;
@@ -2193,13 +2210,23 @@ button.ep-step:hover {
   font-size: 0.9em;
 }
 .ep-canvas-body {
-  height: 32em;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  /* The DesignCraft builders keep their own look. */
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 14px;
+  line-height: 1.4;
 }
-.ep-canvas-body > * {
-  height: 100%;
+.ep-canvas-body .builder,
+.ep-canvas-body .builder-toolbar + .builder {
+  height: 36em;
+  min-height: 30em;
+  border: 0;
+  border-radius: 0;
+}
+.ep-player-main > :has(.ep-practical) {
+  max-width: 92em;
 }
 .ep-readonly {
   opacity: 0.85;
@@ -2212,8 +2239,8 @@ button.ep-step:hover {
   background: var(--ep-bg);
   grid-template-columns: 19em 1fr;
 }
-.ep-practical.ep-full .ep-canvas-body {
-  height: calc(100vh - 6em);
+.ep-practical.ep-full .ep-canvas-body .builder {
+  height: calc(100vh - 9em);
 }
 .ep-practical-start {
   grid-template-columns: 17em 1fr;
@@ -2930,8 +2957,9 @@ button.ep-step:hover {
     flex-direction: column;
     text-align: center;
   }
-  .ep-canvas-body {
-    height: 26em;
+  .ep-canvas-body .builder,
+  .ep-canvas-body .builder-toolbar + .builder {
+    height: 30em;
   }
   .ep-practical.ep-full {
     grid-template-columns: 1fr;

@@ -345,6 +345,17 @@ export function markHierarchy(item: HierarchyItem, value: unknown): Outcome {
 
 export function markWritten(item: WrittenItem, value: unknown): Outcome {
   const v = (value as WrittenValue) ?? { text: '' };
+  // A blank answer scores nothing; there is nothing to self-mark.
+  if (!v.assessed && !v.text?.trim())
+    return {
+      score: 0,
+      max: item.marks,
+      auto: true,
+      lines: [
+        { ok: false, label: 'Not answered', detail: 'No answer was written.' },
+      ],
+      tags: [],
+    };
   if (!v.assessed)
     return {
       score: 0,
@@ -404,6 +415,16 @@ export function markWritten(item: WrittenItem, value: unknown): Outcome {
 
 export function markPractical(item: PracticalItem, value: unknown): Outcome {
   const v = (value as PracticalValue) ?? {};
+  if (!v.assessed && !v.projectId)
+    return {
+      score: 0,
+      max: item.marks,
+      auto: true,
+      lines: [
+        { ok: false, label: 'Not answered', detail: 'No design was started.' },
+      ],
+      tags: [],
+    };
   if (!v.assessed)
     return {
       score: 0,

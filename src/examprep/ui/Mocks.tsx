@@ -278,7 +278,12 @@ export function MockSit({ store }: { store: Store }) {
           score += o.score;
           max += o.max;
         }
-        if (exam) next = recordAttempt(next, it.id, o, 'mock');
+        // Practice evidence only counts questions the learner attempted.
+        if (
+          exam &&
+          answered(it, (m.responses[it.id] as Slot | undefined)?.value)
+        )
+          next = recordAttempt(next, it.id, o, 'mock');
       }
       return {
         ...next,
@@ -515,8 +520,12 @@ export function MockResults({ store }: { store: Store }) {
                 </span>
               )}
               <span className="ep-right">
-                {sm.reduce((n, r) => n + r.o.score, 0)} /{' '}
-                {sm.reduce((n, r) => n + r.o.max, 0)}
+                {sm.length
+                  ? `${sm.reduce((n, r) => n + r.o.score, 0)} / ${sm.reduce((n, r) => n + r.o.max, 0)} marked`
+                  : 'Not marked yet'}
+                {sm.length < secRows.length && sm.length > 0
+                  ? ` · ${secRows.length - sm.length} to mark`
+                  : ''}
               </span>
             </h2>
             <ul className="ep-result-rows">
