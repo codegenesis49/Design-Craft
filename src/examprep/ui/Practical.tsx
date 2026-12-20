@@ -108,7 +108,7 @@ export function Practical({
         ))}
       </ul>
       {guided && item.scaffold?.words?.length ? (
-        <div className="ep-wordbank" aria-label="Word bank">
+        <div className="ep-wordbank" role="group" aria-label="Word bank">
           <span className="ep-wordbank-label">Word bank</span>
           {item.scaffold.words.map((w) => (
             <span key={w} className="ep-chip">

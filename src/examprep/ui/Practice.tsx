@@ -130,6 +130,7 @@ export function Practice({ store }: { store: Store }) {
   );
   return (
     <Player
+      key={params.toString()}
       title={title}
       ids={ids}
       mode="practice"
