@@ -12,6 +12,7 @@ import {
   contexts as baseContexts,
 } from './r050-topics';
 import { bookletItems, bookletContexts } from './r050-booklets';
+import { originalItems } from './r050-originals';
 import { papers } from './papers';
 import { plainModel } from '../marking';
 
@@ -19,16 +20,18 @@ const contexts = { ...baseContexts, ...bookletContexts };
 export { qualifications, topics, contexts, papers, R050_SPEC, OCR_FORMATS };
 
 /** Every item carries its structure tags (spec code, OCR format, section). */
-const items: Item[] = [...rawItems, ...bookletItems].map((i) => {
-  const meta = LEGACY_META[i.id];
-  return {
-    ...i,
-    spec: i.spec ?? meta?.spec,
-    format: i.format ?? meta?.format,
-    section: i.section ?? meta?.section,
-    status: i.status ?? 'draft',
-  } as Item;
-});
+const items: Item[] = [...rawItems, ...bookletItems, ...originalItems].map(
+  (i) => {
+    const meta = LEGACY_META[i.id];
+    return {
+      ...i,
+      spec: i.spec ?? meta?.spec,
+      format: i.format ?? meta?.format,
+      section: i.section ?? meta?.section,
+      status: i.status ?? 'draft',
+    } as Item;
+  },
+);
 
 const byId = new Map(items.map((i) => [i.id, i]));
 export const allItems = items;
