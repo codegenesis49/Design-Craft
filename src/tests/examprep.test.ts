@@ -599,3 +599,18 @@ describe('flashcards (round 3)', async () => {
     expect(weak[0].spec).toBe('4.1');
   });
 });
+
+describe('design tasks (round 3)', async () => {
+  const { getItem } = await import('../examprep/bank');
+  const { applySupport } = await import('../examprep/support');
+  const { seedFor } = await import('../examprep/ui/Practical');
+  it('guided design tasks start partial with a word bank; independent start empty', () => {
+    const it = getItem('os-12b')!;
+    const g = applySupport(it, 'full') as any;
+    expect(g.scaffold.start).toBe('partial');
+    expect(g.scaffold.words.length).toBeGreaterThan(2);
+    expect((applySupport(it, 'none') as any).scaffold).toEqual({ start: 'empty' });
+    expect(seedFor(g).nodes[0].data.kind).toBe('central');
+    expect(seedFor(getItem('pp-14b') as any).nodes[0].data.symbol).toBe('start');
+  });
+});

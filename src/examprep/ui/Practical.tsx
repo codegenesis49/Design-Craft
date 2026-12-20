@@ -5,9 +5,10 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { Maximize2, Minimize2, PenTool, Save } from 'lucide-react';
 import { useWorkspace } from '../../data/workspace';
 import type { Project } from '../../data/projects';
-import type { SavedRecord } from '../../types';
+import type { ArtifactData, MindMapType, SavedRecord } from '../../types';
 import { SaveWarningContext } from '../../components/builderShared';
 import type { PracticalItem } from '../types';
+import { contexts } from '../bank';
 import type { PracticalValue } from '../marking';
 import type { ResponseProps } from './Responses';
 
@@ -67,13 +68,26 @@ export function Practical({
     },
     [locked, workspace],
   );
+  const guided = item.scaffold?.start === 'partial';
+  const [style, setStyle] = useState<MindMapType>('library');
   function start() {
     try {
-      const p = workspace.projects.create(
+      let p = workspace.projects.create(
         'ExamPrep · ' + item.prompt.slice(0, 60),
         item.tool,
         item.brief + ' ' + item.requirements.join(' '),
       );
+      // The editable design is saved, not a picture of it, so it reopens
+      // exactly as it was left. Guided tasks start from a partial canvas.
+      p = workspace.projects.save({
+        ...p,
+        record: {
+          ...p.record,
+          supportLevel: guided ? 'guided' : 'independent',
+          selectedMindMapType: item.tool === 'mindmap' ? style : null,
+          artifactData: guided ? seedFor(item) : { nodes: [], edges: [] },
+        },
+      });
       latest.current = p;
       setProject(p);
       onChange({ ...v, projectId: p.id, assessed: false });
@@ -93,8 +107,24 @@ export function Practical({
           <li key={r}>{r}</li>
         ))}
       </ul>
+      {guided && item.scaffold?.words?.length ? (
+        <div className="ep-wordbank" aria-label="Word bank">
+          <span className="ep-wordbank-label">Word bank</span>
+          {item.scaffold.words.map((w) => (
+            <span key={w} className="ep-chip">
+              {w}
+            </span>
+          ))}
+        </div>
+      ) : null}
       <p className="ep-muted">
-        {item.marks} marks · Your design saves automatically in My Projects.
+        {item.marks} marks · {guided ? 'Guided: the canvas is started for you.' : 'Independent: you start from an empty canvas.'}{' '}
+        Your design saves automatically in My Projects and reopens after Save
+        and exit.
+      </p>
+      <p className="ep-note">
+        In the real exam you sketch this on paper. Practise here, then try a
+        quick sketch too.
       </p>
     </aside>
   );
@@ -124,6 +154,20 @@ export function Practical({
             {item.tool === 'mindmap' ? 'mind-map' : item.tool} editor here, next
             to the requirements.
           </p>
+          {item.tool === 'mindmap' && (
+            <label className="ep-field">
+              <span>Mind map type</span>
+              <select
+                className="ep-input"
+                value={style}
+                onChange={(e) => setStyle(e.target.value as MindMapType)}
+              >
+                <option value="library">Library</option>
+                <option value="tunnel">Tunnel timeline</option>
+                <option value="presentation">Presentation</option>
+              </select>
+            </label>
+          )}
           <button className="ep-btn primary" onClick={start} disabled={locked}>
             Start design
           </button>
@@ -196,4 +240,38 @@ export function Practical({
       </section>
     </div>
   );
+}
+
+/** A partial starting canvas for guided design tasks. */
+export function seedFor(item: PracticalItem): ArtifactData {
+  if (item.tool === 'mindmap')
+    return {
+      nodes: [
+        {
+          id: 'central',
+          type: 'mind',
+          position: { x: 0, y: 0 },
+          data: {
+            label: (item.context && contexts[item.context]?.title) || 'Central idea',
+            kind: 'central',
+            color: '#3d5ae0',
+            icon: null,
+          },
+        },
+      ],
+      edges: [],
+    };
+  if (item.tool === 'flowchart')
+    return {
+      nodes: [
+        {
+          id: 'start',
+          type: 'fc',
+          position: { x: 0, y: 0 },
+          data: { symbol: 'start', label: 'Start' },
+        },
+      ],
+      edges: [],
+    };
+  return { nodes: [], edges: [] };
 }

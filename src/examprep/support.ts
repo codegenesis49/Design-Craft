@@ -156,6 +156,14 @@ export function applySupport(
     // Worked examples remove marks, so full papers (70 marks) leave them out.
     if (item.kind === 'table' && opts.examples !== false)
       return withExample(item);
+    if (item.kind === 'practical')
+      return {
+        ...item,
+        scaffold: {
+          start: 'partial',
+          words: item.scaffold?.words ?? practicalWords(item),
+        },
+      };
     return item;
   }
   if (level === 'reduced') {
@@ -172,6 +180,8 @@ export function applySupport(
   )
     return { ...bare, bank: undefined, recall: true };
   if (bare.kind === 'label') return { ...bare, bank: [], recall: true };
+  // Independent design tasks start from an empty canvas with no word bank.
+  if (bare.kind === 'practical') return { ...bare, scaffold: { start: 'empty' } };
   return bare;
 }
 
@@ -206,3 +216,12 @@ export const paperItem = (p: Paper, id: string) => {
   const it = getItem(id);
   return it && applySupport(it, p.support, { examples: false });
 };
+
+/** Guided design word bank: the labels named in the task's requirements. */
+function practicalWords(item: Extract<Item, { kind: 'practical' }>) {
+  const words = item.criteria
+    .filter((c) => c.tag === 'point')
+    .map((c) => c.text.replace(/^Content:\s*/i, '').split(/[(:]/)[0].trim())
+    .filter((w) => w.length > 2 && w.length < 40);
+  return [...new Set(words)];
+}
