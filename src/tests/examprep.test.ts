@@ -375,3 +375,52 @@ describe('bank integrity', () => {
     expect([...unknown], 'tags without advice').toEqual([]);
   });
 });
+
+describe('accepted-answer normalisation (round 3)', async () => {
+  const { canon, matches, matchAccepted } = await import('../examprep/answers');
+  it('accepts plurals, case, spacing and punctuation', () => {
+    for (const [a, b] of [
+      ['Interviews', 'interview'],
+      ['questionnaires', 'Questionnaire'],
+      ['WEBSITES', 'website'],
+      ['firewalls.', 'firewall'],
+      ['  Range   Check! ', 'range check'],
+      ['viruses', 'virus'],
+      ['Libraries', 'library'],
+    ])
+      expect(canon(a)).toBe(canon(b));
+  });
+  it('expands abbreviations and spellings', () => {
+    expect(canon('2FA')).toBe(canon('two-factor authentication'));
+    expect(canon('NAS')).toBe(canon('Network Attached Storage'));
+    expect(canon('DoS')).toBe(canon('denial of service'));
+    expect(canon('DPA')).toBe(canon('Data Protection Act'));
+    expect(canon('colour scheme')).toBe(canon('color scheme'));
+    expect(canon('memory stick')).toBe(canon('USB flash drive'));
+  });
+  it('allows filler words but no open substring matching', () => {
+    expect(matches('a firewall', 'firewall')).toBe(true);
+    expect(matches('use a firewall', 'firewall')).toBe(true);
+    expect(matches('not a firewall', 'firewall')).toBe(false);
+    expect(matches('firewall and antivirus and passwords', 'firewall')).toBe(
+      false,
+    );
+    expect(matches('a firewall', 'firewall', true)).toBe(false);
+    expect(matchAccepted('nodes', [['sub node'], ['node']])).toBe(1);
+    expect(matchAccepted('sub-nodes', [['node'], ['sub node']])).toBe(1);
+  });
+  it('gives no duplicate credit for the same answer in other words', () => {
+    const item = {
+      ...(getItem('wifi-tablets') as any),
+      kind: 'short',
+      answers: 2,
+      marks: 2,
+      accept: [['network attached storage'], ['cloud storage']],
+      why: '',
+    };
+    const o = mark(item, { answers: ['NAS', 'network-attached storage'] });
+    expect(o.score).toBe(1);
+    const o2 = mark(item, { answers: ['NAS', 'Cloud-storage.'] });
+    expect(o2.score).toBe(2);
+  });
+});

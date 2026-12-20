@@ -154,6 +154,8 @@ export type ShortItem = ItemBase & {
   answers: number; // how many answers the student gives
   accept: string[][]; // groups of synonyms; each group can earn one mark
   reject?: string[];
+  /** Only exact (normalised) answers; no filler words around them. */
+  strict?: boolean;
   why: string;
 };
 
@@ -253,10 +255,14 @@ export type Response = {
   updated: string;
 };
 
+export type MarkingSource = 'auto' | 'self' | 'ai' | 'teacher';
+
 export type Outcome = {
   score: number;
   max: number;
   auto: boolean; // false: self-assessed or awaiting review
+  /** Who marked it: automatic rules, the learner, CraftMark AI or a teacher. */
+  source?: MarkingSource;
   pending?: boolean; // written answer not yet self-assessed
   lines: { ok: boolean | null; label: string; detail: string }[];
   tags: string[]; // misconception tags triggered

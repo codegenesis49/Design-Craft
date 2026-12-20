@@ -20,6 +20,7 @@ import {
   type ShortValue,
   type WrittenValue,
   type PracticalValue,
+  SOURCE_LABEL,
 } from '../marking';
 
 export function ModelAnswer({ model }: { model: string }) {
@@ -57,9 +58,7 @@ function Score({ o }: { o: Outcome }) {
           {o.score} / {o.max} {o.max === 1 ? 'mark' : 'marks'}
         </strong>
         <span>
-          {o.auto
-            ? 'Marked automatically'
-            : 'Self-assessed against the mark scheme'}
+          {SOURCE_LABEL[o.source ?? (o.auto ? 'auto' : 'self')]}
         </span>
       </div>
     </div>

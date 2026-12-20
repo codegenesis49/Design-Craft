@@ -21,13 +21,13 @@ import {
   hierarchyTarget,
   hierarchyTokens,
   mark,
-  normalise,
   type HierarchyValue,
   type MatchValue,
   type ShortValue,
   type TableValue,
   type WrittenValue,
 } from '../marking';
+import { sameAnswer } from '../answers';
 import { Bank, Placement, Slot, Zone } from './Place';
 import { Figure } from './Art';
 import { Practical } from './Practical';
@@ -385,7 +385,7 @@ function Table({
                   if ('bank' in cell) {
                     const st = reveal
                       ? cell.bank.some(
-                          (b) => normalise(b) === normalise(cells[k] ?? ''),
+                          (b) => sameAnswer(b, cells[k] ?? ''),
                         )
                       : null;
                     return (
@@ -480,7 +480,7 @@ function Label({
                   status={
                     reveal
                       ? l.answer.some(
-                          (a) => normalise(a) === normalise(v[l.id] ?? ''),
+                          (a) => sameAnswer(a, v[l.id] ?? ''),
                         )
                       : null
                   }

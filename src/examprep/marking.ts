@@ -14,7 +14,9 @@ import type {
   ChoiceItem,
   MultiItem,
   MatchItem,
+  MarkingSource,
 } from './types';
+import { canon, matchAccepted, sameAnswer } from './answers';
 
 export type ShortValue = { answers: string[]; confirmed?: number[] };
 export type TableValue = {
@@ -43,24 +45,14 @@ export const normalise = (s: string) =>
     .replace(/[^a-z0-9%]+/g, ' ')
     .trim();
 
-/** Which synonym group a short answer matches, or -1. */
-export function matchGroup(answer: string, groups: string[][]): number {
-  const a = normalise(answer);
-  if (!a) return -1;
-  return groups.findIndex((g) =>
-    g.some((syn) => {
-      const s = normalise(syn);
-      return (
-        a === s ||
-        (a.includes(s) &&
-          a.length <= s.length + 12 &&
-          new RegExp(`(^| )${s}( |$)`).test(a))
-      );
-    }),
-  );
-}
+/** Which synonym group a short answer matches, or -1 (see answers.ts). */
+export const matchGroup = (
+  answer: string,
+  groups: string[][],
+  strict = false,
+) => matchAccepted(answer, groups, strict);
 export const isRejected = (answer: string, reject: string[] = []) =>
-  reject.some((r) => normalise(r) === normalise(answer));
+  reject.some((r) => sameAnswer(r, answer));
 
 const cellKey = (r: number, c: number) => `${r}-${c}`;
 
@@ -153,6 +145,7 @@ export function markMatch(item: MatchItem, value: unknown): Outcome {
 export function markShort(item: ShortItem, value: unknown): Outcome {
   const v = (value as ShortValue) ?? { answers: [] };
   const used = new Set<number>();
+  const seen = new Set<string>();
   let score = 0;
   let unsure = false;
   const lines = Array.from({ length: item.answers }, (_, i) => {
@@ -165,7 +158,14 @@ export function markShort(item: ShortItem, value: unknown): Outcome {
         label: `“${answer}”`,
         detail: 'Not accepted for this question.',
       };
-    const g = matchGroup(answer, item.accept);
+    const g = matchGroup(answer, item.accept, item.strict);
+    if (seen.has(canon(answer)))
+      return {
+        ok: false,
+        label: `“${answer}”`,
+        detail: 'Repeats an earlier answer, so it cannot earn another mark.',
+      };
+    seen.add(canon(answer));
     if (g >= 0 && used.has(g))
       return {
         ok: false,
@@ -232,7 +232,7 @@ export function markTable(item: TableItem, value: unknown): Outcome {
       const k = cellKey(r, c);
       const answer = (v.cells?.[k] ?? '').trim();
       if ('bank' in cell) {
-        const ok = cell.bank.some((b) => normalise(b) === normalise(answer));
+        const ok = cell.bank.some((b) => sameAnswer(b, answer));
         rowBankOk = ok;
         if (ok) score++;
         else if (answer && item.traps?.[answer]) tags.add(item.traps[answer]);
@@ -299,7 +299,7 @@ export function markLabel(item: LabelItem, value: unknown): Outcome {
   let score = 0;
   const lines = item.labels.map((l) => {
     const answer = v[l.id] ?? '';
-    const ok = l.answer.some((a) => normalise(a) === normalise(answer));
+    const ok = l.answer.some((a) => sameAnswer(a, answer));
     if (ok) score++;
     else if (answer && item.traps?.[answer]) tags.add(item.traps[answer]);
     return {
@@ -518,6 +518,19 @@ export function markPractical(item: PracticalItem, value: unknown): Outcome {
 }
 
 export function mark(item: Item, value: unknown): Outcome {
+  const o = markRaw(item, value);
+  const by = (value as { reviewedBy?: MarkingSource } | null)?.reviewedBy;
+  return { ...o, source: by ?? (o.auto ? 'auto' : 'self') };
+}
+
+export const SOURCE_LABEL: Record<MarkingSource, string> = {
+  auto: 'Marked automatically',
+  self: 'Self-assessed against the mark scheme',
+  ai: 'Suggested by CraftMark AI, not yet confirmed by a teacher',
+  teacher: 'Reviewed by your teacher',
+};
+
+function markRaw(item: Item, value: unknown): Outcome {
   switch (item.kind) {
     case 'choice':
       return markChoice(item, value);
