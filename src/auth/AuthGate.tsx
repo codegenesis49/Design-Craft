@@ -58,56 +58,8 @@ export function AuthGate({
   const location = useLocation();
   const navigate = useNavigate();
   const verified = session?.user.email_confirmed_at ? session.user : null;
-  // The account role comes from the server-owned profiles table. It is used
-  // here only to choose routes: every privileged request is re-checked by
-  // public.is_teacher() in the database.
-  const [profile, setProfile] = useState<{
-    id: string;
-    type: string | null;
-  } | null>(null);
-  useEffect(() => {
-    if (!verified || !authClient) return;
-    let live = true;
-    let settled = false;
-    const done = (type: string | null) => {
-      if (!live || settled) return;
-      settled = true;
-      setProfile({ id: verified.id, type });
-    };
-    let query;
-    try {
-      query = authClient
-        .from('profiles')
-        .select('account_type')
-        .eq('id', verified.id)
-        .maybeSingle();
-    } catch {
-      done(null);
-      return;
-    }
-    // Never hold the app on the session screen: fall back to the token's
-    // role if the profile request is slow or retried after network errors.
-    const timer = window.setTimeout(() => done(null), 4000);
-    Promise.resolve(query).then(
-      ({ data }) => done(data?.account_type ?? null),
-      () => done(null),
-    );
-    return () => {
-      live = false;
-      window.clearTimeout(timer);
-    };
-  }, [verified?.id, authClient]);
-  const profileReady = !verified || profile?.id === verified.id;
-  const user = useMemo(
-    () =>
-      verified && profile?.type === 'teacher'
-        ? {
-            ...verified,
-            app_metadata: { ...verified.app_metadata, itcraft_role: 'teacher' },
-          }
-        : verified,
-    [verified, profile],
-  );
+  const profileReady = true;
+  const user = verified && !verified.is_anonymous ? verified : null;
   const [guest, setGuest] = useState<Visitor | null>(() => {
     try {
       return JSON.parse(sessionStorage.getItem('itcraft.visitor') || 'null');
@@ -241,8 +193,15 @@ export function AuthGate({
   // The live teacher dashboard and classroom display use the full screen.
   // Only teachers reach them (checked above); the server checks again.
   const whiteboardScreen =
-    /^\/teacher\/whiteboard\/(host|project)\/[\w-]+$/.exec(location.pathname);
-  if (whiteboardScreen && teacher(user))
+    /^\/(?:teacher|host)\/whiteboard\/(host|project)\/[\w-]+$/.exec(
+      location.pathname,
+    );
+  if (
+    whiteboardScreen &&
+    (teacher(user) ||
+      (location.pathname.startsWith('/host/') &&
+        (user || session?.user.is_anonymous)))
+  )
     return (
       <Suspense fallback={<p role="status">Loading Digital Whiteboard…</p>}>
         {whiteboardScreen[1] === 'host' ? (

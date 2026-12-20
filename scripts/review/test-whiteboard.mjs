@@ -1,10 +1,10 @@
 // Digital Whiteboard server rules on PGlite: run with
 //   node scripts/review/test-whiteboard.mjs
 import assert from 'node:assert/strict';
-import { database, signUp, as } from './db.mjs';
+import { database, signUp, signUpTeacher, as } from './db.mjs';
 const db = await database();
-const teacher = await signUp(db, 't@example.test', { account_type: 'teacher' });
-const other = await signUp(db, 'o@example.test', { account_type: 'teacher' });
+const teacher = await signUpTeacher(db, 't@example.test');
+const other = await signUpTeacher(db, 'o@example.test');
 const learner = await signUp(db, 'l@example.test', {});
 const call = (action, payload = {}) =>
   db
@@ -17,11 +17,10 @@ const fails = (promise, pattern) => assert.rejects(promise, pattern);
 const T = (fn) => as(db, teacher, fn);
 const P = (fn) => as(db, null, fn);
 
-// Only teachers create sessions; tables are not reachable directly.
-await P(() => fails(call('create_session', {}), /Teacher access/));
-await as(db, learner, () =>
-  fails(call('create_session', {}), /Teacher access/),
-);
+// Signed-out visitors cannot host; tables are not reachable directly.
+// (Confirmed learners and anonymous guests may host capped sessions: see
+// test-security.mjs.)
+await P(() => fails(call('create_session', {}), /guest session or sign in/));
 await P(() =>
   fails(db.query('select * from whiteboard.sessions'), /permission denied/),
 );
@@ -44,8 +43,8 @@ const id = created.id;
 await as(db, other, () => fails(call('teacher_state', { id }), /not found/));
 
 // Joining.
-await P(() =>
-  fails(call('join', { code: '000000', name: 'Ada' }), /Check the code/),
+await P(async () =>
+  assert.match((await call('join', { code: '000000', name: 'Ada' })).join_error, /Check the code/),
 );
 const ada = await P(() => call('join', { code: created.code, name: 'Ada' }));
 const bo = await P(() => call('join', { code: created.code, name: 'Bo' }));
@@ -359,7 +358,7 @@ assert.ok(JSON.stringify(rep).includes('Transport layer'));
 // End: pupils lose access to boards; the code stops working.
 await T(() => call('end', { id }));
 await P(() =>
-  fails(call('join', { code: created.code, name: 'Eve' }), /Check the code/),
+  call('join', { code: created.code, name: 'Eve' }).then((v) => assert.match(v.join_error, /Check the code/)),
 );
 st = await P(() => call('pupil_state', { token: ada.token }));
 assert.equal(st.status, 'ended');
@@ -381,7 +380,7 @@ await db.query(
   "update whiteboard.sessions set expires_at = now() - interval '1 minute' where id = $1",
   [s2.id],
 );
-await P(() => fails(call('join', { code: s2.code, name: 'Late' }), /ended/));
+await P(async () => assert.match((await call('join', { code: s2.code, name: 'Late' })).join_error, /ended/));
 
 // A signed-in pupil rejoining keeps the same board.
 const s3 = await T(() => call('create_session', {}));

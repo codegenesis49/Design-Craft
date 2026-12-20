@@ -87,6 +87,8 @@ export default function WhiteboardHost({
 }) {
   const { pathname } = useLocation();
   const id = pathname.split('/')[4] ?? '';
+  const guestHost = pathname.startsWith('/host/');
+  const base = guestHost ? '/host/whiteboard' : '/teacher/whiteboard';
   const navigate = useNavigate();
   const theme = useWhiteboardTheme();
   const [topic, setTopic] = useState<string | null>(null);
@@ -141,7 +143,9 @@ export default function WhiteboardHost({
         <main className="wb-join">
           <p role="status">{error || 'Loading the whiteboard…'}</p>
           {error && (
-            <Link to="/teacher/whiteboard">Back to My Whiteboards</Link>
+            <Link to={guestHost ? '/whiteboard' : base}>
+              Back to My Whiteboards
+            </Link>
           )}
         </main>
       </div>
@@ -202,7 +206,7 @@ export default function WhiteboardHost({
   return (
     <div className="wb-app wb-host" data-theme={theme.value}>
       <header className="wb-topbar">
-        <Logo to="/teacher/whiteboard" />
+        <Logo to={guestHost ? '/whiteboard' : base} />
         <div className="wb-title">
           <strong>{session.title}</strong>
           {(session.class_name || session.topic) && (
@@ -322,16 +326,18 @@ export default function WhiteboardHost({
           ) : (
             <button
               className="wb-btn"
-              onClick={() => navigate('/teacher/whiteboard/report/' + id)}
+              onClick={() =>
+                navigate(guestHost ? '/whiteboard' : base + '/report/' + id)
+              }
             >
-              View report
+              {guestHost ? 'Return to Whiteboard' : 'View report'}
             </button>
           )}
         </div>
       </header>
 
       {!ended && (
-        <nav className="wb-controls" aria-label="Teacher controls">
+        <nav className="wb-controls" aria-label="Host controls">
           <button
             className="wb-btn"
             disabled={!!busy}
@@ -429,7 +435,7 @@ export default function WhiteboardHost({
             className="wb-btn"
             onClick={() =>
               window.open(
-                '#/teacher/whiteboard/project/' + id,
+                '#' + base + '/project/' + id,
                 'wb-projector',
                 'popup,width=1280,height=760',
               )

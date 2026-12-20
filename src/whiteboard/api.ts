@@ -24,6 +24,8 @@ export async function wb<T = unknown>(
     if (error.code === 'P0001') throw new Error(error.message);
     throw new Error('Could not reach the server. Check your connection.');
   }
+  if (action === 'join' && data && typeof data.join_error === 'string')
+    throw new Error(data.join_error);
   return data as T;
 }
 

@@ -20,6 +20,8 @@ export async function live<T = unknown>(
       throw new Error('ITCraft Live has not been set up on the server yet.');
     throw new Error(error.message);
   }
+  if (action === 'join' && data && typeof data.join_error === 'string')
+    throw new Error(data.join_error);
   return data as T;
 }
 
