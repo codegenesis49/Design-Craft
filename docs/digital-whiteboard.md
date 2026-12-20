@@ -75,6 +75,17 @@ Same pattern as ITCraft Live:
   chosen boards, and the answer and per-option counts once revealed and
   "Show model answer" is on) to every pupil's device. It is the same data as
   the projector minus the join code; it is not a screen share.
+- Timer (migration `20261216150000_whiteboard_timer.sql`): each round can
+  carry a countdown (`timer` action: start, add, stop). Every screen shows
+  the time of day and the countdown, corrected for the device clock with the
+  server time. Past zero it turns red and shows the overrun (e.g. -0:12).
+- Extension challenge (`extension` action): a follow-up round, question
+  origin `extension`, sent to pupils whose latest answer was submitted
+  before the timer ended (or to every pupil who submitted, with no timer).
+  Pupils see follow-ups and extensions beside their original board.
+- From this migration on, `public.whiteboard` is a small dispatcher for new
+  actions; everything else goes to `whiteboard.core` (not callable by
+  clients).
 - Join rate limits per network address: 200 attempts a minute and 60 failed
   attempts per 10 minutes (a school can share one address).
 - Pupil text is stored as typed (control characters removed, length capped)
@@ -84,7 +95,8 @@ Same pattern as ITCraft Live:
 
 1. **Apply the migrations** (need approval for production):
    `supabase/migrations/20261216090000_digital_whiteboard.sql` (applied
-   2026-12-16) and `20261216120000_whiteboard_multiple_choice.sql`.
+   2026-12-16), `20261216120000_whiteboard_multiple_choice.sql` (applied
+   2026-12-16) and `20261216150000_whiteboard_timer.sql`.
 2. **Realtime public channels.** In Supabase, Realtime settings, keep
    "Allow public access" on so the browser can listen for the change
    messages. If it is off, the app still works by polling.
