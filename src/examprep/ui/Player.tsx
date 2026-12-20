@@ -15,7 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import type { Item, Outcome } from '../types';
-import { contexts, getItem, getTopic, STYLE_LABEL } from '../bank';
+import { contexts, getItem, getTopic, OCR_FORMATS } from '../bank';
+import { ReadAloud, speakable } from './Reading';
 import { answered, mark } from '../marking';
 import { ResponseFor } from './Responses';
 import { Feedback } from './Feedback';
@@ -69,6 +70,7 @@ export function Player(p: PlayerProps) {
   }, [index]);
   if (!item) return <p role="status">No questions found.</p>;
   const topic = getTopic(item.topic);
+  const format = OCR_FORMATS.find((f) => f.id === item.format);
   const ctx = item.context ? contexts[item.context] : undefined;
   const prevCtx = index > 0 ? items[index - 1].context : undefined;
   const number = p.labels?.[item.id] ?? String(index + 1);
@@ -201,6 +203,10 @@ export function Player(p: PlayerProps) {
               </button>
               {scenarioOpen && (
                 <div className="ep-scenario-body">
+                  <ReadAloud
+                    text={speakable(ctx.paragraphs)}
+                    label="Read the scenario aloud"
+                  />
                   {ctx.paragraphs.map((t) => (
                     <p key={t}>{t}</p>
                   ))}
@@ -223,14 +229,25 @@ export function Player(p: PlayerProps) {
             style={{ '--topic': topic?.colour } as React.CSSProperties}
           >
             <div className="ep-q-meta">
-              <span className="ep-q-number">{number}</span>
-              <span className="ep-pill marks">
-                {item.marks} {item.marks === 1 ? 'mark' : 'marks'}
-              </span>
-              {topic && <span className="ep-pill topic">{topic.code}</span>}
-              {!exam && (
-                <span className="ep-pill quiet">{STYLE_LABEL[item.style]}</span>
+              {item.spec && (
+                <span className="ep-pill topic">
+                  {topic?.code} · {item.spec}
+                </span>
               )}
+              {!exam && format && (
+                <span className="ep-pill quiet">{format.name}</span>
+              )}
+              {!exam && item.section && (
+                <span className="ep-pill quiet">Section {item.section}</span>
+              )}
+              <ReadAloud
+                text={speakable([
+                  item.prompt,
+                  item.kind === 'choice' || item.kind === 'multi'
+                    ? item.options.join('. ')
+                    : undefined,
+                ])}
+              />
               <button
                 className={'ep-flag' + (p.flags.includes(item.id) ? ' on' : '')}
                 aria-pressed={p.flags.includes(item.id)}
@@ -240,9 +257,25 @@ export function Player(p: PlayerProps) {
                 {p.flags.includes(item.id) ? 'Flagged' : 'Flag'}
               </button>
             </div>
-            <h2 className="ep-q-prompt" tabIndex={-1}>
-              {item.prompt}
-            </h2>
+            <div className="ep-q-line">
+              <span className="ep-q-number" aria-hidden="true">
+                {number}
+                {item.part && <small>{item.part}</small>}
+              </span>
+              <h2 className="ep-q-prompt" tabIndex={-1}>
+                <span className="ep-sr">
+                  Question {number} {item.part ?? ''}.{' '}
+                </span>
+                {item.prompt}
+              </h2>
+              <span className="ep-q-marks">
+                [{item.marks}]
+                <span className="ep-sr">
+                  {' '}
+                  {item.marks === 1 ? 'mark' : 'marks'}
+                </span>
+              </span>
+            </div>
             {item.figure && item.kind !== 'label' && (
               <div className="ep-figure-box">
                 <Figure name={item.figure} />

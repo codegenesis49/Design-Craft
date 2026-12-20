@@ -33,6 +33,9 @@ export type Settings = {
   readable: boolean; // dyslexia-friendly spacing and font
   reduceMotion: boolean;
   practiceTimer: boolean; // show an optional session timer in practice
+  tint: 'cream' | 'white' | 'blue' | 'green' | 'grey';
+  font: 'lexend' | 'standard';
+  ruler: boolean; // reading ruler that follows the pointer
 };
 
 export type ExamState = {
@@ -70,6 +73,9 @@ export const emptyState = (): ExamState => ({
     readable: false,
     reduceMotion: false,
     practiceTimer: false,
+    tint: 'cream',
+    font: 'lexend',
+    ruler: false,
   },
   recent: [],
 });

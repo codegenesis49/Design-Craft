@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { findItems, getItem, getTopic } from '../bank';
+import { findItems, getItem, getTopic, R050_SPEC } from '../bank';
 import { rules } from '../insights';
 import { recordAttempt, toggle, type Store } from '../store';
 import type { Item, TopicStyle } from '../types';
@@ -28,6 +28,18 @@ const sortItems = (list: Item[]) =>
       (a.part ?? '').localeCompare(b.part ?? ''),
   );
 
+const sortPaper = (list: Item[]) =>
+  [...list].sort(
+    (a, b) =>
+      (a.section ?? 'B').localeCompare(b.section ?? 'B') ||
+      (a.context ?? '').localeCompare(b.context ?? '') ||
+      (a.group ?? '').localeCompare(b.group ?? '', undefined, {
+        numeric: true,
+      }) ||
+      (a.part ?? '').localeCompare(b.part ?? '') ||
+      a.difficulty - b.difficulty,
+  );
+
 export function Practice({ store }: { store: Store }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -38,6 +50,7 @@ export function Practice({ store }: { store: Store }) {
   const tag = params.get('tag') ?? undefined;
   const set = params.get('set');
   const kind = params.get('kind') ?? undefined;
+  const spec = params.get('spec') ?? undefined;
   const ids = useMemo(() => {
     if (params.get('ids'))
       return params
@@ -55,6 +68,7 @@ export function Practice({ store }: { store: Store }) {
           style,
           tag,
           kind: kind as Item['kind'] | undefined,
+          spec,
         });
     if (set === 'review')
       list = list.filter((i) => {
@@ -65,23 +79,31 @@ export function Practice({ store }: { store: Store }) {
           s.flags.includes(i.id)
         );
       });
+    // A spec-point session runs like a paper: Section A recall first, then
+    // the scenario questions with their parts kept together.
+    if (spec) return sortPaper(list).map((i) => i.id);
     return sortItems(list).map((i) => i.id);
     // The question list is fixed when the session opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
   const t = topic ? getTopic(topic) : undefined;
-  const title = tag
-    ? (rules.find((r) => r.tag === tag)?.title ?? 'Targeted practice')
-    : t
-      ? `${t.code} · ${sub ? t.subtopics.find((x) => x.id === sub)?.title : t.title}`
-      : kind === 'practical'
-        ? 'Practical questions'
-        : 'Practice';
-  const back = topic
-    ? `/examprep/topics/${topic}`
+  const specPoint = spec ? R050_SPEC.find((x) => x.code === spec) : undefined;
+  const title = specPoint
+    ? `${specPoint.code} ${specPoint.title}`
     : tag
-      ? '/examprep/revision'
-      : '/examprep';
+      ? (rules.find((r) => r.tag === tag)?.title ?? 'Targeted practice')
+      : t
+        ? `${t.code} · ${sub ? t.subtopics.find((x) => x.id === sub)?.title : t.title}`
+        : kind === 'practical'
+          ? 'Practical questions'
+          : 'Practice';
+  const back = specPoint
+    ? `/examprep/spec/j836-r050/${'r050-' + specPoint.topic.toLowerCase()}`
+    : topic
+      ? `/examprep/spec/j836-r050/${topic}`
+      : tag
+        ? '/examprep/revision'
+        : '/examprep';
   if (!ids.length)
     return (
       <div className="ep-empty">

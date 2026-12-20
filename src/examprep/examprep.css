@@ -3020,3 +3020,461 @@ button.ep-step:hover {
 .ep-parts { display: grid; gap: .9rem; }
 .ep-part { display: grid; gap: .35rem; }
 .ep-part-label { font-weight: 800; }
+
+/* =====================================================================
+   Paper design (Dec 2026 redesign): calm, dyslexia-friendly, exam-paper
+   look. Lexend by default, off-white tinted paper, dark grey (not black)
+   text, sentence case, left aligned, short lines and generous spacing.
+   ===================================================================== */
+.ep-app {
+  --ep-font: 'Lexend', 'Nunito', system-ui, sans-serif;
+  --ep-bg: #f6f1e4;
+  --ep-bg-2: #efe8d6;
+  --ep-card: #fffcf4;
+  --ep-ink: #23262f;
+  --ep-muted: #545a68;
+  --ep-line: #e2d9c4;
+  --ep-line-2: #cfc4aa;
+  --ep-primary: #22577a;
+  --ep-primary-2: #1a4561;
+  --ep-soft: #e3edf2;
+  --ep-shadow: 0 1px 2px rgb(60 50 20 / 6%), 0 4px 14px rgb(60 50 20 / 5%);
+  --ep-radius: 14px;
+  --ep-radius-sm: 10px;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  word-spacing: 0.04em;
+}
+.ep-app.font-standard {
+  --ep-font: 'Nunito', 'Inter', system-ui, sans-serif;
+}
+.ep-app.tint-white {
+  --ep-bg: #f5f6f8;
+  --ep-bg-2: #eceef2;
+  --ep-card: #ffffff;
+  --ep-line: #dde1e8;
+  --ep-line-2: #c9cfd9;
+}
+.ep-app.tint-blue {
+  --ep-bg: #e6eef7;
+  --ep-bg-2: #dbe5f1;
+  --ep-card: #f3f7fc;
+  --ep-line: #cbd8e8;
+  --ep-line-2: #b5c6dc;
+}
+.ep-app.tint-green {
+  --ep-bg: #e8f1e6;
+  --ep-bg-2: #dce9d9;
+  --ep-card: #f5faf3;
+  --ep-line: #cddfc9;
+  --ep-line-2: #b6cfb1;
+}
+.ep-app.tint-grey {
+  --ep-bg: #ebebea;
+  --ep-bg-2: #e0e0de;
+  --ep-card: #f7f7f5;
+  --ep-line: #d6d6d2;
+  --ep-line-2: #c2c2bd;
+}
+.ep-app[data-theme='dark'] {
+  --ep-bg: #17181c;
+  --ep-bg-2: #1f2126;
+  --ep-card: #22242a;
+  --ep-ink: #e9e6dd;
+  --ep-muted: #b3b0a6;
+  --ep-line: #34363d;
+  --ep-line-2: #45474f;
+  --ep-primary: #8cc2e6;
+  --ep-primary-2: #a9d3ef;
+  --ep-on-primary: #10151a;
+  --ep-soft: #1f2f3a;
+}
+.ep-app.readable {
+  line-height: 1.85;
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+}
+.ep-app h1,
+.ep-app h2,
+.ep-app h3,
+.ep-app h4 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.ep-app h1 {
+  font-weight: 700;
+  font-size: 1.85em;
+}
+.ep-app h2,
+.ep-app h3,
+.ep-app .ep-h3 {
+  font-weight: 600;
+}
+.ep-app p,
+.ep-app li {
+  max-width: 70ch;
+}
+.ep-overline {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+.ep-pill {
+  font-weight: 500;
+  font-size: 0.85em;
+}
+.ep-btn {
+  font-weight: 600;
+}
+.ep-page > * {
+  animation: none;
+}
+.ep-app :focus-visible {
+  outline: 3px solid #e0a100;
+  outline-offset: 2px;
+}
+
+/* ---- top bar ---- */
+.ep-top {
+  background: var(--ep-card);
+  backdrop-filter: none;
+}
+.ep-tabs a {
+  font-weight: 500;
+}
+
+/* ---- specification, topic and spec-point lists ---- */
+.ep-p-page {
+  max-width: 60em;
+  margin: 0 auto;
+}
+.ep-p-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-bottom: 1.2em;
+  font-weight: 500;
+  text-decoration: none;
+}
+.ep-p-back:hover {
+  text-decoration: underline;
+}
+.ep-p-head {
+  margin-bottom: 1.6em;
+}
+.ep-p-head h1 {
+  margin-bottom: 0.3em;
+}
+.ep-p-head p {
+  font-size: 1.08em;
+  color: var(--ep-muted);
+}
+.ep-p-kicker {
+  margin: 0 0 0.2em !important;
+  font-weight: 600;
+  color: var(--topic, var(--ep-primary)) !important;
+}
+.ep-p-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  margin-top: 1em;
+}
+.ep-p-h2 {
+  font-size: 1.25em !important;
+  margin: 1.6em 0 0.8em !important;
+}
+.ep-p-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75em;
+}
+.ep-p-list > li {
+  max-width: none;
+}
+.ep-p-row {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  width: 100%;
+  padding: 1.1em 1.3em;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ep-ink);
+  background: var(--ep-card);
+  border: 1.5px solid var(--ep-line);
+  border-left: 6px solid var(--topic, var(--ep-primary));
+  border-radius: var(--ep-radius);
+  font: inherit;
+  cursor: pointer;
+}
+a.ep-p-row:hover,
+button.ep-p-row:hover:not(:disabled) {
+  border-color: var(--ep-line-2);
+  border-left-color: var(--topic, var(--ep-primary));
+  background: color-mix(in srgb, var(--ep-card) 70%, var(--ep-soft));
+}
+.ep-p-row:disabled {
+  cursor: default;
+  opacity: 0.7;
+  border-left-color: var(--ep-line-2);
+}
+.ep-p-point {
+  cursor: default;
+}
+.ep-p-code {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 3.6em;
+  padding: 0.35em 0.6em;
+  border-radius: 10px;
+  background: var(--ep-bg-2);
+  font-weight: 700;
+  font-size: 1.05em;
+}
+.ep-p-code.topic {
+  background: color-mix(in srgb, var(--topic) 14%, var(--ep-card));
+  color: var(--ep-ink);
+}
+.ep-p-main {
+  flex: 1;
+  display: grid;
+  gap: 0.3em;
+  min-width: 0;
+}
+.ep-p-main strong {
+  font-weight: 600;
+  font-size: 1.1em;
+}
+.ep-p-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--ep-muted);
+  font-size: 0.95em;
+}
+.ep-p-go {
+  flex: none;
+  color: var(--ep-muted);
+}
+.ep-p-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+.ep-p-formats span {
+  padding: 0.1em 0.6em;
+  border-radius: 999px;
+  border: 1px solid var(--ep-line-2);
+  font-size: 0.85em;
+  color: var(--ep-muted);
+}
+.ep-p-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-size: 0.88em;
+  color: var(--ep-muted);
+}
+.ep-p-bar {
+  width: 9em;
+  height: 0.5em;
+  border-radius: 999px;
+  background: var(--ep-bg-2);
+  overflow: hidden;
+}
+.ep-p-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--topic, var(--ep-primary));
+}
+.ep-p-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8em;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: var(--ep-bg-2);
+  font-size: 0.85em;
+}
+.ep-p-switch {
+  display: inline-flex;
+  gap: 0.4em;
+  padding: 0.35em;
+  margin-bottom: 1.2em;
+  border-radius: 14px;
+  background: var(--ep-bg-2);
+}
+.ep-p-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.65em 1.3em;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ep-p-switch button[aria-selected='true'] {
+  background: var(--ep-card);
+  box-shadow: var(--ep-shadow);
+}
+@media (max-width: 640px) {
+  .ep-p-row {
+    flex-wrap: wrap;
+  }
+  .ep-p-point .ep-btn {
+    width: 100%;
+  }
+}
+
+/* ---- the question, laid out like an exam paper ---- */
+.ep-question {
+  border-radius: var(--ep-radius);
+  box-shadow: var(--ep-shadow);
+  max-width: 52em;
+  margin-inline: auto;
+}
+.ep-q-meta {
+  margin-bottom: 1.1em;
+}
+.ep-q-meta .ep-flag {
+  margin-left: auto;
+}
+.ep-q-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.9em;
+  align-items: start;
+  margin-bottom: 1.2em;
+}
+.ep-q-line .ep-q-number {
+  display: grid;
+  justify-items: center;
+  min-width: 2.4em;
+  height: auto;
+  padding: 0.1em 0.45em;
+  border-radius: 8px;
+  background: var(--ep-ink);
+  color: var(--ep-card);
+  font-weight: 700;
+  font-size: 1.1em;
+  line-height: 1.5;
+}
+.ep-q-line .ep-q-number small {
+  font-size: 0.75em;
+  font-weight: 600;
+}
+.ep-q-prompt {
+  font-size: 1.2em !important;
+  font-weight: 500 !important;
+  line-height: 1.6 !important;
+  margin: 0 !important;
+  max-width: 62ch;
+}
+.ep-q-marks {
+  font-weight: 700;
+  font-size: 1.1em;
+  white-space: nowrap;
+  padding-top: 0.1em;
+}
+.ep-scenario {
+  max-width: 52em;
+  margin-inline: auto;
+  border-left: 6px solid var(--ep-ink);
+}
+.ep-scenario-body p {
+  font-size: 1.05em;
+}
+.ep-choice {
+  border-radius: 10px;
+  min-height: 3.2em;
+}
+.ep-answer,
+textarea.ep-input {
+  line-height: 2em;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2em - 1px),
+    var(--ep-line-2) calc(2em - 1px),
+    var(--ep-line-2) 2em
+  );
+  background-attachment: local;
+  background-position: 0 0.7em;
+}
+
+/* ---- reading tools ---- */
+.ep-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.35em 0.8em;
+  border: 1.5px solid var(--ep-line-2);
+  border-radius: 999px;
+  background: var(--ep-card);
+  font-size: 0.88em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ep-tool.on {
+  border-color: var(--ep-primary);
+  background: var(--ep-soft);
+}
+.ep-scenario-body .ep-tool {
+  margin-bottom: 0.8em;
+}
+.ep-ruler {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.ep-ruler-top,
+.ep-ruler-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgb(20 20 30 / 28%);
+}
+.ep-ruler-top {
+  top: 0;
+}
+.ep-ruler-bottom {
+  bottom: 0;
+}
+.ep-tints button {
+  font-size: 0.85em !important;
+}
+.ep-tints .tint-cream {
+  background: #f6f1e4;
+}
+.ep-tints .tint-blue {
+  background: #e6eef7;
+}
+.ep-tints .tint-green {
+  background: #e8f1e6;
+}
+.ep-tints .tint-grey {
+  background: #ebebea;
+}
+.ep-tints .tint-white {
+  background: #ffffff;
+}
+@media print {
+  .ep-ruler {
+    display: none;
+  }
+}
+.ep-p-row strong {
+  color: var(--ep-ink);
+}
+.ep-p-point .ep-p-code {
+  align-self: flex-start;
+}

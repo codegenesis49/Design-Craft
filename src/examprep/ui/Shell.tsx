@@ -15,6 +15,7 @@ import { usePreference } from '../../sqlcraft/preferences';
 import { useLearning, home } from '../../learning/session';
 import type { Settings, Store } from '../store';
 import { qualifications } from '../bank';
+import { ReadingRuler } from './Reading';
 
 export function useTheme() {
   return usePreference(
@@ -37,7 +38,7 @@ export function Shell({
   const { user, visitor } = useLearning();
   const s = store.state.settings;
   const q = qualifications.find((x) => x.id === store.state.qualification);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     document.title = 'ExamPrep · ITCraft Lab';
   }, []);
@@ -45,6 +46,7 @@ export function Shell({
     <div
       className={
         'ep-app' +
+        ` tint-${s.tint} font-${s.font}` +
         (s.readable ? ' readable' : '') +
         (s.reduceMotion ? ' still' : '')
       }
@@ -72,28 +74,39 @@ export function Shell({
               <small>ITCraft Lab</small>
             </span>
           </Link>
-          {q && (
-            <Link
-              className="ep-qual-chip"
-              to="/examprep/qualifications"
-              aria-label={`Qualification: ${q.code} ${q.unit}. Change`}
-            >
-              {q.code} · {q.unit}
-            </Link>
-          )}
           <nav className="ep-tabs" aria-label="ExamPrep">
             <NavLink to="/examprep" end>
               <Home size={18} aria-hidden="true" />
-              <span>Home</span>
+              <span>Specifications</span>
             </NavLink>
-            <NavLink to="/examprep/topics">
-              <BookOpenCheck size={18} aria-hidden="true" />
-              <span>Topics</span>
-            </NavLink>
-            <NavLink to="/examprep/mocks">
-              <PenSquare size={18} aria-hidden="true" />
-              <span>Mocks</span>
-            </NavLink>
+            {q && (
+              <NavLink
+                to={`/examprep/spec/${q.id}`}
+                className={() =>
+                  pathname.startsWith('/examprep/spec/') &&
+                  !search.includes('view=papers')
+                    ? 'active'
+                    : ''
+                }
+              >
+                <BookOpenCheck size={18} aria-hidden="true" />
+                <span>Topics</span>
+              </NavLink>
+            )}
+            {q && (
+              <NavLink
+                to={`/examprep/spec/${q.id}?view=papers`}
+                className={() =>
+                  search.includes('view=papers') ||
+                  pathname.startsWith('/examprep/mocks')
+                    ? 'active'
+                    : ''
+                }
+              >
+                <PenSquare size={18} aria-hidden="true" />
+                <span>Full papers</span>
+              </NavLink>
+            )}
             <NavLink to="/examprep/progress">
               <BarChart3 size={18} aria-hidden="true" />
               <span>Progress</span>
@@ -126,6 +139,7 @@ export function Shell({
           </div>
         </header>
       )}
+      {s.ruler && <ReadingRuler />}
       {store.problem && (
         <p className="ep-alert ep-banner" role="alert">
           {store.problem}
@@ -169,7 +183,7 @@ function SettingsMenu({
       <button
         className="ep-icon big"
         aria-expanded={open}
-        aria-label="Reading settings"
+        aria-label="Reading and display settings"
         onClick={() => setOpen(!open)}
       >
         <Type size={18} />
@@ -189,6 +203,55 @@ function SettingsMenu({
               </button>
             ))}
           </div>
+          <p className="ep-overline">Background</p>
+          <div className="ep-seg ep-tints">
+            {(
+              [
+                ['cream', 'Cream'],
+                ['blue', 'Blue'],
+                ['green', 'Green'],
+                ['grey', 'Grey'],
+                ['white', 'White'],
+              ] as const
+            ).map(([t, label]) => (
+              <button
+                key={t}
+                className={'tint-' + t}
+                aria-pressed={settings.tint === t}
+                onClick={() => onChange({ tint: t })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="ep-overline">Font</p>
+          <div className="ep-seg">
+            <button
+              aria-pressed={settings.font === 'lexend'}
+              onClick={() => onChange({ font: 'lexend' })}
+              style={{ fontFamily: 'Lexend' }}
+            >
+              Lexend
+            </button>
+            <button
+              aria-pressed={settings.font === 'standard'}
+              onClick={() => onChange({ font: 'standard' })}
+              style={{ fontFamily: 'Nunito, system-ui' }}
+            >
+              Standard
+            </button>
+          </div>
+          <label className="ep-switch">
+            <input
+              type="checkbox"
+              checked={settings.ruler}
+              onChange={(e) => onChange({ ruler: e.target.checked })}
+            />
+            <span>
+              Reading ruler{' '}
+              <small>Shades all but the line you are reading</small>
+            </span>
+          </label>
           <label className="ep-switch">
             <input
               type="checkbox"
@@ -196,7 +259,7 @@ function SettingsMenu({
               onChange={(e) => onChange({ readable: e.target.checked })}
             />
             <span>
-              Easier reading <small>Wider spacing, cream background</small>
+              Extra spacing <small>More space between lines and words</small>
             </span>
           </label>
           <label className="ep-switch">
