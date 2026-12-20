@@ -28,6 +28,7 @@ import {
   type WrittenValue,
 } from '../marking';
 import { sameAnswer } from '../answers';
+import { LineMatch } from './LineMatch';
 import { Bank, Placement, Slot, Zone } from './Place';
 import { Figure } from './Art';
 import { Practical } from './Practical';
@@ -174,119 +175,17 @@ function Match({
   locked,
   reveal,
 }: ResponseProps<MatchItem>) {
-  const v = (value as MatchValue) ?? {};
-  const [active, setActive] = useState<number | null>(null);
-  const wrap = useRef<HTMLDivElement>(null);
-  const [lines, setLines] = useState<
-    { x1: number; y1: number; x2: number; y2: number; l: number }[]
-  >([]);
-  useLayoutEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const draw = () => {
-      const box = el.getBoundingClientRect();
-      const out: typeof lines = [];
-      for (const [k, r] of Object.entries(v)) {
-        const a = el.querySelector(`[data-left="${k}"]`);
-        const b = el.querySelector(`[data-right="${r}"]`);
-        if (!a || !b) continue;
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        out.push({
-          x1: ra.right - box.left,
-          y1: ra.top + ra.height / 2 - box.top,
-          x2: rb.left - box.left,
-          y2: rb.top + rb.height / 2 - box.top,
-          l: Number(k),
-        });
-      }
-      setLines(out);
-    };
-    draw();
-    const ro = new ResizeObserver(draw);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [value]);
-  const link = (r: number) => {
-    if (active === null) return;
-    const next: MatchValue = {};
-    for (const [k, x] of Object.entries(v)) if (x !== r) next[k] = x;
-    next[active] = r;
-    onChange(next);
-    setActive(null);
-  };
-  const unlink = (l: number) => {
-    const next = { ...v };
-    delete next[l];
-    onChange(next);
-  };
   return (
-    <div className="ep-match" ref={wrap}>
-      <p className="ep-tick-note" aria-live="polite">
-        {active === null
-          ? 'Choose a term on the left, then the description it links to.'
-          : `Now choose the description for “${item.left[active]}”.`}
-      </p>
-      <svg className="ep-match-lines" aria-hidden="true">
-        {lines.map((ln) => (
-          <line
-            key={ln.l}
-            {...ln}
-            className={
-              reveal ? (v[ln.l] === item.pairs[ln.l] ? 'good' : 'bad') : ''
-            }
-          />
-        ))}
-      </svg>
-      <ul className="ep-match-col" aria-label="Terms">
-        {item.left.map((l, i) => (
-          <li key={l}>
-            <button
-              type="button"
-              data-left={i}
-              disabled={locked}
-              aria-pressed={active === i}
-              className={
-                'ep-match-item ' +
-                (active === i ? 'active ' : '') +
-                (v[i] !== undefined ? 'linked' : '')
-              }
-              onClick={() =>
-                v[i] !== undefined && active !== i
-                  ? unlink(i)
-                  : setActive(active === i ? null : i)
-              }
-            >
-              {l}
-              {v[i] !== undefined && (
-                <span className="ep-sr">
-                  {' '}
-                  linked to {item.right[v[i]]}. Select to remove the line.
-                </span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <ul className="ep-match-col" aria-label="Descriptions">
-        {item.right.map((r, j) => (
-          <li key={r}>
-            <button
-              type="button"
-              data-right={j}
-              disabled={locked || active === null}
-              className={
-                'ep-match-item right ' +
-                (Object.values(v).includes(j) ? 'linked' : '')
-              }
-              onClick={() => link(j)}
-            >
-              {r}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <LineMatch
+      id={item.id}
+      left={item.left}
+      right={item.right}
+      value={(value as MatchValue) ?? {}}
+      onChange={onChange}
+      many={item.many}
+      locked={locked}
+      answer={reveal ? item.pairs : undefined}
+    />
   );
 }
 
@@ -603,25 +502,45 @@ function Categorise({
         label="Cards to sort"
         onReturn={(t) => place(t)}
       />
-      <div
-        className="ep-zones"
-        style={{ '--cols': item.categories.length } as React.CSSProperties}
-      >
-        {item.categories.map((cat, ci) => (
-          <Zone
-            key={cat}
-            title={cat}
-            tokens={order
-              .filter((i) => v[i] === ci)
-              .map((i) => item.cards[i].text)}
-            onPlace={(t) => place(t, ci)}
-            onRemove={(t) => place(t)}
-            status={
-              reveal ? (t) => item.cards[index(t)].category === ci : undefined
+      {(
+        item.groups ?? [
+          { label: '', categories: item.categories.map((_, i) => i) },
+        ]
+      ).map((g) => (
+        <div key={g.label || 'all'} className={g.label ? 'ep-zone-group' : ''}>
+          {g.label && <p className="ep-zone-group-title">{g.label}</p>}
+          <div
+            className="ep-zones"
+            style={
+              {
+                '--cols': Math.min(4, g.categories.length),
+              } as React.CSSProperties
             }
-          />
-        ))}
-      </div>
+          >
+            {g.categories.map((ci) => (
+              <Zone
+                key={ci}
+                title={item.categories[ci]}
+                tokens={order
+                  .filter((i) => v[i] === ci)
+                  .map((i) => item.cards[i].text)}
+                onPlace={(t) => place(t, ci)}
+                onRemove={(t) => place(t)}
+                status={
+                  reveal
+                    ? (t) => item.cards[index(t)].category === ci
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+      {item.cards.some((c) => c.category < 0) && !locked && (
+        <p className="ep-support-note">
+          Some cards belong in none of the groups. Leave them in the bank.
+        </p>
+      )}
     </Placement>
   );
 }

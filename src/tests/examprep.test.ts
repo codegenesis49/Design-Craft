@@ -363,7 +363,7 @@ describe('bank integrity', () => {
         expect(i.answers.every((a) => a < i.options.length)).toBe(true);
       if (i.kind === 'match') {
         expect(i.pairs.length).toBe(i.left.length);
-        expect(new Set(i.pairs).size).toBe(i.pairs.length);
+        if (!i.many) expect(new Set(i.pairs).size).toBe(i.pairs.length);
       }
       if (i.kind === 'label' && i.bank)
         for (const l of i.labels)
@@ -422,5 +422,104 @@ describe('accepted-answer normalisation (round 3)', async () => {
     expect(o.score).toBe(1);
     const o2 = mark(item, { answers: ['NAS', 'Cloud-storage.'] });
     expect(o2.score).toBe(2);
+  });
+});
+
+describe('round 3: papers, support levels, classification, matching', async () => {
+  const { papers, getItem, allItems } = await import('../examprep/bank');
+  const support = await import('../examprep/support');
+  it('every full paper is 90 minutes and 70 marks at its own support level', () => {
+    expect(papers.length).toBeGreaterThanOrEqual(6);
+    for (const p of papers) {
+      const ids = p.sections.flatMap((s) => s.items);
+      for (const id of ids) expect(getItem(id), id).toBeTruthy();
+      const raw = ids.reduce((n, id) => n + getItem(id)!.marks, 0);
+      const asked = ids.reduce(
+        (n, id) => n + support.paperItem(p, id)!.marks,
+        0,
+      );
+      expect(raw, p.id).toBe(70);
+      expect(asked, p.id).toBe(70);
+      expect(p.minutes).toBe(90);
+      // Every scenario section uses items written for that scenario.
+      if (p.series === 'guided' && p.number === 1) continue;
+      if (p.id === 'tool-library') continue;
+      for (const s of p.sections.filter((x) => x.context))
+        for (const id of s.items)
+          expect(getItem(id)!.context, id).toBe(s.context);
+    }
+  });
+  it('papers are named by level and no question appears in two papers', () => {
+    const seen = new Map<string, string>();
+    for (const p of papers) {
+      expect(support.paperName(p)).toMatch(
+        /^(Guided Practice|Intermediate Practice|Independent Practice Paper|Mock Examination|Mastery Challenge) \d\d$/,
+      );
+      for (const id of p.sections.flatMap((s) => s.items)) {
+        expect(seen.get(id), `${id} in ${p.id}`).toBeUndefined();
+        seen.set(id, p.id);
+      }
+    }
+  });
+  it('guided and independent support change the question, not the bank', () => {
+    const shortItem = getItem('fm-16b')!;
+    const guided = support.applySupport(shortItem, 'full');
+    const bare = support.applySupport(shortItem, 'none');
+    expect(guided.kind === 'short' && guided.bank?.length).toBeGreaterThan(2);
+    expect(bare.kind === 'short' && bare.bank).toBeFalsy();
+    // A table whose word bank is a practice aid is typed from memory.
+    const t = getItem('os-15a')!;
+    const typed = support.applySupport(t, 'none');
+    expect(typed.kind === 'table' && typed.recall && !typed.bank).toBe(true);
+    // ...but an OCR "choose from the list" table keeps its list.
+    const f06 = support.applySupport(getItem('fm-16a')!, 'none');
+    expect(f06.kind === 'table' && f06.bank?.length).toBeGreaterThan(0);
+    // Written answers get sentence starters only in guided practice.
+    const w = getItem('fm-17')!;
+    expect(
+      (support.applySupport(w, 'full') as any).starters.length,
+    ).toBeGreaterThan(0);
+    expect((support.applySupport(w, 'reduced') as any).starters).toBeFalsy();
+    // Hints are removed under exam conditions.
+    const withHint = allItems.find((i) => i.hint)!;
+    expect(support.applySupport(withHint, 'none').hint).toBeUndefined();
+    // The bank item itself is unchanged.
+    expect((getItem('fm-16b') as any).bank).toBeUndefined();
+  });
+  it('typed recall answers in a table are marked with the accepted answers', () => {
+    const t = support.applySupport(getItem('os-15a')!, 'none');
+    const o = mark(t, {
+      cells: { '0-1': 'antivirus', '1-1': 'key cards', '2-1': 'Training' },
+      self: { '0-2': true, '1-2': true, '2-2': true },
+    });
+    expect(o.score).toBe(6);
+  });
+  it('storage classification marks one per category and reports item accuracy', () => {
+    const it2 = getItem('r3-cls-storage-two')!;
+    const all = { 0: 0, 1: 0, 2: 0, 3: 1, 4: 1 };
+    expect(mark(it2, all).score).toBe(2);
+    // One logical item misplaced: physical still all right, logical not.
+    const oneWrong = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 1 };
+    const o = mark(it2, oneWrong);
+    expect(o.score).toBe(0);
+    expect(o.accuracy).toEqual({ right: 4, of: 5 });
+    const big = getItem('r3-cls-storage-all')!;
+    const right: Record<number, number> = {};
+    (big as any).cards.forEach((c: any, i: number) => {
+      if (c.category >= 0) right[i] = c.category;
+    });
+    expect(mark(big, right).score).toBe(3);
+    // Placing the distractor spoils its category.
+    expect(mark(big, { ...right, 9: 0 }).score).toBe(2);
+  });
+  it('many-to-one line matching marks each line', () => {
+    const m = getItem('r3-lm-checks')!;
+    expect(mark(m, { 0: 0, 1: 1, 2: 0, 3: 1, 4: 0 }).score).toBe(5);
+    expect(mark(m, { 0: 1, 1: 1 }).score).toBe(1);
+  });
+  it('legislation requests distinguish personal data from FOI', () => {
+    const it3 = getItem('cn-19a')!;
+    expect(mark(it3, { 0: 0, 1: 1, 2: 2, 3: 0 }).score).toBe(4);
+    expect(mark(it3, { 0: 1, 1: 1, 2: 1, 3: 0 }).score).toBe(2);
   });
 });

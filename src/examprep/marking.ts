@@ -316,11 +316,23 @@ export function markLabel(item: LabelItem, value: unknown): Outcome {
 export function markCategorise(item: CategoriseItem, value: unknown): Outcome {
   const v = (value as Record<string, number>) ?? {};
   const tags = new Set<string>();
-  let score = 0;
-  const lines = item.cards.map((card, i) => {
+  let right = 0;
+  let wrongDistractors = 0;
+  const lines: Outcome['lines'] = item.cards.map((card, i) => {
     const got = v[i];
+    if (card.category < 0) {
+      const ok = got === undefined;
+      if (!ok) wrongDistractors++;
+      return {
+        ok,
+        label: card.text,
+        detail: ok
+          ? `Correctly left out. ${card.why}`
+          : `Not ${item.categories[got]}: it belongs in none of the groups. ${card.why}`,
+      };
+    }
     const ok = got === card.category;
-    if (ok) score++;
+    if (ok) right++;
     else if (got !== undefined) {
       const trap = item.traps?.[item.categories[got]];
       if (trap) tags.add(trap);
@@ -333,8 +345,35 @@ export function markCategorise(item: CategoriseItem, value: unknown): Outcome {
         : `${got === undefined ? 'Not placed. ' : `Not ${item.categories[got]}. `}${item.categories[card.category]}: ${card.why}`,
     };
   });
-  const scaled = Math.round((score / item.cards.length) * item.marks);
-  return { score: scaled, max: item.marks, auto: true, lines, tags: [...tags] };
+  const real = item.cards.filter((c) => c.category >= 0).length;
+  let score: number;
+  const policy = item.policy ?? 'scaled';
+  if (policy === 'per-category') {
+    score = item.categories.filter((_, ci) =>
+      item.cards.every((c, i) =>
+        c.category === ci ? v[i] === ci : v[i] !== ci,
+      ),
+    ).length;
+    lines.push({
+      ok: null,
+      label: 'Marking',
+      detail: `One mark for each group with all of its items, and only its items: ${score} of ${item.categories.length}.`,
+    });
+  } else if (policy === 'per-card') {
+    score = Math.max(0, right - wrongDistractors);
+  } else {
+    score = Math.round(
+      (Math.max(0, right - wrongDistractors) / real) * item.marks,
+    );
+  }
+  return {
+    score: Math.min(item.marks, score),
+    max: item.marks,
+    auto: true,
+    lines,
+    tags: [...tags],
+    accuracy: { right, of: real },
+  };
 }
 
 export function hierarchyTarget(item: HierarchyItem, token: string): string {

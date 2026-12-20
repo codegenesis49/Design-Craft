@@ -145,6 +145,8 @@ export type MatchItem = ItemBase & {
   left: string[];
   right: string[]; // may include options that are not used
   pairs: number[]; // pairs[i] = index in right for left[i]
+  /** Several left items may link to the same right item. */
+  many?: boolean;
   why?: string;
 };
 
@@ -191,8 +193,17 @@ export type LabelItem = ItemBase & {
 export type CategoriseItem = ItemBase & {
   kind: 'categorise';
   categories: string[];
+  /** category -1: a distractor that belongs in none of the categories. */
   cards: { text: string; category: number; why: string }[];
   traps?: Record<string, string>;
+  /** Headings that group categories, e.g. Physical: Internal, External. */
+  groups?: { label: string; categories: number[] }[];
+  /**
+   * scaled (default): marks in proportion to cards placed correctly.
+   * per-card: one mark per card; each distractor placed cancels a mark.
+   * per-category: one mark for each category whose cards are all, and only, there.
+   */
+  policy?: 'scaled' | 'per-card' | 'per-category';
 };
 
 export type HierarchyItem = ItemBase & {
@@ -223,6 +234,11 @@ export type PracticalItem = ItemBase & {
   brief: string;
   requirements: string[];
   criteria: MarkPoint[];
+  /**
+   * Guided tasks start from a partial canvas with a word bank; independent
+   * tasks start empty. Support level can add or remove the scaffold.
+   */
+  scaffold?: { start: 'empty' | 'partial'; words?: string[] };
 };
 
 export type Item =
@@ -287,4 +303,6 @@ export type Outcome = {
   pending?: boolean; // written answer not yet self-assessed
   lines: { ok: boolean | null; label: string; detail: string }[];
   tags: string[]; // misconception tags triggered
+  /** Per-item accuracy where the marks are awarded per group. */
+  accuracy?: { right: number; of: number };
 };
