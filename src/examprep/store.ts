@@ -61,6 +61,10 @@ export type ExamState = {
   }[];
   settings: Settings;
   recent: { id: string; at: string }[];
+  /** Flashcard progress by card id and version (flash.ts). */
+  cards?: Record<string, import('./flash').CardState>;
+  /** Bookmarked flashcard ids. */
+  cardMarks?: string[];
 };
 
 const KEY = 'examprep.v1';

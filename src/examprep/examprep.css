@@ -3720,3 +3720,240 @@ textarea.ep-input {
   opacity: 0.8;
 }
 .ep-match-lines line.bad { stroke-dasharray: none; }
+
+/* ---- Round 3: flashcards ---- */
+.ep-field {
+  display: grid;
+  gap: 0.3em;
+  font-weight: 600;
+}
+.ep-fc-builder {
+  display: grid;
+  gap: 1em;
+  margin: 1.4em 0 2em;
+}
+.ep-fc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+  gap: 1em;
+}
+.ep-fc-kinds,
+.ep-fc-opt {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  align-items: center;
+}
+.ep-fc-kinds legend,
+.ep-fc-opt legend {
+  font-weight: 700;
+  margin-bottom: 0.4em;
+}
+.ep-chip[aria-pressed='true'] {
+  border-color: var(--ep-primary);
+  background: var(--ep-soft);
+  color: var(--ep-primary);
+}
+.ep-fc-bar {
+  display: flex;
+  height: 8px;
+  margin-top: 0.5em;
+  border-radius: 99px;
+  background: var(--ep-line);
+  overflow: hidden;
+}
+.ep-fc-bar .secure {
+  background: var(--ep-good);
+}
+.ep-fc-bar .learning {
+  background: var(--ep-primary);
+  opacity: 0.6;
+}
+.ep-fc-study {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  background: var(--ep-bg);
+}
+.ep-fc-top {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.6em clamp(0.75em, 2vw, 1.5em);
+  background: var(--ep-card);
+  border-bottom: 1px solid var(--ep-line);
+}
+.ep-fc-stage {
+  width: min(44em, 100% - 2em);
+  margin: 0 auto;
+  padding: 2em 0 3em;
+  display: grid;
+  gap: 1.1em;
+  justify-items: center;
+  align-content: start;
+}
+.ep-fc-card {
+  width: 100%;
+  perspective: 1400px;
+}
+.ep-fc-inner {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 17em;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+div.ep-fc-inner {
+  cursor: default;
+}
+.ep-fc-card.flipped .ep-fc-inner {
+  transform: rotateY(180deg);
+}
+.ep-fc-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8em;
+  padding: 1.6em 1.8em;
+  border-radius: 20px;
+  border: 1.5px solid var(--ep-line);
+  background: var(--ep-card);
+  box-shadow: var(--ep-shadow-lg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.ep-fc-face.back {
+  transform: rotateY(180deg);
+  border-color: var(--ep-primary);
+}
+.ep-fc-face.back.good {
+  border-color: var(--ep-good);
+  background: var(--ep-good-bg);
+}
+.ep-fc-face.back.bad {
+  border-color: var(--ep-bad);
+}
+.ep-fc-inner:focus-visible .ep-fc-face {
+  box-shadow: var(--ep-focus);
+}
+.ep-fc-kind {
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--ep-muted);
+  text-transform: none;
+}
+.ep-fc-text {
+  font-size: 1.35em;
+  font-weight: 600;
+  line-height: 1.45;
+  max-width: 32em;
+}
+.ep-fc-note {
+  color: var(--ep-muted);
+  font-size: 0.95em;
+}
+.ep-fc-art {
+  width: 11em;
+  height: auto;
+}
+.ep-fc-figure {
+  display: block;
+  max-width: 22em;
+}
+.ep-app.still .ep-fc-inner {
+  transform: none !important;
+}
+.ep-app.still .ep-fc-card .ep-fc-face.back {
+  transform: none;
+  display: none;
+}
+.ep-app.still .ep-fc-card.flipped .ep-fc-face.back {
+  display: flex;
+}
+.ep-app.still .ep-fc-card.flipped .ep-fc-face.front {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep-fc-inner {
+    transform: none !important;
+  }
+  .ep-fc-face.back {
+    transform: none;
+    display: none;
+  }
+  .ep-fc-card.flipped .ep-fc-face.back {
+    display: flex;
+  }
+  .ep-fc-card.flipped .ep-fc-face.front {
+    display: none;
+  }
+}
+.ep-fc-type {
+  width: 100%;
+  display: grid;
+  gap: 0.6em;
+}
+.ep-fc-verdict {
+  margin: 0;
+  font-weight: 700;
+}
+.ep-fc-verdict.good {
+  color: var(--ep-good);
+}
+.ep-fc-verdict.bad {
+  color: var(--ep-bad);
+}
+.ep-fc-rate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  justify-content: center;
+}
+.ep-fc-rate .ep-btn {
+  min-width: 9em;
+}
+.ep-fc-again {
+  border-color: var(--ep-bad);
+}
+.ep-fc-unsure {
+  border-color: var(--ep-flag);
+}
+.ep-fc-got {
+  border-color: var(--ep-good);
+}
+.ep-fc-rate kbd,
+.ep-fc-stage kbd {
+  font: inherit;
+  font-size: 0.8em;
+  padding: 0 0.4em;
+  border: 1px solid var(--ep-line-2);
+  border-radius: 5px;
+}
+.ep-fc-nav {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ep-fc-keys {
+  text-align: center;
+}
+.ep-fc-opt .ep-seg {
+  flex-wrap: wrap;
+}
+.ep-fc-opt .ep-seg button {
+  white-space: nowrap;
+}

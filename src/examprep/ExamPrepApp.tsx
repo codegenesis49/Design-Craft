@@ -16,11 +16,13 @@ import { Practice, PracticalList } from './ui/Practice';
 import { Extended, TechniqueHome, TechniqueWord } from './ui/Technique';
 import { MockList, MockResults, MockSit, MockStart } from './ui/Mocks';
 import { Progress, Revision } from './ui/Progress';
+import { FlashHome, FlashStudy } from './ui/Flashcards';
 
 // Full-screen pages: the question player hides the top bar so learners focus.
 const FOCUS = [
   /^\/examprep\/practice\/?$/,
   /^\/examprep\/mocks\/[^/]+\/sit\/?$/,
+  /^\/examprep\/flashcards\/study\/?$/,
 ];
 
 function NotFound() {
@@ -83,6 +85,14 @@ function Pages({ store }: { store: Store }) {
       <Route
         path="/examprep/mocks/:paper/results"
         element={<MockResults store={store} />}
+      />
+      <Route
+        path="/examprep/flashcards"
+        element={<FlashHome store={store} />}
+      />
+      <Route
+        path="/examprep/flashcards/study"
+        element={<FlashStudy store={store} />}
       />
       <Route path="/examprep/progress" element={<Progress store={store} />} />
       <Route path="/examprep/revision" element={<Revision store={store} />} />

@@ -523,3 +523,79 @@ describe('round 3: papers, support levels, classification, matching', async () =
     expect(mark(it3, { 0: 1, 1: 1, 2: 1, 3: 0 }).score).toBe(2);
   });
 });
+
+describe('flashcards (round 3)', async () => {
+  const { flashcards } = await import('../examprep/bank/flashcards');
+  const flash = await import('../examprep/flash');
+  const { topics, R050_SPEC, allItems } = await import('../examprep/bank');
+  it('cover every topic area and spec point with several cards, linked to the hierarchy', () => {
+    const ids = new Set<string>();
+    for (const c of flashcards) {
+      expect(ids.has(c.id), c.id).toBe(false);
+      ids.add(c.id);
+      const t = topics.find((x) => x.id === c.topic);
+      expect(t, c.id).toBeTruthy();
+      expect(
+        t!.subtopics.some((s) => s.id === c.subtopic),
+        c.id,
+      ).toBe(true);
+      expect(
+        R050_SPEC.some((p) => p.code === c.spec),
+        c.id,
+      ).toBe(true);
+    }
+    for (const p of R050_SPEC)
+      expect(
+        flashcards.filter((c) => c.spec === p.code).length,
+        p.code,
+      ).toBeGreaterThanOrEqual(2);
+    expect(flashcards.length).toBeGreaterThan(150);
+  });
+  it('typed answers only on short recall cards, never containing exam keys', () => {
+    for (const c of flashcards) {
+      if (['advdis', 'compare', 'misconception', 'command'].includes(c.kind))
+        expect(c.answers, c.id).toBeUndefined();
+      for (const a of c.answers ?? []) expect(a.length).toBeLessThan(60);
+    }
+    // No card text copies a whole model answer from the question bank.
+    const models = allItems
+      .map((i) => ('model' in i && i.model ? i.model : ''))
+      .filter((m) => m.length > 60);
+    for (const c of flashcards)
+      for (const m of models)
+        expect(m.includes(c.back) && c.back.length > 60).toBe(false);
+  });
+  it('spaced repetition: Again resets, Got it lengthens, wrong typing never promotes', () => {
+    const now = new Date('2027-01-01T09:00:00Z');
+    let s = flash.rate(undefined, 'got', { now });
+    expect(s.box).toBe(1);
+    s = flash.rate(s, 'got', { now });
+    expect(s.box).toBe(2);
+    expect(new Date(s.due).getTime() - now.getTime()).toBe(3 * 86_400_000);
+    s = flash.rate(s, 'again', { now });
+    expect(s.box).toBe(0);
+    const w = flash.rate(s, 'got', { now, typed: false });
+    expect(w.box).toBe(0);
+    expect(w.typed).toBe(1);
+    expect(w.typedRight).toBe(0);
+  });
+  it('a card is secure only after spaced success and a correct typed recall', () => {
+    const c = flashcards.find((x) => x.answers)!;
+    let s = flash.rate(undefined, 'got');
+    s = flash.rate(s, 'got');
+    s = flash.rate(s, 'got');
+    expect(flash.cardLevel(c, s)).toBe('learning'); // never typed
+    s = flash.rate(s, 'got', { typed: true });
+    expect(flash.cardLevel(c, s)).toBe('secure');
+  });
+  it('weak question results recommend flashcards for that spec point', () => {
+    const st: any = { attempts: {}, cards: {} };
+    const soc = allItems.filter((i) => i.spec === '4.1').slice(0, 3);
+    for (const i of soc)
+      st.attempts[i.id] = [
+        { at: '', score: 0, max: i.marks, auto: true, mode: 'practice' },
+      ];
+    const weak = flash.weakSpecs(st);
+    expect(weak[0].spec).toBe('4.1');
+  });
+});
