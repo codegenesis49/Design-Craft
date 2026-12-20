@@ -1,0 +1,230 @@
+import { describe, expect, it } from 'vitest';
+import {
+  allItems,
+  contexts,
+  findItems,
+  getItem,
+  papers,
+  topics,
+  toLiveQuestion,
+  toWhiteboardQuestion,
+} from '../examprep/bank';
+import {
+  hierarchyTarget,
+  hierarchyScored,
+  mark,
+  markShort,
+  markTable,
+  checkTestData,
+  normalise,
+} from '../examprep/marking';
+import {
+  recommendations,
+  topicEvidence,
+  nextActivity,
+} from '../examprep/insights';
+import { emptyState, recordAttempt, type ExamState } from '../examprep/store';
+import type { Item } from '../examprep/types';
+
+/** The full-mark answer for each auto-marked kind. */
+function perfect(item: Item): unknown {
+  switch (item.kind) {
+    case 'choice':
+      return item.answer;
+    case 'short':
+      return { answers: item.accept.slice(0, item.answers).map((g) => g[0]) };
+    case 'label':
+      return Object.fromEntries(item.labels.map((l) => [l.id, l.answer[0]]));
+    case 'categorise':
+      return Object.fromEntries(item.cards.map((c, i) => [i, c.category]));
+    case 'hierarchy':
+      return Object.fromEntries(
+        hierarchyScored(item).map((t) => [t, hierarchyTarget(item, t)]),
+      );
+    default:
+      return undefined;
+  }
+}
+
+describe('ExamPrep bank', () => {
+  it('has unique ids and valid topics, sub-topics and contexts', () => {
+    const ids = allItems.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const item of allItems) {
+      const topic = topics.find((t) => t.id === item.topic);
+      expect(topic, item.id).toBeTruthy();
+      expect(
+        topic!.subtopics.some((s) => s.id === item.subtopic),
+        item.id,
+      ).toBe(true);
+      if (item.context) expect(contexts[item.context], item.id).toBeTruthy();
+      expect(item.marks, item.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('covers all six R050 topic areas', () => {
+    expect(topics.map((t) => t.code)).toEqual([
+      'TA1',
+      'TA2',
+      'TA3',
+      'TA4',
+      'TA5',
+      'TA6',
+    ]);
+    for (const t of topics)
+      expect(findItems({ topic: t.id }).length, t.code).toBeGreaterThanOrEqual(
+        5,
+      );
+  });
+
+  it('builds mock papers worth 70 marks from existing items', () => {
+    for (const p of papers) {
+      const items = p.sections.flatMap((s) => s.items);
+      for (const id of items)
+        expect(getItem(id), `${p.id}: ${id}`).toBeTruthy();
+      const total = items.reduce((n, id) => n + getItem(id)!.marks, 0);
+      expect(total, p.id).toBe(70);
+      expect(p.minutes).toBe(90);
+    }
+  });
+
+  it('gives full marks for the correct answer to every auto-marked item', () => {
+    for (const item of allItems) {
+      const v = perfect(item);
+      if (v === undefined) continue;
+      const o = mark(item, v);
+      expect(o.score, item.id).toBe(item.marks);
+      expect(o.max, item.id).toBe(item.marks);
+      expect(o.tags, item.id).toEqual([]);
+    }
+  });
+
+  it('gives no marks for blank answers', () => {
+    for (const item of allItems)
+      expect(mark(item, undefined).score, item.id).toBe(0);
+  });
+
+  it('never auto-awards marks for written or practical work', () => {
+    for (const item of allItems.filter(
+      (i) => i.kind === 'written' || i.kind === 'practical',
+    )) {
+      const o = mark(item, { text: 'A long answer that mentions everything.' });
+      expect(o.pending, item.id).toBe(true);
+      expect(o.auto).toBe(false);
+      expect(o.score).toBe(0);
+    }
+  });
+
+  it('adapts choice items for ITCraft Live and whiteboards', () => {
+    const choice = allItems.find((i) => i.kind === 'choice')!;
+    expect(toLiveQuestion(choice)).toBeTruthy();
+    expect(toWhiteboardQuestion(choice)).toBeTruthy();
+  });
+});
+
+describe('ExamPrep marking rules', () => {
+  const short = allItems.find(
+    (i) => i.kind === 'short' && i.answers >= 2 && i.accept.length >= 2,
+  );
+
+  it('does not give two marks for the same idea twice', () => {
+    if (!short || short.kind !== 'short') return;
+    const same = short.accept[0][0];
+    const o = markShort(short, { answers: Array(short.answers).fill(same) });
+    expect(o.score).toBe(1);
+  });
+
+  it('flags unrecognised short answers for the learner to check, not as wrong', () => {
+    if (!short || short.kind !== 'short') return;
+    const o = markShort(short, { answers: ['zzqv unusual wording'] });
+    expect(o.lines[0].ok).toBeNull();
+    expect(o.auto).toBe(false);
+  });
+
+  it('normalises case, spacing and punctuation', () => {
+    expect(normalise('  Range   Check! ')).toBe(normalise('range check'));
+  });
+
+  it('checks test data against the boundary rules', () => {
+    const cell = { check: 'boundary', min: 1, max: 10 } as const;
+    expect(checkTestData(cell as never, '10')).toBe(true);
+    expect(checkTestData(cell as never, '11')).toBe(false);
+  });
+
+  it('marks a table cell by cell', () => {
+    const table = allItems.find((i) => i.kind === 'table');
+    if (!table || table.kind !== 'table') return;
+    const o = markTable(table, { cells: {} });
+    expect(o.score).toBe(0);
+    expect(o.max).toBe(table.marks);
+  });
+});
+
+describe('ExamPrep progress and mastery', () => {
+  const ta3 = topics.find((t) => t.code === 'TA3')!;
+
+  const answer = (s: ExamState, items: Item[], right: boolean) =>
+    items.reduce((st, item) => {
+      const v = right ? perfect(item) : undefined;
+      return recordAttempt(st, item.id, mark(item, v));
+    }, s);
+
+  it('shows no mastery or invented stats for a new student', () => {
+    const s = emptyState();
+    for (const t of topics) {
+      const e = topicEvidence(t, s);
+      expect(e.mastery).toBeNull();
+      expect(e.accuracy).toBeNull();
+      expect(e.attempted).toBe(0);
+    }
+    expect(recommendations(s)).toEqual([]);
+    expect(nextActivity(s, topics).kind).toBe('topic');
+  });
+
+  it('does not award high mastery from one-mark questions alone', () => {
+    const easy = findItems({ topic: ta3.id }).filter(
+      (i) => i.marks === 1 && perfect(i) !== undefined,
+    );
+    expect(easy.length).toBeGreaterThanOrEqual(6);
+    const s = answer(emptyState(), easy, true);
+    const e = topicEvidence(ta3, s);
+    expect(e.accuracy).toBe(1);
+    expect(e.mastery).toBe('Developing');
+  });
+
+  it('uses first attempts, so retrying does not inflate mastery', () => {
+    const items = findItems({ topic: ta3.id })
+      .filter((i) => perfect(i) !== undefined)
+      .slice(0, 6);
+    let s = answer(emptyState(), items, false);
+    s = answer(s, items, true);
+    expect(topicEvidence(ta3, s).accuracy).toBe(0);
+  });
+
+  it('recommends revision once a misconception repeats', () => {
+    const trapped = allItems.filter(
+      (i) => i.kind === 'choice' && i.traps && Object.keys(i.traps).length,
+    );
+    const byTag = new Map<string, Item[]>();
+    for (const i of trapped)
+      if (i.kind === 'choice')
+        for (const [idx, tag] of Object.entries(i.traps!))
+          byTag.set(tag, [
+            ...(byTag.get(tag) ?? []),
+            { ...i, answer: i.answer, _pick: Number(idx) } as Item,
+          ]);
+    const [tag, list] =
+      [...byTag.entries()].find(([, l]) => l.length >= 2) ?? [];
+    if (!tag || !list) return;
+    let s = emptyState();
+    for (const i of list.slice(0, 2)) {
+      const real = getItem(i.id)!;
+      s = recordAttempt(
+        s,
+        real.id,
+        mark(real, (i as unknown as { _pick: number })._pick),
+      );
+    }
+    expect(recommendations(s).some((r) => r.rule.tag === tag)).toBe(true);
+  });
+});

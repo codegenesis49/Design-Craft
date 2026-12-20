@@ -343,7 +343,13 @@ export function Guest({ toggle }: { toggle: () => void }) {
     return (
       <>
         <h1>ExamPrep</h1>
-        <p>Coming soon</p>
+        <p>
+          Topic practice, mock papers with a timer, exam technique and targeted
+          revision for OCR J836 R050.
+        </p>
+        <Link className="action" to="/examprep">
+          Open ExamPrep
+        </Link>
       </>
     );
   if (page === 'my-projects')

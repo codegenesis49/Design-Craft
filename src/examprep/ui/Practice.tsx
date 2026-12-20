@@ -1,0 +1,178 @@
+import { useMemo } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { findItems, getItem, getTopic } from '../bank';
+import { rules } from '../insights';
+import { recordAttempt, toggle, type Store } from '../store';
+import type { Item, TopicStyle } from '../types';
+import { Player, type Slot } from './Player';
+import { Stopwatch } from './Timer';
+import { ArrowRight, Compass } from 'lucide-react';
+import { TopicArt } from './Art';
+
+// Easier questions first, so a session builds up to exam-style work.
+const order: Record<TopicStyle, number> = {
+  knowledge: 0,
+  guided: 1,
+  independent: 2,
+  practical: 3,
+  exam: 4,
+};
+const sortItems = (list: Item[]) =>
+  [...list].sort(
+    (a, b) =>
+      order[a.style] - order[b.style] ||
+      a.difficulty - b.difficulty ||
+      (a.group ?? '').localeCompare(b.group ?? '', undefined, {
+        numeric: true,
+      }) ||
+      (a.part ?? '').localeCompare(b.part ?? ''),
+  );
+
+export function Practice({ store }: { store: Store }) {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const s = store.state;
+  const topic = params.get('topic') ?? undefined;
+  const sub = params.get('sub') ?? undefined;
+  const style = params.get('style')?.split(',') as TopicStyle[] | undefined;
+  const tag = params.get('tag') ?? undefined;
+  const set = params.get('set');
+  const kind = params.get('kind') ?? undefined;
+  const ids = useMemo(() => {
+    if (params.get('ids'))
+      return params
+        .get('ids')!
+        .split(',')
+        .filter((id) => getItem(id));
+    // A revision tag uses its rule's practice set (which may be a command word or sub-topic).
+    const rule = tag ? rules.find((r) => r.tag === tag) : undefined;
+    let list = rule
+      ? findItems({ ...rule.practice.filter, qualification: 'j836-r050' })
+      : findItems({
+          qualification: 'j836-r050',
+          topic,
+          subtopic: sub,
+          style,
+          tag,
+          kind: kind as Item['kind'] | undefined,
+        });
+    if (set === 'review')
+      list = list.filter((i) => {
+        const a = s.attempts[i.id];
+        const last = a?.[a.length - 1];
+        return (
+          (last && !last.pending && last.score < last.max) ||
+          s.flags.includes(i.id)
+        );
+      });
+    return sortItems(list).map((i) => i.id);
+    // The question list is fixed when the session opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
+  const t = topic ? getTopic(topic) : undefined;
+  const title = tag
+    ? (rules.find((r) => r.tag === tag)?.title ?? 'Targeted practice')
+    : t
+      ? `${t.code} · ${sub ? t.subtopics.find((x) => x.id === sub)?.title : t.title}`
+      : kind === 'practical'
+        ? 'Practical questions'
+        : 'Practice';
+  const back = topic
+    ? `/examprep/topics/${topic}`
+    : tag
+      ? '/examprep/revision'
+      : '/examprep';
+  if (!ids.length)
+    return (
+      <div className="ep-empty">
+        <h1>Nothing to practise here yet</h1>
+        <p>
+          {set === 'review'
+            ? 'You have no questions to review. Questions you drop marks on, or flag, appear here.'
+            : 'No questions match this choice.'}
+        </p>
+        <Link className="ep-btn primary" to={back}>
+          Back
+        </Link>
+      </div>
+    );
+  const firstOpen = Math.max(
+    0,
+    ids.findIndex((id) => !(s.responses[id] as Slot | undefined)?.checked),
+  );
+  return (
+    <Player
+      title={title}
+      ids={ids}
+      mode="practice"
+      start={firstOpen}
+      get={(id) => s.responses[id] as Slot | undefined}
+      set={(id, slot) =>
+        store.update((st) => ({
+          ...st,
+          responses: { ...st.responses, [id]: slot },
+        }))
+      }
+      onChecked={(id, o) => store.update((st) => recordAttempt(st, id, o))}
+      flags={s.flags}
+      onFlag={(id) =>
+        store.update((st) => ({ ...st, flags: toggle(st.flags, id) }))
+      }
+      timer={s.settings.practiceTimer ? <Stopwatch /> : undefined}
+      onExit={() => navigate(back)}
+      exitLabel="Exit"
+    />
+  );
+}
+
+export function PracticalList({ store }: { store: Store }) {
+  const list = findItems({ kind: 'practical' });
+  return (
+    <>
+      <div className="ep-page-head">
+        <p className="ep-overline">Practical Questions</p>
+        <h1>Design tasks</h1>
+        <p>
+          Read the brief, then build your design in the DesignCraft editor
+          without leaving the question. Your work saves to My Projects.
+        </p>
+      </div>
+      <div className="ep-practical-grid">
+        {list.map((i) => {
+          const t = getTopic(i.topic)!;
+          const a = store.state.attempts[i.id];
+          const done = a?.some((x) => !x.pending);
+          return (
+            <Link
+              key={i.id}
+              to={`/examprep/practice?ids=${i.id}`}
+              className="ep-practical-card"
+              style={{ '--topic': t.colour } as React.CSSProperties}
+            >
+              <TopicArt name="design" colour={t.colour} size={52} />
+              <div>
+                <span className="ep-pill marks">{i.marks} marks</span>
+                <strong>{i.prompt}</strong>
+                <span className="ep-muted">
+                  {i.kind === 'practical'
+                    ? i.requirements.length + ' requirements'
+                    : ''}{' '}
+                  ·{' '}
+                  {done
+                    ? 'Completed'
+                    : store.state.responses[i.id]
+                      ? 'In progress'
+                      : 'Not started'}
+                </span>
+              </div>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          );
+        })}
+      </div>
+      <Link className="ep-btn" to="/examprep/practice?kind=practical">
+        <Compass size={16} aria-hidden="true" /> Work through all design tasks
+      </Link>
+    </>
+  );
+}

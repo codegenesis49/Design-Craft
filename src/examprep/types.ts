@@ -1,0 +1,230 @@
+// ExamPrep content model. One central bank of items serves topic practice,
+// mock papers, classwork, homework, ITCraft Live and whiteboards.
+//
+// Answer keys live beside each item in this offline bank. That is fine for
+// independent practice, but it is not a security model: teacher-assigned
+// exams are marked by the examprep RPC, which keeps keys server-side
+// (supabase/migrations/20261220090000_examprep.sql).
+
+export type TopicStyle =
+  | 'knowledge'
+  | 'guided'
+  | 'independent'
+  | 'exam'
+  | 'practical';
+
+export type Qualification = {
+  id: string;
+  code: string; // e.g. J836
+  title: string;
+  unit: string; // e.g. R050
+  unitTitle: string;
+  available: boolean;
+  examMinutes?: number;
+  examMarks?: number;
+  note?: string;
+};
+
+export type Subtopic = {
+  id: string;
+  code: string;
+  title: string;
+  notes: string[];
+};
+
+export type TopicArea = {
+  id: string; // e.g. r050-ta1
+  qualification: string;
+  code: string; // TA1
+  title: string; // official wording
+  colour: string;
+  icon: IllustrationName;
+  summary: string;
+  subtopics: Subtopic[];
+};
+
+export type IllustrationName =
+  | 'design'
+  | 'hci'
+  | 'data'
+  | 'security'
+  | 'comms'
+  | 'ioe';
+
+export type Context = {
+  id: string;
+  title: string;
+  paragraphs: string[];
+  facts?: [string, string][]; // label, detail (people, technology, purpose)
+};
+
+/** A model answer written with [[text|label]] spans that earn marks. */
+export type ModelAnswer = string;
+
+export type MarkPoint = {
+  id: string;
+  text: string;
+  tag?: 'point' | 'development' | 'judgement';
+};
+
+export type Level = { marks: [number, number]; label: string; text: string };
+
+type ItemBase = {
+  id: string;
+  qualification: string;
+  topic: string; // TopicArea id
+  subtopic: string; // Subtopic id
+  style: TopicStyle;
+  command?: CommandWord;
+  marks: number;
+  difficulty: 1 | 2 | 3;
+  context?: string;
+  group?: string; // shared label, e.g. "10"
+  part?: string; // e.g. "(a)"
+  prompt: string;
+  figure?: FigureName;
+  hint?: string;
+  model?: ModelAnswer;
+  misconceptions?: string[]; // shown in feedback
+  improve?: string;
+  tags?: string[]; // misconception tags this item gives evidence about
+  source?: string;
+};
+
+export type CommandWord =
+  | 'identify'
+  | 'state'
+  | 'describe'
+  | 'explain'
+  | 'compare'
+  | 'justify'
+  | 'discuss'
+  | 'evaluate'
+  | 'complete';
+
+export type FigureName =
+  | 'riverside-wireframe'
+  | 'riverside-poster'
+  | 'riverside-mindmap'
+  | 'riverside-flowchart'
+  | 'flowchart-symbols'
+  | 'community-centre';
+
+export type ChoiceItem = ItemBase & {
+  kind: 'choice';
+  options: string[];
+  answer: number;
+  why: string;
+  /** Wrong option index -> misconception tag. */
+  traps?: Record<number, string>;
+};
+
+/** Short recall answers. Marked automatically only when an accepted answer matches. */
+export type ShortItem = ItemBase & {
+  kind: 'short';
+  answers: number; // how many answers the student gives
+  accept: string[][]; // groups of synonyms; each group can earn one mark
+  reject?: string[];
+  why: string;
+};
+
+export type Cell =
+  | { given: string }
+  | { bank: string[]; why?: string } // accepted tokens from the word bank
+  | { text: string; accept?: string[] } // free text; marked by self-review
+  | { check: 'valid' | 'invalid' | 'boundary'; min: number; max: number } // test data, auto-marked
+  | { none: true };
+
+export type TableItem = ItemBase & {
+  kind: 'table';
+  columns: string[];
+  rows: Cell[][];
+  bank?: string[]; // word bank (may include distractors)
+  reuse?: boolean; // tokens can be used more than once
+  traps?: Record<string, string>; // token -> misconception tag
+};
+
+export type LabelItem = ItemBase & {
+  kind: 'label';
+  figure: FigureName;
+  labels: { id: string; answer: string[]; why: string }[];
+  bank: string[];
+  traps?: Record<string, string>;
+};
+
+export type CategoriseItem = ItemBase & {
+  kind: 'categorise';
+  categories: string[];
+  cards: { text: string; category: number; why: string }[];
+  traps?: Record<string, string>;
+};
+
+export type HierarchyItem = ItemBase & {
+  kind: 'hierarchy';
+  mode: 'build' | 'attach' | 'repair';
+  root: string;
+  mains: { label: string; subs: string[]; ask: string }[];
+  /** repair: token -> wrong parent ('root' | main index) it starts under; locked otherwise */
+  misplaced?: Record<string, number>;
+};
+
+export type WrittenItem = ItemBase & {
+  kind: 'written';
+  lines: number;
+  points?: MarkPoint[]; // point-based marking
+  levels?: Level[]; // levels-of-response marking
+  indicative?: string[];
+  model: ModelAnswer;
+};
+
+export type PracticalItem = ItemBase & {
+  kind: 'practical';
+  tool: 'mindmap' | 'flowchart' | 'wireframe' | 'visualisation';
+  brief: string;
+  requirements: string[];
+  criteria: MarkPoint[];
+};
+
+export type Item =
+  | ChoiceItem
+  | ShortItem
+  | TableItem
+  | LabelItem
+  | CategoriseItem
+  | HierarchyItem
+  | WrittenItem
+  | PracticalItem;
+
+export type ItemKind = Item['kind'];
+
+export type Paper = {
+  id: string;
+  qualification: string;
+  title: string;
+  subtitle: string;
+  minutes: number;
+  marks: number;
+  sections: {
+    title: string;
+    intro?: string;
+    context?: string;
+    items: string[];
+  }[];
+  source: string;
+};
+
+// ---------------------------------------------------------------- responses
+
+export type Response = {
+  value: unknown; // kind-specific
+  updated: string;
+};
+
+export type Outcome = {
+  score: number;
+  max: number;
+  auto: boolean; // false: self-assessed or awaiting review
+  pending?: boolean; // written answer not yet self-assessed
+  lines: { ok: boolean | null; label: string; detail: string }[];
+  tags: string[]; // misconception tags triggered
+};

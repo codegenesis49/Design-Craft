@@ -23,7 +23,7 @@ import {
   ProjectOutline,
   SectionHeader,
 } from './Catalog';
-import { Curriculum, Placeholder } from './Public';
+import { Curriculum, ExamPrepLaunch, Placeholder } from './Public';
 
 export function displayName(user: User) {
   const profile = user.user_metadata;
@@ -273,7 +273,7 @@ export function DashboardPages({
       />
       <Route
         path="/dashboard/exam-prep"
-        element={<Placeholder title="ExamPrep" personal />}
+        element={<ExamPrepLaunch />}
       />
       <Route
         path="/dashboard/classwork"

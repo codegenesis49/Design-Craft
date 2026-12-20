@@ -1,0 +1,326 @@
+// The focused question experience used by topic practice and mock papers.
+// One question (or one part of a connected group) is shown at a time, with
+// its scenario above it and a collapsible navigator beside it.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Flag,
+  Lightbulb,
+  ListChecks,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+} from 'lucide-react';
+import type { Item, Outcome } from '../types';
+import { contexts, getItem, getTopic, STYLE_LABEL } from '../bank';
+import { answered, mark } from '../marking';
+import { ResponseFor } from './Responses';
+import { Feedback } from './Feedback';
+import { Figure } from './Art';
+
+export type Slot = { value: unknown; checked?: boolean };
+
+export type PlayerProps = {
+  title: string;
+  ids: string[];
+  mode: 'practice' | 'exam';
+  labels?: Record<string, string>; // question numbers, e.g. "10(a)"
+  get: (id: string) => Slot | undefined;
+  set: (id: string, slot: Slot) => void;
+  onChecked?: (id: string, o: Outcome) => void; // practice: record evidence
+  flags: string[];
+  onFlag: (id: string) => void;
+  reviewed?: string[];
+  timer?: ReactNode;
+  onExit: () => void;
+  exitLabel?: string;
+  finish?: ReactNode; // exam: submit button
+  submitted?: boolean;
+  start?: number;
+};
+
+export function Player(p: PlayerProps) {
+  const items = useMemo(
+    () => p.ids.map(getItem).filter((i): i is Item => !!i),
+    [p.ids],
+  );
+  const [index, setIndex] = useState(() =>
+    Math.min(p.start ?? 0, items.length - 1),
+  );
+  const [nav, setNav] = useState(() => window.innerWidth >= 1100);
+  const [hint, setHint] = useState(false);
+  const [scenarioOpen, setScenarioOpen] = useState(true);
+  const main = useRef<HTMLElement>(null);
+  const item = items[index];
+  const slot = item ? p.get(item.id) : undefined;
+  const value = slot?.value;
+  const exam = p.mode === 'exam';
+  const showFeedback = exam ? !!p.submitted : !!slot?.checked;
+  const outcome = item && showFeedback ? mark(item, value) : null;
+  useEffect(() => {
+    setHint(false);
+    main.current?.scrollTo?.({ top: 0 });
+    main.current
+      ?.querySelector<HTMLElement>('.ep-q-prompt')
+      ?.focus({ preventScroll: true });
+  }, [index]);
+  if (!item) return <p role="status">No questions found.</p>;
+  const topic = getTopic(item.topic);
+  const ctx = item.context ? contexts[item.context] : undefined;
+  const prevCtx = index > 0 ? items[index - 1].context : undefined;
+  const number = p.labels?.[item.id] ?? String(index + 1);
+  const status = (it: Item) => {
+    const s = p.get(it.id);
+    if (p.reviewed?.includes(it.id) || (!exam && s?.checked)) return 'reviewed';
+    return answered(it, s?.value) ? 'answered' : 'unanswered';
+  };
+  const unanswered = items.filter((it) => status(it) === 'unanswered').length;
+  const change = (v: unknown) => p.set(item.id, { value: v, checked: false });
+  const check = () => {
+    const o = mark(item, value);
+    p.set(item.id, { value, checked: true });
+    p.onChecked?.(item.id, o);
+  };
+  // Self-assessment or a confirmed short answer updates the stored response
+  // and re-records the evidence, without unlocking the answer.
+  const amend = (v: unknown) => {
+    p.set(item.id, { value: v, checked: true });
+    p.onChecked?.(item.id, mark(item, v));
+  };
+  const go = (n: number) =>
+    setIndex(Math.max(0, Math.min(items.length - 1, n)));
+  const canCheck = answered(item, value);
+  return (
+    <div className={'ep-player' + (nav ? ' nav-open' : '')}>
+      <header className="ep-player-bar">
+        <button className="ep-btn ghost small" onClick={p.onExit}>
+          <X size={18} aria-hidden="true" /> {p.exitLabel ?? 'Exit'}
+        </button>
+        <div className="ep-player-title">
+          <strong>{p.title}</strong>
+          <span>
+            Question {index + 1} of {items.length}
+            {exam && !p.submitted && ` · ${unanswered} unanswered`}
+          </span>
+        </div>
+        {p.timer}
+        <button
+          className="ep-btn ghost small ep-nav-toggle"
+          onClick={() => setNav(!nav)}
+          aria-expanded={nav}
+          aria-controls="ep-navigator"
+        >
+          {nav ? (
+            <PanelLeftClose size={18} aria-hidden="true" />
+          ) : (
+            <PanelLeftOpen size={18} aria-hidden="true" />
+          )}
+          <span>Questions</span>
+        </button>
+      </header>
+      <div className="ep-progress-line" aria-hidden="true">
+        <span style={{ width: `${((index + 1) / items.length) * 100}%` }} />
+      </div>
+      <div className="ep-player-body">
+        <nav
+          id="ep-navigator"
+          className="ep-navigator"
+          aria-label="Question navigator"
+          hidden={!nav}
+        >
+          <div className="ep-nav-grid">
+            {items.map((it, i) => {
+              const st = status(it);
+              const flagged = p.flags.includes(it.id);
+              return (
+                <button
+                  key={it.id}
+                  className={
+                    'ep-nav-q ' +
+                    st +
+                    (i === index ? ' current' : '') +
+                    (flagged ? ' flagged' : '')
+                  }
+                  aria-current={i === index ? 'step' : undefined}
+                  aria-label={`Question ${p.labels?.[it.id] ?? i + 1}, ${st}${flagged ? ', flagged' : ''}`}
+                  onClick={() => {
+                    go(i);
+                    if (window.innerWidth < 1100) setNav(false);
+                  }}
+                >
+                  {p.labels?.[it.id] ?? i + 1}
+                  {flagged && (
+                    <Flag
+                      size={10}
+                      className="ep-nav-flag"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <ul className="ep-nav-key">
+            <li>
+              <span className="ep-key unanswered" />
+              Unanswered
+            </li>
+            <li>
+              <span className="ep-key answered" />
+              Answered
+            </li>
+            <li>
+              <span className="ep-key reviewed">✓</span>Reviewed
+            </li>
+            <li>
+              <Flag size={12} aria-hidden="true" /> Flagged
+            </li>
+          </ul>
+          {p.finish}
+        </nav>
+        <main className="ep-player-main" ref={main}>
+          {ctx && (
+            <section
+              className={'ep-scenario' + (scenarioOpen ? '' : ' closed')}
+              aria-label="Scenario"
+            >
+              <button
+                className="ep-scenario-head"
+                onClick={() => setScenarioOpen(!scenarioOpen)}
+                aria-expanded={scenarioOpen}
+              >
+                <span className="ep-overline">Scenario</span>
+                <strong>{ctx.title}</strong>
+                {ctx.id !== prevCtx && !scenarioOpen && (
+                  <span className="ep-new">New</span>
+                )}
+                <ChevronDown size={18} aria-hidden="true" />
+              </button>
+              {scenarioOpen && (
+                <div className="ep-scenario-body">
+                  {ctx.paragraphs.map((t) => (
+                    <p key={t}>{t}</p>
+                  ))}
+                  {ctx.facts && (
+                    <dl className="ep-facts">
+                      {ctx.facts.map(([k, d]) => (
+                        <div key={k}>
+                          <dt>{k}</dt>
+                          <dd>{d}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+          <article
+            className="ep-question"
+            style={{ '--topic': topic?.colour } as React.CSSProperties}
+          >
+            <div className="ep-q-meta">
+              <span className="ep-q-number">{number}</span>
+              <span className="ep-pill marks">
+                {item.marks} {item.marks === 1 ? 'mark' : 'marks'}
+              </span>
+              {topic && <span className="ep-pill topic">{topic.code}</span>}
+              {!exam && (
+                <span className="ep-pill quiet">{STYLE_LABEL[item.style]}</span>
+              )}
+              <button
+                className={'ep-flag' + (p.flags.includes(item.id) ? ' on' : '')}
+                aria-pressed={p.flags.includes(item.id)}
+                onClick={() => p.onFlag(item.id)}
+              >
+                <Flag size={16} aria-hidden="true" />{' '}
+                {p.flags.includes(item.id) ? 'Flagged' : 'Flag'}
+              </button>
+            </div>
+            <h2 className="ep-q-prompt" tabIndex={-1}>
+              {item.prompt}
+            </h2>
+            {item.figure && item.kind !== 'label' && (
+              <div className="ep-figure-box">
+                <Figure name={item.figure} />
+              </div>
+            )}
+            {!exam && item.hint && !showFeedback && (
+              <div className="ep-hint">
+                <button
+                  className="ep-btn ghost small"
+                  onClick={() => setHint(!hint)}
+                  aria-expanded={hint}
+                >
+                  <Lightbulb size={16} aria-hidden="true" />{' '}
+                  {hint ? 'Hide hint' : 'Show a hint'}
+                </button>
+                {hint && <p>{item.hint}</p>}
+              </div>
+            )}
+            <ResponseFor
+              item={item}
+              value={value}
+              onChange={change}
+              locked={showFeedback}
+              reveal={showFeedback && !!outcome && !outcome.pending}
+            />
+            {outcome && (
+              <Feedback
+                item={item}
+                outcome={outcome}
+                value={value}
+                onChange={amend}
+                onRetry={
+                  exam
+                    ? undefined
+                    : () => p.set(item.id, { value, checked: false })
+                }
+              />
+            )}
+          </article>
+        </main>
+      </div>
+      <footer className="ep-player-foot">
+        <button
+          className="ep-btn"
+          onClick={() => go(index - 1)}
+          disabled={index === 0}
+        >
+          <ArrowLeft size={18} aria-hidden="true" /> <span>Previous</span>
+        </button>
+        {!exam && !showFeedback && (
+          <button
+            className="ep-btn primary"
+            onClick={check}
+            disabled={!canCheck}
+          >
+            <Check size={18} aria-hidden="true" />{' '}
+            {item.kind === 'written' || item.kind === 'practical'
+              ? 'Submit for marking'
+              : 'Check answer'}
+          </button>
+        )}
+        {exam && !p.submitted && (
+          <span className="ep-saved" aria-live="polite">
+            {canCheck ? 'Answer saved' : 'Not answered yet'}
+          </span>
+        )}
+        {index < items.length - 1 ? (
+          <button className="ep-btn" onClick={() => go(index + 1)}>
+            <span>Next</span> <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        ) : exam && !p.submitted ? (
+          p.finish
+        ) : (
+          <button className="ep-btn" onClick={p.onExit}>
+            <ListChecks size={18} aria-hidden="true" /> <span>Finish</span>
+          </button>
+        )}
+      </footer>
+    </div>
+  );
+}

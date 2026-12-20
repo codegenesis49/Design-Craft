@@ -91,13 +91,27 @@ it('rejects mismatched passwords before contacting the server', async () => {
   expect(c.auth.signUp).not.toHaveBeenCalled();
 });
 
-it('routes a verified teacher profile to the teacher dashboard', async () => {
+const approved = {
+  user: { ...verified.user, app_metadata: { itcraft_role: 'teacher' } },
+} as unknown as Session;
+
+it('routes an approved teacher (protected app role) to the teacher dashboard', async () => {
+  render(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <AuthGate authClient={client(null, approved)}><Where /></AuthGate>
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole('heading', { name: /Teacher dashboard|ITCraft Live/ })).toBeTruthy();
+});
+
+it('does not grant teacher tools from a self-chosen teacher profile', async () => {
   render(
     <MemoryRouter initialEntries={['/dashboard']}>
       <AuthGate authClient={client('teacher', verified)}><Where /></AuthGate>
     </MemoryRouter>,
   );
-  expect(await screen.findByRole('heading', { name: /Teacher dashboard|ITCraft Live/ })).toBeTruthy();
+  await act(async () => {});
+  expect(screen.queryByRole('heading', { name: /Teacher dashboard/ })).toBeNull();
 });
 
 it('keeps learners out of teacher routes even with edited user metadata', async () => {
