@@ -123,8 +123,7 @@ function Multi({
   return (
     <div className="ep-choices" role="group" aria-label={`Tick ${need} boxes`}>
       <p className="ep-tick-note" aria-live="polite">
-        Tick ({'✓'}) {need === 2 ? 'two' : need} boxes. {picks.length} of {need}{' '}
-        ticked.
+        {picks.length} of {need} ticked
       </p>
       {item.options.map((o, i) => {
         const on = picks.includes(i);

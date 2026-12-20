@@ -31,6 +31,10 @@ function perfect(item: Item): unknown {
   switch (item.kind) {
     case 'choice':
       return item.answer;
+    case 'multi':
+      return item.answers;
+    case 'match':
+      return Object.fromEntries(item.pairs.map((r, l) => [l, r]));
     case 'short':
       return { answers: item.accept.slice(0, item.answers).map((g) => g[0]) };
     case 'label':
@@ -333,5 +337,41 @@ describe('new OCR formats', () => {
     });
     expect(match.content.pairs).toBeUndefined();
     expect(match.key.pairs).toEqual([1, 0]);
+  });
+});
+
+describe('bank integrity', () => {
+  it('has unique ids, known contexts, figures and misconception tags', async () => {
+    const { allItems, contexts, topics } = await import('../examprep/bank');
+    const { rules } = await import('../examprep/insights');
+    const known = new Set(rules.map((r) => r.tag));
+    const ids = new Set<string>();
+    const unknown = new Set<string>();
+    for (const i of allItems) {
+      expect(ids.has(i.id), `duplicate ${i.id}`).toBe(false);
+      ids.add(i.id);
+      if (i.context) expect(contexts[i.context], i.id).toBeTruthy();
+      const t = topics.find((x) => x.id === i.topic)!;
+      expect(
+        t.subtopics.some((s) => s.id === i.subtopic),
+        i.id,
+      ).toBe(true);
+      const traps = ('traps' in i && i.traps) || {};
+      for (const tag of [...(i.tags ?? []), ...Object.values(traps)])
+        if (!known.has(tag)) unknown.add(tag);
+      if (i.kind === 'multi')
+        expect(i.answers.every((a) => a < i.options.length)).toBe(true);
+      if (i.kind === 'match') {
+        expect(i.pairs.length).toBe(i.left.length);
+        expect(new Set(i.pairs).size).toBe(i.pairs.length);
+      }
+      if (i.kind === 'label' && i.bank)
+        for (const l of i.labels)
+          expect(
+            i.bank.some((b) => l.answer.includes(b)),
+            `${i.id} ${l.id}`,
+          ).toBe(true);
+    }
+    expect([...unknown], 'tags without advice').toEqual([]);
   });
 });

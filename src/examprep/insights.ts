@@ -245,6 +245,16 @@ export const rules: Rule[] = [
     practice: { label: 'Threats', filter: { subtopic: 'ta4-threats' } },
   },
   {
+    tag: 'malware-types',
+    title: 'Types of malware',
+    advice:
+      'Match the clue to the type: encrypts files = ransomware; spreads alone = worm; needs a file opened = virus; pretends to be useful = trojan; spies = spyware; adverts = adware; controlled computers = botnet.',
+    practice: {
+      label: 'Malware questions',
+      filter: { tag: 'malware-types' },
+    },
+  },
+  {
     tag: 'physical-logical',
     title: 'Physical or logical security',
     advice:

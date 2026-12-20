@@ -6,14 +6,20 @@ import type { Item, ItemKind, TopicStyle, CommandWord } from '../types';
 import { items as rawItems } from './r050-items';
 import { LEGACY_META, R050_SPEC, OCR_FORMATS } from './structure';
 import type { OcrFormatId, Section } from './structure';
-import { qualifications, topics, contexts } from './r050-topics';
+import {
+  qualifications,
+  topics,
+  contexts as baseContexts,
+} from './r050-topics';
+import { bookletItems, bookletContexts } from './r050-booklets';
 import { papers } from './papers';
 import { plainModel } from '../marking';
 
+const contexts = { ...baseContexts, ...bookletContexts };
 export { qualifications, topics, contexts, papers, R050_SPEC, OCR_FORMATS };
 
 /** Every item carries its structure tags (spec code, OCR format, section). */
-const items: Item[] = rawItems.map((i) => {
+const items: Item[] = [...rawItems, ...bookletItems].map((i) => {
   const meta = LEGACY_META[i.id];
   return {
     ...i,

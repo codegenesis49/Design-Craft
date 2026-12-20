@@ -116,7 +116,10 @@ export type FigureName =
   | 'riverside-mindmap'
   | 'riverside-flowchart'
   | 'flowchart-symbols'
-  | 'community-centre';
+  | 'community-centre'
+  | 'wireframe-symbols'
+  | 'library-poster'
+  | 'kiosk-flowchart';
 
 export type ChoiceItem = ItemBase & {
   kind: 'choice';
