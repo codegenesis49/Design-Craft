@@ -44,6 +44,7 @@ import {
 import type { Device, Topology } from './engine/types';
 import Canvas from './Canvas';
 import Inspector from './Inspector';
+import BranchLab from './BranchLab';
 import Console, { type SimMode, type Trace } from './Console';
 import DeviceDesktop from './DeviceApps';
 import ChallengePanel, { type Brief } from './ChallengePanel';
@@ -130,8 +131,10 @@ function freeSpot(t: Topology) {
 /** The topology an activity starts from (always a fresh copy). */
 function startTopology(mode: Mode, store: PathStore = {}): Topology {
   if (mode.type === 'path')
-    return startingNetwork(pathChallenges.find((c) => c.id === mode.id)!, store)
-      .topology;
+    return startingNetwork(
+      pathChallenges.find((c) => c.id === mode.id)!,
+      store,
+    ).topology;
   if (mode.type === 'challenge') return londonManchester.start();
   if (mode.type === 'fault')
     return faultTasks.find((f) => f.id === mode.id)!.start();
@@ -188,6 +191,7 @@ export default function NetworkCraft() {
   const [side, setSide] = useState<'challenge' | 'inspector' | 'intel'>(
     'inspector',
   );
+  const panelRef = useRef<HTMLElement>(null);
   const [sideOpen, setSideOpen] = useState(true);
   const initial = useMemo(() => {
     const saved = readJson<{ mode: Mode; topology: Topology } | null>(
@@ -226,6 +230,15 @@ export default function NetworkCraft() {
     readJson(storage, PATHS, {}),
   );
   const location = useLocation();
+  const [demo, setDemo] = useState(false);
+  const [hideIntel, setHideIntel] = usePreference(
+    'networkcraft.hideIntel',
+    false,
+    (v): v is boolean => typeof v === 'boolean',
+  );
+  const assessment =
+    new URLSearchParams(location.search).get('assessment') === '1';
+  const hidden = assessment || hideIntel;
   const history = useHistory<Topology>();
 
   const sim = useMemo(() => new Simulator(topology), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -276,16 +289,18 @@ export default function NetworkCraft() {
     [history, topology],
   );
 
+  const [filteredSteps, setFilteredSteps] = useState<number[] | null>(null);
   const events = trace?.outcome.events ?? [];
   useEffect(() => {
     if (!playing) return;
-    if (step >= events.length - 1) {
+    const next = filteredSteps ? filteredSteps.find((i) => i > step) : step + 1;
+    if (next === undefined || next >= events.length) {
       setPlaying(false);
       return;
     }
-    const t = window.setTimeout(() => setStep((s) => s + 1), speed);
+    const t = window.setTimeout(() => setStep(next), speed);
     return () => window.clearTimeout(t);
-  }, [playing, step, speed, events.length]);
+  }, [playing, step, speed, events.length, filteredSteps]);
 
   const swLogRef = useRef(swLog);
   swLogRef.current = swLog;
@@ -392,6 +407,11 @@ export default function NetworkCraft() {
 
   function start(next: Mode, topo: Topology) {
     history.clear();
+    panelRef.current?.scrollTo(0, 0);
+    setToast('');
+    setDemo(false);
+    setPlaying(false);
+    setStep(0);
     setMode(next);
     setTopologyState(topo);
     setResults(null);
@@ -505,7 +525,10 @@ export default function NetworkCraft() {
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathC?.id, topology, tick]);
-  const shownSide = side === 'challenge' && !pathC ? 'inspector' : side;
+  const shownSide =
+    (side === 'challenge' && !pathC) || (side === 'intel' && hidden)
+      ? 'inspector'
+      : side;
   // Selecting a device shows its settings.
   useEffect(() => {
     if (selected) setSide((s) => (s === 'challenge' ? 'inspector' : s));
@@ -741,7 +764,7 @@ export default function NetworkCraft() {
 
         {view === 'lab' && (
           <div
-            className="nc-workspace"
+            className={'nc-workspace' + (demo ? ' nc-demo' : '')}
             style={{
               ['--nc-console' as string]: consoleOpen
                 ? `${consoleHeight}px`
@@ -764,6 +787,18 @@ export default function NetworkCraft() {
                     );
                 }}
               />
+              <section>
+                <h3>Teaching</h3>
+                <label className="nc-inline">
+                  <input
+                    type="checkbox"
+                    checked={hidden}
+                    disabled={assessment}
+                    onChange={(e) => setHideIntel(e.target.checked)}
+                  />
+                  Hide Network Intelligence
+                </label>
+              </section>
               <section>
                 <h3>Diagram</h3>
                 <button
@@ -966,6 +1001,7 @@ export default function NetworkCraft() {
             </main>
 
             <aside
+              ref={panelRef}
               className={`nc-inspector ${sideOpen ? '' : 'nc-side-closed'}`}
               aria-label="Inspector and Network Intelligence"
             >
@@ -989,7 +1025,9 @@ export default function NetworkCraft() {
                     [
                       ...(pathC ? [['challenge', 'Challenge'] as const] : []),
                       ['inspector', 'Inspector'] as const,
-                      ['intel', 'Network Intelligence'] as const,
+                      ...(hidden
+                        ? []
+                        : [['intel', 'Network Intelligence'] as const]),
                     ] as const
                   ).map(([id, label]) => (
                     <button
@@ -1019,7 +1057,27 @@ export default function NetworkCraft() {
                 pathC &&
                 mode.type === 'path' && (
                   <PathwayDetails
-                    key={`d-${pathC.id}`}
+                    controls={
+                      pathC.number >= 21 ? (
+                        <BranchLab
+                          n={pathC.number}
+                          t={topology}
+                          sim={sim}
+                          change={setTopology}
+                          record={(label, r) => {
+                            onOutcome(label, r);
+                            setConsoleOpen(true);
+                            setConsoleHeight(
+                              Math.min(
+                                330,
+                                Math.floor(window.innerHeight * 0.42),
+                              ),
+                            );
+                          }}
+                        />
+                      ) : undefined
+                    }
+                    key={`d-${pathC.id}-${session}`}
                     challenge={pathC}
                     results={pathResults}
                     progress={paths[pathC.id]}
@@ -1132,13 +1190,46 @@ export default function NetworkCraft() {
               />
               <button
                 className="nc-console-toggle"
-                onClick={() => setConsoleOpen(!consoleOpen)}
+                onClick={() =>
+                  demo ? setDemo(false) : setConsoleOpen(!consoleOpen)
+                }
                 aria-expanded={consoleOpen}
               >
-                {consoleOpen ? '▾' : '▴'} Simulation console
+                {demo
+                  ? 'Exit demo'
+                  : consoleOpen
+                    ? '▾ Simulation console'
+                    : '▴ Simulation console'}
               </button>
               {consoleOpen && (
                 <Console
+                  demo={demo}
+                  onFilter={setFilteredSteps}
+                  toggleDemo={() => {
+                    setToast('');
+                    setDemo(!demo);
+                    setPlaying(false);
+                  }}
+                  onInspect={(event) => {
+                    if (
+                      pathC?.number === 26 &&
+                      event.kind === 'frame-sent' &&
+                      event.layers?.application?.protocol === 'Message' &&
+                      event.layers.link &&
+                      !topology.study?.runs.includes('Inspect frame')
+                    ) {
+                      setTopology({
+                        ...topology,
+                        study: {
+                          ...topology.study,
+                          runs: [
+                            ...(topology.study?.runs ?? []),
+                            'Inspect frame',
+                          ],
+                        },
+                      });
+                    }
+                  }}
                   trace={trace}
                   step={Math.min(step, Math.max(0, events.length - 1))}
                   setStep={setStep}

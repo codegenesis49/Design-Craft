@@ -208,7 +208,7 @@ export const layerInfo = {
 export const simplifications = [
   'Switches never loop frames: each frame visits a switch once. Real networks use Spanning Tree Protocol (STP) to prevent loops.',
   'ARP caches clear whenever you change the network, so you always see ARP happen.',
-  'TCP is shown as a three-way handshake plus one request and response. Real TCP also manages windows, congestion and many segments.',
+  'Service traces simplify TCP to a handshake and an exchange. The packet lab uses a 16-byte message, cumulative ACKs and a deterministic loss of part two. It omits timers, windows and congestion control.',
   'HTTPS encryption is simulated: the page is marked secure but no real cryptography happens.',
   'Wireless security (WPA2/WPA3) is a password check only.',
   'No real network traffic, DNS lookups or web requests ever leave your browser.',
