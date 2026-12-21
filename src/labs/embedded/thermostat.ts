@@ -125,7 +125,7 @@ export const THERMOSTAT = register<ThermostatConfig>({
             met: false,
             feedback: wrong.length ? `Check: ${wrong.map((w) => w.label).join('; ')}.` : `${PARTS.length - right.length} parts are not sorted yet.`,
             hint: 'Inputs bring data in, processes make decisions, outputs act on the world.',
-            misconception: wrong.some((w) => w.role === 'process') ? 'process-as-device' : 'ipo-confusion',
+            misconception: !wrong.length ? undefined : wrong.some((w) => w.role === 'process') ? 'process-as-device' : 'ipo-confusion',
           },
       comfort: outside.length === 0
         ? { met: true, feedback: 'The room stayed comfortable all day.' }

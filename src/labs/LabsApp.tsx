@@ -7,6 +7,8 @@ const LogicCraft = lazy(() => import('./logic/LogicCraft'));
 const CodeCraft = lazy(() => import('./code/CodeCraft'));
 const Embedded = lazy(() => import('./embedded/Embedded'));
 const IoT = lazy(() => import('./iot/IoT'));
+const Studio = lazy(() => import('./studio/Studio'));
+const PupilAssignment = lazy(() => import('./studio/Pupil'));
 
 
 export default function LabsApp() {
@@ -19,6 +21,8 @@ export default function LabsApp() {
         <Route path="/systemscraft/embedded/*" element={<Embedded />} />
         <Route path="/emerging" element={<Navigate replace to="/emerging/iot" />} />
         <Route path="/emerging/iot/*" element={<IoT />} />
+        <Route path="/studio/*" element={<Studio />} />
+        <Route path="/assignment/:id" element={<PupilAssignment />} />
       </Routes>
     </Suspense>
   );
