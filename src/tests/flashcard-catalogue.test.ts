@@ -27,7 +27,7 @@ describe('database flashcard catalogue', () => {
     const client = { from: () => chain } as unknown as SupabaseClient;
     const result = await fetchFlashcardCatalogue(client, new AbortController().signal);
     expect(result.map(cardKey)).toEqual(bundledFlashcards.map(cardKey));
-    expect(ranges).toEqual([[0,99],[100,199],[200,299]]);
+    expect(ranges).toEqual(Array.from({length: Math.floor(bundledFlashcards.length/100)+1},(_,i)=>[i*100,i*100+99]));
   });
   it('never partially replaces the catalogue on a failed page', async () => {
     const chain = {
@@ -43,4 +43,17 @@ describe('database flashcard catalogue', () => {
       expect(flashcards).toEqual([]);
     } finally { setFlashcardCatalogue(bundledFlashcards); }
   });
+});
+
+it('covers the six R050 impacts and keeps exam technique out of subject decks', () => {
+  expect(bundledFlashcards.some(c=>c.kind==='command')).toBe(false);
+  const cyber=bundledFlashcards.filter(c=>c.topic==='r050-ta4');
+  const impacts=cyber.filter(c=>c.spec==='4.2');
+  for(const term of ['data destruction','data manipulation','data modification','data theft','denial of service','identity theft']){
+    expect(impacts.some(c=>c.front.toLowerCase().includes(term) && c.back.length>60)).toBe(true);
+  }
+  expect(cyber[55].id).toBe('fc-destroy');
+  for(const term of ['data erasure','data sanitation','magnetic wipe','physical destruction']){
+    expect(cyber[55].back.toLowerCase()).toContain(term);
+  }
 });

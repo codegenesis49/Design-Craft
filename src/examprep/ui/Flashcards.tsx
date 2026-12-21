@@ -55,13 +55,13 @@ export function FlashHome({ store, cs = false, paper = '2' }: { store: Store; cs
   const [params] = useSearchParams();
   const areas = cs ? units.filter(u=>u.code.startsWith(paper+'.')).map(u=>({id:u.code,code:u.code,title:u.title})) : topics.filter(t=>t.qualification==='j836-r050');
   const [topic, setTopic] = useState(areas.find(a=>a.id===params.get('topic'))?.id ?? '');
-  const [spec, setSpec] = useState('');
   const [kinds, setKinds] = useState<CardKind[]>([]);
   const [mode, setMode] = useState<'flip' | 'type'>('flip');
   const [order, setOrder] = useState<'seq' | 'shuffle'>('seq');
   const [set, setSet] = useState<SetName>('due');
   const t = areas.find((x) => x.id === topic);
   const points = !t ? [] : cs ? (paper==='1'?paperOnePoints:paperTwoPoints).filter(p=>p.code.startsWith(t.code+'.')) : R050_SPEC.filter((p) => p.topic === t.code);
+  const [spec, setSpec] = useState(() => points.find(p=>p.code===params.get('spec'))?.code ?? '');
   const deck = deckCards({
     topic: topic || undefined,
     spec: spec || undefined,
@@ -192,7 +192,7 @@ export function FlashHome({ store, cs = false, paper = '2' }: { store: Store; cs
         </div>
         <fieldset className="ep-fc-kinds">
           <legend>Card types</legend>
-          {((Object.keys(CARD_KIND_LABEL) as CardKind[]).filter(k=>!cs || deckCards({kinds:[k]}).length)).map((k) => (
+          {((Object.keys(CARD_KIND_LABEL) as CardKind[]).filter(k=>deckCards({kinds:[k]}).length > 0)).map((k) => (
             <button
               key={k}
               type="button"
