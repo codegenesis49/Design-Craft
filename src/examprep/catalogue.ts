@@ -5,6 +5,9 @@ import {
   bundledFlashcards, CARD_KIND_LABEL, setFlashcardCatalogue, type Flashcard,
 } from './bank/flashcards';
 
+import { paperOneCards } from './bank/paperOne';
+import { paperTwoCards } from './bank/paperTwo';
+type Course = Flashcard['qualification'];
 const COLUMN_LIST = 'id,v,qualification,topic,subtopic,spec,kind,front,back,answers,visual,note,sort_order';
 const PAGE = 100;
 const MAX = 10000;
@@ -14,14 +17,14 @@ const VISUALS = new Set([
   'riverside-wireframe','riverside-poster','riverside-mindmap','riverside-flowchart',
   'flowchart-symbols','community-centre','wireframe-symbols','library-poster','kiosk-flowchart',
 ]);
-export function parseCatalogue(rows: unknown[]): Flashcard[] {
+export function parseCatalogue(rows: unknown[], course: Course = 'j836-r050'): Flashcard[] {
   const ids = new Set<string>();
   return rows.map((raw) => {
     if (!raw || typeof raw !== 'object') throw new Error('Invalid flashcard');
     const r = raw as Record<string, unknown>;
     const strings = ['id','topic','subtopic','spec','front','back'];
     if (strings.some((k) => typeof r[k] !== 'string' || !(r[k] as string).trim()) ||
-        r.qualification !== 'j836-r050' ||
+        r.qualification !== course || (course === 'j277' && (!/^(?:1[.][1-6]|2[.][1-5])$/.test(String(r.topic)) || !String(r.spec).startsWith(r.topic + '.'))) ||
         !Number.isInteger(r.v) || (r.v as number) < 1 || (r.v as number) > 9999 ||
         typeof r.kind !== 'string' || !Object.prototype.hasOwnProperty.call(CARD_KIND_LABEL, r.kind) ||
         !/^[a-z0-9.-]{1,60}$/.test(r.id as string) || ids.has(r.id as string) ||
@@ -36,23 +39,23 @@ export function parseCatalogue(rows: unknown[]): Flashcard[] {
   });
 }
 
-export async function fetchFlashcardCatalogue(client: SupabaseClient, signal: AbortSignal) {
+export async function fetchFlashcardCatalogue(client: SupabaseClient, signal: AbortSignal, course: Course = 'j836-r050') {
   const collected: unknown[] = [];
   for (let offset = 0; offset < MAX; offset += PAGE) {
     const { data, error } = await client.from('examprep_flashcards')
-      .select(COLUMN_LIST).eq('qualification', 'j836-r050')
+      .select(COLUMN_LIST).eq('qualification', course)
       .eq('published', true).order('sort_order').order('id')
       .range(offset, offset + PAGE - 1).abortSignal(signal);
     if (error || !Array.isArray(data)) throw new Error('Catalogue unavailable');
     collected.push(...data);
-    if (data.length < PAGE) return parseCatalogue(collected);
+    if (data.length < PAGE) return parseCatalogue(collected, course);
   }
   throw new Error('Catalogue too large; update pagination limit');
 }
 
 type Status = 'loading' | 'database' | 'offline';
-export function useFlashcardCatalogue(client: SupabaseClient | null): Status {
-  const [ready, setReady] = useState<{ client: SupabaseClient | null; status: Status } | null>(null);
+export function useFlashcardCatalogue(client: SupabaseClient | null, course: Course = 'j836-r050', paper = '2'): Status {
+  const [ready, setReady] = useState<{ client: SupabaseClient | null; course: Course; paper: string; status: Status } | null>(null);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -60,15 +63,17 @@ export function useFlashcardCatalogue(client: SupabaseClient | null): Status {
     async function load() {
       try {
         if (!client) throw new Error('No database client');
-        const cards = await fetchFlashcardCatalogue(client, controller.signal);
+        const rows = await fetchFlashcardCatalogue(client, controller.signal, course);
+        const cards = course === 'j277' ? rows.filter(c => c.topic.startsWith(paper+'.')) : rows;
+        if (!cards.length) throw new Error('Empty deck');
         if (active) {
           setFlashcardCatalogue(cards);
-          setReady({ client, status: 'database' });
+          setReady({ client, course, paper, status: 'database' });
         }
       } catch {
         if (active) {
-          setFlashcardCatalogue(bundledFlashcards);
-          setReady({ client, status: 'offline' });
+          setFlashcardCatalogue(course === 'j277' ? (paper === '1' ? paperOneCards : paperTwoCards) : bundledFlashcards);
+          setReady({ client, course, paper, status: 'offline' });
         }
       } finally {
         clearTimeout(timer);
@@ -76,7 +81,7 @@ export function useFlashcardCatalogue(client: SupabaseClient | null): Status {
     }
     void load();
     return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [client]);
-  return ready && ready.client === client ? ready.status : 'loading';
+  }, [client, course, paper]);
+  return ready && ready.client === client && ready.course === course && ready.paper === paper ? ready.status : 'loading';
 }
 

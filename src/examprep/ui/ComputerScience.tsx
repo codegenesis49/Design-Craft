@@ -28,6 +28,7 @@ export function ComputerScience({store}:{store:Store}){
     </div>
     {papers.map((title,i)=><section className="cs-paper" key={title}>
       <div className="cs-row"><h2>Paper {i+1} · {title}</h2><Link className="ep-btn" to={csPath+'?set='+(i+1)}>Practise paper {i+1}</Link></div>
+      <Link className="ep-btn primary" to={csPath+(i===0?'/paper1':'')+'/flashcards'}>Revise with Paper {i+1} flashcards</Link>
       {units.filter(u=>u.code.startsWith((i+1)+'.')).map(u=>{
         const s=csStats(history,u.code);
         return <div className="cs-unit" key={u.code}>

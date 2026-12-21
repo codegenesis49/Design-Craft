@@ -36,6 +36,7 @@ export function CSTopics({history,teacher=false}:{history:CSHistory;teacher?:boo
       <button className="hub-toggle" aria-expanded={show} onClick={()=>reveal(!show)}>{show?'Hide answer':'Reveal answer'}</button>
       {show && <div className="hub-answer"><b>{check[1][check[2]]}</b><p>{check[3]}</p></div>}
       <div className="hub-links"><Link className="hub-primary" to={csPath+'?set='+code}>Practise {code} · {stats.total} questions <ArrowRight size={15}/></Link>
+      <Link to={csPath+(paper===1?'/paper1':'')+'/flashcards?topic='+code}>Flashcards for {code}</Link>
       {unit.lab && <Link to={unit.lab[1]}>{unit.lab[0]}</Link>}</div>
       </div>
     </div>

@@ -79,6 +79,22 @@ const recall:Record<string,Recall[]> = {
  '2.4':[['A lamp uses (dark AND movement) OR override. With dark = 0, movement = 1 and override = 1, give the output as a binary digit.',['1'],'The AND gives 0, then 0 OR 1 gives 1.']],
  '2.5':[['Name the translator that converts assembly language into machine code.',['assembler','an assembler'],'An assembler translates assembly language instructions. A compiler normally translates a high-level language.']],
 };
+// Append items to preserve the identifiers used by earlier attempts.
+recall['2.1'].push(
+ ['A binary search looks for 35 in [4, 9, 15, 19, 27, 35, 41]. The first comparison is with 19. Which value is compared next?', ['35'], 'Keep [27, 35, 41]. Its middle value is 35.'],
+ ['A sorting algorithm repeatedly divides a list in half until each part has one item, then combines parts in order. Name it.', ['merge sort','mergesort','merge'], 'Merge sort compares the first remaining values of two sorted parts and takes the smaller one each time.']);
+recall['2.2'].push(
+ ['What does this Python function call print?\ndef points(n):\n    return (n // 4) * 3 + n % 4\nprint(points(14))',['11'],'14 contains three full groups of four with two left over. The result is 3 × 3 + 2.'],
+ ['A robot accepts only L or R. It reads X, S, L, R in order and stops at the first valid command. How many commands does it read?', ['3','three'],'It rejects X and S, accepts L and stops before reading R.']);
+recall['2.3'].push(
+ ['A program should calculate the mean of two scores. It runs the Python statement mean = a + b / 2. Name the type of error.', ['logic','logical','logic error','logical error'],'Division runs first. Use (a + b) / 2 so the sum is divided by two.'],
+ ['A game accepts whole numbers from 3 to 12 inclusive. Give the smallest invalid integer above the upper limit.', ['13'],'12 is accepted. Testing 13 checks that the first value outside the range is rejected.']);
+recall['2.4'].push(
+ ['A gate opens when (pass OR staff) AND NOT locked. With pass = 1, staff = 0 and locked = 1, give the output as a binary digit.', ['0'],'The OR gives 1 but NOT locked gives 0, so the AND gives 0.'],
+ ['An alarm must trigger when either or both of two sensors are active. Name the single logic gate required.', ['OR','OR gate'],'OR outputs 1 when at least one input is 1, including when both inputs are 1.']);
+recall['2.5'].push(
+ ['A pupil wants execution to pause automatically on a chosen line before a total changes. What should they set in the IDE?', ['breakpoint','a breakpoint','break point','a break point'],'At a breakpoint the debugger pauses so that the pupil can inspect the current total.'],
+ ['A developer wants a translator that produces a complete executable before the user runs the high-level program. Name this translator.', ['compiler','a compiler'],'A compiler can translate the program ahead of time so that the executable can be run repeatedly.']);
 export function correctRecall(input:string,accepted:string[]) {
   const normal = (value:string)=>value.trim().toLowerCase().replace(/;$/,'').replace(/\s+/g,' ').replace(/\s*([,<>])\s*/g,'$1');
   return accepted.some(a=>normal(a)===normal(input));

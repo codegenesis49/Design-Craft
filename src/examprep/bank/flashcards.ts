@@ -8,6 +8,7 @@
 // are checked only on short recall cards (terms, names, symbols) with the
 // same accepted-answer rules as short questions; explanation cards are
 // flip-and-rate only.
+import { hciCards } from './hci';
 import type { FigureName } from '../types';
 
 export type CardKind =
@@ -50,7 +51,7 @@ export type CardVisual =
 export type Flashcard = {
   id: string;
   v: number;
-  qualification: 'j836-r050';
+  qualification: 'j836-r050' | 'j277';
   topic: string; // TopicArea id
   subtopic: string;
   spec: string;
@@ -361,11 +362,10 @@ export const flashcards: Flashcard[] = [
     'A wireframe plans the layout of a screen with placeholders. A visualisation diagram shows the look, with colours, images and annotations.',
   ),
   card(
-    'fc-mis-mind',
-    MIND,
-    'misconception',
-    '“A mind map shows the steps of a process in order.” True or false?',
-    'Generally false. A mind map organises ideas around a central idea; a tunnel timeline mind map can show a sequence. A flowchart uses standard symbols to show the steps and decisions of a process.',
+    'fc-mis-mind', MIND, 'scenario',
+    "A sports day website mind map has Events and Timetable linked directly to the central idea. Where should Relay and Long jump go, and why?",
+    "Draw two separate sub-nodes branching from Events. Relay and Long jump are examples of events, so both belong one level below that main node.",
+    {"v": 3},
   ),
 
   // ------------------------------------------------------------- TA2
@@ -1282,12 +1282,10 @@ export const flashcards: Flashcard[] = [
 
   // ------------------------------------------------------- command words
   card(
-    'fc-cw-identify',
-    ['ta1-mind', '1.1'],
-    'command',
-    'What does “Identify” ask you to do?',
-    'Name or pick out the answer. No explanation is needed.',
-    { note: 'Usually 1 mark per item.' },
+    'fc-cw-identify', MIND, 'scenario',
+    "Plan a mind map for the sports day sign-in screen. Give a central idea, one main node and two sub-nodes linked to it.",
+    "One valid branch starts with Sports day sign-in screen as the central idea. Connect Login details to it, then branch Username and Password from Login details.",
+    {"v": 2},
   ),
   card(
     'fc-cw-state',
@@ -1312,11 +1310,10 @@ export const flashcards: Flashcard[] = [
     { note: 'For many two-mark explain questions, give a valid point and develop it. Follow the question and mark scheme.' },
   ),
   card(
-    'fc-cw-justify',
-    ['ta1-flow', '1.1'],
-    'command',
-    'What does “Justify” ask you to do?',
-    'Give a choice and support it with reasons linked to the scenario.',
+    'fc-cw-justify', FLOW, 'scenario',
+    "A runner qualifies if their time is 15 seconds or less. What goes inside the flowchart diamond, and where should the two arrows lead?",
+    "Write “Time ≤ 15?” in the diamond. Yes leads to Display Qualified. No leads to Display Try again. A time of exactly 15 seconds follows Yes.",
+    {"v": 2},
   ),
   card(
     'fc-cw-discuss',
@@ -1333,20 +1330,20 @@ export const flashcards: Flashcard[] = [
     'Weigh up strengths and weaknesses and make a supported judgement.',
   ),
   card(
-    'fc-cw-compare',
-    ['ta1-wire', '1.1'],
-    'command',
-    'What does “Compare” ask you to do?',
-    'Give similarities and/or differences between two things, making each point about both.',
+    'fc-cw-compare', WIRE, 'visual',
+    "This symbol appears above the results table on a sports day wireframe. Identify the component it represents.",
+    "An image placeholder. It reserves space for an image such as the team photograph before the final image is chosen.",
+    {"v": 2, "visual": "wire-image", "answers": ["image placeholder", "image", "picture", "picture placeholder", "graphic placeholder"]},
   ),
 ];
 
 // Material content changes start a new spaced-repetition version; old records are retained.
-const revisedCards = new Set(["fc-grey","fc-white","fc-black","fc-cmp-hats","fc-dos","fc-botnet","fc-spyware","fc-validation","fc-verification","fc-length","fc-valid-data","fc-real","fc-cloud","fc-ad-cloud","fc-2fa","fc-ransom","fc-mis-mind","fc-ad-mind","fc-mis-delete","fc-cw-explain"]);
+const revisedCards = new Set(["fc-grey","fc-white","fc-black","fc-cmp-hats","fc-dos","fc-botnet","fc-spyware","fc-validation","fc-verification","fc-length","fc-valid-data","fc-real","fc-cloud","fc-ad-cloud","fc-2fa","fc-ransom","fc-ad-mind","fc-mis-delete","fc-cw-explain"]);
 for (const entry of flashcards) {
   if (revisedCards.has(entry.id) || revisedCards.has(entry.id.replace(/-r$/, ''))) entry.v = 2;
 }
 
+flashcards.push(...hciCards);
 export const bundledFlashcards: readonly Flashcard[] = flashcards.slice();
 /** Replace the active catalogue before mounting the ExamPrep screens. */
 export function setFlashcardCatalogue(cards: readonly Flashcard[]) {

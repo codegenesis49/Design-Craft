@@ -93,6 +93,7 @@ export function Shell({
             </NavLink>
             {pathname.startsWith('/examprep/spec/j277') || (pathname === '/examprep' && q?.id === 'j277') ? <>
               <Link to="/examprep/spec/j277"><PenSquare size={18}/><span>J277 practice</span></Link>
+              <Link to="/examprep/spec/j277/flashcards"><Layers size={18}/><span>Flashcards</span></Link>
               <Link to="/examprep/spec/j277?view=progress"><BarChart3 size={18}/><span>Progress</span></Link>
             </> : <>
             <NavLink to="/examprep/flashcards">
