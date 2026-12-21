@@ -14,6 +14,10 @@
   --sql-number: #ffb38e;
   --sql-operator: #e1b8ff;
   --sql-selection: #345d87;
+  /* Column headers use their own colour so pupils can tell field names from records. */
+  --sql-head-bg: #0e5a80;
+  --sql-head-text: #ffffff;
+  --sql-head-line: #7dd3fc;
   background: var(--sql-bg);
   color: var(--sql-text);
   min-height: 100vh;
@@ -36,6 +40,9 @@
   --sql-number: #942e16;
   --sql-operator: #6717a7;
   --sql-selection: #c2dbf5;
+  --sql-head-bg: #075985;
+  --sql-head-text: #ffffff;
+  --sql-head-line: #0c4a6e;
   color-scheme: light;
 }
 .sql-app a {
@@ -319,7 +326,11 @@
 .sql-scroll th {
   position: sticky;
   top: 0;
-  background: var(--sql-hover);
+  z-index: 1;
+  background: var(--sql-head-bg);
+  color: var(--sql-head-text);
+  font-weight: 700;
+  border-bottom: 2px solid var(--sql-head-line);
 }
 .sql-scroll tr:nth-child(even) td {
   background: var(--sql-editor);
@@ -363,9 +374,13 @@
   background: var(--sql-button);
 }
 .sql-app .sc .sc-guide,
-.sql-app .sc th,
 .sql-app .sc tr:nth-child(even) {
   background: var(--sql-hover);
+}
+.sql-app .sc th {
+  --sc-head-bg: var(--sql-head-bg);
+  --sc-head-text: var(--sql-head-text);
+  --sc-head-line: var(--sql-head-line);
 }
 @media (max-width: 850px) {
   .sql-mobile-tabs {
