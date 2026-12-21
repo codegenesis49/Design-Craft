@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 
 const WhiteboardLanding = lazy(() => import('../whiteboard/Landing'));
+const PrivacyNotice = lazy(() => import('./Privacy'));
 
 import {
   labs,
@@ -91,15 +92,9 @@ export function PublicPages() {
       <Route
         path="/privacy"
         element={
-          <section>
-            <h1>Privacy</h1>
-            <p>
-              Supabase handles account registration and sign-in. Projects and
-              learning progress stay in this browser. Sign out after using a
-              shared computer and use separate browser profiles to keep local
-              files private.
-            </p>
-          </section>
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <PrivacyNotice />
+          </Suspense>
         }
       />
     </Routes>
