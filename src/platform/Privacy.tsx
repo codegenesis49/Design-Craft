@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 
 // Details only the owner of ITCraft Lab can supply. Until they are filled in,
 // the page shows them as highlighted placeholders so they are easy to spot.
-const CONTROLLER_NAME = '[Name of the person or organisation running ITCraft Lab]';
 const CONTACT_EMAIL = '[privacy contact email]';
 const ICO_REGISTRATION = '[ICO registration number, if registered]';
 const LAST_UPDATED = '21 December 2026';
@@ -58,8 +57,9 @@ export default function PrivacyNotice() {
         <h2>1. Who we are</h2>
         <p>
           ITCraft Lab is an online learning platform for computing and IT. It
-          is run by <Fill>{CONTROLLER_NAME}</Fill>, which is the data
-          controller for the information described in this notice.
+          is the data controller for the information described in this
+          notice, which means it decides how and why that information is
+          used.
         </p>
         <dl className="privacy-details">
           <dt>Contact</dt>
