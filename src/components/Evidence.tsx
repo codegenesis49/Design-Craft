@@ -7,10 +7,12 @@ import { ModuleId, PROJECT_BRIEF } from '../types';
 import { MindNode } from './MindMapBuilder';
 import { FcNode } from './FlowchartBuilder';
 import { LayoutNode } from './LayoutBuilder';
+import { WireframeNode } from './WireframeNode';
 import { CheckIcon } from './builderShared';
 import { masteryLevel } from '../logic/quiz';
 
 const nodeTypes = { mind: MindNode, fc: FcNode, layout: LayoutNode };
+const wireNodeTypes = { ...nodeTypes, layout: WireframeNode };
 
 export default function Evidence() {
   const { lessons: dataService } = useWorkspace();
@@ -57,7 +59,7 @@ export default function Evidence() {
             <ReactFlowProvider>
               <ReactFlow
                 nodes={art.nodes as any} edges={art.edges as any}
-                nodeTypes={nodeTypes}
+                nodeTypes={record.moduleId === 'wireframe' ? wireNodeTypes : nodeTypes}
                 fitView
                 nodesDraggable={false} nodesConnectable={false} elementsSelectable={false}
                 zoomOnScroll={false} panOnDrag={false} zoomOnPinch={false} zoomOnDoubleClick={false}

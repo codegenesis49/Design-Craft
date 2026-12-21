@@ -17,6 +17,8 @@ import StorageNotice from './components/StorageNotice';
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
 const NetworkCraft = lazy(() => import('./networkcraft/NetworkCraft'));
 const ExamPrep = lazy(() => import('./examprep/ExamPrepApp'));
+const LabsApp = lazy(() => import('./labs/LabsApp'));
+const LAB_PATH = /^\/(systemscraft|codecraft|emerging|studio|missions|assignment)(\/|$)/;
 
 export default function App() {
   const loc = useLocation();
@@ -41,6 +43,12 @@ export default function App() {
     return (
       <Suspense fallback={<p role="status">Loading NetworkCraft…</p>}>
         <NetworkCraft />
+      </Suspense>
+    );
+  if (LAB_PATH.test(loc.pathname))
+    return (
+      <Suspense fallback={<p role="status">Loading lab…</p>}>
+        <LabsApp />
       </Suspense>
     );
   if (/^\/examprep(\/|$)/.test(loc.pathname))

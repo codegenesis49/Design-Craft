@@ -39,6 +39,9 @@ export function Shell({
   const s = store.state.settings;
   const q = qualifications.find((x) => x.id === store.state.qualification);
   const { pathname, search } = useLocation();
+  const cs =
+    pathname.startsWith('/examprep/spec/j277') ||
+    (pathname === '/examprep' && q?.id === 'j277');
   useEffect(() => {
     document.title = 'ExamPrep · ITCraft Lab';
   }, []);
@@ -81,7 +84,9 @@ export function Shell({
               className={() =>
                 pathname === '/examprep' ||
                 (pathname.startsWith('/examprep/spec/') &&
-                  !search.includes('view=papers')) ||
+                  !pathname.includes('/flashcards') &&
+                  !search.includes('view=papers') &&
+                  !search.includes('view=progress')) ||
                 pathname.startsWith('/examprep/topics') ||
                 pathname.startsWith('/examprep/practice')
                   ? 'active'
@@ -91,17 +96,16 @@ export function Shell({
               <Home size={18} aria-hidden="true" />
               <span>Specifications</span>
             </NavLink>
-            {pathname.startsWith('/examprep/spec/j277') || (pathname === '/examprep' && q?.id === 'j277') ? <>
-              <Link to="/examprep/spec/j277"><PenSquare size={18}/><span>J277 practice</span></Link>
-              <Link to="/examprep/spec/j277/flashcards"><Layers size={18}/><span>Flashcards</span></Link>
-              <Link to="/examprep/spec/j277?view=progress"><BarChart3 size={18}/><span>Progress</span></Link>
-            </> : <>
-            <NavLink to="/examprep/flashcards">
+            {/* J277 and R050 share one tab layout; only the targets differ. */}
+            <NavLink
+              to={cs ? '/examprep/spec/j277/flashcards' : '/examprep/flashcards'}
+              className={() => (pathname.includes('/flashcards') ? 'active' : '')}
+            >
               <Layers size={18} aria-hidden="true" />
               <span>Flashcards</span>
             </NavLink>
             <NavLink
-              to={q && q.id !== 'j277' ? `/examprep/spec/${q.id}?view=papers` : '/examprep/mocks'}
+              to={cs ? '/examprep/spec/j277?view=papers' : q ? `/examprep/spec/${q.id}?view=papers` : '/examprep/mocks'}
               className={() =>
                 search.includes('view=papers') ||
                 pathname.startsWith('/examprep/mocks')
@@ -112,11 +116,18 @@ export function Shell({
               <PenSquare size={18} aria-hidden="true" />
               <span>Full papers</span>
             </NavLink>
-            <NavLink to="/examprep/progress">
+            <NavLink
+              to={cs ? '/examprep/spec/j277?view=progress' : '/examprep/progress'}
+              className={() =>
+                search.includes('view=progress') ||
+                pathname.startsWith('/examprep/progress')
+                  ? 'active'
+                  : ''
+              }
+            >
               <BarChart3 size={18} aria-hidden="true" />
               <span>Progress</span>
             </NavLink>
-            </>}
           </nav>
           <div className="ep-top-tools">
             <SettingsMenu

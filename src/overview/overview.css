@@ -46,3 +46,52 @@
 @media(max-width:620px){.hub .hub-picker,.hub .hub-choices{grid-template-columns:1fr}.platform .hub .hub-line{flex-wrap:wrap;gap:9px}.hub .hub-line>span:first-child{flex-basis:100%}.hub .hub-meter{flex:1}.hub .hub-stats>div{padding:12px}.platform .hub .hub-next{padding:18px}.platform .hub .hub-picker button{padding:12px}.hub .hub-head h1{font-size:24px}.hub .hub-controls{width:100%}.hub .hub-controls select{flex:1}}
 
 .platform .hub details.hub-info>summary{margin:0}
+
+/* Colour: each tool keeps its tone (teal whiteboards, orange live games). */
+.hub .hub-stats>div[data-tone]{position:relative;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 12%,var(--surface)),var(--surface) 75%);border-color:color-mix(in srgb,var(--tone) 30%,var(--border))}
+.hub .hub-stats>div[data-tone]::before{content:'';position:absolute;inset:0 0 auto;height:4px;background:var(--tone)}
+.hub .hub-stats>div[data-tone] svg{box-sizing:content-box;padding:9px;border-radius:10px;color:var(--tone);background:color-mix(in srgb,var(--tone) 15%,transparent)}
+.hub .hub-stats>div[data-tone] strong{color:color-mix(in srgb,var(--tone) 45%,var(--ink))}
+.platform .hub .hub-line[data-tone]{border-left:3px solid transparent;margin-left:-12px;padding-left:9px;border-radius:0 8px 8px 0;padding-bottom:12px}
+.platform .hub .hub-line[data-tone]:hover{border-left-color:var(--tone);background:color-mix(in srgb,var(--tone) 6%,transparent)}
+.platform .hub .hub-line[data-tone]>svg{color:var(--tone)}
+.hub .hub-line[data-tone] .hub-meter{background:color-mix(in srgb,var(--tone) 14%,var(--border))}
+.hub .hub-line[data-tone] .hub-meter i{background:var(--tone)}
+.platform .hub .hub-tag{display:inline-block;font-style:normal;font-weight:600;font-size:12px;line-height:1.5;padding:1px 8px;margin-right:4px;border-radius:999px;color:color-mix(in srgb,var(--tone) 82%,var(--ink));background:color-mix(in srgb,var(--tone) 13%,transparent)}
+.platform .hub .hub-live{color:#047857;font-weight:600}
+.platform[data-theme='dark'] .hub .hub-live{color:#6ee7b7}
+.platform .hub .hub-links a[data-tone] svg{color:var(--tone)}
+.platform .hub .hub-links a[data-tone]:hover{border-color:var(--tone);color:var(--ink);background:color-mix(in srgb,var(--tone) 8%,var(--surface))}
+.platform[data-theme='dark'] .hub .hub-tag{color:var(--tone)}
+.hub .hub-choices>button:nth-child(6n+1),.hub .hub-picker>button:nth-child(2n+1){--tone:#0284c7}
+.hub .hub-choices>button:nth-child(6n+2),.hub .hub-picker>button:nth-child(2n){--tone:#7c3aed}
+.hub .hub-choices>button:nth-child(6n+3){--tone:#0f766e}
+.hub .hub-choices>button:nth-child(6n+4){--tone:#e11d48}
+.hub .hub-choices>button:nth-child(6n+5){--tone:#c2410c}
+.hub .hub-choices>button:nth-child(6n){--tone:#db2777}
+.platform[data-theme='dark'] .hub .hub-choices>button:nth-child(6n+1),.platform[data-theme='dark'] .hub .hub-picker>button:nth-child(2n+1){--tone:#7dd3fc}
+.platform[data-theme='dark'] .hub .hub-choices>button:nth-child(6n+2),.platform[data-theme='dark'] .hub .hub-picker>button:nth-child(2n){--tone:#c4b5fd}
+.platform[data-theme='dark'] .hub .hub-choices>button:nth-child(6n+3){--tone:#5eead4}
+.platform[data-theme='dark'] .hub .hub-choices>button:nth-child(6n+4){--tone:#fda4af}
+.platform[data-theme='dark'] .hub .hub-choices>button:nth-child(6n+5){--tone:#fdba74}
+.platform[data-theme='dark'] .hub .hub-choices>button:nth-child(6n){--tone:#f9a8d4}
+.platform .hub .hub-choices b{color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);border-radius:6px;padding:3px 6px;text-align:center}
+.platform .hub .hub-choices button{border-left:3px solid color-mix(in srgb,var(--tone) 55%,var(--border))}
+.platform .hub .hub-choices button[aria-pressed=true]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,var(--surface));color:var(--ink)}
+.platform .hub .hub-picker button svg{color:var(--tone);box-sizing:content-box;padding:8px;border-radius:9px;background:color-mix(in srgb,var(--tone) 13%,transparent)}
+.platform .hub .hub-picker button[aria-pressed=true]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,var(--surface));color:var(--ink)}
+.hub .hub-question{border-top:4px solid var(--primary)}
+/* Larger type and icons for reading from a distance. */
+.platform .hub{font-size:15.5px}
+.platform .hub h1{font-size:32px}
+.platform .hub h2{font-size:22px}
+.platform .hub h3{font-size:18px}
+.platform .hub small{font-size:14.5px}
+.platform .hub button,.platform .hub select,.platform .hub .hub-links a,.platform .hub .hub-next a{font-size:15.5px;min-height:46px}
+.hub .hub-stats strong{font-size:34px}
+.hub .hub-stats span{font-size:16px}
+.platform .hub .hub-line b{font-size:16.5px}
+.platform .hub .hub-line>strong,.platform .hub .hub-line>span:not(:first-child){font-size:15.5px}
+.platform .hub .hub-tag{font-size:13px}
+.hub .hub-meter{height:10px}
+.platform .hub .hub-choices button{font-size:15.5px}

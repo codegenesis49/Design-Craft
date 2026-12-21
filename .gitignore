@@ -1,3 +1,5 @@
 .env.local
 .env.*.local
 node_modules/
+# Copied from node_modules/pyodide by scripts/copy-pyodide.mjs
+public/pyodide/

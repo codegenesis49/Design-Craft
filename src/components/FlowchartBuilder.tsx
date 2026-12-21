@@ -1,6 +1,6 @@
 import { DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ReactFlow, Background, BackgroundVariant, Handle, Position, addEdge, reconnectEdge,
+  ReactFlow, Background, BackgroundVariant, Handle, Position, addEdge, reconnectEdge, NodeResizer,
   useNodesState, useEdgesState, useReactFlow, Connection, Edge, Node, OnSelectionChangeParams, MarkerType,
 } from '@xyflow/react';
 import { Trash2, ChevronRight } from 'lucide-react';
@@ -16,12 +16,27 @@ const DIM: Record<SymbolKind, { w: number; h: number }> = {
   decision: { w: 190, h: 110 }, io: { w: 190, h: 62 }, connector: { w: 44, h: 44 },
 };
 
-export function FcNode({ data }: { data: any }) {
+/** Smallest size a pupil can shrink each symbol to. */
+const MIN: Record<SymbolKind, { w: number; h: number }> = {
+  start: { w: 90, h: 40 }, end: { w: 90, h: 40 }, process: { w: 90, h: 40 },
+  decision: { w: 120, h: 70 }, io: { w: 110, h: 40 }, connector: { w: 32, h: 32 },
+};
+
+export function FcNode({ data, selected, width, height }: { data: any; selected?: boolean; width?: number; height?: number }) {
   const kind = data.symbol as SymbolKind;
-  const { w, h } = DIM[kind];
+  const w = width || DIM[kind].w;
+  const h = height || DIM[kind].h;
   const stroke = kind === 'start' || kind === 'end' ? 'var(--primary)' : kind === 'decision' ? 'var(--amber)' : kind === 'io' ? 'var(--teal)' : 'var(--ink-soft)';
   return (
     <div className="fc-node" style={{ width: w, height: h }}>
+      <NodeResizer
+        isVisible={!!selected}
+        minWidth={MIN[kind].w}
+        minHeight={MIN[kind].h}
+        keepAspectRatio={kind === 'connector'}
+        lineClassName="fc-resize-line"
+        handleClassName="fc-resize-handle"
+      />
       <svg className="fc-shape" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {kind === 'start' || kind === 'end' ? (
           <rect x={1.5} y={1.5} width={w - 3} height={h - 3} rx={(h - 3) / 2} fill="#fff" stroke={stroke} strokeWidth={2.2} />
@@ -32,10 +47,10 @@ export function FcNode({ data }: { data: any }) {
         ) : kind === 'io' ? (
           <polygon points={`${w * 0.14},2 ${w - 2},2 ${w * 0.86},${h - 2} 2,${h - 2}`} fill="#fff" stroke={stroke} strokeWidth={2.2} />
         ) : (
-          <circle cx={w / 2} cy={h / 2} r={w / 2 - 2} fill="#fff" stroke={stroke} strokeWidth={2.2} />
+          <circle cx={w / 2} cy={h / 2} r={Math.min(w, h) / 2 - 2} fill="#fff" stroke={stroke} strokeWidth={2.2} />
         )}
       </svg>
-      <span className="fc-label" style={kind === 'decision' ? { maxWidth: w - 56 } : undefined}>
+      <span className="fc-label" style={kind === 'decision' ? { maxWidth: Math.max(60, w * 0.7) } : undefined}>
         {data.label || <span className="muted" style={{ fontWeight: 400 }}>{kind === 'connector' ? 'A' : 'Label…'}</span>}
       </span>
       {kind !== 'start' && <Handle type="target" position={Position.Top} id="t" />}
@@ -98,6 +113,7 @@ export default function FlowchartBuilder({ record, update, onStatus }: Props) {
   const { screenToFlowPosition, fitView } = useReactFlow();
   const wrapRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLInputElement>(null);
+  const resizingRef = useRef(false);
 
   const snapshot = useCallback((): ArtifactData => ({
     nodes: JSON.parse(JSON.stringify(nodes)),
@@ -201,7 +217,7 @@ export default function FlowchartBuilder({ record, update, onStatus }: Props) {
         onReset={reset}
         nodes={nodes}
         saveState={saveState}
-        helpText="Drag symbols from the library onto the canvas, then drag between handles to draw flow lines"
+        helpText="Drag symbols from the library onto the canvas, then drag between handles to draw flow lines. Select a symbol and drag its corners to resize it."
       />
       <div className="builder" ref={wrapRef}>
         <aside className="builder-left" aria-label="Brief and symbol library">
@@ -258,10 +274,18 @@ export default function FlowchartBuilder({ record, update, onStatus }: Props) {
         <div className="builder-canvas" onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }} onDrop={onDrop}>
           <ReactFlow
             nodes={nodes} edges={edges}
-            onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
+            onEdgesChange={onEdgesChange}
             onConnect={onConnect} onReconnect={onReconnect}
             onSelectionChange={onSelectionChange}
             onNodeDragStart={() => history.commit(snapshot())}
+            onNodesChange={(changes) => {
+              if (changes.some((c) => c.type === 'dimensions' && c.resizing === true && !resizingRef.current)) {
+                resizingRef.current = true;
+                history.commit(snapshot());
+              }
+              if (changes.some((c) => c.type === 'dimensions' && c.resizing === false)) resizingRef.current = false;
+              onNodesChange(changes);
+            }}
             onBeforeDelete={async (p) => { history.commit(snapshot()); return p; }}
             nodeTypes={nodeTypes}
             fitView

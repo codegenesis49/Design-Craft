@@ -4,6 +4,8 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   Code2,
+  Cpu,
+  Sprout,
   Database,
   GraduationCap,
   LayoutTemplate,
@@ -57,7 +59,7 @@ export const labs: Record<string, Lab> = {
     icon: Code2,
     accent: '#D97706',
     description: 'Develop programming and computational thinking skills.',
-    url: externalUrl(import.meta.env.VITE_CODECRAFT_URL),
+    url: externalUrl(import.meta.env.VITE_CODECRAFT_URL) ?? '/codecraft',
   },
   networkcraft: {
     name: 'NetworkCraft',
@@ -65,6 +67,21 @@ export const labs: Record<string, Lab> = {
     accent: '#0891B2',
     description: 'Explore computer networks and communication protocols.',
     url: externalUrl(import.meta.env.VITE_NETWORKCRAFT_URL) ?? '/networkcraft',
+  },
+  systemscraft: {
+    name: 'SystemsCraft',
+    icon: Cpu,
+    accent: '#7C3AED',
+    description:
+      'Explore how computers work: build a PC, watch the CPU run, and investigate memory, storage and the OS.',
+    url: '/systemscraft',
+  },
+  emerging: {
+    name: 'IoTCraft',
+    icon: Sprout,
+    accent: '#16A34A',
+    description: 'Build smart systems in 3D: sensors, rules, the cloud and a phone app.',
+    url: '/emerging/iot',
   },
 };
 

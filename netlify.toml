@@ -92,3 +92,10 @@
   for = "/404.html"
   [headers.values]
     X-Robots-Tag = "noindex"
+
+# Fallback copy of the Python runtime (normally loaded from the jsDelivr CDN).
+# Cache it for a week so a class re-uses it instead of downloading it again.
+[[headers]]
+  for = "/pyodide/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

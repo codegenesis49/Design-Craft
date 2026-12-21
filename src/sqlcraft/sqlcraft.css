@@ -5,6 +5,9 @@
   --sc-muted: #536477;
   --sc-line: #d8e1eb;
   --sc-accent: #1754bb;
+  --sc-head-bg: #075985;
+  --sc-head-text: #ffffff;
+  --sc-head-line: #0c4a6e;
   color: var(--sc-text);
   background: var(--sc-bg);
   padding: clamp(12px, 2vw, 28px);
@@ -209,8 +212,11 @@
 .sc th {
   position: sticky;
   top: 0;
-  background: #edf3fa;
-  color: var(--sc-text);
+  z-index: 1;
+  background: var(--sc-head-bg);
+  color: var(--sc-head-text);
+  font-weight: 700;
+  border-bottom: 2px solid var(--sc-head-line);
 }
 .sc td input:not([type='checkbox']) {
   width: 100%;
