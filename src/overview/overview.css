@@ -81,3 +81,17 @@
 .platform .hub .hub-picker button svg{color:var(--tone);box-sizing:content-box;padding:8px;border-radius:9px;background:color-mix(in srgb,var(--tone) 13%,transparent)}
 .platform .hub .hub-picker button[aria-pressed=true]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,var(--surface));color:var(--ink)}
 .hub .hub-question{border-top:4px solid var(--primary)}
+/* Larger type and icons for reading from a distance. */
+.platform .hub{font-size:15.5px}
+.platform .hub h1{font-size:32px}
+.platform .hub h2{font-size:22px}
+.platform .hub h3{font-size:18px}
+.platform .hub small{font-size:14.5px}
+.platform .hub button,.platform .hub select,.platform .hub .hub-links a,.platform .hub .hub-next a{font-size:15.5px;min-height:46px}
+.hub .hub-stats strong{font-size:34px}
+.hub .hub-stats span{font-size:16px}
+.platform .hub .hub-line b{font-size:16.5px}
+.platform .hub .hub-line>strong,.platform .hub .hub-line>span:not(:first-child){font-size:15.5px}
+.platform .hub .hub-tag{font-size:13px}
+.hub .hub-meter{height:10px}
+.platform .hub .hub-choices button{font-size:15.5px}

@@ -23,7 +23,7 @@ function ClassOverview({data}:{data: ClassData}) {
     <p>{members.length} class members · {rows.length} published assignments</p>
     {rows.slice(0,5).map(a=><Link className="hub-line" key={a.id} to={'/teacher/live/'+a.id}>
       <span><b>{a.title}</b><small>{a.group} · {a.total-a.started} not started · {a.started-a.finished} in progress{a.reviews?' · '+a.reviews+' to mark':''}</small></span>
-      <span>{a.finished}/{a.total} complete</span><ArrowRight size={16}/>
+      <span>{a.finished}/{a.total} complete</span><ArrowRight size={18}/>
     </Link>)}
     <div className="hub-links"><Link to="/teacher/classes"><Users size={16}/>Manage classes</Link>
     {active.length>0 && <Link to={'/teacher/assignments/new'+(selected?'?class='+selected:'')}><ClipboardList size={16}/>Assign work</Link>}
@@ -72,13 +72,13 @@ export function TeacherOverview({data,status,refresh}:Props) {
         <div className="hub-stats">{([
           ['Whiteboards',stats.boards,PenLine,'teal'],['Live games',stats.rows.length-stats.boards,Zap,'orange'],
           ['Participant joins',stats.joins,Users,'violet'],['Questions',stats.questions,ClipboardList,'pink'],
-        ] as const).map(([label,value,Icon,tone])=><div key={label} data-tone={tone}><Icon size={18}/><strong>{value}</strong><span>{label}</span></div>)}</div>
+        ] as const).map(([label,value,Icon,tone])=><div key={label} data-tone={tone}><Icon size={22}/><strong>{value}</strong><span>{label}</span></div>)}</div>
         {stats.rows.length ? <>
           <div className="hub-head"><h3>Participation by session</h3><small>Each visit to a different session counts separately.</small></div>
           {stats.rows.slice(0,limit).map(r=><Link className="hub-line" to={r.to} key={r.id} data-tone={r.type==='Whiteboard'?'teal':'orange'}>
             <span><b>{r.title}</b><small><em className="hub-tag">{r.type}</em> {new Date(r.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · {r.questions} questions</small></span>
             <span className="hub-meter"><i style={{width:(100*r.participants/peak)+'%'}}/></span>
-            <strong>{r.participants} joined</strong><span className={r.active?'hub-live':undefined}>{r.active?'Resume':'Report'}</span><ArrowRight size={16}/>
+            <strong>{r.participants} joined</strong><span className={r.active?'hub-live':undefined}>{r.active?'Resume':'Report'}</span><ArrowRight size={18}/>
           </Link>)}
           {stats.rows.length>limit && <button className="hub-toggle" onClick={()=>show(limit+5)}>Show more sessions</button>}
         </>:<p>No sessions started during this period. Start a whiteboard or live game, or choose a wider date range.</p>}
