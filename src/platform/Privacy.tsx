@@ -210,9 +210,14 @@ export default function PrivacyNotice() {
             chooses otherwise, and 1 day for quick whiteboards.
           </li>
           <li>
-            <strong>ITCraft Live games and teacher-set exams</strong> are kept
-            while the teacher’s account is active, and teachers can ask us to
-            delete them at any time.
+            <strong>ITCraft Live games</strong>, including players’ nicknames
+            and answers, are deleted automatically 30 days after the game is
+            created, once it has finished.
+          </li>
+          <li>
+            <strong>Teacher-set exams</strong> are kept while the teacher’s
+            account is active, and teachers can ask us to delete them at any
+            time.
           </li>
           <li>
             <strong>Information in your browser</strong> stays until you
