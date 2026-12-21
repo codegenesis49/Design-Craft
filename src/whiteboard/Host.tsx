@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   ChevronRight,
+  AlarmClock,
+  Trophy,
   Copy,
   Eye,
   EyeOff,
@@ -55,6 +57,7 @@ import {
   useWhiteboardTheme,
 } from './common';
 import { LETTERS } from './Display';
+import { ClockTimer } from './Timer';
 import './whiteboard.css';
 
 // Generic probing strategies (teacher-authored templates; no AI).
@@ -87,6 +90,8 @@ export default function WhiteboardHost({
 }) {
   const { pathname } = useLocation();
   const id = pathname.split('/')[4] ?? '';
+  const guestHost = pathname.startsWith('/host/');
+  const base = guestHost ? '/host/whiteboard' : '/teacher/whiteboard';
   const navigate = useNavigate();
   const theme = useWhiteboardTheme();
   const [topic, setTopic] = useState<string | null>(null);
@@ -111,9 +116,9 @@ export default function WhiteboardHost({
   const [compact, setCompact] = useState(
     () => localStorage.getItem('itcraft.wb.compact') !== 'false',
   );
-  const [dialog, setDialog] = useState<'' | 'qr' | 'settings' | 'questions'>(
-    '',
-  );
+  const [dialog, setDialog] = useState<
+    '' | 'qr' | 'settings' | 'questions' | 'extension'
+  >('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
 
@@ -141,7 +146,9 @@ export default function WhiteboardHost({
         <main className="wb-join">
           <p role="status">{error || 'Loading the whiteboard…'}</p>
           {error && (
-            <Link to="/teacher/whiteboard">Back to My Whiteboards</Link>
+            <Link to={guestHost ? '/whiteboard' : base}>
+              Back to My Whiteboards
+            </Link>
           )}
         </main>
       </div>
@@ -163,6 +170,16 @@ export default function WhiteboardHost({
     return a && a !== 'not_assessed';
   }).length;
   const projected = new Set(session.projection.response_ids ?? []);
+  // Pupils who finished before the timer ran out (or at all, with no timer).
+  const timerEnd = round?.timer ? Date.parse(round.timer.ends_at) : null;
+  const finishedInTime = active.filter((p) => {
+    const r = latestBy.get(p.id);
+    return (
+      r?.status === 'submitted' &&
+      (timerEnd == null ||
+        (!!r.submitted_at && Date.parse(r.submitted_at) <= timerEnd))
+    );
+  });
   const followupFor = (pid: string) =>
     followups.filter((f) => f.recipients.includes(pid));
   const person = participants.find((p) => p.id === selected) ?? null;
@@ -202,7 +219,7 @@ export default function WhiteboardHost({
   return (
     <div className="wb-app wb-host" data-theme={theme.value}>
       <header className="wb-topbar">
-        <Logo to="/teacher/whiteboard" />
+        <Logo to={guestHost ? '/whiteboard' : base} />
         <div className="wb-title">
           <strong>{session.title}</strong>
           {(session.class_name || session.topic) && (
@@ -255,6 +272,7 @@ export default function WhiteboardHost({
             </button>
           </div>
         )}
+        {!ended && <ClockTimer timer={round?.timer ?? null} />}
         <div className="wb-top-stats">
           <span
             className={'wb-dot ' + (online ? 'on' : 'off')}
@@ -322,16 +340,18 @@ export default function WhiteboardHost({
           ) : (
             <button
               className="wb-btn"
-              onClick={() => navigate('/teacher/whiteboard/report/' + id)}
+              onClick={() =>
+                navigate(guestHost ? '/whiteboard' : base + '/report/' + id)
+              }
             >
-              View report
+              {guestHost ? 'Return to Whiteboard' : 'View report'}
             </button>
           )}
         </div>
       </header>
 
       {!ended && (
-        <nav className="wb-controls" aria-label="Teacher controls">
+        <nav className="wb-controls" aria-label="Host controls">
           <button
             className="wb-btn"
             disabled={!!busy}
@@ -413,6 +433,22 @@ export default function WhiteboardHost({
           >
             <RotateCcw size={16} /> Clear Boards
           </button>
+          {round && (
+            <TimerControls running={!!round.timer} busy={!!busy} act={act} />
+          )}
+          <button
+            className="wb-btn"
+            disabled={!round || !finishedInTime.length}
+            title={
+              round?.timer
+                ? 'For pupils who submitted before the timer ran out'
+                : 'For pupils who have submitted'
+            }
+            onClick={() => setDialog('extension')}
+          >
+            <Trophy size={16} /> Extension challenge
+            {finishedInTime.length ? ` (${finishedInTime.length})` : ''}
+          </button>
           <button
             className="wb-btn"
             disabled={!checked.size && !selected}
@@ -429,7 +465,7 @@ export default function WhiteboardHost({
             className="wb-btn"
             onClick={() =>
               window.open(
-                '#/teacher/whiteboard/project/' + id,
+                '#' + base + '/project/' + id,
                 'wb-projector',
                 'popup,width=1280,height=760',
               )
@@ -668,7 +704,7 @@ export default function WhiteboardHost({
 
           {followups.length > 0 && (
             <section className="wb-followups">
-              <h2>Open follow-up questions</h2>
+              <h2>Open follow-ups and extension challenges</h2>
               {followups.map((f) => (
                 <FollowupCard
                   key={f.id}
@@ -750,6 +786,23 @@ export default function WhiteboardHost({
       {dialog === 'settings' && (
         <Overlay close={() => setDialog('')} label="Session settings">
           <SettingsForm session={data.session} act={act} ended={ended} />
+        </Overlay>
+      )}
+      {dialog === 'extension' && (
+        <Overlay close={() => setDialog('')} label="Extension challenge">
+          <ExtensionComposer
+            names={finishedInTime.map((p) => p.name)}
+            timed={!!round?.timer}
+            send={async (text) => {
+              const ok = await act(
+                'extension',
+                { text },
+                'Extension challenge sent to pupils who finished in time.',
+              );
+              if (ok) setDialog('');
+              return !!ok;
+            }}
+          />
         </Overlay>
       )}
       {dialog === 'questions' && (
@@ -870,8 +923,11 @@ function Frame({
           </span>
         )}
         {r?.comment && <span className="wb-chip">Feedback sent</span>}
-        {followups.length > 0 && (
+        {followups.some((f) => f.question?.origin !== 'extension') && (
           <span className="wb-chip followup">Follow-up</span>
+        )}
+        {followups.some((f) => f.question?.origin === 'extension') && (
+          <span className="wb-chip ok">Extension</span>
         )}
         {projected && <span className="wb-chip">On display</span>}
       </footer>
@@ -1134,6 +1190,137 @@ function FollowupComposer({
   );
 }
 
+const TIMER_PRESETS = [30, 60, 120, 180, 300, 600];
+
+function TimerControls({
+  running,
+  busy,
+  act,
+}: {
+  running: boolean;
+  busy: boolean;
+  act: (a: string, p?: object, done?: string) => Promise<unknown>;
+}) {
+  const [secs, setSecs] = useState(
+    () => Number(localStorage.getItem('itcraft.wb.timer')) || 120,
+  );
+  if (running)
+    return (
+      <span className="wb-timer-controls" role="group" aria-label="Timer">
+        <AlarmClock size={16} aria-hidden />
+        <button
+          className="wb-btn small"
+          disabled={busy}
+          onClick={() => act('timer', { op: 'add', seconds: 30 })}
+        >
+          +30s
+        </button>
+        <button
+          className="wb-btn small"
+          disabled={busy}
+          onClick={() => act('timer', { op: 'add', seconds: 60 })}
+        >
+          +1 min
+        </button>
+        <button
+          className="wb-btn small"
+          disabled={busy}
+          onClick={() => act('timer', { op: 'stop' }, 'Timer stopped.')}
+        >
+          Stop timer
+        </button>
+      </span>
+    );
+  return (
+    <span className="wb-timer-controls" role="group" aria-label="Timer">
+      <select
+        aria-label="Timer length"
+        value={secs}
+        onChange={(e) => {
+          setSecs(Number(e.target.value));
+          localStorage.setItem('itcraft.wb.timer', e.target.value);
+        }}
+      >
+        {TIMER_PRESETS.map((t) => (
+          <option key={t} value={t}>
+            {t < 60 ? t + ' seconds' : t / 60 + ' min'}
+          </option>
+        ))}
+      </select>
+      <button
+        className="wb-btn"
+        disabled={busy}
+        onClick={() =>
+          act(
+            'timer',
+            { op: 'start', seconds: secs },
+            'Timer started on every screen.',
+          )
+        }
+      >
+        <AlarmClock size={16} /> Start timer
+      </button>
+    </span>
+  );
+}
+
+const EXTENSIONS = [
+  'Explain your answer to someone who has never studied this topic.',
+  'Give a real-world example and explain how it works.',
+  'What would happen if one part of this was removed or failed?',
+  'Compare this with a similar idea. What is the key difference?',
+  'Write an exam-style question on this topic, with a mark scheme.',
+];
+
+function ExtensionComposer({
+  names,
+  timed,
+  send,
+}: {
+  names: string[];
+  timed: boolean;
+  send: (text: string) => Promise<boolean>;
+}) {
+  const [text, setText] = useState('');
+  return (
+    <section className="wb-composer wb-extension">
+      <h2>
+        <Trophy size={20} /> Extension challenge
+      </h2>
+      <p className="wb-muted">
+        Goes to the {names.length} pupil{names.length === 1 ? '' : 's'} who{' '}
+        {timed ? 'finished before the timer ran out' : 'have submitted'}:{' '}
+        {names.join(', ')}. It appears next to their answer.
+      </p>
+      <div className="wb-probes">
+        {EXTENSIONS.map((p) => (
+          <button key={p} className="wb-btn small" onClick={() => setText(p)}>
+            {p}
+          </button>
+        ))}
+      </div>
+      <textarea
+        aria-label="Extension challenge question"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={2000}
+        autoFocus
+        placeholder="Type a harder question, or choose one above"
+      />
+      <button
+        className="wb-btn primary"
+        disabled={!text.trim()}
+        onClick={async () => {
+          if (await send(text.trim())) setText('');
+        }}
+      >
+        Send extension challenge
+      </button>
+    </section>
+  );
+}
+
 function FollowupCard({
   f,
   participants,
@@ -1148,9 +1335,12 @@ function FollowupCard({
   return (
     <article className="wb-followup-card">
       <header>
+        {f.question?.origin === 'extension' && (
+          <span className="wb-chip ok">Extension challenge</span>
+        )}
         <strong>{f.question?.text}</strong>
         <button className="wb-btn small" onClick={close}>
-          Close follow-up
+          Close
         </button>
       </header>
       <ul>

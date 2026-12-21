@@ -138,6 +138,7 @@ const tools: Lab[] = [
     icon: GraduationCap,
     accent: '#BE4078',
     description: 'Exam practice and revision.',
+    url: '/examprep',
   },
 ];
 

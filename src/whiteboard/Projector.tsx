@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Projection, formatCode, joinLink, useLiveState, wb } from './api';
 import { Logo, QrCode, useWhiteboardTheme } from './common';
 import { DisplayView } from './Display';
+import { ClockTimer } from './Timer';
 import './whiteboard.css';
 
 // Classroom display for a projector. It shows only what the teacher chose:
@@ -37,6 +38,9 @@ export default function WhiteboardProjector({
       <header>
         <Logo to="/whiteboard" />
         <strong>{data.title}</strong>
+        {data.status === 'active' && (
+          <ClockTimer timer={data.round?.timer ?? null} big />
+        )}
         {data.status === 'active' && !data.join_locked && (
           <span className="wb-projector-code">
             Join at ITCraft Lab · Digital Whiteboard · code{' '}

@@ -129,6 +129,8 @@ export type Device = {
   dns?: string;
   /** Routers. */
   routes?: Route[];
+  /** Simulated forwarding policy for traffic crossing this router. */
+  blockedPorts?: number[];
   services?: Services;
   /** Laptop/phone wireless profile. */
   wifi?: WirelessClient;
@@ -162,6 +164,10 @@ export type Topology = {
   devices: Device[];
   links: Link[];
   zones: Zone[];
+  study?: {
+    runs: string[];
+    answer?: string;
+  };
 };
 
 export type Layers = {

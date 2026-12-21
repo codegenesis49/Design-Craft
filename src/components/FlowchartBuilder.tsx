@@ -207,7 +207,7 @@ export default function FlowchartBuilder({ record, update, onStatus }: Props) {
         <aside className="builder-left" aria-label="Brief and symbol library">
           <div className="panel-h">Project brief</div>
           <p className="small muted">{record.customBrief ?? PROJECT_BRIEF}</p>
-          <p className="small muted">Plan the process a patient follows to find and confirm an appointment at the kiosk.</p>
+          {!record.customBrief && <p className="small muted">Plan the process a patient follows to find and confirm an appointment at the kiosk.</p>}
           <div className="panel-h">Symbol library</div>
           {PALETTE.map((p) => (
             <button

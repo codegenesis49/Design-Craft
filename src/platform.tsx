@@ -88,7 +88,7 @@ export function isPlatformPath(path: string) {
     path === '/' ||
     /^\/projects\/?$/.test(path) ||
     path === '/whiteboard' ||
-    /^\/(curriculum|labs|project-library|examprep|classwork|homework|about|privacy|contact)(\/|$)/.test(
+    /^\/(curriculum|labs|project-library|classwork|homework|about|privacy|contact)(\/|$)/.test(
       path,
     )
   );

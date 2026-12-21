@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { database, signUp, as } from './db.mjs';
+import { database, signUp, signUpTeacher, as } from './db.mjs';
 const db = await database();
-const teacher = await signUp(db, 't@example.test', { account_type: 'teacher' });
-const other = await signUp(db, 'o@example.test', { account_type: 'teacher' });
+const teacher = await signUpTeacher(db, 't@example.test');
+const other = await signUpTeacher(db, 'o@example.test');
 const learner = await signUp(db, 'l@example.test', {});
 const call = (action, payload = {}) =>
   db.query('select public.itcraft_live($1, $2) v', [action, JSON.stringify(payload)]).then((r) => r.rows[0].v);
@@ -58,7 +58,7 @@ await as(db, teacher, async () => {
 });
 let ada, bo;
 await as(db, null, async () => {
-  await fails(call('join', { pin: '000000', nickname: 'Ada' }), /not found/);
+  assert.match((await call('join', { pin: '000000', nickname: 'Ada' })).join_error, /not found/);
   ada = await call('join', { pin: game.pin, nickname: 'Ada' });
   bo = await call('join', { pin: game.pin, nickname: 'Bo Star' });
   await fails(call('join', { pin: game.pin, nickname: 'ada' }), /already taken/);
@@ -127,12 +127,12 @@ await as(db, teacher, async () => {
   const games = await call('games');
   assert.equal(games[0].state, 'completed');
 });
-await as(db, null, async () => fails(call('join', { pin: game.pin, nickname: 'Late' }), /not found|ended/));
+await as(db, null, async () => assert.match((await call('join', { pin: game.pin, nickname: 'Late' })).join_error, /not found|ended/));
 // Direct table access is refused for client roles.
 await as(db, learner, async () => fails(db.query('select * from itcraft_live.questions'), /permission denied/));
 await as(db, null, async () => fails(db.query('select * from itcraft_live.participants'), /permission denied/));
 // Teachers can review platform drafts and adopt a published copy into their own bank.
-const third = await signUp(db, 'r@example.test', { account_type: 'teacher' });
+const third = await signUpTeacher(db, 'r@example.test');
 await as(db, third, async () => {
   const drafts = await call('questions', { topic_ids: ['j277-1.3.1'], include_drafts: true });
   const draft = drafts.find((q) => !q.published);

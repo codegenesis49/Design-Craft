@@ -1,0 +1,145 @@
+// ExamPrep: question-bank practice, mocks, technique and revision for OCR
+// J836 R050. Everything here runs on the shared item bank in ./bank.
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import '@fontsource/lexend/400.css';
+import '@fontsource/lexend/500.css';
+import '@fontsource/lexend/600.css';
+import '@fontsource/lexend/700.css';
+import '@fontsource/nunito/400.css';
+import '@fontsource/nunito/700.css';
+import './examprep.css';
+import { useExamState, type Store } from './store';
+import { Shell } from './ui/Shell';
+import { SpecHome, SpecList, SpecTopic } from './ui/Specs';
+import { TopicDetail } from './ui/Topics';
+import { Practice, PracticalList } from './ui/Practice';
+import { Extended, TechniqueHome, TechniqueWord } from './ui/Technique';
+import { MockList, MockResults, MockSit, MockStart } from './ui/Mocks';
+import { Progress, Revision } from './ui/Progress';
+import { FlashHome, FlashStudy } from './ui/Flashcards';
+import { ComputerScience } from './ui/ComputerScience';
+import { useEffect } from 'react';
+import { useLearning } from '../learning/session';
+import { useFlashcardCatalogue } from './catalogue';
+
+// Full-screen pages: the question player hides the top bar so learners focus.
+const FOCUS = [
+  /^\/examprep\/spec\/j277\/(?:paper1\/)?flashcards\/study\/?$/,
+  /^\/examprep\/practice\/?$/,
+  /^\/examprep\/mocks\/[^/]+\/sit\/?$/,
+  /^\/examprep\/flashcards\/study\/?$/,
+];
+
+function NotFound() {
+  return (
+    <div className="ep-empty">
+      <h1>Page not found</h1>
+      <p>This ExamPrep page does not exist.</p>
+      <a className="ep-btn primary" href="#/examprep">
+        ExamPrep home
+      </a>
+    </div>
+  );
+}
+
+function Pages({ store }: { store: Store }) {
+  const chosen = store.state.qualification;
+  return (
+    <Routes>
+      <Route path="/examprep" element={<SpecList store={store} />} />
+      <Route
+        path="/examprep/qualifications"
+        element={<Navigate replace to="/examprep" />}
+      />
+      <Route path="/examprep/spec/j277/paper1/flashcards" element={<FlashHome store={store} cs paper="1" />} />
+      <Route path="/examprep/spec/j277/paper1/flashcards/study" element={<FlashStudy store={store} cs paper="1" />} />
+      <Route path="/examprep/spec/j277/flashcards" element={<FlashHome store={store} cs />} />
+      <Route path="/examprep/spec/j277/flashcards/study" element={<FlashStudy store={store} cs />} />
+      <Route path="/examprep/spec/j277" element={<ComputerScience store={store} />} />
+      <Route path="/examprep/spec/:qid" element={<SpecHome store={store} />} />
+      <Route
+        path="/examprep/spec/:qid/:topicId"
+        element={<SpecTopic store={store} />}
+      />
+      {!chosen && (
+        <Route
+          path="/examprep/*"
+          element={<Navigate replace to="/examprep" />}
+        />
+      )}
+      <Route
+        path="/examprep/topics"
+        element={<Navigate replace to={`/examprep/spec/${chosen}`} />}
+      />
+      <Route
+        path="/examprep/topics/:topicId"
+        element={<TopicDetail store={store} />}
+      />
+      <Route path="/examprep/practice" element={<Practice store={store} />} />
+      <Route
+        path="/examprep/practical"
+        element={<PracticalList store={store} />}
+      />
+      <Route path="/examprep/technique" element={<TechniqueHome />} />
+      <Route path="/examprep/technique/extended" element={<Extended />} />
+      <Route path="/examprep/technique/:word" element={<TechniqueWord />} />
+      <Route path="/examprep/mocks" element={<MockList store={store} />} />
+      <Route
+        path="/examprep/mocks/:paper"
+        element={<MockStart store={store} />}
+      />
+      <Route
+        path="/examprep/mocks/:paper/sit"
+        element={<MockSit store={store} />}
+      />
+      <Route
+        path="/examprep/mocks/:paper/results"
+        element={<MockResults store={store} />}
+      />
+      <Route
+        path="/examprep/flashcards"
+        element={<FlashHome store={store} />}
+      />
+      <Route
+        path="/examprep/flashcards/study"
+        element={<FlashStudy store={store} />}
+      />
+      <Route path="/examprep/progress" element={<Progress store={store} />} />
+      <Route path="/examprep/revision" element={<Revision store={store} />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
+
+export default function ExamPrepApp() {
+  const store = useExamState();
+  const { client } = useLearning();
+  const { pathname } = useLocation();
+  const firstPaper = pathname.startsWith('/examprep/spec/j277/paper1/flashcards');
+  const csDeck = firstPaper || pathname.startsWith('/examprep/spec/j277/flashcards');
+  const cs = csDeck || pathname.replace(/\/$/, '') === '/examprep/spec/j277';
+  const needsDeck = csDeck || !cs && !['/examprep','/examprep/'].includes(pathname);
+  const catalogue = useFlashcardCatalogue(needsDeck ? client : null, csDeck ? 'j277' : 'j836-r050', firstPaper ? '1' : '2');
+  const { update } = store;
+  useEffect(() => {
+    if (pathname === '/examprep' || pathname === '/examprep/') return;
+    const qualification = cs ? 'j277' : 'j836-r050';
+    if (store.state.qualification !== qualification) update(s => ({ ...s, qualification }));
+  }, [cs, pathname, store.state.qualification, update]);
+  const focus = FOCUS.some((r) => r.test(pathname));
+  return (
+    <Shell store={store} focus={focus}>
+      {needsDeck && catalogue === 'loading' ? (
+        <div className="ep-empty" role="status">Loading revision content…</div>
+      ) : (
+        <>
+          {needsDeck && catalogue === 'offline' && (
+            <p className="ep-empty" role="status">Live flashcards unavailable. Using the bundled revision cards.</p>
+          )}
+          <Pages store={store} />
+        </>
+      )}
+    </Shell>
+  );
+}
+
