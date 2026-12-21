@@ -635,3 +635,5 @@
 .ls-out circle { fill: #94a3b8; }
 .ls-out.on circle { fill: #eab308; }
 .lg-options .lg-check { width: 100%; }
+.lg-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.lg-score > strong { font-size: 18px; }
