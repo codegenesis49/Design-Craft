@@ -109,7 +109,7 @@ function scenario(
   const out = s.output.label.toLowerCase();
   const criteria = [
     { id: 'connected', label: 'Every required sensor or switch is used', marks: 1, objective: s.objectives[0] },
-    { id: 'on', label: `The ${out} turns ${s.output.on} when it should`, marks: 1, objective: s.objectives[1] ?? s.objectives[0] },
+    { id: 'on', label: `The ${out} is ${s.output.on} when it should be`, marks: 1, objective: s.objectives[1] ?? s.objectives[0] },
     { id: 'off', label: `The ${out} stays ${s.output.off} in every other case`, marks: 1, objective: s.objectives[1] ?? s.objectives[0] },
     { id: 'tested', label: 'Every input combination was tested', marks: 1, objective: s.objectives[2] ?? s.objectives[0] },
   ];

@@ -25,7 +25,7 @@ const { chromium } = require('playwright-core');
   await p.waitForTimeout(6000);
   await p.screenshot({ path: `${shots}/embedded-01-day.png` });
   await p.getByRole('button', { name: 'Check my work' }).click();
-  const score = await p.locator('.lab-score').innerText();
+  const score = await p.locator('.lx-score').innerText();
   if (!score.includes('6 / 6')) fail('score ' + score);
   if (errors.length) fail(errors.join('\n'));
   console.log(process.exitCode ? 'embedded: FAILED' : 'embedded: ok');

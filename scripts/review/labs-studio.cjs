@@ -49,7 +49,7 @@ const { chromium } = require('playwright-core');
     await wire(ids[2], `${ids[3]}:in:in`);
     for (const k of ['00', '01', '10', '11']) await p.getByRole('button', { name: `Test row ${k}` }).click();
     await p.getByRole('button', { name: 'Check my work' }).click();
-    await p.waitForSelector('.lab-score');
+    await p.waitForSelector('.lx-score');
   };
   const asPupil = async (name) => {
     await p.goto(base + '#/assignment/' + aid);

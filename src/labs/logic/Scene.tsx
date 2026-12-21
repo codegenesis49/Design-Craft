@@ -135,13 +135,13 @@ function Streetlight({ env, on, setVar }: Props) {
         </g>
       </svg>
       <div className="sc-controls">
-        <button className="lab-btn sm" aria-pressed={dark} onClick={() => setVar('dark', !dark)}>
+        <button className="lx-btn sm" aria-pressed={dark} onClick={() => setVar('dark', !dark)}>
           {dark ? 'Make it daytime' : 'Make it night-time'}
         </button>
-        <button className="lab-btn sm" onClick={walk} disabled={walking}>
+        <button className="lx-btn sm" onClick={walk} disabled={walking}>
           {walking ? 'Cat walking…' : 'Walk the cat past'}
         </button>
-        <button className="lab-btn ghost sm" aria-pressed={detected} disabled={walking} onClick={() => setVar('motion', !detected)}>
+        <button className="lx-btn ghost sm" aria-pressed={detected} disabled={walking} onClick={() => setVar('motion', !detected)}>
           {detected ? 'Move the cat away' : 'Keep the cat under the sensor'}
         </button>
       </div>
@@ -154,7 +154,7 @@ function Simple({ scenario, env, on, setVar }: Props) {
   const s = scenario.scene;
   return (
     <div className="sc-wrap">
-      <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" className={`sc simple ${s}`} role="img" aria-label={`${scenario.activity.title}. ${scenario.output.label} ${on ? scenario.output.on : scenario.output.off}.`}>
+      <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet" className={`sc simple ${s}`} role="img" aria-label={`${scenario.activity.title}. ${scenario.output.label} ${on ? scenario.output.on : scenario.output.off}.`}>
         <rect width="800" height="300" className="sc-sky" />
         {s === 'alarm' && (
           <g>
@@ -221,7 +221,7 @@ function Simple({ scenario, env, on, setVar }: Props) {
       </svg>
       <div className="sc-controls">
         {scenario.variables.map((x) => (
-          <button key={x.id} className="lab-btn sm" aria-pressed={!!v[x.id]} onClick={() => setVar(x.id, !v[x.id])}>
+          <button key={x.id} className="lx-btn sm" aria-pressed={!!v[x.id]} onClick={() => setVar(x.id, !v[x.id])}>
             {x.label}: {v[x.id] ? x.on : x.off}
           </button>
         ))}

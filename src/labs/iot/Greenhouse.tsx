@@ -155,12 +155,12 @@ export function GreenhouseActivity({
                         <input type="checkbox" checked={!!d.connected[x.id]} onChange={(e) => set({ connected: { ...d.connected, [x.id]: e.target.checked } })} /> Connected
                       </label>
                     )}
-                    <button className="lab-icon" aria-label={`Remove ${x.label}`} onClick={() => set({ devices: d.devices.filter((y) => y !== x.id), connected: { ...d.connected, [x.id]: false } })}>
+                    <button className="lx-icon" aria-label={`Remove ${x.label}`} onClick={() => set({ devices: d.devices.filter((y) => y !== x.id), connected: { ...d.connected, [x.id]: false } })}>
                       <X size={14} />
                     </button>
                   </>
                 ) : (
-                  <button className="lab-btn sm" onClick={() => set({ devices: [...d.devices, x.id] })} aria-label={`Add ${x.label}`}>
+                  <button className="lx-btn sm" onClick={() => set({ devices: [...d.devices, x.id] })} aria-label={`Add ${x.label}`}>
                     <Plus size={14} /> Add
                   </button>
                 )}
@@ -169,7 +169,7 @@ export function GreenhouseActivity({
           })}
         </ul>
         <h3>2. Automation rules</h3>
-        <p className="lab-note">Rules are checked every minute, top to bottom. An actuator stays as it is until a rule changes it.</p>
+        <p className="lx-note">Rules are checked every minute, top to bottom. An actuator stays as it is until a rule changes it.</p>
         <ol className="gh-rules">
           {d.rules.map((r, i) => (
             <li key={i}>
@@ -191,13 +191,13 @@ export function GreenhouseActivity({
                 <option value="pump:on">start the pump</option>
                 <option value="pump:off">stop the pump</option>
               </select>
-              <button className="lab-icon" aria-label={`Delete rule ${i + 1}`} onClick={() => set({ rules: d.rules.filter((_, j) => j !== i) })}>
+              <button className="lx-icon" aria-label={`Delete rule ${i + 1}`} onClick={() => set({ rules: d.rules.filter((_, j) => j !== i) })}>
                 <Trash2 size={14} />
               </button>
             </li>
           ))}
         </ol>
-        <button className="lab-btn sm" onClick={() => set({ rules: [...d.rules, { sensor: 'temp', op: '>', value: 25, actuator: 'vent', action: 'on' }] })}>
+        <button className="lx-btn sm" onClick={() => set({ rules: [...d.rules, { sensor: 'temp', op: '>', value: 25, actuator: 'vent', action: 'on' }] })}>
           <Plus size={14} /> Add rule
         </button>
         <h3>3. Secure the gateway</h3>
@@ -210,21 +210,21 @@ export function GreenhouseActivity({
       </section>
       <section className="em-sim">
         <div className="cc-bar">
-          <button className="lab-btn primary sm" onClick={() => { setRan(d); pb.setI(0); pb.setPlaying(true); }}>
+          <button className="lx-btn primary sm" onClick={() => { setRan(d); pb.setI(0); pb.setPlaying(true); }}>
             <Play size={14} /> {ran ? 'Run the day again' : 'Simulate a sunny day'}
           </button>
-          <button className="lab-btn ghost sm" disabled={!trace} onClick={() => pb.setPlaying(!pb.playing)} aria-label={pb.playing ? 'Pause' : 'Play'}>
+          <button className="lx-btn ghost sm" disabled={!trace} onClick={() => pb.setPlaying(!pb.playing)} aria-label={pb.playing ? 'Pause' : 'Play'}>
             {pb.playing ? <Pause size={14} /> : <Play size={14} />}
           </button>
-          <button className="lab-btn ghost sm" disabled={!trace} onClick={() => { pb.setPlaying(false); pb.setI(0); }}>
+          <button className="lx-btn ghost sm" disabled={!trace} onClick={() => { pb.setPlaying(false); pb.setI(0); }}>
             <RotateCcw size={14} /> Reset
           </button>
-          {ran && JSON.stringify(ran) !== JSON.stringify({ ...d, pillars: ran.pillars }) && <span className="lab-pill warn">Design changed: run again</span>}
+          {ran && JSON.stringify(ran) !== JSON.stringify({ ...d, pillars: ran.pillars }) && <span className="lx-pill warn">Design changed: run again</span>}
         </div>
         <Scene d={ran ?? d} air={air} out={out} t={t} />
         <div className={`gh-dash${cloud ? '' : ' offline'}`} aria-label="Cloud dashboard">
           <header>
-            <Smartphone size={16} /> Greenhouse dashboard {cloud ? <span className="lab-pill ok">Live</span> : <span className="lab-pill muted">No data</span>}
+            <Smartphone size={16} /> Greenhouse dashboard {cloud ? <span className="lx-pill ok">Live</span> : <span className="lx-pill muted">No data</span>}
           </header>
           {cloud ? (
             <div className="gh-tiles">
@@ -234,7 +234,7 @@ export function GreenhouseActivity({
               <div><Cloud size={16} /> <strong>{Math.round(air.water)} L</strong><small>Water used</small></div>
             </div>
           ) : (
-            <p className="lab-note">Add a cloud dashboard and a connected gateway to see live readings here.</p>
+            <p className="lx-note">Add a cloud dashboard and a connected gateway to see live readings here.</p>
           )}
         </div>
         {trace && (

@@ -36,24 +36,24 @@ export function DayChart({
   const total = H + bars.length * (barH + 4);
   const step = Math.max(1, Math.floor(times.length / 320));
   return (
-    <svg viewBox={`0 0 ${W} ${total}`} className="lab-chart" role="img" aria-label={label}>
+    <svg viewBox={`0 0 ${W} ${total}`} className="lx-chart" role="img" aria-label={label}>
       {bands.map((b) => (
         <g key={b.label}>
-          <rect x={L} width={W - L - 8} y={y(b.to)} height={y(b.from) - y(b.to)} className="lab-chart-band" />
-          <text x={W - 10} y={y(b.to) + 12} textAnchor="end" className="lab-chart-tick">{b.label}</text>
+          <rect x={L} width={W - L - 8} y={y(b.to)} height={y(b.from) - y(b.to)} className="lx-chart-band" />
+          <text x={W - 10} y={y(b.to) + 12} textAnchor="end" className="lx-chart-tick">{b.label}</text>
         </g>
       ))}
       {[min, (min + max) / 2, max].map((v) => (
         <g key={v}>
-          <line x1={L} x2={W - 8} y1={y(v)} y2={y(v)} className="lab-chart-grid" />
-          <text x={L - 4} y={y(v) + 4} textAnchor="end" className="lab-chart-tick">
+          <line x1={L} x2={W - 8} y1={y(v)} y2={y(v)} className="lx-chart-grid" />
+          <text x={L - 4} y={y(v) + 4} textAnchor="end" className="lx-chart-tick">
             {Math.round(v)}
             {unit}
           </text>
         </g>
       ))}
       {[0, 6, 12, 18, 24].map((h) => (
-        <text key={h} x={x((h / 24) * end)} y={plotH + 16} textAnchor="middle" className="lab-chart-tick">
+        <text key={h} x={x((h / 24) * end)} y={plotH + 16} textAnchor="middle" className="lx-chart-tick">
           {String(h % 24).padStart(2, '0')}:00
         </text>
       ))}
@@ -75,20 +75,20 @@ export function DayChart({
         });
         return (
           <g key={b.label}>
-            <text x={L - 4} y={top + 9} textAnchor="end" className="lab-chart-tick">{b.label}</text>
-            <rect x={L} y={top} width={W - L - 8} height={barH} className="lab-chart-track" />
+            <text x={L - 4} y={top + 9} textAnchor="end" className="lx-chart-tick">{b.label}</text>
+            <rect x={L} y={top} width={W - L - 8} height={barH} className="lx-chart-track" />
             {runs.map(([a, z]) => (
               <rect key={a} x={x(a)} y={top} width={Math.max(1, x(z) - x(a))} height={barH} fill={b.color} />
             ))}
           </g>
         );
       })}
-      {cursor !== undefined && <line x1={x(cursor)} x2={x(cursor)} y1={T} y2={total} className="lab-chart-cursor" />}
+      {cursor !== undefined && <line x1={x(cursor)} x2={x(cursor)} y1={T} y2={total} className="lx-chart-cursor" />}
       <g transform={`translate(${L + 6},${T + 4})`}>
         {series.map((s, i) => (
           <g key={s.id} transform={`translate(${i * 150},0)`}>
             <rect width="10" height="10" fill={s.color} rx="2" />
-            <text x="14" y="9" className="lab-chart-tick">{s.label}</text>
+            <text x="14" y="9" className="lx-chart-tick">{s.label}</text>
           </g>
         ))}
       </g>

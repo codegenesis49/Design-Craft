@@ -51,19 +51,19 @@ export default function PupilAssignment() {
       setResults(best);
     });
   }, [api, a, pupil]);
-  if (!a) return <LabShell title="Assignment" accent="#4054d8"><p className="lab-pad">Loading…</p></LabShell>;
+  if (!a) return <LabShell title="Assignment" accent="#4054d8"><p className="lx-pad">Loading…</p></LabShell>;
   const item = open !== null ? a.items[open] : null;
   const def = item && activity(item.activityId, item.version);
   const xp = Object.values(results).reduce((s, r) => s + r.score * 10, 0);
   return (
     <LabShell title={a.title} subtitle={def ? `Task ${open! + 1} of ${a.items.length}: ${def.title}` : 'Assignment'} accent="#4054d8" back="/studio">
       {!pupil ? (
-        <div className="lab-hub">
+        <div className="lx-hub">
           <h1>{a.title}</h1>
           {api.kind === 'local' && <p className="st-banner">Preview: choose a pupil from the class to try the assignment as them.</p>}
-          <div className="lab-grid">
+          <div className="lx-grid">
             {pupils.map((p) => (
-              <button key={p.id} className="lab-card" onClick={() => setPupil(p)}>
+              <button key={p.id} className="lx-card" onClick={() => setPupil(p)}>
                 <h3>{p.name}</h3>
               </button>
             ))}
@@ -71,14 +71,14 @@ export default function PupilAssignment() {
         </div>
       ) : item && def ? (
         <>
-          <div className="lab-modebar st-taskbar">
-            <button className="lab-btn ghost sm" onClick={() => setOpen(null)}>
+          <div className="lx-modebar st-taskbar">
+            <button className="lx-btn ghost sm" onClick={() => setOpen(null)}>
               <ArrowLeft size={14} /> All tasks
             </button>
             {item.stage && <Pill tone="info">{STAGES[item.stage]}</Pill>}
             <span>{MODE_LABEL[item.mode]}</span>
             {open! < a.items.length - 1 && (
-              <button className="lab-btn sm" onClick={() => setOpen(open! + 1)}>
+              <button className="lx-btn sm" onClick={() => setOpen(open! + 1)}>
                 Next task
               </button>
             )}
@@ -86,7 +86,7 @@ export default function PupilAssignment() {
           <Item key={`${pupil.id}${open}`} a={a} item={item} pupil={pupil} onDone={(r) => setResults((x) => ({ ...x, [def.id]: !x[def.id] || x[def.id].score < r.score ? r : x[def.id] }))} />
         </>
       ) : (
-        <div className="lab-hub">
+        <div className="lx-hub">
           <header>
             <h1>{a.title}</h1>
             <p>
@@ -107,7 +107,7 @@ export default function PupilAssignment() {
               const shown = r && visibleFeedback(r, it.feedback);
               return (
                 <li key={i}>
-                  <button className="lab-card st-task" onClick={() => setOpen(i)}>
+                  <button className="lx-card st-task" onClick={() => setOpen(i)}>
                     <h3>
                       {r && r.score === r.max ? <CheckCircle2 size={16} className="ok" /> : <Circle size={16} />} {i + 1}. {d.title}
                     </h3>

@@ -101,22 +101,22 @@ export function ThermostatActivity({
         <Slider label="Switching margin (±)" value={c.band} min={0} max={2} step={0.25} unit=" °C" onChange={(v) => set({ band: v })} />
         <Slider label="Day setting starts" value={c.dayStart} min={5} max={9} step={0.5} format={hhmm} onChange={(v) => set({ dayStart: v })} />
         <Slider label="Night setting starts" value={c.nightStart} min={20} max={23.5} step={0.5} format={hhmm} onChange={(v) => set({ nightStart: v })} />
-        <p className="lab-note">
+        <p className="lx-note">
           The heating turns on below target − margin and off above target + margin. Between the two it keeps doing what it was doing.
         </p>
       </section>
       <section className="em-sim">
         <div className="cc-bar">
-          <button className="lab-btn primary sm" onClick={() => { setRan(c); pb.setI(0); pb.setPlaying(true); }}>
+          <button className="lx-btn primary sm" onClick={() => { setRan(c); pb.setI(0); pb.setPlaying(true); }}>
             <Play size={14} /> {ran ? 'Run the day again' : 'Simulate a winter day'}
           </button>
-          <button className="lab-btn ghost sm" disabled={!trace} onClick={() => pb.setPlaying(!pb.playing)} aria-label={pb.playing ? 'Pause' : 'Play'}>
+          <button className="lx-btn ghost sm" disabled={!trace} onClick={() => pb.setPlaying(!pb.playing)} aria-label={pb.playing ? 'Pause' : 'Play'}>
             {pb.playing ? <Pause size={14} /> : <Play size={14} />}
           </button>
-          <button className="lab-btn ghost sm" disabled={!trace} onClick={() => { pb.setPlaying(false); pb.setI(0); }}>
+          <button className="lx-btn ghost sm" disabled={!trace} onClick={() => { pb.setPlaying(false); pb.setI(0); }}>
             <RotateCcw size={14} /> Reset
           </button>
-          {changed && <span className="lab-pill warn">Settings changed: run again</span>}
+          {changed && <span className="lx-pill warn">Settings changed: run again</span>}
         </div>
         <HouseScene temp={f?.state.temp ?? 15} heating={!!f?.actuators.heating} out={outside(f?.t ?? 0)} time={clock(f?.t ?? 0)} />
         {trace && (

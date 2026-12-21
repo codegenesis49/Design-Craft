@@ -15,7 +15,7 @@ function GreenhousePage() {
   const { record } = useProgress();
   return (
     <LabShell title="IoT Lab" subtitle="Smart greenhouse" accent={ACCENT} back="/emerging/iot">
-      <div className="lab-modebar">
+      <div className="lx-modebar">
         <label>
           View as{' '}
           <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
@@ -34,13 +34,13 @@ function Hub() {
   const p = progress[GREENHOUSE.id];
   return (
     <LabShell title="IoT Lab" subtitle="Emerging Technologies" accent={ACCENT} back="/labs">
-      <div className="lab-hub">
+      <div className="lx-hub">
         <header>
           <h1>IoT Lab</h1>
           <p>Connect sensors, controllers and actuators, automate them with rules and monitor them from the cloud. Then look at the people, processes and data around the things: the Internet of Everything.</p>
         </header>
-        <div className="lab-grid">
-          <Link to="/emerging/iot/greenhouse" className="lab-card">
+        <div className="lx-grid">
+          <Link to="/emerging/iot/greenhouse" className="lx-card">
             <h3>{p?.passed ? <CheckCircle2 size={16} className="ok" /> : <Sprout size={16} />} {GREENHOUSE.title}</h3>
             <p>{GREENHOUSE.summary}</p>
             <small>{GREENHOUSE.estimatedMinutes} min{p ? ` · best ${p.best}/${p.max}` : ''}</small>

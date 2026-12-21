@@ -15,7 +15,7 @@ function ThermostatPage() {
   const { record } = useProgress();
   return (
     <LabShell title="Embedded Systems Lab" subtitle="Smart thermostat" accent={ACCENT} back="/systemscraft/embedded">
-      <div className="lab-modebar">
+      <div className="lx-modebar">
         <label>
           View as{' '}
           <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
@@ -34,13 +34,13 @@ function Hub() {
   const p = progress[THERMOSTAT.id];
   return (
     <LabShell title="Embedded Systems Lab" subtitle="SystemsCraft" accent={ACCENT} back="/labs">
-      <div className="lab-hub">
+      <div className="lx-hub">
         <header>
           <h1>Embedded Systems Lab</h1>
           <p>Everyday devices with a computer inside, built for one job. Identify their inputs, processes and outputs, configure them and watch what happens.</p>
         </header>
-        <div className="lab-grid">
-          <Link to="/systemscraft/embedded/thermostat" className="lab-card">
+        <div className="lx-grid">
+          <Link to="/systemscraft/embedded/thermostat" className="lx-card">
             <h3>
               {p?.passed ? <CheckCircle2 size={16} className="ok" /> : <Thermometer size={16} />} {THERMOSTAT.title}
             </h3>

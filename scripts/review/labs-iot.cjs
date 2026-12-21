@@ -33,7 +33,7 @@ const { chromium } = require('playwright-core');
   await p.waitForTimeout(10000);
   await p.screenshot({ path: `${shots}/iot-01-midday.png` });
   await p.getByRole('button', { name: 'Check my work' }).click();
-  const score = await p.locator('.lab-score').innerText();
+  const score = await p.locator('.lx-score').innerText();
   if (!score.includes('7 / 7')) fail('score ' + score);
   if (errors.length) fail(errors.join('\n'));
   console.log(process.exitCode ? 'iot: FAILED' : 'iot: ok');

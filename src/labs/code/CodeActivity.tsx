@@ -133,7 +133,7 @@ export function CodeActivity({
       <section className="cc-code" aria-label="Code">
         <div className="cc-bar">
           <strong>main.py</strong>
-          <button className="lab-btn ghost sm" onClick={() => onChange({ ...def.initial(), prediction: artefact.prediction })} title="Restore the starter code">
+          <button className="lx-btn ghost sm" onClick={() => onChange({ ...def.initial(), prediction: artefact.prediction })} title="Restore the starter code">
             <RotateCcw size={14} /> Starter code
           </button>
         </div>
@@ -171,14 +171,14 @@ export function CodeActivity({
               ))}
             </select>
           </label>
-          <button className="lab-btn primary sm" onClick={run} disabled={!!busy}>
+          <button className="lx-btn primary sm" onClick={run} disabled={!!busy}>
             <Play size={14} /> {busy === 'running' ? 'Running…' : 'Run'}
           </button>
-          <button className="lab-btn ghost sm" disabled={!result} onClick={() => pb.setPlaying(!pb.playing)} aria-label={pb.playing ? 'Pause' : 'Play'}>
+          <button className="lx-btn ghost sm" disabled={!result} onClick={() => pb.setPlaying(!pb.playing)} aria-label={pb.playing ? 'Pause' : 'Play'}>
             {pb.playing ? <Pause size={14} /> : <Play size={14} />}
           </button>
           <button
-            className="lab-btn ghost sm"
+            className="lx-btn ghost sm"
             disabled={!result || view.idx >= view.events.length - 1}
             onClick={() => {
               pb.setPlaying(false);
@@ -189,7 +189,7 @@ export function CodeActivity({
           >
             <SkipForward size={14} /> Step
           </button>
-          <button className="lab-btn ghost sm" disabled={!result} onClick={() => { pb.setPlaying(false); pb.setT(0); }}>
+          <button className="lx-btn ghost sm" disabled={!result} onClick={() => { pb.setPlaying(false); pb.setT(0); }}>
             <Square size={14} /> Reset
           </button>
           <label className="cc-speed">
@@ -204,14 +204,14 @@ export function CodeActivity({
           </label>
         </div>
         <Junction state={view.lights} waiting={view.waiting} passing={view.passing} sensing={view.sensing} clock={clock} />
-        {busy === 'running' && !result && <p className="lab-note" role="status">Starting Python (first run only)…</p>}
+        {busy === 'running' && !result && <p className="lx-note" role="status">Starting Python (first run only)…</p>}
         {finished && result?.error && (
           <p className="cc-error" role="alert">
             {result.error.type}
             {result.error.line ? ` on line ${result.error.line}` : ''}: {result.error.message}
           </p>
         )}
-        {finished && result?.stopped && <p className="lab-note" role="status">{result.stopped}</p>}
+        {finished && result?.stopped && <p className="lx-note" role="status">{result.stopped}</p>}
         <div className="cc-panes">
           <div>
             <h3>Console</h3>
@@ -227,7 +227,7 @@ export function CodeActivity({
           </div>
           <div>
             <h3>Variables</h3>
-            <table className="lab-table cc-vars">
+            <table className="lx-table cc-vars">
               <tbody>
                 {Object.entries(view.vars).map(([k, v]) => (
                   <tr key={k}>
@@ -237,7 +237,7 @@ export function CodeActivity({
                 ))}
               </tbody>
             </table>
-            {!Object.keys(view.vars).length && <p className="lab-note">Variables appear here as the program runs.</p>}
+            {!Object.keys(view.vars).length && <p className="lx-note">Variables appear here as the program runs.</p>}
           </div>
           <div>
             <h3>Event log</h3>
@@ -263,7 +263,7 @@ export function CodeActivity({
             <ol className="cc-primm-steps">
               {PRIMM.map((p, i) => (
                 <li key={p.id} className={i === stage ? 'current' : i < stage ? 'done' : ''}>
-                  <button className="lab-btn ghost xs" onClick={() => setStage(i)} aria-current={i === stage}>
+                  <button className="lx-btn ghost xs" onClick={() => setStage(i)} aria-current={i === stage}>
                     {p.title}
                   </button>
                 </li>
@@ -286,7 +286,7 @@ export function CodeActivity({
               </div>
             )}
             {stage < PRIMM.length - 1 && (
-              <button className="lab-btn sm" disabled={stage === 0 && !artefact.prediction} onClick={() => setStage(stage + 1)}>
+              <button className="lx-btn sm" disabled={stage === 0 && !artefact.prediction} onClick={() => setStage(stage + 1)}>
                 Next step <ChevronRight size={14} />
               </button>
             )}

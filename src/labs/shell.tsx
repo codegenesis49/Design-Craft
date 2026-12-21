@@ -57,29 +57,29 @@ export function LabShell({
   return (
     <PrefsContext.Provider value={prefs}>
       <div
-        className="lab-app"
+        className="lx-app"
         data-theme={prefs.dark ? 'dark' : 'light'}
         data-reduced={prefs.reduced ? 'true' : 'false'}
-        style={{ ['--lab-accent' as string]: accent }}
+        style={{ ['--lx-accent' as string]: accent }}
       >
-        <header className="lab-top">
-          <Link className="lab-back" to={back} aria-label="Back">
+        <header className="lx-top">
+          <Link className="lx-back" to={back} aria-label="Back">
             <ArrowLeft size={16} />
           </Link>
-          <div className="lab-title">
+          <div className="lx-title">
             <strong>{title}</strong>
             {subtitle && <span>{subtitle}</span>}
           </div>
-          <nav className="lab-nav" aria-label="Labs">
+          <nav className="lx-nav" aria-label="Labs">
             {NAV.map(([to, label]) => (
               <NavLink key={to} to={to}>
                 {label}
               </NavLink>
             ))}
           </nav>
-          <div className="lab-prefs">
+          <div className="lx-prefs">
             <button
-              className="lab-icon"
+              className="lx-icon"
               aria-pressed={prefs.reduced}
               title={prefs.reduced ? 'Animations reduced' : 'Reduce motion'}
               aria-label="Reduce motion"
@@ -88,7 +88,7 @@ export function LabShell({
               {prefs.reduced ? <Pause size={16} /> : <Play size={16} />}
             </button>
             <button
-              className="lab-icon"
+              className="lx-icon"
               aria-pressed={prefs.dark}
               aria-label="Dark mode"
               onClick={() => setPrefs((p) => ({ ...p, dark: !p.dark }))}
@@ -97,12 +97,12 @@ export function LabShell({
             </button>
           </div>
         </header>
-        <div className="lab-body">{children}</div>
+        <div className="lx-body">{children}</div>
       </div>
     </PrefsContext.Provider>
   );
 }
 
 export function Pill({ tone, children }: { tone: 'ok' | 'fail' | 'warn' | 'info' | 'muted'; children: ReactNode }) {
-  return <span className={`lab-pill ${tone}`}>{children}</span>;
+  return <span className={`lx-pill ${tone}`}>{children}</span>;
 }

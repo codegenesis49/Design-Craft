@@ -79,7 +79,7 @@ export function LogicActivity({
       >
         <section>
           <h3>Test every combination</h3>
-          <table className="lab-table">
+          <table className="lx-table">
             <thead>
               <tr>
                 {scenario.variables.map((v) => (
@@ -105,7 +105,7 @@ export function LogicActivity({
                     <td className={out ? 'one' : ''}>{target && artefact.tested.includes(k) ? (out ? 1 : 0) : '?'}</td>
                     {mode === 'demonstration' && <td>{scenario.expected(row) ? 1 : 0}</td>}
                     <td>
-                      <button className="lab-btn ghost xs" aria-label={`Test row ${k}`} onClick={() => setEnv(row)}>
+                      <button className="lx-btn ghost xs" aria-label={`Test row ${k}`} onClick={() => setEnv(row)}>
                         {artefact.tested.includes(k) ? <CheckCircle2 size={14} /> : <Play size={14} />}
                       </button>
                     </td>
@@ -114,7 +114,7 @@ export function LogicActivity({
               })}
             </tbody>
           </table>
-          {mode === 'demonstration' && <p className="lab-note">Model answer: {scenario.model}</p>}
+          {mode === 'demonstration' && <p className="lx-note">Model answer: {scenario.model}</p>}
         </section>
       </CheckPanel>
     </div>
@@ -127,10 +127,10 @@ function ScenarioPage() {
   const [mode, setMode] = useState<Mode>('guided');
   const [artefact, setArtefact] = useArtefact<LogicArtefact>(`logic.${id}`, s?.activity.initial ?? (() => ({ circuit: { nodes: [], wires: [] }, tested: [] })));
   const { record } = useProgress();
-  if (!s) return <p className="lab-pad">Scenario not found. <Link to="/systemscraft/logic">Back to LogicCraft</Link></p>;
+  if (!s) return <p className="lx-pad">Scenario not found. <Link to="/systemscraft/logic">Back to LogicCraft</Link></p>;
   return (
     <LabShell title="LogicCraft" subtitle={s.activity.title} accent={ACCENT} back="/systemscraft/logic">
-      <div className="lab-modebar">
+      <div className="lx-modebar">
         <label>
           View as{' '}
           <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
@@ -166,17 +166,17 @@ function Sandbox() {
         <div className="lc-main">
           <LogicEditor circuit={circuit} onChange={setCircuit} palette={SANDBOX_PALETTE} />
         </div>
-        <aside className="lab-panel" aria-label="Truth table">
-          <div className="lab-panel-head">
+        <aside className="lx-panel" aria-label="Truth table">
+          <div className="lx-panel-head">
             <h2>Truth table</h2>
             <p>Updates as you build. Inputs are lettered in the order you added them.</p>
           </div>
           {vars.length === 0 || outs.length === 0 ? (
-            <p className="lab-note">Add at least one input and one output.</p>
+            <p className="lx-note">Add at least one input and one output.</p>
           ) : vars.length > 4 ? (
-            <p className="lab-note">Truth tables are shown for up to four inputs.</p>
+            <p className="lx-note">Truth tables are shown for up to four inputs.</p>
           ) : (
-            <table className="lab-table">
+            <table className="lx-table">
               <thead>
                 <tr>
                   {vars.map((v) => (
@@ -205,11 +205,11 @@ function Sandbox() {
             <section>
               <h3>Boolean expression</h3>
               {outs.map((o) => (
-                <p key={o.id} className="lab-mono">
+                <p key={o.id} className="lx-mono">
                   {o.label ?? COMPONENTS[o.type].label} = {expression(circuit, o.id, names)}
                 </p>
               ))}
-              <p className="lab-note">
+              <p className="lx-note">
                 {vars.map((v) => `${names[v.id]} = ${v.label}`).join(' · ')}
               </p>
             </section>
@@ -224,12 +224,12 @@ function Hub() {
   const { progress } = useProgress();
   return (
     <LabShell title="LogicCraft" subtitle="SystemsCraft · Boolean logic" accent={ACCENT} back="/labs">
-      <div className="lab-hub">
+      <div className="lx-hub">
         <header>
           <h1>LogicCraft</h1>
           <p>Build logic circuits, toggle the inputs and watch the signals travel. Every wire carrying a 1 lights up.</p>
         </header>
-        <Link to="/systemscraft/logic/sandbox" className="lab-card feature">
+        <Link to="/systemscraft/logic/sandbox" className="lx-card feature">
           <Cpu size={28} />
           <div>
             <h2>Free build</h2>
@@ -237,11 +237,11 @@ function Hub() {
           </div>
         </Link>
         <h2>Scenario challenges</h2>
-        <div className="lab-grid">
+        <div className="lx-grid">
           {SCENARIOS.map((s) => {
             const p = progress[s.activity.id];
             return (
-              <Link key={s.id} to={`/systemscraft/logic/${s.id}`} className="lab-card">
+              <Link key={s.id} to={`/systemscraft/logic/${s.id}`} className="lx-card">
                 <h3>
                   {p?.passed ? <CheckCircle2 size={16} className="ok" /> : <Circle size={16} />} {s.activity.title}
                 </h3>

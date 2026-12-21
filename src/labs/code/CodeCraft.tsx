@@ -17,10 +17,10 @@ function ActivityPage() {
   const [mode, setMode] = useState<Mode>(entry?.def.defaultMode ?? 'guided');
   const [artefact, setArtefact] = useArtefact<CodeArtefact>(entry?.def.id ?? 'code.none', entry?.def.initial ?? (() => ({ code: '', runs: {}, ranCode: null })));
   const { record } = useProgress();
-  if (!entry) return <p className="lab-pad">Activity not found.</p>;
+  if (!entry) return <p className="lx-pad">Activity not found.</p>;
   return (
     <LabShell title="CodeCraft" subtitle={entry.def.title} accent={ACCENT} back="/codecraft">
-      <div className="lab-modebar">
+      <div className="lx-modebar">
         <label>
           View as{' '}
           <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
@@ -57,7 +57,7 @@ function Console() {
           <div className="cc-bar">
             <strong>main.py</strong>
             <button
-              className="lab-btn primary sm"
+              className="lx-btn primary sm"
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -90,8 +90,8 @@ function Console() {
               {out.error.line ? ` on line ${out.error.line}` : ''}: {out.error.message}
             </p>
           )}
-          {out?.stopped && <p className="lab-note">{out.stopped}</p>}
-          <p className="lab-note">Python runs in your browser in an isolated sandbox with no network access. Programs stop after 6 seconds.</p>
+          {out?.stopped && <p className="lx-note">{out.stopped}</p>}
+          <p className="lx-note">Python runs in your browser in an isolated sandbox with no network access. Programs stop after 6 seconds.</p>
         </section>
       </div>
     </LabShell>
@@ -102,17 +102,17 @@ function Hub() {
   const { progress } = useProgress();
   return (
     <LabShell title="CodeCraft" subtitle="Python programming" accent={ACCENT}>
-      <div className="lab-hub">
+      <div className="lx-hub">
         <header>
           <h1>CodeCraft</h1>
           <p>Write real Python and watch it control simulated devices. Every run is recorded, so you can replay it step by step and see which line changed what.</p>
         </header>
         <h2>Programming simulations</h2>
-        <div className="lab-grid">
+        <div className="lx-grid">
           {CODE_ACTIVITIES.map(({ def, slug }) => {
             const p = progress[def.id];
             return (
-              <Link key={slug} to={`/codecraft/traffic/${slug}`} className="lab-card">
+              <Link key={slug} to={`/codecraft/traffic/${slug}`} className="lx-card">
                 <h3>
                   {p?.passed ? <CheckCircle2 size={16} className="ok" /> : <Circle size={16} />} {def.title}
                 </h3>
@@ -125,7 +125,7 @@ function Hub() {
           })}
         </div>
         <h2>Practice</h2>
-        <Link to="/codecraft/python" className="lab-card feature">
+        <Link to="/codecraft/python" className="lx-card feature">
           <TerminalSquare size={28} />
           <div>
             <h2>Python console</h2>

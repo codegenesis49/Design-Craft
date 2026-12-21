@@ -302,11 +302,11 @@ export function LogicEditor({
       </aside>
       <div className="lc-canvas-wrap">
         <div className="lc-canvas-tools">
-          <button className="lab-btn ghost sm" disabled={!selected} onClick={remove}>
+          <button className="lx-btn ghost sm" disabled={!selected} onClick={remove}>
             <Trash2 size={14} /> Delete
           </button>
           <button
-            className="lab-btn ghost sm"
+            className="lx-btn ghost sm"
             disabled={!circuit.nodes.length}
             onClick={() => {
               onChange({ nodes: [], wires: [] });

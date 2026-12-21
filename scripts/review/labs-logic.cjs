@@ -55,7 +55,7 @@ const { chromium } = require('playwright-core');
   if (await p.locator('.sc-lamp.on').count()) fail('lamp should switch off after the cat leaves');
   for (const k of ['00', '01', '10', '11']) await p.getByRole('button', { name: `Test row ${k}` }).click();
   await p.getByRole('button', { name: 'Check my work' }).click();
-  const score = await p.locator('.lab-score').innerText();
+  const score = await p.locator('.lx-score').innerText();
   if (!score.includes('4 / 4')) fail('score ' + score);
   await p.screenshot({ path: `${shots}/logic-03-checked.png`, fullPage: true });
   // OR mistake gives explained feedback.
@@ -70,7 +70,7 @@ const { chromium } = require('playwright-core');
   await wire(s[1], `${s[2]}:b:in`);
   await wire(s[2], `${s[3]}:in:in`);
   await p.locator('.lc-node').first().click();
-  const table = await p.locator('.lab-table tbody td.one').count();
+  const table = await p.locator('.lx-table tbody td.one').count();
   if (table !== 3) fail('OR truth table should have three 1 outputs: ' + table);
   await p.screenshot({ path: `${shots}/logic-04-sandbox.png` });
   if (errors.length) fail(errors.join('\n'));

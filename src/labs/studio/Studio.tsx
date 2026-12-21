@@ -50,7 +50,7 @@ function Home() {
   const [qual, setQual] = useState<QualificationId>('ocr-j277');
   const [pupils, setPupils] = useState('');
   return (
-    <div className="lab-hub">
+    <div className="lx-hub">
       <header>
         <h1>Teaching Studio</h1>
         <p>Create classes, build assignments from any lab, and follow each pupil's progress against the learning objectives.</p>
@@ -65,18 +65,18 @@ function Home() {
             <ul className="st-list">
               {classes.v.map((c) => (
                 <li key={c.id}>
-                  <strong>{c.name}</strong> <span className="lab-chip">{qualifications[c.qualification].title}</span>
+                  <strong>{c.name}</strong> <span className="lx-chip">{qualifications[c.qualification].title}</span>
                   <small>
                     {c.pupils.length} pupils · join code <code>{c.joinCode}</code>
                   </small>
-                  <Link className="lab-btn sm" to={`/studio/new?class=${c.id}`}>
+                  <Link className="lx-btn sm" to={`/studio/new?class=${c.id}`}>
                     <Plus size={14} /> New assignment
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="lab-note">No classes yet.</p>
+            <p className="lx-note">No classes yet.</p>
           )}
           <form
             className="st-form"
@@ -106,12 +106,12 @@ function Home() {
               <label>
                 Pupils (preview only, first names){' '}
                 <textarea rows={2} value={pupils} onChange={(e) => setPupils(e.target.value)} placeholder="One per line" />
-                <button type="button" className="lab-btn ghost xs" onClick={() => setPupils(DEMO_PUPILS.join('\n'))}>
+                <button type="button" className="lx-btn ghost xs" onClick={() => setPupils(DEMO_PUPILS.join('\n'))}>
                   Use five demo pupils
                 </button>
               </label>
             )}
-            <button className="lab-btn primary">Create class</button>
+            <button className="lx-btn primary">Create class</button>
           </form>
         </section>
         <section className="st-card">
@@ -127,13 +127,13 @@ function Home() {
                     {a.kind} · {a.items.length} activities · {classes.v?.find((c) => c.id === a.classId)?.name}
                   </small>
                   <span className="st-actions">
-                    <Link className="lab-btn sm" to={`/studio/assignment/${a.id}`}>
+                    <Link className="lx-btn sm" to={`/studio/assignment/${a.id}`}>
                       <BarChart3 size={14} /> Progress
                     </Link>
-                    <Link className="lab-btn ghost sm" to={`/studio/edit/${a.id}`}>
+                    <Link className="lx-btn ghost sm" to={`/studio/edit/${a.id}`}>
                       Edit
                     </Link>
-                    <Link className="lab-btn ghost sm" to={`/assignment/${a.id}`}>
+                    <Link className="lx-btn ghost sm" to={`/assignment/${a.id}`}>
                       Pupil view
                     </Link>
                   </span>
@@ -141,7 +141,7 @@ function Home() {
               ))}
             </ul>
           ) : (
-            <p className="lab-note">Create a class, then build an assignment from the labs.</p>
+            <p className="lx-note">Create a class, then build an assignment from the labs.</p>
           )}
         </section>
       </div>
@@ -181,7 +181,7 @@ function Curriculum() {
             return (
               <tr key={o.id}>
                 <td>
-                  <span className="lab-chip">{objectiveLabel(o.id)}</span> {topic(o.topic)?.title}
+                  <span className="lx-chip">{objectiveLabel(o.id)}</span> {topic(o.topic)?.title}
                 </td>
                 <td>{o.text}</td>
                 <td>
@@ -191,7 +191,7 @@ function Curriculum() {
                           {a.title} <ExternalLink size={12} />
                         </Link>
                       ))
-                    : <span className="lab-note">None yet</span>}
+                    : <span className="lx-note">None yet</span>}
                 </td>
               </tr>
             );
@@ -246,14 +246,14 @@ function Builder() {
   };
   if (classes.v && !classes.v.length)
     return (
-      <div className="lab-hub">
+      <div className="lx-hub">
         <p>
           Create a class first. <Link to="/studio">Back to the studio</Link>
         </p>
       </div>
     );
   return (
-    <div className="lab-hub st-builder">
+    <div className="lx-hub st-builder">
       <header>
         <h1>{id ? 'Edit assignment' : 'New assignment'}</h1>
         <p>Combine activities from different labs. Each activity keeps its own requirements, tests and marks; you choose how it is presented.</p>
@@ -297,9 +297,9 @@ function Builder() {
             Activities <small>{total} marks</small>
           </h3>
           {!a.items.length && (
-            <p className="lab-note">
+            <p className="lx-note">
               Add activities from the list, or{' '}
-              <button className="lab-btn ghost xs" onClick={() => setA({ ...a, title: a.title || 'Smart city engineering project', items: TEMPLATE })}>
+              <button className="lx-btn ghost xs" onClick={() => setA({ ...a, title: a.title || 'Smart city engineering project', items: TEMPLATE })}>
                 use the smart city template
               </button>
             </p>
@@ -313,16 +313,16 @@ function Builder() {
                     <strong>
                       {i + 1}. {d?.title}
                     </strong>
-                    <span className="lab-chip">{d && LAB_NAMES[d.lab]}</span>
+                    <span className="lx-chip">{d && LAB_NAMES[d.lab]}</span>
                     <small>v{it.version}</small>
                     <span className="st-actions">
-                      <button className="lab-icon" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
+                      <button className="lx-icon" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
                         <ArrowUp size={14} />
                       </button>
-                      <button className="lab-icon" aria-label="Move down" disabled={i === a.items.length - 1} onClick={() => move(i, 1)}>
+                      <button className="lx-icon" aria-label="Move down" disabled={i === a.items.length - 1} onClick={() => move(i, 1)}>
                         <ArrowDown size={14} />
                       </button>
-                      <button className="lab-icon" aria-label={`Remove ${d?.title}`} onClick={() => setA({ ...a, items: a.items.filter((_, j) => j !== i) })}>
+                      <button className="lx-icon" aria-label={`Remove ${d?.title}`} onClick={() => setA({ ...a, items: a.items.filter((_, j) => j !== i) })}>
                         <Trash2 size={14} />
                       </button>
                     </span>
@@ -359,16 +359,16 @@ function Builder() {
                       </select>
                     </label>
                   </div>
-                  <p className="lab-note">{d?.objectives.map((o) => objectiveLabel(o)).filter((x, k, arr) => arr.indexOf(x) === k).join(' · ')} · {d?.estimatedMinutes} min</p>
+                  <p className="lx-note">{d?.objectives.map((o) => objectiveLabel(o)).filter((x, k, arr) => arr.indexOf(x) === k).join(' · ')} · {d?.estimatedMinutes} min</p>
                 </li>
               );
             })}
           </ol>
           <div className="st-row">
-            <button className="lab-btn" onClick={() => save('draft')} disabled={!a.items.length || !a.title.trim()}>
+            <button className="lx-btn" onClick={() => save('draft')} disabled={!a.items.length || !a.title.trim()}>
               Save draft
             </button>
-            <button className="lab-btn primary" onClick={() => save('published')} disabled={!a.items.length || !a.title.trim()}>
+            <button className="lx-btn primary" onClick={() => save('published')} disabled={!a.items.length || !a.title.trim()}>
               Publish to class
             </button>
           </div>
@@ -389,11 +389,11 @@ function Builder() {
                           {x.summary} · {x.criteria.reduce((s, c) => s + c.marks, 0)} marks
                         </small>
                       </div>
-                      <Link className="lab-btn ghost xs" to={x.route} target="_blank" title="Open to demonstrate">
+                      <Link className="lx-btn ghost xs" to={x.route} target="_blank" title="Open to demonstrate">
                         <ExternalLink size={12} />
                       </Link>
                       <button
-                        className="lab-btn sm"
+                        className="lx-btn sm"
                         aria-label={`Add ${x.title}`}
                         onClick={() => setA({ ...a, items: [...a.items, { activityId: x.id, version: x.version, mode: x.defaultMode, feedback: x.defaultFeedback }] })}
                       >
@@ -415,13 +415,13 @@ function summary(activityId: string, artefact: unknown) {
   if (activityId.startsWith('code.')) return <pre className="cc-console">{a.code}</pre>;
   if (activityId.startsWith('logic.'))
     return (
-      <p className="lab-mono">
+      <p className="lx-mono">
         {a.circuit.nodes.length} components, {a.circuit.wires.length} wires, {a.tested.length} combinations tested
       </p>
     );
   if (activityId === 'iot.greenhouse')
     return (
-      <ul className="lab-mono">
+      <ul className="lx-mono">
         {a.rules.map((r: any, i: number) => (
           <li key={i}>
             IF {r.sensor} {r.op} {r.value} THEN {r.actuator} {r.action}
@@ -431,7 +431,7 @@ function summary(activityId: string, artefact: unknown) {
     );
   if (activityId === 'embedded.thermostat')
     return (
-      <p className="lab-mono">
+      <p className="lx-mono">
         day {a.dayTarget} °C from {a.dayStart}:00 · night {a.nightTarget} °C from {a.nightStart}:00 · margin ±{a.band} °C
       </p>
     );
@@ -445,13 +445,13 @@ function ProgressView() {
   const classes = useLoad(() => api.classes(), [api]);
   const subs = useLoad(() => api.submissions(id), [api, id]);
   const [detail, setDetail] = useState<{ pupil: string; activity: string } | null>(null);
-  if (!a.v) return <div className="lab-hub">{a.error || 'Loading…'}</div>;
+  if (!a.v) return <div className="lx-hub">{a.error || 'Loading…'}</div>;
   const cls = classes.v?.find((c) => c.id === a.v!.classId);
   const pupils = cls?.pupils ?? [];
   const s = summarise(a.v, pupils, subs.v ?? []);
   const latest = detail && (subs.v ?? []).filter((x) => x.pupilId === detail.pupil && x.activityId === detail.activity).sort((x, y) => (x.submittedAt < y.submittedAt ? 1 : -1))[0];
   return (
-    <div className="lab-hub st-progress">
+    <div className="lx-hub st-progress">
       <header>
         <h1>{a.v.title}</h1>
         <p>
@@ -480,7 +480,7 @@ function ProgressView() {
                   {r.items.map((it) => (
                     <td key={it.activityId}>
                       {it.best === null ? (
-                        <span className="lab-note">Not started</span>
+                        <span className="lx-note">Not started</span>
                       ) : (
                         <button className={`st-cell ${it.best === it.max ? 'ok' : it.best / it.max >= 0.5 ? 'mid' : 'low'}`} onClick={() => setDetail({ pupil: r.pupil.id, activity: it.activityId })}>
                           {it.best}/{it.max}
@@ -508,7 +508,7 @@ function ProgressView() {
             {pupils.find((p) => p.id === latest.pupilId)?.name}: {activity(latest.activityId)?.title} <small>attempt {latest.attempt}</small>
           </h2>
           {summary(latest.activityId, latest.artefact)}
-          <ul className="lab-criteria">
+          <ul className="lx-criteria">
             {latest.result.criteria.map((c) => (
               <li key={c.id} className={c.met ? 'ok' : 'fail'}>
                 <div>
@@ -526,13 +526,13 @@ function ProgressView() {
           {[...s.objectives.entries()].map(([o, v]) => (
             <div key={o} className="st-obj">
               <span>
-                <span className="lab-chip">{objectiveLabel(o)}</span> {objective(o)?.text}
+                <span className="lx-chip">{objectiveLabel(o)}</span> {objective(o)?.text}
               </span>
               <meter min={0} max={1} low={0.5} high={0.8} optimum={1} value={v.awarded / v.possible} />
               <small>{Math.round((100 * v.awarded) / v.possible)}%</small>
             </div>
           ))}
-          {!s.objectives.size && <p className="lab-note">Results appear as pupils check their work.</p>}
+          {!s.objectives.size && <p className="lx-note">Results appear as pupils check their work.</p>}
         </section>
         <section className="st-card">
           <h2>Common misconceptions</h2>
@@ -556,7 +556,7 @@ function ProgressView() {
                   ))}
               </div>
             ))}
-          {!s.misconceptions.size && <p className="lab-note">None detected yet.</p>}
+          {!s.misconceptions.size && <p className="lx-note">None detected yet.</p>}
         </section>
       </div>
     </div>
