@@ -33,6 +33,10 @@ export interface ArtifactNode {
   type: string;
   position: { x: number; y: number };
   data: Record<string, unknown>;
+  /** Set when a pupil resizes the node. */
+  width?: number;
+  height?: number;
+  style?: Record<string, unknown>;
 }
 export interface ArtifactEdge {
   id: string;
