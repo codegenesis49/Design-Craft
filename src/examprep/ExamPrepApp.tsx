@@ -17,6 +17,10 @@ import { Extended, TechniqueHome, TechniqueWord } from './ui/Technique';
 import { MockList, MockResults, MockSit, MockStart } from './ui/Mocks';
 import { Progress, Revision } from './ui/Progress';
 import { FlashHome, FlashStudy } from './ui/Flashcards';
+import { ComputerScience } from './ui/ComputerScience';
+import { useEffect } from 'react';
+import { useLearning } from '../learning/session';
+import { useFlashcardCatalogue } from './catalogue';
 
 // Full-screen pages: the question player hides the top bar so learners focus.
 const FOCUS = [
@@ -46,6 +50,7 @@ function Pages({ store }: { store: Store }) {
         path="/examprep/qualifications"
         element={<Navigate replace to="/examprep" />}
       />
+      <Route path="/examprep/spec/j277" element={<ComputerScience store={store} />} />
       <Route path="/examprep/spec/:qid" element={<SpecHome store={store} />} />
       <Route
         path="/examprep/spec/:qid/:topicId"
@@ -103,11 +108,31 @@ function Pages({ store }: { store: Store }) {
 
 export default function ExamPrepApp() {
   const store = useExamState();
+  const { client } = useLearning();
   const { pathname } = useLocation();
+  const cs = pathname.replace(/\/$/, '') === '/examprep/spec/j277';
+  const needsDeck = !cs && !['/examprep','/examprep/'].includes(pathname);
+  const catalogue = useFlashcardCatalogue(needsDeck ? client : null);
+  const { update } = store;
+  useEffect(() => {
+    if (pathname === '/examprep' || pathname === '/examprep/') return;
+    const qualification = cs ? 'j277' : 'j836-r050';
+    if (store.state.qualification !== qualification) update(s => ({ ...s, qualification }));
+  }, [cs, pathname, store.state.qualification, update]);
   const focus = FOCUS.some((r) => r.test(pathname));
   return (
     <Shell store={store} focus={focus}>
-      <Pages store={store} />
+      {needsDeck && catalogue === 'loading' ? (
+        <div className="ep-empty" role="status">Loading revision content…</div>
+      ) : (
+        <>
+          {needsDeck && catalogue === 'offline' && (
+            <p className="ep-empty" role="status">Live flashcards unavailable. Using the bundled revision cards.</p>
+          )}
+          <Pages store={store} />
+        </>
+      )}
     </Shell>
   );
 }
+

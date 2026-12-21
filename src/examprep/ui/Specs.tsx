@@ -56,6 +56,7 @@ function formatsOf(list: Item[]) {
     .map(([id]) => OCR_FORMATS.find((f) => f.id === id)!.name);
 }
 
+import { csQuestions } from "../j277";
 export function SpecList({ store }: { store: Store }) {
   const navigate = useNavigate();
   return (
@@ -84,7 +85,7 @@ export function SpecList({ store }: { store: Store }) {
                   <strong>
                     {q.title}: {q.unit} {q.unitTitle}
                   </strong>
-                  {q.available ? (
+                  {q.id==='j277' ? <span className="ep-p-meta">Two papers · 11 topic areas · {csQuestions.length} practice questions</span> : q.available ? (
                     <span className="ep-p-meta">
                       <Clock size={16} aria-hidden="true" /> Exam{' '}
                       {q.examMinutes} minutes, {q.examMarks} marks · {count}{' '}

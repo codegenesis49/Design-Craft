@@ -1,0 +1,18 @@
+.cs-course{display:grid;gap:20px;max-width:900px;margin:auto}
+.cs-course .cs-row,.cs-course .cs-overview,.cs-course .cs-unit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.cs-course .cs-overview,.cs-course .cs-paper{background:var(--ep-card);border:1px solid var(--ep-line);border-radius:16px;padding:clamp(15px,3vw,28px);display:grid;gap:16px;min-width:0}
+.cs-course .cs-overview{display:flex;background:var(--ep-soft)}
+.cs-course .cs-unit{padding:13px 0;border-top:1px solid var(--ep-line);font-size:.95em}
+.cs-course .cs-unit a:first-child{flex:1 1 280px}
+.cs-course .cs-unit a,.cs-course .cs-lab{color:var(--ep-primary);text-decoration:underline;text-underline-offset:3px}
+.cs-course .cs-unit span{color:var(--ep-muted);font-size:.88em}
+.cs-course h2{font-size:1.17em;line-height:1.55;margin:0}
+.cs-course .cs-prompt{white-space:pre-wrap;overflow-wrap:anywhere}
+.cs-course .cs-option{display:flex;align-items:baseline;gap:12px;border-radius:10px;background:var(--ep-card);padding:14px;border:1px solid var(--ep-line-2);cursor:pointer}
+.cs-course .cs-option:has(input:checked){background:var(--ep-soft);border-color:var(--ep-primary)}
+.cs-course input,.cs-course progress{accent-color:var(--ep-primary)}
+.cs-course textarea,.cs-course progress{width:100%;box-sizing:border-box}
+.cs-course textarea{border:1px solid var(--ep-line-2);background:var(--ep-card);color:inherit;font:inherit;padding:14px;border-radius:10px}
+.cs-course .cs-feedback{display:grid;gap:10px;background:var(--ep-soft);padding:18px;border-radius:12px}
+.cs-course .cs-feedback p,.cs-course .cs-overview p{margin:0}
+.cs-course .ep-btn{justify-self:start}

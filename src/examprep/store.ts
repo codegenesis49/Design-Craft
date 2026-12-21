@@ -45,6 +45,7 @@ export type Settings = {
 
 export type ExamState = {
   version: 1;
+  csHistory?: import("./j277").CSHistory;
   qualification: string | null;
   responses: Record<string, unknown>;
   attempts: Record<string, Attempt[]>;

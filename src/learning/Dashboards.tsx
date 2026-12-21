@@ -1,3 +1,5 @@
+import { TeacherOverview } from '../overview/TeacherOverview';
+import { StudentOverview } from '../overview/StudentOverview';
 import {
   useState,
   useRef,
@@ -344,8 +346,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
       <>
         <h1>ExamPrep</h1>
         <p>
-          Topic practice, mock papers with a timer, exam technique and targeted
-          revision for OCR J836 R050.
+          Choose OCR J836 R050 IT or J277 GCSE Computer Science.
         </p>
         <Link className="action" to="/examprep">
           Open ExamPrep
@@ -386,7 +387,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
         <p role="alert">{sessionStorage.getItem('class.error')}</p>
       )}
       <section>
-        <h1>Welcome{visitor?.nickname ? ', ' + visitor.nickname : ''}!</h1>
+
         {group ? (
           <p>{visitor?.className}</p>
         ) : (
@@ -401,6 +402,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
       </section>
       {status}
       {group && <Assigned data={data} />}
+      <StudentOverview name={visitor?.nickname} group={visitor?.className} temporary={!!visitor}/>
       {(saved.length > 0 || designs.list().length > 0) && (
         <section>
           <h2>Continue working</h2>
@@ -896,6 +898,7 @@ export function Teacher() {
         </p>
       </>
     );
+  if (page === 'dashboard') return <TeacherOverview data={data} status={status} refresh={service.refresh}/>;
   if (!data)
     return (
       <div className="learning">
@@ -985,38 +988,6 @@ export function Teacher() {
       </div>
     </section>
   );
-  const actions = (
-    <div className="cards">
-      {(
-        [
-          ['Assign challenge', 'assignments/new?type=SQL+Challenges', Trophy],
-          ['Assign project', 'assignments/new', FolderPlus],
-          ['Live progress', 'live', Activity],
-          ['View reports', 'reports', ChartColumn],
-        ] as const
-      ).map(([title, path, Icon]) => (
-        <Link key={title} className="panel feature" to={'/teacher/' + path}>
-          <Icon />
-          {title}
-        </Link>
-      ))}
-      <OpenWhiteboard />
-      <HostLiveGame />
-    </div>
-  );
-  const events = [
-    ...data.learners.map((l) => ({
-      at: l.joined,
-      text: l.nickname + ' joined',
-    })),
-    ...active.map((a) => ({ at: a.published!, text: a.title + ' published' })),
-    ...data.progress.filter(complete).map((p) => ({
-      at: p.updated,
-      text:
-        'Task completed · ' +
-        (data.assignments.find((a) => a.id === p.assignment)?.title ?? ''),
-    })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <div className="learning">
       {status}
@@ -1209,37 +1180,6 @@ export function Teacher() {
         </>
       ) : (
         <>
-          {page === 'dashboard' && (
-            <>
-              <h1>Teacher dashboard</h1>
-              <p>Manage your classes and monitor learning.</p>
-              <Stats
-                items={{
-                  Classes: data.classes.filter((c) => !c.archived).length,
-                  Learners: data.learners.length,
-                  'Active assignments': active.length,
-                  'Completed submissions': active.reduce(
-                    (s, a) =>
-                      s +
-                      data.learners.filter(
-                        (l) =>
-                          l.class_id === a.class_id &&
-                          a.tasks.every((t) =>
-                            data.progress.some(
-                              (p) =>
-                                p.person === l.id &&
-                                p.assignment === a.id &&
-                                p.task === t &&
-                                complete(p),
-                            ),
-                          ),
-                      ).length,
-                    0,
-                  ),
-                }}
-              />
-            </>
-          )}
           <div className="actions">
             <h2>My Classes</h2>
             <button className="primary" onClick={() => open()}>
@@ -1288,22 +1228,6 @@ export function Teacher() {
               </article>
             ))}
           </div>
-          {page === 'dashboard' && (
-            <>
-              <h2>Quick actions</h2>
-              {actions}
-              <h2>Recent activity</h2>
-              {events.length ? (
-                events.slice(0, 8).map((e, i) => (
-                  <p key={i}>
-                    {e.text} · {date(e.at)}
-                  </p>
-                ))
-              ) : (
-                <p>No activity recorded.</p>
-              )}
-            </>
-          )}
         </>
       )}
     </div>

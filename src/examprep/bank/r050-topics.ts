@@ -20,7 +20,7 @@ export const qualifications: Qualification[] = [
     title: 'OCR GCSE Computer Science',
     unit: 'Paper 1 and 2',
     unitTitle: 'Computer systems · Computational thinking',
-    available: false,
+    available: true,
   },
   {
     id: 'ks3',

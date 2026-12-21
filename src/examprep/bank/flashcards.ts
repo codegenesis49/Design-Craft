@@ -153,6 +153,13 @@ export const flashcards: Flashcard[] = [
     ['central node', 'central topic'],
   ),
   ...term(
+    'fc-main-node',
+    MIND,
+    'main node',
+    'A node that links directly to the central idea and represents a main category of ideas.',
+    ['main branch', 'main idea'],
+  ),
+  ...term(
     'fc-subnode',
     MIND,
     'sub-node',
@@ -344,7 +351,7 @@ export const flashcards: Flashcard[] = [
     MIND,
     'advdis',
     'Give one advantage and one disadvantage of a mind map.',
-    'Advantage: shows how all the ideas link to one central idea. Disadvantage: can become cluttered and does not show the order of steps.',
+    'Advantage: shows how ideas relate to the central idea. Disadvantage: a large mind map can become cluttered and difficult to follow.',
   ),
   card(
     'fc-cmp-vis-wire',
@@ -358,7 +365,7 @@ export const flashcards: Flashcard[] = [
     MIND,
     'misconception',
     '“A mind map shows the steps of a process in order.” True or false?',
-    'False. A mind map organises ideas around a central idea. A flowchart shows steps in order.',
+    'Generally false. A mind map organises ideas around a central idea; a tunnel timeline mind map can show a sequence. A flowchart uses standard symbols to show the steps and decisions of a process.',
   ),
 
   // ------------------------------------------------------------- TA2
@@ -496,7 +503,7 @@ export const flashcards: Flashcard[] = [
     'fc-real',
     TYPES,
     'real',
-    'A data type for numbers with a decimal part.',
+    'A data type used to represent numbers that may have a fractional part, such as 3.14.',
     ['real number', 'float', 'floating point', 'decimal'],
   ),
   card(
@@ -526,14 +533,14 @@ export const flashcards: Flashcard[] = [
     'fc-validation',
     VV,
     'validation',
-    'An automatic check that data is sensible and follows set rules before it is accepted.',
+    'An automatic check to ensure that entered data meets predefined rules. It does not guarantee that the data is correct.',
     [],
   ),
   ...term(
     'fc-verification',
     VV,
     'verification',
-    'A check that data has been entered as intended and matches the original.',
+    'Checking that entered data matches the original source or intended input.',
     [],
   ),
   card(
@@ -568,7 +575,7 @@ export const flashcards: Flashcard[] = [
     'fc-length',
     VALID,
     'length check',
-    'A validation check that data has the right number of characters.',
+    'A validation check that data contains a specified number of characters or falls within an allowed minimum and maximum length.',
     ['length'],
   ),
   ...term(
@@ -646,7 +653,7 @@ export const flashcards: Flashcard[] = [
     'fc-cloud',
     STORE,
     'cloud storage',
-    'Logical storage where files are kept on a provider’s servers and reached over the internet.',
+    'A form of logical storage where files are stored on remote servers and accessed over the internet.',
     ['cloud', 'online storage'],
   ),
   ...term(
@@ -676,7 +683,7 @@ export const flashcards: Flashcard[] = [
     STORE,
     'advdis',
     'Give one advantage and one disadvantage of cloud storage.',
-    'Advantage: access files from anywhere and the provider makes backups. Disadvantage: needs an internet connection and the data is held by another company.',
+    'Advantage: files can be accessed from different locations with an internet connection. Disadvantage: access can be affected by internet outages, and files are stored on a provider’s systems.',
   ),
   card(
     'fc-test-cost',
@@ -703,7 +710,7 @@ export const flashcards: Flashcard[] = [
     'fc-valid-data',
     TEST2,
     'valid test data',
-    'Test data that should be accepted because it is inside the allowed range.',
+    'Test data that meets the rules for an input and should be accepted.',
     ['valid', 'normal data', 'normal'],
   ),
   ...term(
@@ -748,21 +755,21 @@ export const flashcards: Flashcard[] = [
     'fc-white',
     THREAT,
     'white hat hacker',
-    'A hacker with permission who tests a system and reports its weaknesses.',
+    'A person who has authorisation to test a computer system for security weaknesses and reports them so they can be fixed.',
     ['white hat', 'ethical hacker'],
   ),
   ...term(
     'fc-grey',
     THREAT,
     'grey hat hacker',
-    'A hacker without permission who does not intend harm and may report the weakness.',
+    'A person who accesses a computer system without authorisation, usually out of curiosity, for fun or to demonstrate their skills, rather than to cause harm.',
     ['grey hat', 'gray hat'],
   ),
   ...term(
     'fc-black',
     THREAT,
     'black hat hacker',
-    'A hacker without permission who intends to steal, damage or profit.',
+    'A person who accesses a computer system without authorisation for malicious purposes or personal gain.',
     ['black hat'],
   ),
   card(
@@ -770,7 +777,7 @@ export const flashcards: Flashcard[] = [
     THREAT,
     'compare',
     'What separates white, grey and black hat hackers?',
-    'Permission separates white hats from the others. Intent separates grey (no harm meant) from black (harm meant).',
+    'White hat hackers have authorisation to test security. Grey hat hackers access systems without authorisation, typically out of curiosity or to demonstrate their skills. Black hat hackers access systems without authorisation for malicious purposes or personal gain.',
   ),
   card(
     'fc-mis-grey',
@@ -783,8 +790,22 @@ export const flashcards: Flashcard[] = [
     'fc-dos',
     THREAT,
     'denial of service (DoS) attack',
-    'Flooding a server or website with requests so authorised users cannot use it.',
-    ['dos', 'denial of service', 'ddos', 'dos attack'],
+    'An attack intended to make a service unavailable to authorised users, for example by overwhelming it with requests.',
+    ['dos', 'denial of service', 'dos attack'],
+  ),
+  ...term(
+    'fc-ddos',
+    THREAT,
+    'distributed denial of service (DDoS) attack',
+    'An attack that uses multiple devices to overwhelm a service so authorised users cannot access it.',
+    ['ddos', 'distributed denial of service', 'ddos attack'],
+  ),
+  card(
+    'fc-dos-compare',
+    THREAT,
+    'compare',
+    'What is the difference between a DoS attack and a DDoS attack?',
+    'Both aim to make a service unavailable. A DDoS attack is distributed across multiple devices or sources; a non-distributed DoS attack originates from one source.',
   ),
   ...term(
     'fc-virus',
@@ -811,15 +832,15 @@ export const flashcards: Flashcard[] = [
     'fc-ransom',
     THREAT,
     'ransomware',
-    'Malware that encrypts files and demands payment to unlock them.',
+    'Malware that blocks access to a system or data, often by encrypting files, and demands payment to restore access.',
     [],
   ),
   ...term(
     'fc-spyware',
     THREAT,
     'spyware',
-    'Malware that secretly records what a user does, such as key presses.',
-    ['keylogger'],
+    'Malware that secretly monitors a user’s activities or collects their information without their knowledge.',
+    [],
   ),
   ...term(
     'fc-adware',
@@ -832,7 +853,7 @@ export const flashcards: Flashcard[] = [
     'fc-botnet',
     THREAT,
     'botnet',
-    'A network of infected computers controlled by an attacker, often used for DoS attacks.',
+    'A network of compromised devices controlled by an attacker, which may be used in a distributed denial of service (DDoS) attack.',
     ['bot net', 'zombie network'],
   ),
   card(
@@ -946,8 +967,8 @@ export const flashcards: Flashcard[] = [
     'fc-2fa',
     PREVENT,
     'two-factor authentication (2FA)',
-    'A login that needs two different proofs of identity, such as a password and a code.',
-    ['2fa', 'two factor authentication', 'multi-factor authentication'],
+    'An authentication method requiring two different types of evidence of identity, such as a password and a code generated by an authenticator app.',
+    ['2fa', 'two factor authentication'],
   ),
   card(
     'fc-phys-log',
@@ -968,7 +989,7 @@ export const flashcards: Flashcard[] = [
     PREVENT,
     'misconception',
     '“Deleting files and emptying the recycle bin destroys the data.” True or false?',
-    'False. The data stays on the drive and can be recovered. Overwrite or destroy it.',
+    'False. Ordinary deletion may leave recoverable data behind. Use a secure erasure method appropriate to the storage device.',
   ),
   card(
     'fc-mis-degauss',
@@ -1288,7 +1309,7 @@ export const flashcards: Flashcard[] = [
     'command',
     'What does “Explain” ask you to do?',
     'Give a point and develop it with a reason or consequence (“because…”, “so…”).',
-    { note: 'Two marks: point + development.' },
+    { note: 'For many two-mark explain questions, give a valid point and develop it. Follow the question and mark scheme.' },
   ),
   card(
     'fc-cw-justify',
@@ -1320,6 +1341,19 @@ export const flashcards: Flashcard[] = [
   ),
 ];
 
+// Material content changes start a new spaced-repetition version; old records are retained.
+const revisedCards = new Set(["fc-grey","fc-white","fc-black","fc-cmp-hats","fc-dos","fc-botnet","fc-spyware","fc-validation","fc-verification","fc-length","fc-valid-data","fc-real","fc-cloud","fc-ad-cloud","fc-2fa","fc-ransom","fc-mis-mind","fc-ad-mind","fc-mis-delete","fc-cw-explain"]);
+for (const entry of flashcards) {
+  if (revisedCards.has(entry.id) || revisedCards.has(entry.id.replace(/-r$/, ''))) entry.v = 2;
+}
+
+export const bundledFlashcards: readonly Flashcard[] = flashcards.slice();
+/** Replace the active catalogue before mounting the ExamPrep screens. */
+export function setFlashcardCatalogue(cards: readonly Flashcard[]) {
+  flashcards.splice(0, flashcards.length, ...cards);
+}
+
 export const getCard = (id: string) => flashcards.find((c) => c.id === id);
 /** Progress key: a changed card (new version) starts fresh. */
 export const cardKey = (c: Flashcard) => `${c.id}@${c.v}`;
+

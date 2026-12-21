@@ -1,3 +1,4 @@
+import { StudentOverview } from '../overview/StudentOverview';
 import { Library, ChallengeLinks, Forms } from '../learning/Library';
 import type { User } from '@supabase/supabase-js';
 import {
@@ -121,18 +122,12 @@ function Overview({ user }: { user: User }) {
   const name = displayName(user);
   return (
     <div className="overview">
-      <section>
-        <h1>{name ? 'Welcome, ' + name + '!' : 'Welcome back!'}</h1>
-        <p>Personal learning workspace</p>
-      </section>
-      <section>
+      <StudentOverview name={name}/>
+      <section className="hub hub-info">
         <h2>Your assigned work</h2>
-        <p>No class linked. Class activities use a separate class session.</p>
+        <p>Work set by a teacher opens in a separate class-code session. <Link to="/dashboard/class">How to join a class</Link></p>
       </section>
-      <section>
-        <h2>Active projects</h2>
-        <Library active />
-      </section>
+      <section><h2>Active projects</h2><Library active /></section>
       <section className="summary-grid" aria-label="Activity on this device">
         <SummaryCard
           icon={Folder}

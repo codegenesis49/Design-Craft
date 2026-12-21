@@ -91,12 +91,16 @@ export function Shell({
               <Home size={18} aria-hidden="true" />
               <span>Specifications</span>
             </NavLink>
+            {pathname.startsWith('/examprep/spec/j277') || (pathname === '/examprep' && q?.id === 'j277') ? <>
+              <Link to="/examprep/spec/j277"><PenSquare size={18}/><span>J277 practice</span></Link>
+              <Link to="/examprep/spec/j277?view=progress"><BarChart3 size={18}/><span>Progress</span></Link>
+            </> : <>
             <NavLink to="/examprep/flashcards">
               <Layers size={18} aria-hidden="true" />
               <span>Flashcards</span>
             </NavLink>
             <NavLink
-              to={q ? `/examprep/spec/${q.id}?view=papers` : '/examprep/mocks'}
+              to={q && q.id !== 'j277' ? `/examprep/spec/${q.id}?view=papers` : '/examprep/mocks'}
               className={() =>
                 search.includes('view=papers') ||
                 pathname.startsWith('/examprep/mocks')
@@ -111,6 +115,7 @@ export function Shell({
               <BarChart3 size={18} aria-hidden="true" />
               <span>Progress</span>
             </NavLink>
+            </>}
           </nav>
           <div className="ep-top-tools">
             <SettingsMenu
