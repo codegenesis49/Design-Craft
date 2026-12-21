@@ -1,0 +1,18 @@
+// Entry point for the simulation labs. Each lab is lazily loaded so large
+// runtimes (the Python interpreter) are only fetched when needed.
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+
+const LogicCraft = lazy(() => import('./logic/LogicCraft'));
+
+
+export default function LabsApp() {
+  return (
+    <Suspense fallback={<p role="status" style={{ padding: 24 }}>Loading lab…</p>}>
+      <Routes>
+        <Route path="/systemscraft" element={<Navigate replace to="/systemscraft/logic" />} />
+        <Route path="/systemscraft/logic/*" element={<LogicCraft />} />
+      </Routes>
+    </Suspense>
+  );
+}

@@ -1,0 +1,108 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { ArrowLeft, Moon, Pause, Play, Sun } from 'lucide-react';
+import './labs.css';
+
+type Prefs = { dark: boolean; reduced: boolean };
+const PrefsContext = createContext<Prefs>({ dark: false, reduced: false });
+export const usePrefs = () => useContext(PrefsContext);
+
+const KEY = 'itcraft.labs.prefs.v1';
+function load(): Prefs {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (v && typeof v.dark === 'boolean' && typeof v.reduced === 'boolean') return v;
+  } catch {
+    /* fall through */
+  }
+  return {
+    dark: false,
+    reduced: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+  };
+}
+
+const NAV = [
+  ['/systemscraft/logic', 'LogicCraft'],
+  ['/codecraft', 'CodeCraft'],
+  ['/systemscraft/embedded', 'Embedded'],
+  ['/emerging/iot', 'IoT Lab'],
+  ['/missions', 'Missions'],
+  ['/studio', 'Teaching Studio'],
+] as const;
+
+export function LabShell({
+  title,
+  subtitle,
+  accent,
+  children,
+  back = '/labs',
+}: {
+  title: string;
+  subtitle?: string;
+  accent: string;
+  children: ReactNode;
+  back?: string;
+}) {
+  const [prefs, setPrefs] = useState(load);
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(prefs));
+    } catch {
+      /* keep in memory */
+    }
+  }, [prefs]);
+  useEffect(() => {
+    document.title = `${title} · ITCraft Lab`;
+  }, [title]);
+  return (
+    <PrefsContext.Provider value={prefs}>
+      <div
+        className="lab-app"
+        data-theme={prefs.dark ? 'dark' : 'light'}
+        data-reduced={prefs.reduced ? 'true' : 'false'}
+        style={{ ['--lab-accent' as string]: accent }}
+      >
+        <header className="lab-top">
+          <Link className="lab-back" to={back} aria-label="Back">
+            <ArrowLeft size={16} />
+          </Link>
+          <div className="lab-title">
+            <strong>{title}</strong>
+            {subtitle && <span>{subtitle}</span>}
+          </div>
+          <nav className="lab-nav" aria-label="Labs">
+            {NAV.map(([to, label]) => (
+              <NavLink key={to} to={to}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="lab-prefs">
+            <button
+              className="lab-icon"
+              aria-pressed={prefs.reduced}
+              title={prefs.reduced ? 'Animations reduced' : 'Reduce motion'}
+              aria-label="Reduce motion"
+              onClick={() => setPrefs((p) => ({ ...p, reduced: !p.reduced }))}
+            >
+              {prefs.reduced ? <Pause size={16} /> : <Play size={16} />}
+            </button>
+            <button
+              className="lab-icon"
+              aria-pressed={prefs.dark}
+              aria-label="Dark mode"
+              onClick={() => setPrefs((p) => ({ ...p, dark: !p.dark }))}
+            >
+              {prefs.dark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </header>
+        <div className="lab-body">{children}</div>
+      </div>
+    </PrefsContext.Provider>
+  );
+}
+
+export function Pill({ tone, children }: { tone: 'ok' | 'fail' | 'warn' | 'info' | 'muted'; children: ReactNode }) {
+  return <span className={`lab-pill ${tone}`}>{children}</span>;
+}
