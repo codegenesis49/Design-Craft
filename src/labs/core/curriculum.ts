@@ -35,6 +35,7 @@ export const topics: Topic[] = [
   { id: 'j277-1.2', qualification: 'ocr-j277', parent: 'j277-c1', code: '1.2', title: 'Memory and storage' },
   { id: 'j277-1.3', qualification: 'ocr-j277', parent: 'j277-c1', code: '1.3', title: 'Computer networks, connections and protocols' },
   { id: 'j277-1.4', qualification: 'ocr-j277', parent: 'j277-c1', code: '1.4', title: 'Network security' },
+  { id: 'j277-1.5', qualification: 'ocr-j277', parent: 'j277-c1', code: '1.5', title: 'Systems software' },
   { id: 'j277-c2', qualification: 'ocr-j277', code: '02', title: 'Computational thinking, algorithms and programming' },
   { id: 'j277-2.1', qualification: 'ocr-j277', parent: 'j277-c2', code: '2.1', title: 'Algorithms' },
   { id: 'j277-2.2', qualification: 'ocr-j277', parent: 'j277-c2', code: '2.2', title: 'Programming fundamentals' },
@@ -47,6 +48,7 @@ export const topics: Topic[] = [
   { id: 'ks3-comp', qualification: 'ks3', code: 'KS3', title: 'Computing' },
   { id: 'ks3-logic', qualification: 'ks3', parent: 'ks3-comp', code: 'KS3.L', title: 'Simple Boolean logic' },
   { id: 'ks3-prog', qualification: 'ks3', parent: 'ks3-comp', code: 'KS3.P', title: 'Programming with a textual language' },
+  { id: 'ks3-sys', qualification: 'ks3', parent: 'ks3-comp', code: 'KS3.S', title: 'Hardware and software components of computer systems' },
 ];
 
 export const objectives: Objective[] = [
@@ -72,6 +74,19 @@ export const objectives: Objective[] = [
   { id: 'j836-ta6.automation', topic: 'j836-r050-ta6', level: 'core', text: 'Explain how sensors, rules and actuators automate an IoT system.' },
   { id: 'j836-ta6.uses', topic: 'j836-r050-ta6', level: 'core', text: 'Describe uses of IoT in agriculture and the environment.' },
   { id: 'j836-ta5.risk', topic: 'j836-r050-ta5', level: 'core', text: 'Explain security risks of connected devices and how to reduce them.' },
+  // J277 1.1, 1.2 and 1.5: SystemsCraft.
+  { id: 'j277-1.1.fde', topic: 'j277-1.1', level: 'core', text: 'Describe the purpose of the CPU: the fetch-execute cycle.' },
+  { id: 'j277-1.1.components', topic: 'j277-1.1', level: 'core', text: 'Describe the function of the ALU, control unit, cache and registers.' },
+  { id: 'j277-1.1.von-neumann', topic: 'j277-1.1', level: 'core', text: 'Describe the Von Neumann registers: MAR, MDR, program counter and accumulator.' },
+  { id: 'j277-1.1.performance', topic: 'j277-1.1', level: 'core', text: 'Explain how clock speed, cache size and number of cores affect CPU performance.' },
+  { id: 'j277-1.1.buses', topic: 'j277-1.1', level: 'enrichment', text: 'Describe how the address, data and control buses carry signals between the CPU and memory.' },
+  { id: 'j277-1.2.ram-rom', topic: 'j277-1.2', level: 'core', text: 'Explain the difference between RAM and ROM and the purpose of each.' },
+  { id: 'j277-1.2.virtual', topic: 'j277-1.2', level: 'core', text: 'Explain the need for virtual memory and how it works.' },
+  { id: 'j277-1.2.secondary', topic: 'j277-1.2', level: 'core', text: 'Choose suitable optical, magnetic or solid state storage using capacity, speed, portability, durability, reliability and cost.' },
+  { id: 'j277-1.5.os', topic: 'j277-1.5', level: 'core', text: 'Describe the functions of an operating system.' },
+  { id: 'j277-1.5.utility', topic: 'j277-1.5', level: 'core', text: 'Describe the purpose of encryption, defragmentation and data compression software.' },
+  { id: 'ks3.sys.hardware', topic: 'ks3-sys', level: 'core', text: 'Understand the hardware components of a computer and how they work together.' },
+  { id: 'ks3.sys.boot', topic: 'ks3-sys', level: 'enrichment', text: 'Describe what happens when a computer starts up, from power to desktop.' },
   // KS3.
   { id: 'ks3.logic.basic', topic: 'ks3-logic', level: 'core', text: 'Understand simple Boolean logic (AND, OR and NOT).' },
   { id: 'ks3.prog.text', topic: 'ks3-prog', level: 'core', text: 'Write programs in a textual language that use selection and repetition.' },

@@ -3,7 +3,7 @@
 // teacher's assignment. The place it is used only changes the mode and the
 // feedback policy, never the definition.
 
-export type LabId = 'logiccraft' | 'codecraft' | 'embedded' | 'iot';
+export type LabId = 'logiccraft' | 'codecraft' | 'embedded' | 'iot' | 'systemscraft';
 
 /** How the activity is being used. Demonstration may reveal answers. */
 export type Mode = 'demonstration' | 'guided' | 'independent' | 'exam';

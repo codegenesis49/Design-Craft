@@ -375,7 +375,7 @@ function Builder() {
         </section>
         <section className="st-card">
           <h2>Activity bank</h2>
-          {(['logiccraft', 'codecraft', 'embedded', 'iot'] as const).map((lab) => (
+          {(['logiccraft', 'codecraft', 'embedded', 'iot', 'systemscraft'] as const).map((lab) => (
             <div key={lab}>
               <h3>{LAB_NAMES[lab]}</h3>
               <ul className="st-bank">

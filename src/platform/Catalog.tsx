@@ -73,8 +73,8 @@ export const labs: Record<string, Lab> = {
     icon: Cpu,
     accent: '#7C3AED',
     description:
-      'Build logic circuits in LogicCraft and configure embedded systems.',
-    url: '/systemscraft/logic',
+      'Explore how computers work: build a PC, watch the CPU run, and investigate memory, storage and the OS.',
+    url: '/systemscraft',
   },
   emerging: {
     name: 'IoTCraft',

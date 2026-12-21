@@ -9,6 +9,7 @@ const Embedded = lazy(() => import('./embedded/Embedded'));
 const IoT = lazy(() => import('./iot/IoT'));
 const Studio = lazy(() => import('./studio/Studio'));
 const Missions = lazy(() => import('./Missions'));
+const SystemsCraft = lazy(() => import('./systems/SystemsCraft'));
 const PupilAssignment = lazy(() => import('./studio/Pupil'));
 
 
@@ -16,7 +17,7 @@ export default function LabsApp() {
   return (
     <Suspense fallback={<p role="status" style={{ padding: 24 }}>Loading lab…</p>}>
       <Routes>
-        <Route path="/systemscraft" element={<Navigate replace to="/systemscraft/logic" />} />
+        <Route path="/systemscraft/*" element={<SystemsCraft />} />
         <Route path="/systemscraft/logic/*" element={<LogicCraft />} />
         <Route path="/codecraft/*" element={<CodeCraft />} />
         <Route path="/systemscraft/embedded/*" element={<Embedded />} />

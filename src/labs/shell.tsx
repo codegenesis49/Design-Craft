@@ -22,6 +22,7 @@ function load(): Prefs {
 }
 
 const NAV = [
+  ['/systemscraft', 'SystemsCraft'],
   ['/systemscraft/logic', 'LogicCraft'],
   ['/codecraft', 'CodeCraft'],
   ['/systemscraft/embedded', 'Embedded'],
@@ -72,7 +73,7 @@ export function LabShell({
           </div>
           <nav className="lx-nav" aria-label="Labs">
             {NAV.map(([to, label]) => (
-              <NavLink key={to} to={to}>
+              <NavLink key={to} to={to} end={to === '/systemscraft'}>
                 {label}
               </NavLink>
             ))}

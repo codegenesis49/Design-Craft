@@ -9,6 +9,7 @@ ITCraft Live) are unchanged apart from two new tiles in the lab catalogue.
 
 | Route | What it is |
 | --- | --- |
+| `/systemscraft` | SystemsCraft computer systems lab (see `docs/systemscraft.md`) |
 | `/systemscraft/logic` | LogicCraft hub, free-build editor (`/sandbox`) and 5 scenarios |
 | `/systemscraft/embedded/thermostat` | Embedded Systems Lab: smart thermostat |
 | `/codecraft` | CodeCraft hub, traffic light activities, Python console |

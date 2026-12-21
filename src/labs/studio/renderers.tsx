@@ -11,6 +11,7 @@ import { IoTWorkspace } from '../iot/Workspace';
 import { GREENHOUSE_SCENARIO, HOME_SCENARIO } from '../iot/scenarios';
 import '../embedded/thermostat';
 import '../iot/greenhouse';
+import { SYSTEMS_RENDERERS } from '../systems/ActivityViews';
 
 export type RenderProps = {
   artefact: any;
@@ -26,6 +27,7 @@ for (const c of CODE_ACTIVITIES) renderers[c.def.id] = (p) => <CodeActivity def=
 renderers['embedded.thermostat'] = (p) => <ThermostatActivity {...p} />;
 renderers['iot.greenhouse'] = (p) => <IoTWorkspace scenario={GREENHOUSE_SCENARIO} {...p} />;
 renderers['iot.smarthome'] = (p) => <IoTWorkspace scenario={HOME_SCENARIO} {...p} />;
+for (const [id, view] of Object.entries(SYSTEMS_RENDERERS)) renderers[id] = (p) => view(p);
 
 export const renderActivity = (id: string, p: RenderProps) => renderers[id]?.(p) ?? <p>This activity is not available.</p>;
 
@@ -34,6 +36,7 @@ export const LAB_NAMES: Record<ActivityDefinition['lab'], string> = {
   codecraft: 'CodeCraft',
   embedded: 'Embedded Systems Lab',
   iot: 'IoTCraft',
+  systemscraft: 'SystemsCraft',
 };
 
 export function catalogue() {
