@@ -1,92 +1,79 @@
 // LogicCraft component library and circuit analysis, built on the shared
 // signal-graph engine. Pure: used by the editor, the marker and the tests.
 import { settle, truthy, type ComponentType, type Graph, type Signal } from '../core/sim';
+import { ACTUATORS, SENSORS, readDevice, type ActuatorDef, type SensorDef } from '../core/devices';
 
 const b = (v: Signal | undefined) => truthy(v);
+
+/** Inputs that are addressed by their own id unless given a variable. */
+const SELF_ADDRESSED = new Set(['switch', 'button']);
+
+/** The environment variable an input component reads. */
+export function varOf(n: { id: string; type: string; props?: Record<string, Signal | string> }) {
+  const t = COMPONENTS[n.type];
+  return String(n.props?.var ?? (SELF_ADDRESSED.has(n.type) ? n.id : (t?.senses ?? n.id)));
+}
 
 /**
  * Input components read their value from the environment when the
  * environment names their variable (a scenario drives it), otherwise from
- * their own "on" property (the pupil toggles it in the sandbox).
+ * their own "on" property (the pupil toggles it in the sandbox). Threshold
+ * sensors turn a numeric reading into 0 or 1.
  */
-const source = (type: string, label: string, senses: string, description: string, kind: 'input' | 'sensor'): ComponentType => ({
-  type,
-  label,
-  kind,
+const source = (d: SensorDef): ComponentType => ({
+  type: d.type,
+  label: d.label,
+  kind: d.category === 'inputs' ? 'input' : 'sensor',
   inputs: [],
   outputs: ['out'],
-  senses,
-  description,
+  senses: d.senses,
+  description: `${d.description} ${d.meaning}; ${d.zero}.`,
   evaluate: (_i, { props, env }) => {
-    const v = String(props.var ?? senses);
-    return { out: v in env ? b(env[v]) : b(props.on as Signal) };
+    const v = String(props.var ?? (SELF_ADDRESSED.has(d.type) ? '' : d.senses));
+    return { out: v && v in env ? readDevice(d, env[v], props) : b(props.on as Signal) };
   },
 });
 
-const output = (type: string, label: string, description: string): ComponentType => ({
-  type,
-  label,
+const output = (a: ActuatorDef): ComponentType => ({
+  type: a.type,
+  label: a.label,
   kind: 'output',
   inputs: ['in'],
   outputs: [],
-  description,
+  description: a.description,
   evaluate: () => ({}),
 });
 
-export const COMPONENTS: Record<string, ComponentType> = {
-  switch: source('switch', 'Switch', 'switch', 'A toggle switch. Click it to change between 0 and 1.', 'input'),
-  ldr: source('ldr', 'Darkness sensor', 'dark', 'A light-dependent resistor. Outputs 1 when it is dark.', 'sensor'),
-  pir: source('pir', 'Motion sensor', 'motion', 'A passive infrared (PIR) sensor. Outputs 1 when it detects movement.', 'sensor'),
-  proximity: source('proximity', 'Proximity sensor', 'near', 'Outputs 1 when a person is close to the door.', 'sensor'),
-  thermo: source('thermo', 'Temperature sensor', 'hot', 'Outputs 1 when the temperature is above its threshold.', 'sensor'),
-  window: source('window', 'Window sensor', 'open', 'A magnetic contact. Outputs 1 when the window is open.', 'sensor'),
-  rain: source('rain', 'Rain sensor', 'rain', 'Outputs 1 when it is raining.', 'sensor'),
-  armed: source('armed', 'Alarm set switch', 'armed', 'Outputs 1 when the owner has set the alarm.', 'input'),
-  and: {
-    type: 'and',
-    label: 'AND gate',
-    kind: 'gate',
-    inputs: ['a', 'b'],
-    outputs: ['out'],
-    description: 'Outputs 1 only when both inputs are 1.',
-    evaluate: (i) => ({ out: b(i.a) && b(i.b) }),
-  },
-  or: {
-    type: 'or',
-    label: 'OR gate',
-    kind: 'gate',
-    inputs: ['a', 'b'],
-    outputs: ['out'],
-    description: 'Outputs 1 when either input, or both, is 1.',
-    evaluate: (i) => ({ out: b(i.a) || b(i.b) }),
-  },
-  not: {
-    type: 'not',
-    label: 'NOT gate',
-    kind: 'gate',
-    inputs: ['a'],
-    outputs: ['out'],
-    description: 'Outputs the opposite of its input.',
-    evaluate: (i) => ({ out: !b(i.a) }),
-  },
-  // Beyond GCSE: offered only in the sandbox, marked as enrichment.
-  xor: {
-    type: 'xor',
-    label: 'XOR gate',
-    kind: 'gate',
-    inputs: ['a', 'b'],
-    outputs: ['out'],
-    description: 'Enrichment (beyond J277): outputs 1 when exactly one input is 1.',
-    evaluate: (i) => ({ out: b(i.a) !== b(i.b) }),
-  },
-  lamp: output('lamp', 'Lamp', 'Lights up when its input is 1.'),
-  buzzer: output('buzzer', 'Alarm', 'Sounds when its input is 1.'),
-  motor: output('motor', 'Motor', 'Turns when its input is 1.'),
-  door: output('door', 'Door motor', 'Opens the door when its input is 1.'),
-  vent: output('vent', 'Vent motor', 'Opens the vent when its input is 1.'),
+const gate = (type: string, label: string, inputs: string[], description: string, f: (a: boolean, c: boolean) => boolean): ComponentType => ({
+  type,
+  label,
+  kind: 'gate',
+  inputs,
+  outputs: ['out'],
+  description,
+  evaluate: (i) => ({ out: f(b(i.a), b(i.b)) }),
+});
+
+export const GATES: Record<string, ComponentType> = {
+  and: gate('and', 'AND gate', ['a', 'b'], 'Outputs 1 only when both inputs are 1.', (x, y) => x && y),
+  or: gate('or', 'OR gate', ['a', 'b'], 'Outputs 1 when either input, or both, is 1.', (x, y) => x || y),
+  not: gate('not', 'NOT gate', ['a'], 'Outputs the opposite of its input.', (x) => !x),
+  // Beyond GCSE J277: offered as enrichment.
+  nand: gate('nand', 'NAND gate', ['a', 'b'], 'Enrichment (beyond J277): NOT AND. Outputs 0 only when both inputs are 1.', (x, y) => !(x && y)),
+  nor: gate('nor', 'NOR gate', ['a', 'b'], 'Enrichment (beyond J277): NOT OR. Outputs 1 only when both inputs are 0.', (x, y) => !(x || y)),
+  xor: gate('xor', 'XOR gate', ['a', 'b'], 'Enrichment (beyond J277): outputs 1 when exactly one input is 1.', (x, y) => x !== y),
+  xnor: gate('xnor', 'XNOR gate', ['a', 'b'], 'Enrichment (beyond J277): outputs 1 when both inputs are the same.', (x, y) => x === y),
 };
 
-export const ENRICHMENT = new Set(['xor']);
+export const COMPONENTS: Record<string, ComponentType> = {
+  ...Object.fromEntries(SENSORS.map((d) => [d.type, source(d)])),
+  ...GATES,
+  ...Object.fromEntries(ACTUATORS.map((a) => [a.type, output(a)])),
+};
+
+/** Gates beyond the J277 specification. */
+export const ENRICHMENT = new Set(['xor', 'nand', 'nor', 'xnor']);
+export const CORE_GATES = ['and', 'or', 'not'];
 
 export type Variable = { id: string; label: string; on: string; off: string };
 
@@ -98,7 +85,7 @@ export function circuitInputs(c: Circuit) {
   for (const n of c.nodes) {
     const t = COMPONENTS[n.type];
     if (!t || t.outputs.length === 0 || t.inputs.length > 0) continue;
-    const v = String(n.props?.var ?? (n.type === 'switch' ? n.id : t.senses));
+    const v = varOf(n);
     if (!seen.some((s) => s.id === v)) seen.push({ id: v, node: n.id, label: n.label ?? t.label });
   }
   return seen;
@@ -109,17 +96,17 @@ export function outputsOf(c: Circuit) {
 }
 
 /** Env that sets every switch by its own id, used for truth tables. */
-function envFor(c: Circuit, values: Record<string, boolean>) {
+function envFor(c: Circuit, values: Record<string, boolean | number>) {
   const env: Record<string, Signal> = { ...values };
   return env;
 }
 
-export function evaluate(c: Circuit, values: Record<string, boolean>) {
+export function evaluate(c: Circuit, values: Record<string, boolean | number>) {
   // Switches without a var are addressed by node id.
   const graph: Circuit = {
     ...c,
     nodes: c.nodes.map((n) =>
-      n.type === 'switch' && n.props?.var === undefined ? { ...n, props: { ...n.props, var: n.id } } : n,
+      SELF_ADDRESSED.has(n.type) && n.props?.var === undefined ? { ...n, props: { ...n.props, var: n.id } } : n,
     ),
   };
   const s = settle(graph, COMPONENTS, envFor(graph, values));
@@ -185,11 +172,12 @@ export function expression(c: Circuit, outputNode: string, names: Record<string,
     const t = COMPONENTS[n.type];
     if (!t) return '?';
     if (t.inputs.length === 0) {
-      const v = String(n.props?.var ?? (n.type === 'switch' ? n.id : t.senses));
+      const v = varOf(n);
       return names[v] ?? n.label ?? t.label;
     }
     const arg = (p: string) => walk(driver.get(`${id}.${p}`), depth + 1);
     if (n.type === 'not') return `NOT ${arg('a')}`;
+    if (t.kind !== 'gate') return '?';
     return `(${arg('a')} ${n.type.toUpperCase()} ${arg('b')})`;
   };
   return walk(driver.get(`${outputNode}.in`), 0);

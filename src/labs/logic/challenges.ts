@@ -1,0 +1,403 @@
+// The LogicCraft challenge library: 40 progressive challenges, each with
+// functional success criteria. Circuits are never marked by looking for
+// particular gates: every combination of the challenge's inputs is run
+// through the pupil's circuit and compared with the required behaviour, so
+// any equivalent circuit passes unless a challenge explicitly limits gates.
+import { register, sumCriteria, type ActivityDefinition, type MarkResult } from '../core/activity';
+import { COMPONENTS, ENRICHMENT, evaluate, gateCount, outputsOf, varOf, type Circuit } from './model';
+import { combinationsOf, equivalent, evalAst, fromCircuit, parse, toCircuit, toText, variables, type Ast, type InputSpec } from './expr';
+import { ENVIRONMENTS, rowValues, type EnvId, type EnvVar } from './environments';
+import { blameGate, validate } from './analyse';
+
+export type Tier = 'beginner' | 'intermediate' | 'advanced' | 'mastery';
+export type ChallengeKind = 'build' | 'table' | 'expression' | 'equivalence' | 'debug' | 'optimise';
+
+export type Challenge = {
+  n: number;
+  id: string;
+  tier: Tier;
+  kind: ChallengeKind;
+  title: string;
+  /** The customer's story. Never contains the expression. */
+  brief: string;
+  env: EnvId;
+  /** Environment variables used, in letter order (A, B, C, D). */
+  vars: string[];
+  /** Environment output that must behave correctly. */
+  output: string;
+  /** Required behaviour, written with the variable ids. Hidden from pupils in independent mode. */
+  expected: string;
+  /** Extra gates offered in the library. AND, OR and NOT are always offered. */
+  gates?: string[];
+  /** Optional restrictions. Only enforced when the challenge says so. */
+  limit?: { maxGates?: number; only?: string[] };
+  /** Faulty starting point for debugging and optimisation. */
+  start?: { expression: string; tweak?: 'disconnect-output' | 'temperature-below' | 'light-for-dark' };
+  /** Shown as the challenge's given information (truth table or expression). */
+  given?: 'table' | 'expression';
+  /** For equivalence questions. */
+  options?: string[];
+  answer?: number;
+  hints: string[];
+  objectives: string[];
+  minutes: number;
+};
+
+export type ChallengeWork = {
+  circuit: Circuit;
+  /** Input combinations the circuit has been run under ("101"). */
+  tested: string[];
+  /** Truth-table answers by row key. */
+  answers?: Record<string, boolean | null>;
+  expression?: string;
+  choice?: number;
+  hintsUsed?: number;
+};
+
+const OBJ = { gates: 'j277-2.4.gates', combine: 'j277-2.4.combine', truth: 'j277-2.4.truth', ks3: 'ks3.logic.basic' };
+
+const C = (c: Omit<Challenge, 'id' | 'minutes' | 'objectives'> & { minutes?: number; objectives?: string[] }): Challenge => ({
+  ...c,
+  id: `logic.c${String(c.n).padStart(2, '0')}`,
+  minutes: c.minutes ?? (c.tier === 'beginner' ? 5 : c.tier === 'intermediate' ? 8 : 12),
+  objectives: c.objectives ?? (c.tier === 'beginner' ? [OBJ.ks3, OBJ.gates] : c.kind === 'table' ? [OBJ.truth] : [OBJ.gates, OBJ.combine, OBJ.truth]),
+});
+
+export const CHALLENGES: Challenge[] = [
+  // Beginner -----------------------------------------------------------------
+  C({ n: 1, tier: 'beginner', kind: 'build', title: 'Switch on a bulb', env: 'bench', vars: ['A'], output: 'lamp', expected: 'A', brief: 'Make the bulb light up when switch A is on, and go out when it is off.', hints: ['Put switch A and the bulb on the canvas.', 'Drag from the dot on the right of the switch to the dot on the left of the bulb.'] }),
+  C({ n: 2, tier: 'beginner', kind: 'build', title: 'Connect a switch to an LED', env: 'bench', vars: ['A'], output: 'led', expected: 'A', brief: 'An LED shows when a machine is on. Wire switch A so the LED lights when the switch is on.', hints: ['Add the LED from Outputs.', 'One wire is enough: switch output to LED input.'] }),
+  C({ n: 3, tier: 'beginner', kind: 'build', title: 'Construct an AND gate', env: 'bench', vars: ['A', 'B'], output: 'lamp', expected: 'A AND B', brief: 'The bulb must light only when switch A and switch B are both on.', hints: ['You need a gate between the switches and the bulb.', 'Which gate outputs 1 only when both of its inputs are 1?'] }),
+  C({ n: 4, tier: 'beginner', kind: 'build', title: 'Construct an OR gate', env: 'bench', vars: ['A', 'B'], output: 'lamp', expected: 'A OR B', brief: 'The bulb must light when switch A or switch B is on, or both.', hints: ['Try each gate and watch the bulb.', 'Which gate outputs 1 when at least one input is 1?'] }),
+  C({ n: 5, tier: 'beginner', kind: 'build', title: 'Construct a NOT gate', env: 'bench', vars: ['A'], output: 'lamp', expected: 'NOT A', brief: 'The bulb must be on when switch A is off, and off when switch A is on.', hints: ['The output is the opposite of the input.', 'A NOT gate has one input and flips it.'] }),
+  C({ n: 6, tier: 'beginner', kind: 'table', title: 'Complete the AND truth table', env: 'bench', vars: ['A', 'B'], output: 'lamp', expected: 'A AND B', given: 'expression', brief: 'Fill in the output Q for every row of Q = A AND B.', hints: ['AND is only 1 when every input is 1.', 'Only one row of an AND table has Q = 1.'] }),
+  C({ n: 7, tier: 'beginner', kind: 'table', title: 'Complete the OR truth table', env: 'bench', vars: ['A', 'B'], output: 'lamp', expected: 'A OR B', given: 'expression', brief: 'Fill in the output Q for every row of Q = A OR B.', hints: ['OR is 1 when at least one input is 1.', 'Only one row of an OR table has Q = 0.'] }),
+  C({ n: 8, tier: 'beginner', kind: 'table', title: 'Complete the NOT truth table', env: 'bench', vars: ['A'], output: 'lamp', expected: 'NOT A', given: 'expression', brief: 'Fill in the output Q for both rows of Q = NOT A.', hints: ['NOT flips its input.'] }),
+  C({ n: 9, tier: 'beginner', kind: 'build', title: 'Pressure-operated light', env: 'bench', vars: ['weight'], output: 'lamp', expected: 'weight', brief: 'A porch light should come on while someone stands on the doormat pressure pad.', hints: ['The pressure pad gives 1 when someone stands on it.', 'No gate is needed.'] }),
+  C({ n: 10, tier: 'beginner', kind: 'build', title: 'Daylight-controlled lamp', env: 'bench', vars: ['bright'], output: 'lamp', expected: 'NOT bright', brief: 'A garden lamp should be on when it is not bright, using the light sensor. The light sensor gives 1 when it is bright.', hints: ['The sensor gives 1 in the light, but the lamp should be on in the dark.', 'Which gate turns a 1 into a 0?'] }),
+  // Intermediate ---------------------------------------------------------------
+  C({ n: 11, tier: 'intermediate', kind: 'build', title: 'Motion-activated streetlight', env: 'streetlight', vars: ['dark', 'motion'], output: 'streetlight', expected: 'dark AND motion', brief: 'The streetlight must switch on only when it is dark and movement is detected.', hints: ['There are two conditions and both must be true.', 'Test the daytime rows: the light must stay off even when the cat walks past.', 'Use a gate that outputs 1 only when both sensors give 1.'] }),
+  C({ n: 12, tier: 'intermediate', kind: 'build', title: 'Automatic classroom lighting', env: 'classroom', vars: ['occupied', 'dark'], output: 'lights', expected: 'occupied AND dark', brief: 'Save energy: the lights come on only when people are in the room and it is dark.', hints: ['Two conditions must both be true.', 'An empty room should never be lit.'] }),
+  C({ n: 13, tier: 'intermediate', kind: 'build', title: 'Seat belt warning', env: 'car', vars: ['engine', 'belt'], output: 'warning', expected: 'engine AND NOT belt', brief: 'The warning light comes on when the engine is running and the driver is not wearing a seat belt.', hints: ['The seat belt sensor gives 1 when the belt is fastened.', 'You want the warning when the belt is NOT fastened.', 'Combine the engine with the opposite of the belt sensor.'] }),
+  C({ n: 14, tier: 'intermediate', kind: 'build', title: 'Smart doorbell', env: 'alarm', vars: ['button', 'quiet'], output: 'chime', expected: 'button AND NOT quiet', brief: 'The door chime rings when the doorbell is pressed, unless quiet mode is switched on.', hints: ['Quiet mode must stop the chime.', 'Invert quiet mode before combining it with the button.'] }),
+  C({ n: 15, tier: 'intermediate', kind: 'build', title: 'Security alarm', env: 'alarm', vars: ['armed', 'door', 'window'], output: 'siren', expected: 'armed AND (door OR window)', brief: 'The alarm should sound when the system is set and either the door or a window is opened.', hints: ['First decide when someone has got in: door or window.', 'Then the alarm also needs to be set.', 'Two gates: one for the entry points, one for the set switch.'] }),
+  C({ n: 16, tier: 'intermediate', kind: 'build', title: 'Automatic fan', env: 'classroom', vars: ['occupied', 'hot'], output: 'fan', expected: 'occupied AND hot', brief: 'The fan should spin when the room is occupied and too warm.', hints: ['Both conditions must be true.'] }),
+  C({ n: 17, tier: 'intermediate', kind: 'build', title: 'Automatic window', env: 'classroom', vars: ['hot', 'rain'], output: 'window', expected: 'hot AND NOT rain', brief: 'The smart window opens when the room is too warm, but it must close (stay shut) when rain is detected.', hints: ['Rain should stop the window opening.', 'Invert the rain sensor.'] }),
+  C({ n: 18, tier: 'intermediate', kind: 'build', title: 'Rain-sensitive sprinkler', env: 'greenhouse', vars: ['dry', 'rain'], output: 'sprinkler', expected: 'dry AND NOT rain', brief: 'Water the plants when the soil is dry, but not while it is raining.', hints: ['Do not waste water when it rains.', 'The sprinkler needs dry soil AND no rain.'] }),
+  C({ n: 19, tier: 'intermediate', kind: 'build', title: 'Vending machine', env: 'vending', vars: ['selected', 'paid', 'stock'], output: 'dispenser', expected: 'selected AND paid AND stock', brief: 'Dispense a snack only when a product is selected, payment is accepted and it is in stock.', hints: ['All three conditions must be true.', 'Two-input gates can be chained: the output of one feeds the next.'] }),
+  C({ n: 20, tier: 'intermediate', kind: 'build', title: 'Automatic supermarket door', env: 'supermarket', vars: ['shop', 'outside', 'inside', 'lock'], output: 'doors', expected: 'shop AND (outside OR inside) AND NOT lock', brief: 'The doors open when the shop is open, a customer approaches from either side, and the maintenance lock is not on.', hints: ['A customer from either side counts.', 'The maintenance lock must stop the doors.', 'You need OR for the two sides, NOT for the lock and AND to combine.'], minutes: 12 }),
+  // Advanced -------------------------------------------------------------------
+  C({ n: 21, tier: 'advanced', kind: 'build', title: 'Streetlight with manual override', env: 'streetlight', vars: ['dark', 'motion', 'override'], output: 'streetlight', expected: '(dark AND motion) OR override', brief: 'As before, the light comes on when it is dark and something moves. Maintenance staff must also be able to switch it on manually, whatever the other conditions.', hints: ['The override works on its own.', 'Keep your dark-and-motion part, then add the override.', 'Which gate lets either part switch the light on?'] }),
+  C({ n: 22, tier: 'advanced', kind: 'build', title: 'Alarm with multiple entry points', env: 'alarm', vars: ['armed', 'door', 'window', 'motion'], output: 'siren', expected: 'armed AND (door OR window OR motion)', brief: 'When the alarm is set, opening the door, opening a window or movement inside must sound it.', hints: ['Group the three entry signals first.', 'Two OR gates can combine three signals.', 'Then require the alarm to be set.'] }),
+  C({ n: 23, tier: 'advanced', kind: 'build', title: 'Smart greenhouse controller', env: 'greenhouse', vars: ['dry', 'water', 'rain'], output: 'sprinkler', expected: 'dry AND water AND NOT rain', brief: 'Water the plants when the soil is dry, there is enough water in the tank and it is not raining.', hints: ['Three conditions, one of them must be false.', 'Invert the rain sensor.'] }),
+  C({ n: 24, tier: 'advanced', kind: 'build', title: 'Theme park safety controller', env: 'themepark', vars: ['barrier', 'restraint', 'operator', 'estop'], output: 'ride', expected: 'barrier AND restraint AND operator AND NOT estop', brief: 'The ride may only start when the barrier is closed, every restraint is locked and the operator presses start. The emergency stop must always prevent it.', hints: ['Every safety condition must be met.', 'What must the emergency stop be for the ride to run?', 'Chain AND gates and put a NOT on the emergency stop.'] }),
+  C({ n: 25, tier: 'advanced', kind: 'build', title: 'Smart classroom energy management', env: 'classroom', vars: ['occupied', 'lesson', 'teacher'], output: 'projector', expected: 'occupied AND (lesson OR teacher)', brief: 'The projector should be on when the room is occupied during lesson time, or when the teacher switches it on in an occupied room. It switches off when everyone leaves.', hints: ['An empty room never needs the projector.', 'Lesson time or the teacher switch: either is enough.'] }),
+  C({ n: 26, tier: 'advanced', kind: 'build', title: 'Multi-input security system', env: 'alarm', vars: ['armed', 'door', 'window', 'smoke'], output: 'siren', expected: '(armed AND (door OR window)) OR smoke', brief: 'The siren sounds for intruders when the system is set and the door or a window opens. Smoke must always sound it, even when the alarm is not set.', hints: ['Smoke works on its own.', 'Build the intruder part first, then add smoke.'] }),
+  C({ n: 27, tier: 'advanced', kind: 'build', given: 'table', title: 'Construct a circuit from a truth table', env: 'bench', vars: ['A', 'B', 'C'], output: 'lamp', expected: '(A OR B) AND NOT C', brief: 'Build a circuit that produces exactly the truth table shown.', hints: ['Look at the rows where C = 1. What is Q?', 'When C = 0, Q is 1 if A or B is 1.'] }),
+  C({ n: 28, tier: 'advanced', kind: 'build', given: 'expression', title: 'Construct a circuit from an expression', env: 'bench', vars: ['A', 'B', 'C'], output: 'lamp', expected: '(A AND NOT B) OR C', brief: 'Build the circuit for the expression shown.', hints: ['Work from the brackets outwards.', 'NOT B feeds an AND gate with A.'] }),
+  C({ n: 29, tier: 'advanced', kind: 'expression', title: 'Derive an expression from a scenario', env: 'streetlight', vars: ['dark', 'motion', 'sound'], output: 'streetlight', expected: 'dark AND (motion OR sound)', brief: 'The streetlight should switch on when it is dark and either movement or a sound is detected. Write the Boolean expression using A, B and C.', hints: ['Darkness must always be true.', 'Movement or sound: either will do.', 'Use brackets to group the OR part.'] }),
+  C({ n: 30, tier: 'advanced', kind: 'equivalence', title: 'Identify equivalent circuits', env: 'bench', vars: ['A', 'B'], output: 'lamp', expected: 'NOT (A OR B)', options: ['NOT A OR NOT B', 'NOT A AND NOT B', 'NOT (A AND B)', 'A AND NOT B'], answer: 1, brief: 'Which circuit always gives the same output as Q = NOT (A OR B)? Compare their truth tables.', hints: ['Build or tabulate NOT (A OR B). How many rows are 1?', 'Only the row A = 0, B = 0 gives 1.'] }),
+  // Debugging and mastery -------------------------------------------------------
+  C({ n: 31, tier: 'mastery', kind: 'debug', title: 'The daytime streetlight', env: 'streetlight', vars: ['dark', 'motion'], output: 'streetlight', expected: 'dark AND motion', start: { expression: 'dark OR motion' }, brief: 'A streetlight is switching on during the day whenever somebody walks past. It should only operate at night. Investigate and repair the circuit.', hints: ['Make it daytime and walk the cat past. Which wire lights up?', 'The gate passes a 1 when only one sensor is 1.', 'Swap the gate for one that needs both inputs.'] }),
+  C({ n: 32, tier: 'mastery', kind: 'debug', title: 'The silent seat belt warning', env: 'car', vars: ['engine', 'belt'], output: 'warning', expected: 'engine AND NOT belt', start: { expression: 'engine AND belt' }, brief: 'Drivers report the warning light comes on only after they fasten their seat belt. Repair it.', hints: ['Fasten the belt and watch the warning light.', 'The belt sensor gives 1 when the belt is fastened.', 'A gate is missing between the belt sensor and the AND gate.'] }),
+  C({ n: 33, tier: 'mastery', kind: 'debug', title: 'The alarm that sounds when unset', env: 'alarm', vars: ['armed', 'door', 'window'], output: 'siren', expected: 'armed AND (door OR window)', start: { expression: '(armed AND door) OR window' }, brief: 'The family opened a window while the alarm was not set and the siren sounded. Find the incorrect wire and repair it.', hints: ['Unset the alarm, open the window and inspect each wire.', 'Which gate receives the window sensor?', 'The window and door should be grouped before the set switch is checked.'] }),
+  C({ n: 34, tier: 'mastery', kind: 'debug', title: 'The sprinkler that never sprays', env: 'greenhouse', vars: ['dry', 'water', 'rain'], output: 'sprinkler', expected: 'dry AND water AND NOT rain', start: { expression: 'dry AND water AND NOT rain', tweak: 'disconnect-output' }, brief: 'The plants are wilting. The controller seems right but the sprinkler never sprays. Investigate.', hints: ['Use the probe on the sprinkler input.', 'Is the sprinkler connected to anything?'] }),
+  C({ n: 35, tier: 'mastery', kind: 'debug', title: 'The fan that runs in winter', env: 'classroom', vars: ['occupied', 'hot'], output: 'fan', expected: 'occupied AND hot', start: { expression: 'occupied AND hot', tweak: 'temperature-below' }, brief: 'The classroom fan runs on cold days and stops when the room is warm. The gates are right. Find the fault.', hints: ['Select the temperature sensor and look at its settings.', 'The sensor gives 1 below its set value. Should it be above?'] }),
+  C({ n: 36, tier: 'mastery', kind: 'debug', title: 'The back-to-front sensor', env: 'streetlight', vars: ['dark', 'motion'], output: 'streetlight', expected: 'dark AND motion', start: { expression: 'dark AND motion', tweak: 'light-for-dark' }, brief: 'This streetlight switches on in the daytime when something moves, and never at night. Investigate the meaning of each input and repair it.', hints: ['Read what a 1 means for each sensor.', 'The light sensor gives 1 when it is bright.', 'Replace it with a darkness sensor, or invert it.'] }),
+  C({ n: 37, tier: 'mastery', kind: 'debug', title: 'The emergency stop that does nothing', env: 'themepark', vars: ['barrier', 'restraint', 'operator', 'estop'], output: 'ride', expected: 'barrier AND restraint AND operator AND NOT estop', start: { expression: 'barrier AND restraint AND operator' }, brief: 'During a safety test the ride kept running when the emergency stop was pressed. Repair the controller.', hints: ['Press the emergency stop while the ride runs.', 'The emergency stop is not connected to the logic.', 'Add it through a NOT gate and an extra AND gate.'] }),
+  C({ n: 38, tier: 'mastery', kind: 'debug', title: 'The override that only works at night', env: 'streetlight', vars: ['dark', 'motion', 'override'], output: 'streetlight', expected: '(dark AND motion) OR override', start: { expression: 'dark AND (motion OR override)' }, brief: 'Maintenance staff say the manual override does nothing in the daytime. It should switch the light on at any time. The expression is grouped incorrectly.', hints: ['Turn on the override in daylight.', 'The override passes through the same AND gate as darkness.', 'Group dark AND motion first, then OR with the override.'] }),
+  C({ n: 39, tier: 'mastery', kind: 'optimise', title: 'Optimise the controller', env: 'bench', vars: ['A', 'B'], output: 'lamp', expected: 'A OR B', start: { expression: 'NOT (NOT A AND NOT B)' }, limit: { maxGates: 1 }, brief: 'This circuit works but uses four gates. Rebuild it so it behaves the same with just one gate.', hints: ['Write out its truth table first.', 'Three rows give 1. Which single gate has that table?'] }),
+  C({ n: 40, tier: 'mastery', kind: 'build', title: 'Independent design: smart headlights', env: 'car', vars: ['engine', 'dark', 'rain'], output: 'headlights', expected: 'engine AND (dark OR rain)', brief: 'A customer wants headlights that switch on automatically while the engine is running whenever it is dark or raining. Design, build and test it yourself.', hints: ['List the inputs and decide which must always be true.', 'Darkness or rain: either is enough.'], minutes: 15 }),
+];
+
+export const challengeById = (id: string) => CHALLENGES.find((c) => c.id === id || String(c.n) === id);
+
+export const letters = (c: Challenge) => Object.fromEntries(c.vars.map((v, i) => [v, String.fromCharCode(65 + i)]));
+
+export function varDefs(c: Challenge): EnvVar[] {
+  return c.vars.map((id) => ENVIRONMENTS[c.env].vars.find((v) => v.id === id)!);
+}
+export const outputDef = (c: Challenge) => ENVIRONMENTS[c.env].outputs.find((o) => o.id === c.output)!;
+
+const astCache = new Map<string, Ast>();
+export function expectedAst(c: Challenge) {
+  let a = astCache.get(c.expected);
+  if (!a) {
+    const p = parse(c.expected);
+    if (!p.ok) throw new Error(`Bad challenge expression ${c.id}: ${p.error}`);
+    a = p.ast;
+    astCache.set(c.expected, a);
+  }
+  return a;
+}
+
+/** The expected expression written with letters, for given information and teacher views. */
+export const expectedText = (c: Challenge, notation: 'words' | 'math' = 'words') => toText(expectedAst(c), notation, letters(c));
+
+export function inputSpecs(c: Challenge): Record<string, InputSpec> {
+  return Object.fromEntries(varDefs(c).map((v) => [v.id, { type: v.sensor, label: v.label, var: v.id }]));
+}
+
+/** Starting circuit: empty, or the faulty circuit for debugging. */
+export function startCircuit(c: Challenge): Circuit {
+  if (!c.start) return { nodes: [], wires: [] };
+  const p = parse(c.start.expression);
+  if (!p.ok) throw new Error(p.error);
+  const out = outputDef(c);
+  const built = toCircuit(p.ast, { inputs: inputSpecs(c), output: { type: out.type, label: out.label }, origin: { x: 40, y: 60 } });
+  let circuit = built.circuit;
+  // Inputs that the faulty expression leaves out are still on the bench.
+  const present = new Set(variables(p.ast));
+  const missing = varDefs(c).filter((v) => !present.has(v.id));
+  missing.forEach((v, i) =>
+    circuit.nodes.push({ id: `in_${v.id}`, type: v.sensor, x: 40, y: 60 + (present.size + i) * 80, label: v.label, props: { var: v.id } }),
+  );
+  if (c.start.tweak === 'disconnect-output') circuit = { ...circuit, wires: circuit.wires.filter((w) => w.to.node !== built.output) };
+  if (c.start.tweak === 'temperature-below')
+    circuit = { ...circuit, nodes: circuit.nodes.map((n) => (n.type === 'thermo' ? { ...n, props: { ...n.props, above: false } } : n)) };
+  if (c.start.tweak === 'light-for-dark')
+    circuit = { ...circuit, nodes: circuit.nodes.map((n) => (n.type === 'ldr' ? { ...n, type: 'light', label: 'Light sensor', props: { ...n.props, var: 'bright' } } : n)) };
+  return circuit;
+}
+
+/** Library items for a challenge: its sensors, core gates, extras and its output. */
+export function palette(c: Challenge) {
+  const gates = ['and', 'or', 'not', ...(c.gates ?? [])];
+  const items: { type: string; var?: string; label?: string }[] = [
+    ...varDefs(c).map((v) => ({ type: v.sensor, var: v.id, label: v.label })),
+    ...gates.map((type) => ({ type })),
+    { type: outputDef(c).type, label: outputDef(c).label },
+  ];
+  // Debugging the back-to-front sensor: offer both light sensors.
+  if (c.start?.tweak === 'light-for-dark') items.splice(1, 0, { type: 'light', var: 'bright', label: 'Light sensor' });
+  return items;
+}
+
+export const rowKey = (vars: string[], row: Record<string, boolean>) => vars.map((v) => (row[v] ? '1' : '0')).join('');
+
+export type DiagnosticRow = { key: string; inputs: Record<string, boolean>; expected: boolean; actual: boolean | null; correct: boolean };
+
+/** Runs the circuit against every combination of the challenge's inputs. */
+export function diagnose(c: Challenge, circuit: Circuit): { rows: DiagnosticRow[]; target?: string } {
+  const exp = expectedAst(c);
+  const out = outputDef(c);
+  const target = outputsOf(circuit).find((n) => n.type === out.type);
+  const rows = combinationsOf(c.vars).map((inputs) => {
+    const expected = evalAst(exp, inputs);
+    const actual = target ? !!evaluate(circuit, rowValues(c.env, inputs)).out[target.id] : null;
+    return { key: rowKey(c.vars, inputs), inputs, expected, actual, correct: actual === expected };
+  });
+  return { rows, target: target?.id };
+}
+
+const clauses = (c: Challenge, row: Record<string, boolean>) => {
+  const words = varDefs(c).map((v) => (row[v.id] ? v.on : v.off));
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0];
+};
+
+/** "switches on" → "switch on", "stays off" → "stay off". */
+const base = (phrase: string) => {
+  const [w, ...rest] = phrase.split(' ');
+  const b = /(ch|sh)es$/.test(w) ? w.slice(0, -2) : /[^s]s$/.test(w) ? w.slice(0, -1) : w;
+  return [b, ...rest].join(' ');
+};
+
+/** "Your streetlight switches on when it is daylight and movement is detected, but it should stay off." */
+export function rowFeedback(c: Challenge, r: DiagnosticRow) {
+  const out = outputDef(c);
+  const verb = r.actual ? out.on : out.off;
+  return `Your ${out.label.toLowerCase()} ${verb} when ${clauses(c, r.inputs)}, but it should ${base(r.expected ? out.on : out.off)}.`;
+}
+
+/** A light sensor and a darkness sensor measure the same thing; either may be used (with NOT). */
+const SAME_QUANTITY: Record<string, string[]> = { dark: ['bright'], bright: ['dark'] };
+
+/** Whether the circuit reads an input variable (or a sensor of the same quantity). */
+function readsVar(circuit: Circuit, id: string) {
+  const ids = [id, ...(SAME_QUANTITY[id] ?? [])];
+  return circuit.nodes.some((n) => COMPONENTS[n.type]?.inputs.length === 0 && ids.includes(varOf(n)));
+}
+
+export type ChallengeResult = MarkResult & { rows: DiagnosticRow[]; summary: string };
+
+export function markChallenge(c: Challenge, w: ChallengeWork): ChallengeResult {
+  const def = activities.get(c.id)!;
+  if (c.kind === 'table') {
+    const exp = expectedAst(c);
+    const rows = combinationsOf(c.vars).map((inputs) => {
+      const key = rowKey(c.vars, inputs);
+      const expected = evalAst(exp, inputs);
+      const a = w.answers?.[key];
+      return { key, inputs, expected, actual: a ?? null, correct: a === expected };
+    });
+    const wrong = rows.filter((r) => !r.correct);
+    const blank = rows.filter((r) => r.actual === null).length;
+    const res = sumCriteria(def.criteria, {
+      complete: blank ? { met: false, feedback: `${blank} row${blank === 1 ? ' is' : 's are'} still empty.`, hint: 'Click each Q cell to choose 0 or 1.' } : { met: true, feedback: 'Every row has an answer.' },
+      table: !wrong.length
+        ? { met: true, feedback: 'Every output is correct.' }
+        : {
+            met: false,
+            feedback: `Check the row${wrong.length > 1 ? 's' : ''} ${wrong.map((r) => c.vars.map((v, i) => `${String.fromCharCode(65 + i)}=${r.inputs[v] ? 1 : 0}`).join(' ')).join('; ')}.`,
+            hint: c.hints[0],
+            misconception: c.expected.includes('AND') ? 'and-or-confusion' : 'incorrect-logic',
+          },
+    });
+    return { ...res, rows, summary: wrong.length ? `${rows.length - wrong.length} of ${rows.length} rows correct.` : 'All rows correct.' };
+  }
+  if (c.kind === 'expression') {
+    const p = parse(w.expression ?? '');
+    const names = letters(c);
+    const back = Object.fromEntries(Object.entries(names).map(([k, l]) => [l, k]));
+    let ast: Ast | null = null;
+    if (p.ok) {
+      const rename = (a: Ast): Ast =>
+        a.kind === 'var' ? { ...a, name: back[a.name.toUpperCase()] ?? a.name } : a.kind === 'not' ? { ...a, arg: rename(a.arg) } : a.kind === 'bin' ? { ...a, left: rename(a.left), right: rename(a.right) } : a;
+      ast = rename(p.ast);
+    }
+    const unknown = ast ? variables(ast).filter((v) => !c.vars.includes(v)) : [];
+    const ok = !!ast && !unknown.length && equivalent(ast, expectedAst(c), c.vars);
+    const rows = combinationsOf(c.vars).map((inputs) => {
+      const expected = evalAst(expectedAst(c), inputs);
+      const actual = ast && !unknown.length ? evalAst(ast, inputs) : null;
+      return { key: rowKey(c.vars, inputs), inputs, expected, actual, correct: actual === expected };
+    });
+    const res = sumCriteria(def.criteria, {
+      valid: p.ok && !unknown.length
+        ? { met: true, feedback: 'The expression is written correctly.' }
+        : { met: false, feedback: p.ok ? `Use only the letters ${c.vars.map((_, i) => String.fromCharCode(65 + i)).join(', ')}. ${unknown.join(', ')} is not one of them.` : p.error, hint: 'Write it like: A AND (B OR C).' },
+      logic: ok
+        ? { met: true, feedback: 'Your expression gives the right output for every combination.' }
+        : { met: false, feedback: ast ? rowFeedback(c, rows.find((r) => !r.correct) ?? rows[0]) : 'Fix the expression first.', hint: c.hints[Math.min(w.hintsUsed ?? 0, c.hints.length - 1)], misconception: 'scenario-to-expression' },
+    });
+    return { ...res, rows, summary: ok ? 'Equivalent to the required behaviour.' : 'Not equivalent yet.' };
+  }
+  if (c.kind === 'equivalence') {
+    const ok = w.choice === c.answer;
+    const res = sumCriteria(def.criteria, {
+      choice: w.choice === undefined
+        ? { met: false, feedback: 'Choose an option.' }
+        : ok
+          ? { met: true, feedback: 'Correct. Both have the same truth table (De Morgan’s law, enrichment).' }
+          : { met: false, feedback: `${c.options![w.choice]} gives a different output on at least one row.`, hint: c.hints[0], misconception: 'de-morgan' },
+    });
+    return { ...res, rows: [], summary: ok ? 'Correct.' : 'Not correct yet.' };
+  }
+
+  // Circuit challenges.
+  const { rows, target } = diagnose(c, w.circuit);
+  const wrong = rows.filter((r) => !r.correct);
+  const missing = varDefs(c).filter((v) => !readsVar(w.circuit, v.id));
+  const issues = validate(w.circuit).filter((i) => i.level === 'error');
+  const keys = rows.map((r) => r.key);
+  const untested = keys.filter((k) => !w.tested.includes(k)).length;
+  const gates = gateCount(w.circuit);
+  const used = new Set(w.circuit.nodes.filter((n) => COMPONENTS[n.type]?.kind === 'gate').map((n) => n.type));
+  const out = outputDef(c);
+  let misconception: string | undefined;
+  if (target && wrong.length) {
+    const actual = rows.map((r) => r.actual);
+    const asOr = rows.every((r, i) => actual[i] === c.vars.some((v) => r.inputs[v]));
+    const always = actual.every(Boolean);
+    const never = actual.every((x) => !x);
+    misconception = always ? 'output-always-on' : never ? 'output-never-on' : asOr && c.expected.includes('AND') ? 'and-or-confusion' : c.expected.includes('NOT') && !used.has('not') ? 'missing-not' : 'incorrect-logic';
+  }
+  const firstWrong = wrong[0];
+  const blame = firstWrong && target ? blameGate(w.circuit, target, rowValues(c.env, firstWrong.inputs) as Record<string, boolean>) : null;
+  const hintLadder = [...c.hints, blame && firstWrong ? `Select row ${firstWrong.key} in the truth table: ${blame.label} outputs ${blame.value ? 1 : 0} there.` : ''].filter(Boolean);
+  const checks: Parameters<typeof sumCriteria>[1] = {
+    inputs:
+      target && !missing.length && !issues.length
+        ? { met: true, feedback: `Every required input is placed and the ${out.label.toLowerCase()} is connected.` }
+        : {
+            met: false,
+            feedback: issues.length
+              ? issues[0].message
+              : !target
+                ? `There is no ${out.label.toLowerCase()} in the circuit yet.`
+                : `The circuit does not use: ${missing.map((m) => m.label).join(', ')}.`,
+            hint: 'Drag each sensor from the library and wire it to a gate.',
+            misconception: 'input-not-connected',
+          },
+    logic: target && !wrong.length
+      ? { met: true, feedback: `The ${out.label.toLowerCase()} behaves correctly in all ${rows.length} situations.` }
+      : {
+          met: false,
+          feedback: target ? `${rowFeedback(c, firstWrong)} ${wrong.length > 1 ? `${wrong.length} of ${rows.length} situations are wrong.` : ''} Review the condition that decides when it should operate.`.trim() : 'Connect the output first.',
+          hint: hintLadder[Math.min(w.hintsUsed ?? 0, hintLadder.length - 1)],
+          misconception,
+        },
+    tested: !untested
+      ? { met: true, feedback: `You tested all ${rows.length} combinations.` }
+      : { met: false, feedback: `${untested} of ${rows.length} combinations have not been tried in the simulation yet.`, hint: 'Use the scene controls or click each truth-table row.' },
+  };
+  if (c.limit) {
+    const okMax = c.limit.maxGates === undefined || gates <= c.limit.maxGates;
+    const okOnly = !c.limit.only || [...used].every((g) => c.limit!.only!.includes(g));
+    checks.limit = okMax && okOnly
+      ? { met: true, feedback: `Uses ${gates} gate${gates === 1 ? '' : 's'}.` }
+      : { met: false, feedback: okMax ? `Only ${c.limit.only!.join(', ').toUpperCase()} gates are allowed.` : `Uses ${gates} gates; the target is ${c.limit.maxGates}.`, hint: 'Write out the truth table and look for a single gate with the same pattern.', misconception: 'not-simplified' };
+  }
+  const res = sumCriteria(def.criteria, checks);
+  return { ...res, rows, summary: wrong.length ? `${rows.length - wrong.length} of ${rows.length} situations correct.` : `All ${rows.length} situations correct.` };
+}
+
+// Register every challenge so it can be used in assignments and missions.
+const activities = new Map<string, ActivityDefinition<ChallengeWork>>();
+for (const c of CHALLENGES) {
+  const out = outputDef(c);
+  const criteria =
+    c.kind === 'table'
+      ? [
+          { id: 'complete', label: 'Every row of the table is filled in', marks: 1, objective: c.objectives[0] },
+          { id: 'table', label: 'Every output value is correct', marks: 2, objective: c.objectives[0] },
+        ]
+      : c.kind === 'expression'
+        ? [
+            { id: 'valid', label: 'The expression is written correctly', marks: 1, objective: OBJ.combine },
+            { id: 'logic', label: 'The expression matches the scenario in every case', marks: 2, objective: OBJ.combine },
+          ]
+        : c.kind === 'equivalence'
+          ? [{ id: 'choice', label: 'The equivalent circuit is identified', marks: 2, objective: OBJ.truth }]
+          : [
+              { id: 'inputs', label: `Every required input is used and the ${out.label.toLowerCase()} is connected`, marks: 1, objective: c.objectives[0] },
+              { id: 'logic', label: `The ${out.label.toLowerCase()} behaves correctly in every combination`, marks: c.vars.length >= 3 ? 3 : 2, objective: c.objectives[1] ?? c.objectives[0] },
+              { id: 'tested', label: 'Every combination was tried in the simulation', marks: 1, objective: c.objectives[2] ?? c.objectives[0] },
+              ...(c.limit ? [{ id: 'limit', label: c.limit.maxGates !== undefined ? `Uses at most ${c.limit.maxGates} gate${c.limit.maxGates === 1 ? '' : 's'}` : 'Uses only the allowed gates', marks: 1, objective: OBJ.combine }] : []),
+            ];
+  const def = register<ChallengeWork>({
+    id: c.id,
+    version: 1,
+    lab: 'logiccraft',
+    title: `${c.n}. ${c.title}`,
+    summary: c.brief,
+    requirements: [c.brief, ...(c.kind === 'build' || c.kind === 'debug' || c.kind === 'optimise' ? ['Test every combination of the inputs in the simulation.'] : [])],
+    objectives: c.objectives,
+    allowed: palette(c).map((p) => p.label ?? COMPONENTS[p.type]?.label ?? p.type),
+    criteria,
+    defaultMode: c.tier === 'mastery' ? 'independent' : 'guided',
+    defaultFeedback: 'full',
+    initial: () => ({ circuit: startCircuit(c), tested: [], hintsUsed: 0 }),
+    mark: (a) => markChallenge(c, a),
+    route: `/systemscraft/logic/challenge/${c.n}`,
+    estimatedMinutes: c.minutes,
+  });
+  activities.set(c.id, def);
+}
+
+export const challengeActivity = (c: Challenge) => activities.get(c.id)!;
+
+/** Gates beyond GCSE that a pupil used, for an enrichment note. */
+export const enrichmentUsed = (circuit: Circuit) => [...new Set(circuit.nodes.map((n) => n.type).filter((t) => ENRICHMENT.has(t)))];
+
+/** Circuit to expression with letters, used by the studio and the Expression Lab. */
+export function circuitExpression(c: Challenge | null, circuit: Circuit, outputId?: string) {
+  const out = outputId ?? outputsOf(circuit)[0]?.id;
+  if (!out) return null;
+  const names = c ? letters(c) : undefined;
+  const ast = fromCircuit(circuit, out, (n) => {
+    const v = varOf(n);
+    return names?.[v] ?? n.label ?? v;
+  });
+  return ast;
+}
