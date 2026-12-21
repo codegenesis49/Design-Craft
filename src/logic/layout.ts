@@ -74,8 +74,12 @@ export function flowchartLayout(art: ArtifactData): ArtifactData {
   const g = new dagre.graphlib.Graph();
   g.setGraph({ rankdir: 'TB', nodesep: 60, ranksep: 55 });
   g.setDefaultEdgeLabel(() => ({}));
-  for (const n of art.nodes) {
+  const sizeOf = (n: ArtifactData['nodes'][number]) => {
     const s = SIZES[String(n.data.symbol)] ?? { w: 170, h: 60 };
+    return { w: n.width ?? s.w, h: n.height ?? s.h };
+  };
+  for (const n of art.nodes) {
+    const s = sizeOf(n);
     g.setNode(n.id, { width: s.w, height: s.h });
   }
   for (const e of art.edges) g.setEdge(e.source, e.target);
@@ -83,7 +87,7 @@ export function flowchartLayout(art: ArtifactData): ArtifactData {
   const nodes = art.nodes.map((n) => {
     const p = g.node(n.id);
     if (!p) return n;
-    const s = SIZES[String(n.data.symbol)] ?? { w: 170, h: 60 };
+    const s = sizeOf(n);
     return { ...n, position: { x: p.x - s.w / 2, y: p.y - s.h / 2 } };
   });
   return { nodes, edges: art.edges };
