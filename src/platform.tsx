@@ -267,6 +267,28 @@ const guestMenu = [
     ],
   ],
 ] as const;
+// Sidebar icon colours, shared with the dashboard cards (see platform.css).
+const tones: Record<string, string> = {
+  '': 'indigo',
+  '/dashboard': 'indigo',
+  '/class': 'violet',
+  '/classes': 'violet',
+  '/assignments': 'sky',
+  '/classwork': 'sky',
+  '/homework': 'orange',
+  '/projects': 'emerald',
+  '/my-projects': 'emerald',
+  '/challenges': 'gold',
+  '/curriculum': 'blue',
+  '/labs': 'teal',
+  '/exam-prep': 'pink',
+  '/whiteboard': 'teal',
+  '/itcraft-live': 'orange',
+  '/live': 'rose',
+  '/reports': 'blue',
+  '/progress': 'blue',
+  '/resources': 'pink',
+};
 function useRoot() {
   const { pathname } = useLocation();
   return pathname.startsWith('/teacher/')
@@ -292,6 +314,7 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
               key={path}
               aria-label={label}
               title={label}
+              data-tone={tones[path]}
               to={root + path}
               end={!path}
             >

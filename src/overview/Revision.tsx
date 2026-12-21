@@ -46,7 +46,7 @@ export function Revision({teacher=false, evidence}: {teacher?:boolean; evidence?
 export function TeacherLinks(){
   return <div className="hub-links">
     <Link className="hub-primary" to="/teacher/whiteboard"><PenLine size={17}/>Digital Whiteboard</Link>
-    <Link to="/teacher/itcraft-live"><Zap size={17}/>Host a live game</Link>
-    <Link to="/teacher/itcraft-live/questions"><Layers size={17}/>Question bank</Link>
+    <Link data-tone="orange" to="/teacher/itcraft-live"><Zap size={17}/>Host a live game</Link>
+    <Link data-tone="pink" to="/teacher/itcraft-live/questions"><Layers size={17}/>Question bank</Link>
   </div>
 }

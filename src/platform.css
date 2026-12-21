@@ -502,6 +502,43 @@
 .platform .dash-sidebar a.active {
   font-weight: 600;
 }
+/* Each tool keeps one colour across the sidebar and dashboards. */
+.platform [data-tone='indigo'] { --tone: #4f46e5; }
+.platform [data-tone='violet'] { --tone: #7c3aed; }
+.platform [data-tone='sky'] { --tone: #0284c7; }
+.platform [data-tone='emerald'] { --tone: #047857; }
+.platform [data-tone='gold'] { --tone: #a16207; }
+.platform [data-tone='teal'] { --tone: #0f766e; }
+.platform [data-tone='orange'] { --tone: #c2410c; }
+.platform [data-tone='rose'] { --tone: #e11d48; }
+.platform [data-tone='blue'] { --tone: #2563eb; }
+.platform [data-tone='pink'] { --tone: #db2777; }
+.platform[data-theme='dark'] [data-tone='indigo'] { --tone: #a5b4fc; }
+.platform[data-theme='dark'] [data-tone='violet'] { --tone: #c4b5fd; }
+.platform[data-theme='dark'] [data-tone='sky'] { --tone: #7dd3fc; }
+.platform[data-theme='dark'] [data-tone='emerald'] { --tone: #6ee7b7; }
+.platform[data-theme='dark'] [data-tone='gold'] { --tone: #fcd34d; }
+.platform[data-theme='dark'] [data-tone='teal'] { --tone: #5eead4; }
+.platform[data-theme='dark'] [data-tone='orange'] { --tone: #fdba74; }
+.platform[data-theme='dark'] [data-tone='rose'] { --tone: #fda4af; }
+.platform[data-theme='dark'] [data-tone='blue'] { --tone: #93c5fd; }
+.platform[data-theme='dark'] [data-tone='pink'] { --tone: #f9a8d4; }
+.platform .dash-sidebar a[data-tone] svg {
+  color: var(--tone);
+}
+.platform .dash-sidebar a[data-tone]:hover,
+.platform .dash-sidebar a[data-tone].active {
+  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+.platform .dash-sidebar a[data-tone].active {
+  box-shadow: inset 3px 0 0 var(--tone);
+}
+.platform[data-theme='dark'] .dash-sidebar a[data-tone]:hover,
+.platform[data-theme='dark'] .dash-sidebar a[data-tone].active {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
 .sidebar-bottom {
   margin-top: auto;
   border-top: 1px solid var(--border);

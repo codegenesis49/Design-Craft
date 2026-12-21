@@ -70,15 +70,15 @@ export function TeacherOverview({data,status,refresh}:Props) {
       {feed && feed.missing.length>0 && <p role="alert">{feed.missing.join(' and ')} unavailable. {available?'Totals only include the service that responded.':'Refresh to try again.'}</p>}
       {available && <>
         <div className="hub-stats">{([
-          ['Whiteboards',stats.boards,PenLine],['Live games',stats.rows.length-stats.boards,Zap],
-          ['Participant joins',stats.joins,Users],['Questions',stats.questions,ClipboardList],
-        ] as const).map(([label,value,Icon])=><div key={label}><Icon size={18}/><strong>{value}</strong><span>{label}</span></div>)}</div>
+          ['Whiteboards',stats.boards,PenLine,'teal'],['Live games',stats.rows.length-stats.boards,Zap,'orange'],
+          ['Participant joins',stats.joins,Users,'violet'],['Questions',stats.questions,ClipboardList,'pink'],
+        ] as const).map(([label,value,Icon,tone])=><div key={label} data-tone={tone}><Icon size={18}/><strong>{value}</strong><span>{label}</span></div>)}</div>
         {stats.rows.length ? <>
           <div className="hub-head"><h3>Participation by session</h3><small>Each visit to a different session counts separately.</small></div>
-          {stats.rows.slice(0,limit).map(r=><Link className="hub-line" to={r.to} key={r.id}>
-            <span><b>{r.title}</b><small>{r.type} · {new Date(r.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · {r.questions} questions</small></span>
+          {stats.rows.slice(0,limit).map(r=><Link className="hub-line" to={r.to} key={r.id} data-tone={r.type==='Whiteboard'?'teal':'orange'}>
+            <span><b>{r.title}</b><small><em className="hub-tag">{r.type}</em> {new Date(r.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · {r.questions} questions</small></span>
             <span className="hub-meter"><i style={{width:(100*r.participants/peak)+'%'}}/></span>
-            <strong>{r.participants} joined</strong><span>{r.active?'Resume':'Report'}</span><ArrowRight size={16}/>
+            <strong>{r.participants} joined</strong><span className={r.active?'hub-live':undefined}>{r.active?'Resume':'Report'}</span><ArrowRight size={16}/>
           </Link>)}
           {stats.rows.length>limit && <button className="hub-toggle" onClick={()=>show(limit+5)}>Show more sessions</button>}
         </>:<p>No sessions started during this period. Start a whiteboard or live game, or choose a wider date range.</p>}
