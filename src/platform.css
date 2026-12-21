@@ -865,12 +865,6 @@
   width: 34%;
   font-weight: 600;
 }
-.privacy-fill {
-  background: #fef3c7;
-  color: #78350f;
-  border-radius: 4px;
-  padding: 0 4px;
-}
 @media (max-width: 640px) {
   .privacy-contents ol {
     columns: 1;

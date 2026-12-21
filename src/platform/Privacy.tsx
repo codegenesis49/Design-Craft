@@ -1,18 +1,7 @@
 import { Link } from 'react-router-dom';
 
-// Details only the owner of ITCraft Lab can supply. Until they are filled in,
-// the page shows them as highlighted placeholders so they are easy to spot.
-const CONTACT_EMAIL = '[privacy contact email]';
-const ICO_REGISTRATION = '[ICO registration number, if registered]';
+const CONTACT_EMAIL = 'support@itcraftlab.uk';
 const LAST_UPDATED = '21 December 2026';
-
-function Fill({ children }: { children: string }) {
-  return children.startsWith('[') ? (
-    <mark className="privacy-fill">{children}</mark>
-  ) : (
-    <>{children}</>
-  );
-}
 
 const sections = [
   ['who', 'Who we are'],
@@ -64,11 +53,7 @@ export default function PrivacyNotice() {
         <dl className="privacy-details">
           <dt>Contact</dt>
           <dd>
-            <Fill>{CONTACT_EMAIL}</Fill>
-          </dd>
-          <dt>ICO registration</dt>
-          <dd>
-            <Fill>{ICO_REGISTRATION}</Fill>
+            <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
           </dd>
         </dl>
       </section>
@@ -276,7 +261,8 @@ export default function PrivacyNotice() {
           </li>
         </ul>
         <p>
-          To make a request, email <Fill>{CONTACT_EMAIL}</Fill>. We will
+          To make a request, email{' '}
+          <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>. We will
           respond within one month. If you are unhappy with how we have
           handled your information, you can complain to the Information
           Commissioner’s Office at{' '}
