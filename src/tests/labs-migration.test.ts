@@ -7,6 +7,8 @@ import '../labs/logic/scenarios';
 import '../labs/code/traffic';
 import '../labs/embedded/thermostat';
 import '../labs/iot/greenhouse';
+import '../labs/iot/smarthome';
+import '../labs/code/challenges';
 
 const sql = fs.readFileSync('supabase/migrations/20261221100000_labs_assignments.sql', 'utf8');
 describe('labs migration seed', () => {

@@ -7,6 +7,8 @@ import { objectives } from '../../src/labs/core/curriculum';
 import '../../src/labs/code/traffic';
 import '../../src/labs/embedded/thermostat';
 import '../../src/labs/iot/greenhouse';
+import '../../src/labs/iot/smarthome';
+import '../../src/labs/code/challenges';
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const j = (v: unknown) => `${q(JSON.stringify(v))}::jsonb`;

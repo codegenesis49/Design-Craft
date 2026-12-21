@@ -5,7 +5,7 @@
 import harness from './harness.py?raw';
 
 type Run = { type: 'run'; id: number; code: string; cfg: Record<string, unknown> };
-type Init = { type: 'init'; indexURL: string };
+type Init = { type: 'init'; indexURLs: string[] };
 
 let runner: ((code: string, cfg: string) => string) | null = null;
 
@@ -22,16 +22,22 @@ function lockDown() {
 self.onmessage = async (e: MessageEvent<Run | Init>) => {
   const msg = e.data;
   if (msg.type === 'init') {
-    try {
-      const mod = await import(/* @vite-ignore */ msg.indexURL + 'pyodide.mjs');
-      const py = await mod.loadPyodide({ indexURL: msg.indexURL, stdout: () => {}, stderr: () => {} });
-      py.runPython(harness);
-      runner = py.globals.get('_run');
-      lockDown();
-      self.postMessage({ type: 'ready' });
-    } catch (err) {
-      self.postMessage({ type: 'failed', message: String(err) });
+    // Try each source in turn: the CDN first, then the copy on this site.
+    let last: unknown = null;
+    for (const indexURL of msg.indexURLs) {
+      try {
+        const mod = await import(/* @vite-ignore */ indexURL + 'pyodide.mjs');
+        const py = await mod.loadPyodide({ indexURL, stdout: () => {}, stderr: () => {} });
+        py.runPython(harness);
+        runner = py.globals.get('_run');
+        lockDown();
+        self.postMessage({ type: 'ready', source: indexURL });
+        return;
+      } catch (err) {
+        last = err;
+      }
     }
+    self.postMessage({ type: 'failed', message: String(last) });
     return;
   }
   if (msg.type === 'run' && runner) {

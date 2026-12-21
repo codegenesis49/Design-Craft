@@ -10,6 +10,9 @@ _real_import = builtins.__import__
 class _Stop(BaseException):
     pass
 
+class _NeedInput(BaseException):
+    pass
+
 class _S:
     pass
 
@@ -25,6 +28,9 @@ def _reset(cfg):
     S.max_lines = int(cfg.get('maxLines', 200000))
     S.max_out = int(cfg.get('maxOutput', 300))
     S.stdin = list(cfg.get('stdin', []))
+    S.interactive = bool(cfg.get('interactive', False))
+    S.trace_lines = bool(cfg.get('traceLines', False))
+    S.line_events = 0
     S.lights = {'red': False, 'amber': False, 'green': False}
     S.cars = sorted(float(c) for c in cfg.get('cars', []))
     S.served = 0
@@ -66,8 +72,10 @@ def _print(*args, sep=' ', end='\n', **_kw):
 
 def _input(prompt=''):
     if prompt:
-        _emit('print', text=str(prompt))
+        _emit('print', text=str(prompt), prompt=True)
     if not S.stdin:
+        if S.interactive:
+            raise _NeedInput(str(prompt))
         raise _Stop('The program asked for more input than the test provides.')
     value = str(S.stdin.pop(0))
     _emit('input', text=value)
@@ -179,6 +187,9 @@ def _trace(frame, event, arg):
             S.lines += 1
             if S.lines > S.max_lines:
                 raise _Stop('Your program ran too many steps without waiting. Is there a loop that never ends?')
+            if S.trace_lines and S.line_events < 3000:
+                S.line_events += 1
+                S.events.append({'t': round(S.t, 3), 'kind': 'line', 'line': frame.f_lineno, 'vars': _snapshot(frame)})
         return _trace
     return None
 
@@ -187,12 +198,14 @@ def _features(tree):
     calls = sorted({n.func.id if isinstance(n.func, ast.Name) else n.func.attr
                     for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, (ast.Name, ast.Attribute))})
     return {'loop': bool(names & {'For', 'While'}), 'selection': 'If' in names,
-            'function': 'FunctionDef' in names, 'calls': calls}
+            'function': 'FunctionDef' in names, 'calls': calls,
+            'for': 'For' in names, 'while': 'While' in names, 'list': 'List' in names,
+            'returns': 'Return' in names}
 
 def _run(code, cfg_json):
     cfg = json.loads(cfg_json)
     _reset(cfg)
-    result = {'events': S.events, 'error': None, 'stopped': None, 'features': None}
+    result = {'events': S.events, 'error': None, 'stopped': None, 'features': None, 'needInput': None}
     try:
         tree = ast.parse(code, '<pupil>')
         result['features'] = _features(tree)
@@ -206,9 +219,13 @@ def _run(code, cfg_json):
     if cfg.get('world') == 'junction':
         for k in ('lights', 'red', 'amber', 'green', 'wait', 'car_waiting', 'button_pressed'):
             scope[k] = getattr(_junction, k)
+    import random
+    random.seed(cfg.get('seed', 1))
     sys.settrace(_trace)
     try:
         exec(compiled, scope)
+    except _NeedInput as e:
+        result['needInput'] = str(e)
     except _Stop as e:
         result['stopped'] = str(e)
     except Exception as e:

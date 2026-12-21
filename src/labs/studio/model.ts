@@ -97,7 +97,9 @@ export const NEXT_STEPS: Record<string, { label: string; route: string }> = {
   'incorrect-logic': { label: 'Automatic shop door (NOT practice)', route: '/systemscraft/logic/door' },
   'output-always-on': { label: 'LogicCraft free build', route: '/systemscraft/logic/sandbox' },
   'sequence-order': { label: 'Control the traffic (guided PRIMM)', route: '/codecraft/traffic/sequence' },
-  'no-iteration': { label: 'Python console: loops', route: '/codecraft/python' },
+  'no-iteration': { label: 'Python challenge: times table', route: '/codecraft/challenge/times-table' },
+  'boundary-value': { label: 'Python challenge: pass or fail boundaries', route: '/codecraft/challenge/pass-or-fail' },
+  'no-trigger-rule': { label: 'Smart home rules', route: '/emerging/iot/smart-home' },
   'ignores-sensor': { label: 'Sensor-controlled junction', route: '/codecraft/traffic/sensor' },
   'no-hysteresis': { label: 'Smart thermostat: switching margin', route: '/systemscraft/embedded/thermostat' },
   'no-off-rule': { label: 'Greenhouse automation rules', route: '/emerging/iot/greenhouse' },
@@ -125,4 +127,7 @@ export const MISCONCEPTIONS: Record<string, string> = {
   'no-vent-rule': 'No rule controls the vent.',
   'no-off-rule': 'A rule turns an actuator on but nothing turns it off.',
   'default-credentials': 'Leaves the default password on a connected device.',
+  'no-trigger-rule': 'No rule reacts to the sensor, so nothing happens.',
+  'runtime-error': 'The program stops with an error for some inputs.',
+  'boundary-value': 'Gets the boundary value wrong (for example > instead of >=).',
 };

@@ -1,10 +1,10 @@
 // Labs migration rules on PGlite: run with
 //   node scripts/review/test-labs.mjs
 import assert from 'node:assert/strict';
-import { database, signUp, as } from './db.mjs';
+import { database, signUp, signUpTeacher, as } from './db.mjs';
 const db = await database();
-const teacher = await signUp(db, 't@example.test', { account_type: 'teacher' });
-const other = await signUp(db, 'o@example.test', { account_type: 'teacher' });
+const teacher = await signUpTeacher(db, 't@example.test');
+const other = await signUpTeacher(db, 'o@example.test');
 const ada = await signUp(db, 'ada@example.test', {});
 const bilal = await signUp(db, 'bilal@example.test', {});
 const outsider = await signUp(db, 'x@example.test', {});
@@ -18,6 +18,9 @@ await as(db, ada, () => fails(db.query('select labs.mark_logic($1, $2)', ['{}', 
 await as(db, ada, () => fails(call('create_class', { name: 'Mine', qualification: 'ocr-j277' }), /Teacher access/));
 
 const cls = await as(db, teacher, () => call('create_class', { name: '10C Computer Science', qualification: 'ocr-j277' }));
+// Choosing "teacher" at sign-up is not enough: only the administrator-granted role counts.
+const selfTeacher = await signUp(db, 's@example.test', { account_type: 'teacher' });
+await as(db, selfTeacher, () => fails(call('create_class', { name: 'Fake class', qualification: 'ocr-j277' }), /Teacher access/));
 assert.match(cls.joinCode, /^[A-Z2-9]{6}$/);
 await as(db, ada, () => call('join_class', { code: cls.joinCode, name: 'Ada' }));
 await as(db, bilal, () => call('join_class', { code: cls.joinCode.toLowerCase(), name: 'Bilal' }));

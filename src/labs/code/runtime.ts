@@ -1,10 +1,24 @@
 // Main-thread side of the Python sandbox. Loads Pyodide in a worker on first
 // use, enforces a wall-clock timeout by terminating the worker, and hands
 // back the recorded event trace.
+//
+// Cost: Python runs entirely in the pupil's browser, so it costs nothing on
+// the server. The 12 MB Pyodide runtime is fetched from the free jsDelivr
+// CDN (versioned and cached by the browser), so it does not use the site's
+// own bandwidth. If a school filter blocks the CDN, the copy served with the
+// site is used instead.
+/** Must match the installed pyodide package (checked by labs-code tests). */
+export const PYODIDE_VERSION = '314.0.8';
+
+export const PYODIDE_SOURCES = [
+  `https://cdn.jsdelivr.net/npm/pyodide@${PYODIDE_VERSION}/`,
+  'LOCAL',
+];
+
 
 export type PyEvent = {
   t: number;
-  kind: 'lights' | 'wait' | 'print' | 'input' | 'sense' | 'car';
+  kind: 'lights' | 'wait' | 'print' | 'input' | 'sense' | 'car' | 'line';
   line: number | null;
   vars: Record<string, string>;
   red?: boolean;
@@ -15,19 +29,37 @@ export type PyEvent = {
   value?: boolean;
   seconds?: number;
   action?: string;
+  /** A print event that is the prompt of input(). */
+  prompt?: boolean;
 };
 
 export type PyResult = {
   events: PyEvent[];
   error: { type: string; message: string; line: number | null } | null;
   stopped: string | null;
-  features: { loop: boolean; selection: boolean; function: boolean; calls: string[] } | null;
+  features: {
+    loop: boolean;
+    selection: boolean;
+    function: boolean;
+    calls: string[];
+    for?: boolean;
+    while?: boolean;
+    list?: boolean;
+    returns?: boolean;
+  } | null;
   time: number;
+  /** Set when an interactive run stopped to wait for the next input() value; holds its prompt. */
+  needInput?: string | null;
 };
 
 export type RunConfig = {
   world?: 'junction' | 'console';
   stdin?: string[];
+  /** Stop at an input() with no value left and report needInput, instead of failing. */
+  interactive?: boolean;
+  /** Record a 'line' event, with variables, before each line runs (for step-through). */
+  traceLines?: boolean;
+  seed?: number;
   cars?: number[];
   presses?: number[];
   maxTime?: number;
@@ -56,7 +88,8 @@ function boot() {
     };
     w.onerror = (e) => reject(new Error(e.message || 'Python could not start'));
   });
-  w.postMessage({ type: 'init', indexURL: new URL('pyodide/', document.baseURI).href });
+  const local = new URL('pyodide/', document.baseURI).href;
+  w.postMessage({ type: 'init', indexURLs: PYODIDE_SOURCES.map((u) => (u === 'LOCAL' ? local : u)) });
   return ready;
 }
 
@@ -79,7 +112,7 @@ export async function runPython(code: string, cfg: RunConfig = {}, timeoutMs = 6
       restart();
       resolve({
         events: [],
-        error: { type: 'Timeout', message: 'The program took too long and was stopped.', line: null },
+        error: { type: 'Timeout', message: 'The program took too long and was stopped. Is there a loop that never ends?', line: null },
         stopped: null,
         features: null,
         time: 0,

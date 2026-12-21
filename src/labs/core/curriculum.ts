@@ -60,7 +60,13 @@ export const objectives: Objective[] = [
   // J277 2.2 Programming fundamentals / 2.1 algorithms / 2.3 testing.
   { id: 'j277-2.2.sequence', topic: 'j277-2.2', level: 'core', text: 'Use sequence, selection and iteration in a program.' },
   { id: 'j277-2.2.io', topic: 'j277-2.2', level: 'core', text: 'Use inputs and outputs to control a system.' },
+  { id: 'j277-2.1.search', topic: 'j277-2.1', level: 'core', text: 'Write a linear search.' },
+  { id: 'j277-2.2.data', topic: 'j277-2.2', level: 'core', text: 'Use variables, data types and casting.' },
+  { id: 'j277-2.2.strings', topic: 'j277-2.2', level: 'core', text: 'Manipulate strings, including length, characters and case.' },
+  { id: 'j277-2.2.arrays', topic: 'j277-2.2', level: 'core', text: 'Use one-dimensional arrays (lists) to store and process data.' },
+  { id: 'j277-2.2.subprograms', topic: 'j277-2.2', level: 'core', text: 'Write and call functions that take parameters and return values.' },
   { id: 'j277-2.3.test', topic: 'j277-2.3', level: 'core', text: 'Test a program against requirements using suitable test data.' },
+  { id: 'j277-2.3.validation', topic: 'j277-2.3', level: 'core', text: 'Use input validation to make a program robust.' },
   // J836 R050 TA6 Internet of Everything.
   { id: 'j836-ta6.ioe-pillars', topic: 'j836-r050-ta6', level: 'core', text: 'Explain the four pillars of the IoE: people, processes, data and things.' },
   { id: 'j836-ta6.automation', topic: 'j836-r050-ta6', level: 'core', text: 'Explain how sensors, rules and actuators automate an IoT system.' },
