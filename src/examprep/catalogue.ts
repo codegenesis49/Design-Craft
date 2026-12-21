@@ -54,8 +54,9 @@ export async function fetchFlashcardCatalogue(client: SupabaseClient, signal: Ab
 }
 
 type Status = 'loading' | 'database' | 'offline';
-export function useFlashcardCatalogue(client: SupabaseClient | null, course: Course = 'j836-r050', paper = '2'): Status {
-  const [ready, setReady] = useState<{ client: SupabaseClient | null; course: Course; paper: string; status: Status } | null>(null);
+// J277 loads both papers as one deck, laid out like R050 (all topic areas).
+export function useFlashcardCatalogue(client: SupabaseClient | null, course: Course = 'j836-r050'): Status {
+  const [ready, setReady] = useState<{ client: SupabaseClient | null; course: Course; status: Status } | null>(null);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -64,16 +65,16 @@ export function useFlashcardCatalogue(client: SupabaseClient | null, course: Cou
       try {
         if (!client) throw new Error('No database client');
         const rows = await fetchFlashcardCatalogue(client, controller.signal, course);
-        const cards = course === 'j277' ? rows.filter(c => c.topic.startsWith(paper+'.')) : rows;
+        const cards = rows;
         if (!cards.length) throw new Error('Empty deck');
         if (active) {
           setFlashcardCatalogue(cards);
-          setReady({ client, course, paper, status: 'database' });
+          setReady({ client, course, status: 'database' });
         }
       } catch {
         if (active) {
-          setFlashcardCatalogue(course === 'j277' ? (paper === '1' ? paperOneCards : paperTwoCards) : bundledFlashcards);
-          setReady({ client, course, paper, status: 'offline' });
+          setFlashcardCatalogue(course === 'j277' ? [...paperOneCards, ...paperTwoCards] : bundledFlashcards);
+          setReady({ client, course, status: 'offline' });
         }
       } finally {
         clearTimeout(timer);
@@ -81,7 +82,7 @@ export function useFlashcardCatalogue(client: SupabaseClient | null, course: Cou
     }
     void load();
     return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [client, course, paper]);
-  return ready && ready.client === client && ready.course === course && ready.paper === paper ? ready.status : 'loading';
+  }, [client, course]);
+  return ready && ready.client === client && ready.course === course ? ready.status : 'loading';
 }
 

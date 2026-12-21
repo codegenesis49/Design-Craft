@@ -19,7 +19,7 @@ export function ComputerScience({store}:{store:Store}){
   return <section className="ep-p-page cs-course">
     <Link className="ep-p-back" to="/examprep">← All specifications</Link>
     <header className="ep-p-head"><p>OCR GCSE · J277</p>
-      <h1>{progress?'Computer Science progress':'GCSE Computer Science'}</h1>
+      <h1>{progress?'Computer Science progress':params.get('view')==='papers'?'Full papers':'GCSE Computer Science'}</h1>
       <p>Original topic practice · {csQuestions.length} questions across two papers</p>
     </header>
     <div className="cs-overview"><div><b>{stats.done} / {stats.total}</b> questions attempted
@@ -28,7 +28,7 @@ export function ComputerScience({store}:{store:Store}){
     </div>
     {papers.map((title,i)=><section className="cs-paper" key={title}>
       <div className="cs-row"><h2>Paper {i+1} · {title}</h2><Link className="ep-btn" to={csPath+'?set='+(i+1)}>Practise paper {i+1}</Link></div>
-      <Link className="ep-btn primary" to={csPath+(i===0?'/paper1':'')+'/flashcards'}>Revise with Paper {i+1} flashcards</Link>
+      <Link className="ep-btn primary" to={csPath+'/flashcards'}>Revise with flashcards</Link>
       {units.filter(u=>u.code.startsWith((i+1)+'.')).map(u=>{
         const s=csStats(history,u.code);
         return <div className="cs-unit" key={u.code}>

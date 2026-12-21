@@ -43,24 +43,25 @@ import { ReadAloud } from './Reading';
 import { units } from '../j277';
 import { paperOnePoints } from '../bank/paperOne';
 import { paperTwoPoints } from '../bank/paperTwo';
-const deckPath = (cs:boolean, paper:string) => cs && paper==='1' ? '/examprep/spec/j277/paper1/flashcards' : cs ? '/examprep/spec/j277/flashcards' : '/examprep/flashcards';
+const deckPath = (cs: boolean) => cs ? '/examprep/spec/j277/flashcards' : '/examprep/flashcards';
+const NUMBER = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 const pct = (x: number | null) =>
   x === null ? '–' : Math.round(x * 100) + '%';
 
 type SetName = 'due' | 'all' | 'bookmarks' | 'incorrect';
 
-export function FlashHome({ store, cs = false, paper = '2' }: { store: Store; cs?: boolean; paper?: string }) {
+export function FlashHome({ store, cs = false }: { store: Store; cs?: boolean }) {
   const st = store.state;
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const areas = cs ? units.filter(u=>u.code.startsWith(paper+'.')).map(u=>({id:u.code,code:u.code,title:u.title})) : topics.filter(t=>t.qualification==='j836-r050');
+  const areas = cs ? units.map((u) => ({ id: u.code, code: u.code, title: u.title })) : topics.filter((t) => t.qualification === 'j836-r050');
   const [topic, setTopic] = useState(areas.find(a=>a.id===params.get('topic'))?.id ?? '');
   const [kinds, setKinds] = useState<CardKind[]>([]);
   const [mode, setMode] = useState<'flip' | 'type'>('flip');
   const [order, setOrder] = useState<'seq' | 'shuffle'>('seq');
   const [set, setSet] = useState<SetName>('due');
   const t = areas.find((x) => x.id === topic);
-  const points = !t ? [] : cs ? (paper==='1'?paperOnePoints:paperTwoPoints).filter(p=>p.code.startsWith(t.code+'.')) : R050_SPEC.filter((p) => p.topic === t.code);
+  const points = !t ? [] : cs ? [...paperOnePoints, ...paperTwoPoints].filter((p) => p.code.startsWith(t.code + '.')) : R050_SPEC.filter((p) => p.topic === t.code);
   const [spec, setSpec] = useState(() => points.find(p=>p.code===params.get('spec'))?.code ?? '');
   const deck = deckCards({
     topic: topic || undefined,
@@ -73,13 +74,14 @@ export function FlashHome({ store, cs = false, paper = '2' }: { store: Store; cs
   const weak = cs ? [] : weakSpecs(st);
   const wrong = incorrectCards(st);
   const start = (q: Record<string, string>) =>
-    navigate(deckPath(cs,paper) + '/study?' + new URLSearchParams(q));
+    navigate(deckPath(cs) + '/study?' + new URLSearchParams(q));
   return (
     <section className="ep-p-page ep-fc-home">
       <header className="ep-p-head">
-        <p className="ep-p-kicker">{cs && paper==='1' ? 'J277 · Paper 1 · Computer systems' : cs ? 'J277 · Paper 2 · Computational thinking, algorithms and programming' : 'R050 · all six topic areas'}</p>
+        <p className="ep-p-kicker">
+          {(cs ? 'J277' : 'R050') + ' · all ' + NUMBER[areas.length] + ' topic areas'}
+        </p>
         <h1>Flashcards</h1>
-        {cs && <div className="ep-seg"><Link className="ep-btn" to="/examprep/spec/j277">All topics</Link><Link className="ep-btn" to={deckPath(true,paper==='1'?'2':'1')}>Switch to Paper {paper==='1'?'2':'1'}</Link></div>}
         <p>
           Learn the key terms, then test yourself. Cards you find hard come back
           sooner; cards you know come back later.
@@ -355,13 +357,13 @@ export function FlashHome({ store, cs = false, paper = '2' }: { store: Store; cs
   );
 }
 
-export function FlashStudy({ store, cs = false, paper = '2' }: { store: Store; cs?: boolean; paper?: string }) {
+export function FlashStudy({ store, cs = false }: { store: Store; cs?: boolean }) {
   const [params] = useSearchParams();
   // A new deck (new query string) starts a fresh session.
-  return <Study paper={paper} cs={cs} key={params.toString()} store={store} />;
+  return <Study cs={cs} key={params.toString()} store={store} />;
 }
 
-function Study({ store, cs = false, paper = '2' }: { store: Store; cs?: boolean; paper?: string }) {
+function Study({ store, cs = false }: { store: Store; cs?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const mode = params.get('mode') === 'type' ? 'type' : 'flip';
@@ -471,7 +473,7 @@ function Study({ store, cs = false, paper = '2' }: { store: Store; cs?: boolean;
             ? 'Nothing is due right now. Choose All to keep going.'
             : 'No cards match this choice.'}
         </p>
-        <Link className="ep-btn primary" to={deckPath(cs,paper)}>
+        <Link className="ep-btn primary" to={deckPath(cs)}>
           Back to flashcards
         </Link>
       </div>
@@ -494,7 +496,7 @@ function Study({ store, cs = false, paper = '2' }: { store: Store; cs?: boolean;
           </p>
         </header>
         <div className="ep-row">
-          <Link className="ep-btn primary" to={deckPath(cs,paper)}>
+          <Link className="ep-btn primary" to={deckPath(cs)}>
             Back to flashcards
           </Link>
           <button className="ep-btn" onClick={() => navigate(0)}>
@@ -510,7 +512,7 @@ function Study({ store, cs = false, paper = '2' }: { store: Store; cs?: boolean;
   return (
     <section className="ep-fc-study" aria-label="Flashcard study">
       <header className="ep-fc-top">
-        <Link className="ep-btn ghost small" to={deckPath(cs,paper)}>
+        <Link className="ep-btn ghost small" to={deckPath(cs)}>
           <X size={18} aria-hidden="true" /> Finish
         </Link>
         <div className="ep-player-title">

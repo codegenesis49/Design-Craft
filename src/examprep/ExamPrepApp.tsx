@@ -24,7 +24,7 @@ import { useFlashcardCatalogue } from './catalogue';
 
 // Full-screen pages: the question player hides the top bar so learners focus.
 const FOCUS = [
-  /^\/examprep\/spec\/j277\/(?:paper1\/)?flashcards\/study\/?$/,
+  /^\/examprep\/spec\/j277\/flashcards\/study\/?$/,
   /^\/examprep\/practice\/?$/,
   /^\/examprep\/mocks\/[^/]+\/sit\/?$/,
   /^\/examprep\/flashcards\/study\/?$/,
@@ -51,8 +51,8 @@ function Pages({ store }: { store: Store }) {
         path="/examprep/qualifications"
         element={<Navigate replace to="/examprep" />}
       />
-      <Route path="/examprep/spec/j277/paper1/flashcards" element={<FlashHome store={store} cs paper="1" />} />
-      <Route path="/examprep/spec/j277/paper1/flashcards/study" element={<FlashStudy store={store} cs paper="1" />} />
+      {/* Old Paper 1 deck links now open the single J277 deck. */}
+      <Route path="/examprep/spec/j277/paper1/flashcards/*" element={<Navigate replace to="/examprep/spec/j277/flashcards" />} />
       <Route path="/examprep/spec/j277/flashcards" element={<FlashHome store={store} cs />} />
       <Route path="/examprep/spec/j277/flashcards/study" element={<FlashStudy store={store} cs />} />
       <Route path="/examprep/spec/j277" element={<ComputerScience store={store} />} />
@@ -115,11 +115,10 @@ export default function ExamPrepApp() {
   const store = useExamState();
   const { client } = useLearning();
   const { pathname } = useLocation();
-  const firstPaper = pathname.startsWith('/examprep/spec/j277/paper1/flashcards');
-  const csDeck = firstPaper || pathname.startsWith('/examprep/spec/j277/flashcards');
+  const csDeck = /^\/examprep\/spec\/j277\/(?:paper1\/)?flashcards/.test(pathname);
   const cs = csDeck || pathname.replace(/\/$/, '') === '/examprep/spec/j277';
   const needsDeck = csDeck || !cs && !['/examprep','/examprep/'].includes(pathname);
-  const catalogue = useFlashcardCatalogue(needsDeck ? client : null, csDeck ? 'j277' : 'j836-r050', firstPaper ? '1' : '2');
+  const catalogue = useFlashcardCatalogue(needsDeck ? client : null, csDeck ? 'j277' : 'j836-r050');
   const { update } = store;
   useEffect(() => {
     if (pathname === '/examprep' || pathname === '/examprep/') return;
