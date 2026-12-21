@@ -93,7 +93,6 @@ function PublicLayout({
   children,
   ...theme
 }: ThemeProps & { user: User | null; children: ReactNode }) {
-  const menu = useMenu();
   const { pathname, state } = useLocation();
   useEffect(() => {
     document.documentElement.scrollTop = 0;
@@ -103,36 +102,23 @@ function PublicLayout({
       <header className="site-header">
         <div className="site-width">
           <Brand />
-          <div className="public-menu" ref={menu.container}>
-            <button
-              className="icon-btn mobile-menu"
-              ref={menu.trigger}
-              aria-label="Navigation menu"
-              aria-expanded={menu.open}
-              onClick={menu.toggle}
-            >
-              {menu.open ? <X /> : <Menu />}
-            </button>
-            <nav aria-label="Main navigation" data-open={menu.open}>
-              <NavLink to="/labs">Labs</NavLink>
-              <NavLink to="/projects">Projects</NavLink>
-              <ThemeToggle {...theme} />
-              {user ? (
-                <Link className="action primary" to="/dashboard">
-                  Dashboard
+          <nav aria-label="Main navigation">
+            <ThemeToggle {...theme} />
+            {user ? (
+              <Link className="action primary" to="/dashboard">
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" state={state}>
+                  Sign in
                 </Link>
-              ) : (
-                <>
-                  <Link to="/login" state={state}>
-                    Sign in
-                  </Link>
-                  <Link className="action primary" to="/register" state={state}>
-                    Create account
-                  </Link>
-                </>
-              )}
-            </nav>
-          </div>
+                <Link className="action primary" to="/register" state={state}>
+                  Create account
+                </Link>
+              </>
+            )}
+          </nav>
         </div>
       </header>
       <main className={'site-width' + (pathname === '/' ? '' : ' inner-page')}>

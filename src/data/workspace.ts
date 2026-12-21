@@ -6,6 +6,7 @@ import { supabaseCloud } from './cloud';
 import { CloudProjectSync } from './cloudProjects';
 import { CloudDatabaseSync } from './cloudDatabases';
 import { studioStorage, type DatabaseStore } from './databaseStore';
+import { formSync, formsKey, localFormStore } from './formStore';
 
 export function createWorkspace(userId?: string, client?: SupabaseClient | null) {
   const prefix = userId ? 'itcraft.user.' + userId + ':' : '';
@@ -36,7 +37,27 @@ export function createWorkspace(userId?: string, client?: SupabaseClient | null)
     ...storage,
     setItem(key: string, value: string) { storage.setItem(key, value); if (key === projectKey) cloud.schedule(); },
   } : storage;
+  const formCloud = api ? new CloudDatabaseSync(api, localFormStore(storage), storage, 2000, formSync) : null;
+  const forms: DatabaseStore = formCloud ? {
+    listProjects: () => formCloud.listProjects(),
+    saveProject: (name, bytes) => formCloud.saveProject(name, bytes),
+    deleteProject: name => formCloud.deleteProject(name),
+  } : localFormStore(storage);
+  /** Upload everything pending. True when nothing is left only on this browser. */
+  async function flushAll() {
+    const results = await Promise.all([cloud?.flush(), databaseCloud?.flush(), formCloud?.flush()]);
+    return results.every(r => r !== false);
+  }
+  /** Remove the account's cached copies from this browser (after flushAll succeeded). */
+  function clearCaches() {
+    cloud?.clearCache();
+    databaseCloud?.clearCache();
+    formCloud?.clearCache();
+    if (formCloud) storage.removeItem(formsKey);
+    if (databaseCloud) { try { indexedDB.deleteDatabase(database); } catch { /* Nothing cached. */ } }
+  }
   return {
+    flushAll, clearCaches, forms, formCloud,
     storage, lessons, projects: new ProjectStore(projectStorage), cloud,
     database, databases, databaseCloud,
     backupRecords() {

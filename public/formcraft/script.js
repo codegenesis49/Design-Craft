@@ -2150,3 +2150,120 @@ renderSettingsPanel();
 applyDeviceChrome();
 updatePhoneSelection();
 updateAccordionUI();
+
+
+/* =========================================================================
+   14. SAVE / LOAD BRIDGE
+   -------------------------------------------------------------------------
+   The studio runs in a sandboxed frame without storage access. The ITCraft
+   Lab page that hosts it saves the work (browser storage for guests, the
+   learner's account when signed in). This bridge only exchanges a plain
+   JSON snapshot with the parent window.
+   ========================================================================= */
+function readTestRows() {
+  return Array.from(document.querySelectorAll("#testTableBody tr")).map(tr =>
+    Array.from(tr.querySelectorAll("input, select")).map(el => el.value)
+  );
+}
+
+function writeTestRows(rows) {
+  document.getElementById("testTableBody").innerHTML = "";
+  testRowCounter = 0;
+  rows.forEach(values => {
+    addTestRow();
+    const cells = document.querySelectorAll("#testTableBody tr:last-child input, #testTableBody tr:last-child select");
+    cells.forEach((el, i) => { if (typeof values[i] === "string") el.value = values[i]; });
+  });
+}
+
+function writeUserTest(saved) {
+  const ids = {
+    easy: "u_easy", labels: "u_labels", errors: "u_errors", layout: "u_layout",
+    accessLabels: "u_access_labels", accessText: "u_access_text",
+    accessColour: "u_access_colour", accessButtons: "u_access_buttons",
+    accessibility: "u_accessibility", confusing: "u_confusing",
+    improvement: "u_improvement", rating: "u_rating"
+  };
+  Object.entries(ids).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === "checkbox") el.checked = !!(saved && saved[key]);
+    else el.value = saved && saved[key] != null ? saved[key] : "";
+  });
+}
+
+function writeDeviceControls() {
+  const d = state.device;
+  const set = (id, prop, value) => { const el = document.getElementById(id); if (el) el[prop] = value; };
+  set("deviceOS", "value", d.os);
+  set("deviceSize", "value", d.sizePreset);
+  set("deviceCustomWidth", "value", d.customWidth);
+  set("deviceCustomHeight", "value", d.customHeight);
+  set("sbShow", "checked", d.statusBar.show);
+  set("sbBattery", "value", d.statusBar.battery);
+  set("sbWifi", "checked", d.statusBar.wifi);
+  set("sbTime", "value", d.statusBar.time);
+  set("deviceScreenBg", "value", d.screenBgColor);
+  const isCustom = d.sizePreset === "custom";
+  document.getElementById("wrapCustomWidth").classList.toggle("wrap-hidden", !isCustom);
+  document.getElementById("wrapCustomHeight").classList.toggle("wrap-hidden", !isCustom);
+}
+
+function formSnapshot() {
+  return {
+    format: "formcraft",
+    version: 1,
+    fields: state.fields,
+    device: state.device,
+    reviewConfirmed: state.reviewConfirmed,
+    savedUserTest: state.savedUserTest,
+    savedRecords: state.savedRecords,
+    idCounters: idCounters,
+    testRows: readTestRows()
+  };
+}
+
+function loadSnapshot(snap) {
+  if (!snap || snap.format !== "formcraft" || snap.version !== 1 || !Array.isArray(snap.fields)) return false;
+  state.fields = snap.fields;
+  state.device = Object.assign({}, state.device, snap.device || {});
+  state.device.statusBar = Object.assign({}, state.device.statusBar, (snap.device && snap.device.statusBar) || {});
+  state.reviewConfirmed = !!snap.reviewConfirmed;
+  state.savedUserTest = snap.savedUserTest || null;
+  state.savedRecords = Array.isArray(snap.savedRecords) ? snap.savedRecords : [];
+  state.selectedFieldId = null;
+  state.testValues = {};
+  Object.keys(idCounters).forEach(k => delete idCounters[k]);
+  Object.assign(idCounters, snap.idCounters || {});
+  writeTestRows(Array.isArray(snap.testRows) && snap.testRows.length ? snap.testRows : [[], [], []]);
+  writeUserTest(state.savedUserTest);
+  writeDeviceControls();
+  renderFieldList();
+  renderSettingsPanel();
+  applyDeviceChrome();
+  updatePhoneSelection();
+  refreshFieldNamesList();
+  return true;
+}
+
+(function startBridge() {
+  if (window.parent === window) return;
+  let lastSent = JSON.stringify(formSnapshot());
+  const blank = lastSent;
+  window.addEventListener("message", e => {
+    if (e.source !== window.parent || !e.data || typeof e.data !== "object") return;
+    if (e.data.type === "formcraft:load") {
+      if (e.data.snapshot ? loadSnapshot(e.data.snapshot) : loadSnapshot(JSON.parse(blank))) {
+        lastSent = JSON.stringify(formSnapshot());
+      }
+    }
+  });
+  // Report changes. Polling keeps every existing editing path untouched.
+  setInterval(() => {
+    const now = JSON.stringify(formSnapshot());
+    if (now === lastSent) return;
+    lastSent = now;
+    window.parent.postMessage({ type: "formcraft:changed", snapshot: JSON.parse(now) }, "*");
+  }, 1500);
+  window.parent.postMessage({ type: "formcraft:ready" }, "*");
+})();

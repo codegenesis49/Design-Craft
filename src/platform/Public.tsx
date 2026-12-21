@@ -1,7 +1,7 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import {
   labs,
-  LabGrid,
+  ToolGrid,
   Labs,
   ProjectCard,
   ProjectLibrary,
@@ -15,24 +15,11 @@ function LandingPage() {
       <section className="public-hero">
         <div className="overline">LEARN · BUILD · EXPERIMENT</div>
         <h1>Learn computing by building.</h1>
-        <p>
-          Interactive labs and practical projects that bring computing concepts
-          to life.
-        </p>
-        <div className="hero-buttons">
-          <Link className="action primary" to="/labs">
-            Explore labs
-          </Link>
-          <Link className="action outline" to="/projects">
-            Explore projects
-          </Link>
-        </div>
-        <small>No account required to get started.</small>
+        <p>Interactive labs and real-world computing projects.</p>
       </section>
       <section>
-        <h2>Explore our labs</h2>
-        <p>Choose a tool to start building and experimenting.</p>
-        <LabGrid />
+        <h2>Explore our tools</h2>
+        <ToolGrid />
       </section>
       <section className="featured">
         <SectionHeader title="Featured projects">

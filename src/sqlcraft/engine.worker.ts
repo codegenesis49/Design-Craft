@@ -1,11 +1,12 @@
 import initSqlJs, { type Database, type SqlValue } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
-import { createTable, identifier, MUSIC, type Field } from './model';
+import { createTable, identifier, type Field } from './model';
 import { practiceSeed } from './databases';
 import { challenges, compareResults } from './challenges';
 import { retrieve } from './retrieval';
 const engine = initSqlJs({ locateFile: () => wasmUrl });
 let db: Database | undefined;
+let readOnly = false;
 const worker = self as unknown as {
   onmessage: ((event: MessageEvent) => void) | null;
   postMessage: (message: unknown) => void;
@@ -56,6 +57,8 @@ worker.onmessage = async ({ data }) => {
       });
       return;
     }
+    if (readOnly && ['query', 'import', 'create'].includes(op))
+      throw new Error('Practice databases are read-only. Duplicate to edit.');
     if (op === 'retrieve') {
       if (!db) throw new Error('Open a database first.');
       const start = performance.now();
@@ -69,18 +72,19 @@ worker.onmessage = async ({ data }) => {
           elapsed: performance.now() - start,
         });
       } finally {
-        db.run('PRAGMA query_only=OFF');
+        if (!readOnly) db.run('PRAGMA query_only=OFF');
       }
       return;
     }
     if (op === 'open') {
+      if (payload.bytes && payload.practice)
+        throw new Error('Cannot seed a saved database.');
       const candidate = payload.bytes
         ? new SQL.Database(payload.bytes)
         : new SQL.Database();
       try {
         candidate.run('PRAGMA foreign_keys=ON');
         candidate.exec('SELECT name FROM sqlite_master LIMIT 1');
-        if (payload.demo) candidate.run(MUSIC);
         if (payload.practice) candidate.run(practiceSeed(payload.practice));
       } catch (e) {
         candidate.close();
@@ -88,6 +92,7 @@ worker.onmessage = async ({ data }) => {
       }
       db?.close();
       db = candidate;
+      readOnly = !!(payload.practice || payload.readOnly);
     }
     if (!db) throw new Error('Open a database first.');
     let results = [] as ReturnType<Database['exec']>;
@@ -168,8 +173,16 @@ worker.onmessage = async ({ data }) => {
     }));
     const bytes = db.export();
     db.run('PRAGMA foreign_keys=ON');
-    if (payload.practice || payload.readOnly) db.run('PRAGMA query_only=ON');
-    worker.postMessage({ id, ok: true, results, changed, schema, bytes });
+    if (readOnly) db.run('PRAGMA query_only=ON');
+    worker.postMessage({
+      id,
+      ok: true,
+      results,
+      changed,
+      schema,
+      bytes,
+      readOnly,
+    });
   } catch (e) {
     if (backup) {
       try {
