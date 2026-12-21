@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 const LogicCraft = lazy(() => import('./logic/LogicCraft'));
+const CodeCraft = lazy(() => import('./code/CodeCraft'));
 
 
 export default function LabsApp() {
@@ -12,6 +13,7 @@ export default function LabsApp() {
       <Routes>
         <Route path="/systemscraft" element={<Navigate replace to="/systemscraft/logic" />} />
         <Route path="/systemscraft/logic/*" element={<LogicCraft />} />
+        <Route path="/codecraft/*" element={<CodeCraft />} />
       </Routes>
     </Suspense>
   );

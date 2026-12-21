@@ -23,12 +23,13 @@ export function CheckPanel({
   def: ActivityDefinition<any>;
   mode: Mode;
   feedback: FeedbackPolicy;
-  check: () => MarkResult;
+  check: () => MarkResult | Promise<MarkResult>;
   result?: MarkResult | null;
   children?: ReactNode;
   submitLabel?: string;
 }) {
   const [own, setOwn] = useState<MarkResult | null>(null);
+  const [busy, setBusy] = useState(false);
   const r = result !== undefined ? result : own;
   const shown = r && visibleFeedback(r, feedback);
   const byId = new Map(shown?.criteria.map((c) => [c.id, c]));
@@ -71,8 +72,19 @@ export function CheckPanel({
             );
           })}
         </ul>
-        <button className="lab-btn primary wide" onClick={() => setOwn(check())}>
-          {submitLabel}
+        <button
+          className="lab-btn primary wide"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              setOwn(await check());
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? 'Checking…' : submitLabel}
         </button>
         {r && feedback === 'none' && <p className="lab-note" role="status">Saved. Your teacher will release the results.</p>}
         {shown && (
