@@ -318,7 +318,7 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
               to={root + path}
               end={!path}
             >
-              <Icon size={21} />
+              <Icon size={26} />
               <span>{label}</span>
             </NavLink>
           ))}
@@ -328,17 +328,17 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
         {root === '/guest' && (
           <>
             <Link to="/register">
-              <Users size={21} />
+              <Users size={26} />
               <span>Create free account</span>
             </Link>
             <Link to="/">
-              <House size={21} />
+              <House size={26} />
               <span>Return to homepage</span>
             </Link>
           </>
         )}
         <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
-          <Settings size={21} />
+          <Settings size={26} />
           <span>Settings</span>
         </NavLink>
         {logout}

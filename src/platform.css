@@ -408,12 +408,12 @@
 /* Personal workspace */
 .dash-layout {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr);
   grid-template-rows: 64px minmax(0, 1fr);
   height: 100dvh;
 }
 .dash-layout[data-collapsed='true'] {
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
 }
 .dash-header {
   grid-column: 1/-1;
@@ -476,6 +476,7 @@
   border-right: 1px solid var(--border);
 }
 .dash-sidebar .overline {
+  font-size: 13px;
   color: var(--ink-soft);
   font-weight: 600;
   margin: 8px 12px;
@@ -484,7 +485,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 46px;
+  height: 52px;
   background: transparent;
   border: none;
   border-radius: 8px;
@@ -492,7 +493,7 @@
   padding-inline: 12px;
   color: var(--ink-soft);
   font-weight: 500;
-  font-size: 15.5px;
+  font-size: 17px;
 }
 .platform :is(.dash-sidebar, .account-options) :is(a, button):hover,
 .platform .dash-sidebar a.active {
@@ -909,4 +910,11 @@
   .privacy-table tbody th {
     width: 40%;
   }
+}
+.platform .account-options :is(a, button) {
+  height: 42px;
+  font-size: 14px;
+}
+.platform .dash-sidebar :is(a, button) {
+  gap: 14px;
 }

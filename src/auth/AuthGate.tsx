@@ -253,7 +253,7 @@ export function AuthGate({
         disabled={signingOut}
         onClick={() => void signOut()}
       >
-        <LogOut size={21} />
+        <LogOut size={26} />
         <span>Sign out</span>
       </button>
     </>
