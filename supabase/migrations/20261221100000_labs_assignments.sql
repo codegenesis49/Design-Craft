@@ -195,12 +195,16 @@ begin
       t := n->>'type';
       a := coalesce((ports->>(drivers->>((n->>'id') || '.a')))::boolean, false);
       b := coalesce((ports->>(drivers->>((n->>'id') || '.b')))::boolean, false);
-      if t in ('lamp', 'buzzer', 'motor', 'door', 'vent') then
+      -- Output devices (shared catalogue, src/labs/core/devices.ts) only receive.
+      if t in ('lamp', 'led', 'streetlight', 'buzzer', 'siren', 'fan', 'motor', 'door', 'autodoor', 'vent', 'smartwindow', 'pump', 'sprinkler', 'heater', 'traffic', 'crossing', 'garage', 'conveyor', 'display', 'lock', 'tv', 'camera', 'dispenser', 'ride', 'warning') then
         continue;
       elsif t = 'and' then o := a and b;
       elsif t = 'or' then o := a or b;
       elsif t = 'not' then o := not a;
       elsif t = 'xor' then o := a <> b;
+      elsif t = 'nand' then o := not (a and b);
+      elsif t = 'nor' then o := not (a or b);
+      elsif t = 'xnor' then o := a = b;
       else
         v := coalesce(n->'props'->>'var', case t
           when 'switch' then n->>'id' when 'ldr' then 'dark' when 'pir' then 'motion'

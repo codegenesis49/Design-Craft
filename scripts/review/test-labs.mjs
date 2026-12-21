@@ -85,4 +85,15 @@ assert.equal(renamed.title, 'Smart city (week 2)');
 
 // Oversized artefacts are refused.
 await as(db, ada, () => fails(call('submit', { assignmentId: pub.id, activityId: 'logic.streetlight', version: 1, artefact: { pad: 'x'.repeat(210000) }, result: fake }), /too large/));
+// The server-side marker knows every gate LogicCraft offers and every output device.
+const gate = (type) => ({ nodes: [{ id: 'a', type: 'switch' }, { id: 'b', type: 'switch' }, { id: 'g', type }, { id: 'q', type: 'streetlight' }],
+  wires: [{ id: 'w1', from: { node: 'a', port: 'out' }, to: { node: 'g', port: 'a' } }, { id: 'w2', from: { node: 'b', port: 'out' }, to: { node: 'g', port: 'b' } }, { id: 'w3', from: { node: 'g', port: 'out' }, to: { node: 'q', port: 'in' } }] });
+for (const [type, want] of [['nand', [true, true, true, false]], ['nor', [true, false, false, false]], ['xnor', [true, false, false, true]]]) {
+  const got = [];
+  for (const [a, b] of [[false, false], [false, true], [true, false], [true, true]]) {
+    const r = await db.query('select labs.logic_output($1::jsonb, $2::jsonb, $3) as v', [JSON.stringify(gate(type)), JSON.stringify({ a, b }), 'streetlight']);
+    got.push(r.rows[0].v);
+  }
+  assert.deepEqual(got, want, type);
+}
 console.log('labs migration: ok');

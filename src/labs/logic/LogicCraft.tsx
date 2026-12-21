@@ -1,23 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Route, Routes, useParams } from 'react-router-dom';
-import { CheckCircle2, Circle, Cpu, Play } from 'lucide-react';
+import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { CheckCircle2, Play } from 'lucide-react';
 import { LabShell } from '../shell';
 import { CheckPanel } from '../core/CheckPanel';
 import { useArtefact, useProgress } from '../core/store';
 import type { FeedbackPolicy, MarkResult, Mode } from '../core/activity';
 import { LogicEditor } from './Editor';
 import { Scene } from './Scene';
-import { SCENARIOS, scenarioById, type LogicArtefact, type LogicScenario } from './scenarios';
+import { Hub, ChallengeList, ChallengePage, Builder, Projects, ProgressPage } from './ui/pages';
+import { Learn, TruthTableLab, ExpressionLab, ExamPractice } from './ui/Labs';
+import { Arcade, ArcadeGame } from './ui/Arcade';
+import { scenarioById, type LogicArtefact, type LogicScenario } from './scenarios';
 import {
-  circuitInputs,
   combinations,
   comboKey,
-  COMPONENTS,
   evaluate,
-  expression,
   outputsOf,
-  truthTable,
-  type Circuit,
 } from './model';
 
 const ACCENT = '#7c3aed';
@@ -152,118 +150,23 @@ function ScenarioPage() {
   );
 }
 
-const SANDBOX_PALETTE = ['switch', 'ldr', 'pir', 'thermo', 'and', 'or', 'not', 'xor', 'lamp', 'buzzer', 'motor'].map((type) => ({ type }));
-
-function Sandbox() {
-  const [circuit, setCircuit] = useArtefact<Circuit>('logic.sandbox', () => ({ nodes: [], wires: [] }));
-  const vars = circuitInputs(circuit);
-  const outs = outputsOf(circuit);
-  const names = Object.fromEntries(vars.map((v, i) => [v.id, String.fromCharCode(65 + i)]));
-  const table = vars.length <= 4 ? truthTable(circuit, vars.map((v) => v.id)) : [];
-  return (
-    <LabShell title="LogicCraft" subtitle="Free build" accent={ACCENT} back="/systemscraft/logic">
-      <div className="lc-layout">
-        <div className="lc-main">
-          <LogicEditor circuit={circuit} onChange={setCircuit} palette={SANDBOX_PALETTE} />
-        </div>
-        <aside className="lx-panel" aria-label="Truth table">
-          <div className="lx-panel-head">
-            <h2>Truth table</h2>
-            <p>Updates as you build. Inputs are lettered in the order you added them.</p>
-          </div>
-          {vars.length === 0 || outs.length === 0 ? (
-            <p className="lx-note">Add at least one input and one output.</p>
-          ) : vars.length > 4 ? (
-            <p className="lx-note">Truth tables are shown for up to four inputs.</p>
-          ) : (
-            <table className="lx-table">
-              <thead>
-                <tr>
-                  {vars.map((v) => (
-                    <th key={v.id} scope="col" title={v.label}>{names[v.id]}</th>
-                  ))}
-                  {outs.map((o) => (
-                    <th key={o.id} scope="col">{o.label ?? COMPONENTS[o.type].label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.map((r, i) => (
-                  <tr key={i}>
-                    {vars.map((v) => (
-                      <td key={v.id}>{r.inputs[v.id] ? 1 : 0}</td>
-                    ))}
-                    {r.outputs.map((o, j) => (
-                      <td key={j} className={o ? 'one' : ''}>{o ? 1 : 0}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {outs.length > 0 && vars.length > 0 && (
-            <section>
-              <h3>Boolean expression</h3>
-              {outs.map((o) => (
-                <p key={o.id} className="lx-mono">
-                  {o.label ?? COMPONENTS[o.type].label} = {expression(circuit, o.id, names)}
-                </p>
-              ))}
-              <p className="lx-note">
-                {vars.map((v) => `${names[v.id]} = ${v.label}`).join(' · ')}
-              </p>
-            </section>
-          )}
-        </aside>
-      </div>
-    </LabShell>
-  );
-}
-
-function Hub() {
-  const { progress } = useProgress();
-  return (
-    <LabShell title="LogicCraft" subtitle="SystemsCraft · Boolean logic" accent={ACCENT} back="/labs">
-      <div className="lx-hub">
-        <header>
-          <h1>LogicCraft</h1>
-          <p>Build logic circuits, toggle the inputs and watch the signals travel. Every wire carrying a 1 lights up.</p>
-        </header>
-        <Link to="/systemscraft/logic/sandbox" className="lx-card feature">
-          <Cpu size={28} />
-          <div>
-            <h2>Free build</h2>
-            <p>An open editor with switches, sensors, AND, OR and NOT gates, outputs and a live truth table.</p>
-          </div>
-        </Link>
-        <h2>Scenario challenges</h2>
-        <div className="lx-grid">
-          {SCENARIOS.map((s) => {
-            const p = progress[s.activity.id];
-            return (
-              <Link key={s.id} to={`/systemscraft/logic/${s.id}`} className="lx-card">
-                <h3>
-                  {p?.passed ? <CheckCircle2 size={16} className="ok" /> : <Circle size={16} />} {s.activity.title}
-                </h3>
-                <p>{s.activity.summary}</p>
-                <small>
-                  {s.variables.length} inputs · {s.activity.estimatedMinutes} min
-                  {p ? ` · best ${p.best}/${p.max}` : ''}
-                </small>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </LabShell>
-  );
-}
-
 export default function LogicCraftApp() {
   return (
     <Routes>
       <Route index element={<Hub />} />
-      <Route path="sandbox" element={<Sandbox />} />
+      <Route path="learn" element={<Learn />} />
+      <Route path="builder" element={<Builder />} />
+      <Route path="sandbox" element={<Navigate to="/systemscraft/logic/builder" replace />} />
+      <Route path="challenges" element={<ChallengeList />} />
+      <Route path="challenge/:n" element={<ChallengePage />} />
+      <Route path="truth-tables" element={<TruthTableLab />} />
+      <Route path="expressions" element={<ExpressionLab />} />
+      <Route path="arcade" element={<Arcade />} />
+      <Route path="arcade/:game" element={<ArcadeGame />} />
+      <Route path="exam" element={<ExamPractice />} />
+      <Route path="projects" element={<Projects />} />
+      <Route path="projects/:id" element={<Builder />} />
+      <Route path="progress" element={<ProgressPage />} />
       <Route path=":id" element={<ScenarioPage />} />
     </Routes>
   );

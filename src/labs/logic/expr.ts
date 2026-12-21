@@ -363,7 +363,7 @@ export function toCircuit(
   const depthOf = (n: Ast): number =>
     n.kind === 'var' || n.kind === 'const' ? 0 : n.kind === 'not' ? depthOf(n.arg) + 1 : Math.max(depthOf(n.left), depthOf(n.right)) + 1;
   const total = depthOf(a);
-  const colX = (d: number) => ox + 200 + (d - 1) * 130;
+  const colX = (d: number) => ox + 250 + (d - 1) * 130;
   const rowsAt = new Map<number, number>();
   const inputId = new Map<string, string>();
   vars.forEach((v, i) => {
@@ -411,7 +411,7 @@ export function toCircuit(
   };
   const root = build(a, oy + ((vars.length - 1) * 80) / 2);
   const out = opts.output ?? { type: 'lamp', label: 'Q' };
-  const outNode: GraphNode = { id: 'out_Q', type: out.type, x: colX(Math.max(total, 1) + 1) - 20, y: oy + Math.max(0, ((vars.length - 1) * 80) / 2), label: out.label };
+  const outNode: GraphNode = { id: 'out_Q', type: out.type, x: colX(Math.max(total, 1) + 1) + 10, y: oy + Math.max(0, ((vars.length - 1) * 80) / 2), label: out.label };
   nodes.push(outNode);
   wires.push({ id: `w${wires.length}`, from: { node: root, port: 'out' }, to: { node: outNode.id, port: 'in' } });
   return { circuit: { nodes, wires } as Circuit, refs, output: outNode.id };

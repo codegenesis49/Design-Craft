@@ -41,6 +41,8 @@ export function Canvas({
   reduced,
   label = 'Circuit view',
   readOnly = false,
+  zoom,
+  crop = false,
 }: {
   circuit: Circuit;
   onChange: (c: Circuit, group?: string) => void;
@@ -65,6 +67,10 @@ export function Canvas({
   reduced: boolean;
   label?: string;
   readOnly?: boolean;
+  /** Fixed scale (1 = 1200×680 px). Left out, the canvas fits its box. */
+  zoom?: number;
+  /** Show only the area the circuit uses (small read-only views). */
+  crop?: boolean;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -156,7 +162,9 @@ export function Canvas({
     <svg
       ref={svg}
       className={`lg-canvas${reduced ? ' still' : ''}${pending ? ' wiring' : ''}`}
-      viewBox={`0 0 ${CANVAS.w} ${CANVAS.h}`}
+      viewBox={crop ? cropBox(circuit) : `0 0 ${CANVAS.w} ${CANVAS.h}`}
+      width={zoom ? CANVAS.w * zoom : undefined}
+      height={zoom ? CANVAS.h * zoom : undefined}
       preserveAspectRatio="xMidYMid meet"
       role="application"
       aria-label={label}
@@ -178,7 +186,7 @@ export function Canvas({
         <pattern id="lg-grid" width="20" height="20" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="1.2" className="lg-dot" />
         </pattern>
-        <filter id="lg-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <filter id="lg-glow" filterUnits="userSpaceOnUse" x="0" y="0" width={CANVAS.w} height={CANVAS.h}>
           <feGaussianBlur stdDeviation="3.5" result="b" />
           <feMerge>
             <feMergeNode in="b" />
@@ -291,7 +299,7 @@ export function Canvas({
               <>
                 <text x={52} y={h / 2 - 4} className="lg-name">
                   {letter ? `${letter} · ` : ''}
-                  {name.length > (letter ? 13 : 16) ? name.slice(0, letter ? 12 : 15) + '…' : name}
+                  {name.length > (letter ? 16 : 19) ? name.slice(0, letter ? 15 : 18) + '…' : name}
                 </text>
                 <text x={52} y={h / 2 + 14} className="lg-value">
                   {hidden ? '?' : t.kind === 'output' ? (lit ? 'ON · 1' : 'OFF · 0') : hideValues ? '' : outOn ? '1' : '0'}
@@ -381,4 +389,17 @@ export function Canvas({
       })}
     </svg>
   );
+}
+
+/** viewBox around the components, with room for labels and wires. */
+export function cropBox(c: Circuit) {
+  if (!c.nodes.length) return `0 0 ${CANVAS.w} ${CANVAS.h}`;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of c.nodes) {
+    const { w, h } = size(n.type);
+    x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y);
+    x1 = Math.max(x1, n.x + w); y1 = Math.max(y1, n.y + h);
+  }
+  const m = 30;
+  return `${x0 - m} ${y0 - m} ${x1 - x0 + 2 * m} ${y1 - y0 + 2 * m + 16}`;
 }

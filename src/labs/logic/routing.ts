@@ -10,8 +10,8 @@ export const CANVAS = { w: 1200, h: 680 };
 export function size(type: string) {
   const k = COMPONENTS[type]?.kind;
   if (k === 'gate') return { w: 80, h: 56 };
-  if (k === 'output') return { w: 132, h: 56 };
-  return { w: 156, h: 56 };
+  if (k === 'output') return { w: 150, h: 56 };
+  return { w: 180, h: 56 };
 }
 
 export const rotation = (n: GraphNode) => {
@@ -60,9 +60,12 @@ export function route(a: Pt & { dx: number; dy: number }, b: Pt & { dx: number; 
   const pts: Pt[] = [a, p1];
   const horizontal = a.dx !== 0;
   if (horizontal) {
-    const forward = a.dx > 0 ? q1.x >= p1.x : q1.x <= p1.x;
+    const facing = b.dx === -a.dx && (a.dx > 0 ? b.x > a.x : b.x < a.x);
+    const forward = facing || (a.dx > 0 ? q1.x >= p1.x : q1.x <= p1.x);
     if (forward) {
-      const mx = (p1.x + q1.x) / 2 + lane;
+      // Ports close together: run the vertical between them, not past them.
+      const tight = a.dx > 0 ? q1.x < p1.x : q1.x > p1.x;
+      const mx = tight ? (a.x + b.x) / 2 : (p1.x + q1.x) / 2 + lane;
       pts.push({ x: mx, y: p1.y }, { x: mx, y: q1.y });
     } else {
       const my = Math.abs(p1.y - q1.y) < 50 ? Math.max(p1.y, q1.y) + 50 + lane : (p1.y + q1.y) / 2 + lane;
@@ -79,6 +82,11 @@ export function route(a: Pt & { dx: number; dy: number }, b: Pt & { dx: number; 
     }
   }
   pts.push(q1, b);
+  if (horizontal && pts.length === 6 && (a.dx > 0 ? pts[2].x < pts[1].x : pts[2].x > pts[1].x)) {
+    // Tight facing ports: drop the stubs so the wire never doubles back.
+    pts.splice(1, 1);
+    pts.splice(pts.length - 2, 1);
+  }
   // Drop points that do not turn a corner.
   return pts.filter((p, i) => {
     if (i === 0 || i === pts.length - 1) return true;

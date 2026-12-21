@@ -57,10 +57,12 @@ export function usePropagation(
   env: Record<string, boolean | number>,
   opts: { paused: boolean; speed: Speed; reduced: boolean; holdBefore?: Set<string> },
 ) {
+  // Worlds rebuild their readings every frame, so key on the values, not the object.
+  const envKey = JSON.stringify(env);
   const next = useMemo(() => {
-    const r = evaluate(circuit, env);
+    const r = evaluate(circuit, JSON.parse(envKey) as Record<string, boolean | number>);
     return { snap: { ports: r.ports, inputs: r.inputs, wires: r.wires } as Snapshot, out: r.out, stable: r.stable };
-  }, [circuit, env]);
+  }, [circuit, envKey]);
   const lv = useMemo(() => levels(circuit), [circuit]);
   const [state, setState] = useState<{ prev: Snapshot; target: Snapshot; front: number; key: number }>(() => ({
     prev: next.snap,
@@ -73,7 +75,7 @@ export function usePropagation(
   // A new settled state starts a new wave from the inputs.
   useEffect(() => {
     setState((s) => {
-      if (sig(s.target) === sig(next.snap)) return { ...s, target: next.snap };
+      if (sig(s.target) === sig(next.snap)) return s;
       const current = Number.isFinite(s.front) ? shownRef.current : s.target;
       const instant = opts.reduced && !opts.paused;
       return { prev: current, target: next.snap, front: instant ? Number.POSITIVE_INFINITY : 1, key: s.key + 1 };
