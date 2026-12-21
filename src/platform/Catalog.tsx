@@ -77,10 +77,10 @@ export const labs: Record<string, Lab> = {
     url: '/systemscraft/logic',
   },
   emerging: {
-    name: 'Emerging Technologies',
+    name: 'IoTCraft',
     icon: Sprout,
     accent: '#16A34A',
-    description: 'Connect and automate IoT systems with sensors and the cloud.',
+    description: 'Build smart systems in 3D: sensors, rules, the cloud and a phone app.',
     url: '/emerging/iot',
   },
 };

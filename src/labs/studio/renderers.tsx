@@ -7,7 +7,8 @@ import { SCENARIOS } from '../logic/scenarios';
 import { CodeActivity } from '../code/CodeActivity';
 import { CODE_ACTIVITIES } from '../code/traffic';
 import { ThermostatActivity } from '../embedded/Thermostat';
-import { GreenhouseActivity } from '../iot/Greenhouse';
+import { IoTWorkspace } from '../iot/Workspace';
+import { GREENHOUSE_SCENARIO, HOME_SCENARIO } from '../iot/scenarios';
 import '../embedded/thermostat';
 import '../iot/greenhouse';
 
@@ -23,7 +24,8 @@ const renderers: Record<string, (p: RenderProps) => ReactNode> = {};
 for (const s of SCENARIOS) renderers[s.activity.id] = (p) => <LogicActivity scenario={s} {...p} />;
 for (const c of CODE_ACTIVITIES) renderers[c.def.id] = (p) => <CodeActivity def={c.def} tests={c.tests} {...p} />;
 renderers['embedded.thermostat'] = (p) => <ThermostatActivity {...p} />;
-renderers['iot.greenhouse'] = (p) => <GreenhouseActivity {...p} />;
+renderers['iot.greenhouse'] = (p) => <IoTWorkspace scenario={GREENHOUSE_SCENARIO} {...p} />;
+renderers['iot.smarthome'] = (p) => <IoTWorkspace scenario={HOME_SCENARIO} {...p} />;
 
 export const renderActivity = (id: string, p: RenderProps) => renderers[id]?.(p) ?? <p>This activity is not available.</p>;
 
@@ -31,7 +33,7 @@ export const LAB_NAMES: Record<ActivityDefinition['lab'], string> = {
   logiccraft: 'LogicCraft',
   codecraft: 'CodeCraft',
   embedded: 'Embedded Systems Lab',
-  iot: 'IoT Lab',
+  iot: 'IoTCraft',
 };
 
 export function catalogue() {

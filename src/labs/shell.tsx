@@ -25,7 +25,7 @@ const NAV = [
   ['/systemscraft/logic', 'LogicCraft'],
   ['/codecraft', 'CodeCraft'],
   ['/systemscraft/embedded', 'Embedded'],
-  ['/emerging/iot', 'IoT Lab'],
+  ['/emerging/iot', 'IoTCraft'],
   ['/missions', 'Missions'],
   ['/studio', 'Teaching Studio'],
 ] as const;
