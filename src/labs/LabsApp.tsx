@@ -5,6 +5,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 const LogicCraft = lazy(() => import('./logic/LogicCraft'));
 const CodeCraft = lazy(() => import('./code/CodeCraft'));
+const Embedded = lazy(() => import('./embedded/Embedded'));
+const IoT = lazy(() => import('./iot/IoT'));
 
 
 export default function LabsApp() {
@@ -14,6 +16,9 @@ export default function LabsApp() {
         <Route path="/systemscraft" element={<Navigate replace to="/systemscraft/logic" />} />
         <Route path="/systemscraft/logic/*" element={<LogicCraft />} />
         <Route path="/codecraft/*" element={<CodeCraft />} />
+        <Route path="/systemscraft/embedded/*" element={<Embedded />} />
+        <Route path="/emerging" element={<Navigate replace to="/emerging/iot" />} />
+        <Route path="/emerging/iot/*" element={<IoT />} />
       </Routes>
     </Suspense>
   );

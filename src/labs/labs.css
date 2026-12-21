@@ -338,3 +338,89 @@
 @media (max-width: 1200px) { .cc-layout { grid-template-columns: 1fr 1fr; } .cc-layout > .lab-panel { grid-column: 1 / -1; } }
 @media (max-width: 800px) { .cc-layout, .cc-console-page { grid-template-columns: 1fr; } }
 .cc-placeholder { color: #64748b; }
+.lab-chart { width: 100%; height: auto; display: block; }
+.lab-chart-band { fill: var(--lab-ok-soft); }
+.lab-chart-grid { stroke: var(--lab-border); }
+.lab-chart-tick { font-size: 10px; fill: var(--lab-soft); }
+.lab-chart-track { fill: var(--lab-panel); }
+.lab-chart-cursor { stroke: var(--lab-accent); stroke-width: 2; }
+
+/* Embedded lab */
+.em-layout { flex: 1; display: grid; grid-template-columns: 330px minmax(0, 1fr) 340px; gap: 12px; padding: 12px; min-height: 0; }
+.em-config, .em-sim { background: var(--lab-surface); border: 1px solid var(--lab-border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: auto; }
+.em-config h3, .em-sim h3 { margin: 0; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--lab-soft); }
+.em-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.em-parts li { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: center; font-size: 13px; }
+.em-slider { display: grid; gap: 2px; font-size: 13px; }
+.em-slider span { display: flex; justify-content: space-between; }
+.em-slider input { width: 100%; accent-color: var(--lab-accent); }
+.em-scene { width: 100%; height: auto; border-radius: 10px; display: block; }
+.em-sky { fill: #dbeafe; }
+.lab-app[data-theme='dark'] .em-sky { fill: #111b2b; }
+.em-roof { fill: #7c4a2d; }
+.em-room { stroke: #94a3b8; stroke-width: 3; transition: fill 0.4s; }
+.em-radiator { fill: #cbd5e1; }
+.em-radiator.on { fill: #fdba74; }
+.em-fin { fill: rgba(255, 255, 255, 0.55); }
+.em-heat { stroke: #f97316; stroke-width: 3; fill: none; opacity: 0.8; animation: em-rise 1.2s ease-in-out infinite; }
+@keyframes em-rise { from { transform: translateY(4px); opacity: 0.2; } to { transform: translateY(-6px); opacity: 0.9; } }
+.em-device { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 2; }
+.em-dial { fill: #1e293b; stroke: #64748b; stroke-width: 3; }
+.em-dial.on { stroke: #f97316; }
+.em-reading { fill: #f8fafc; font: 700 15px ui-monospace, monospace; }
+.em-mini { fill: #94a3b8; font-size: 5.5px; font-weight: 700; letter-spacing: 1px; }
+.em-panel rect { fill: var(--lab-surface); stroke: var(--lab-border); }
+.em-label { fill: var(--lab-soft); font-size: 13px; }
+.em-value { fill: var(--lab-ink); font: 700 14px ui-monospace, monospace; }
+.em-value.hot { fill: #ea580c; }
+.em-q { margin: 0 0 6px; font-weight: 600; font-size: 14px; }
+@media (max-width: 1250px) { .em-layout { grid-template-columns: 1fr 1fr; } .em-layout > .lab-panel { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .em-layout { grid-template-columns: 1fr; } }
+
+/* IoT greenhouse */
+.gh-layout { grid-template-columns: 380px minmax(0, 1fr) 340px; }
+.gh-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gh-devices li { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px dashed var(--lab-border); border-radius: 10px; font-size: 13px; }
+.gh-devices li.added { border-style: solid; border-color: var(--lab-accent); background: var(--lab-accent-soft); }
+.gh-devices li > div { flex: 1; display: flex; flex-direction: column; }
+.gh-devices small { color: var(--lab-soft); font-size: 11px; }
+.gh-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.gh-rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.gh-rules li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; padding: 6px; border-radius: 8px; background: var(--lab-panel); border: 1px solid var(--lab-border); }
+.gh-rules li > span { font-weight: 800; color: var(--lab-accent); font-size: 11px; }
+.gh-rules select, .gh-rules input { font-size: 12px; padding: 3px 4px; }
+.gh-rules input { width: 56px; }
+.gh-scene { width: 100%; height: auto; border-radius: 10px; display: block; }
+.gh-ground { fill: #6b8e4e; }
+.gh-glass { fill: rgba(186, 230, 253, 0.55); stroke: #e2e8f0; stroke-width: 3; transition: fill 0.4s; }
+.gh-vent { fill: #64748b; transition: transform 0.6s; }
+.gh-vent.open { transform: rotate(-30deg); }
+.gh-pipe { stroke: #475569; stroke-width: 3; }
+.gh-drip { stroke: #3b82f6; stroke-width: 3; stroke-linecap: round; animation: gh-drip 0.6s linear infinite; }
+@keyframes gh-drip { from { transform: translateY(-4px); opacity: 1; } to { transform: translateY(6px); opacity: 0; } }
+.gh-plant path { stroke: #16a34a; stroke-width: 4; fill: none; stroke-linecap: round; transition: transform 0.6s, stroke 0.6s; }
+.gh-plant.wilt path { stroke: #a3a34a; transform: rotate(18deg); transform-origin: 0 0; }
+.gh-plant.scorch path { stroke: #b45309; }
+.gh-hub { fill: #1e293b; }
+.gh-hub-text { fill: #f8fafc; font-size: 10px; font-weight: 700; }
+.gh-dev rect { fill: #e2e8f0; stroke: #94a3b8; }
+.gh-dev text { font-size: 10px; font-weight: 700; fill: #475569; }
+.gh-dev.on rect { fill: #ecfdf5; stroke: #16a34a; }
+.gh-dev.on text { fill: #166534; }
+.gh-wave { fill: none; stroke: #16a34a; stroke-width: 2; animation: gh-wave 1.4s ease-out infinite; }
+@keyframes gh-wave { from { opacity: 1; } to { opacity: 0.1; } }
+.gh-cloud path { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 2; }
+.gh-cloud.on path { fill: #f0f9ff; stroke: #0ea5e9; }
+.gh-cloud text { font-size: 11px; font-weight: 700; fill: #475569; }
+.gh-link { fill: none; stroke: #16a34a; stroke-width: 2; stroke-dasharray: 5 6; animation: gh-flow 1s linear infinite; }
+@keyframes gh-flow { to { stroke-dashoffset: -22; } }
+.gh-clock { font: 700 16px ui-monospace, monospace; fill: #0f172a; }
+.gh-dash { border: 1px solid var(--lab-border); border-radius: 12px; padding: 10px; }
+.gh-dash header { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.gh-dash.offline { opacity: 0.8; border-style: dashed; }
+.gh-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gh-tiles div { background: var(--lab-panel); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; color: var(--lab-accent); }
+.gh-tiles strong { color: var(--lab-ink); font-size: 18px; }
+.gh-tiles small { color: var(--lab-soft); }
+@media (max-width: 1250px) { .gh-layout { grid-template-columns: 1fr 1fr; } }
+.gh-link.local { stroke: #0ea5e9; stroke-width: 1.5; opacity: 0.7; }
