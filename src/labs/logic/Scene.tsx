@@ -79,7 +79,8 @@ function Streetlight({ env, on, setVar }: Props) {
   const detected = env.motion;
   return (
     <div className="sc-wrap">
-      <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" className={`sc ${dark ? 'night' : 'day'}`} role="img" aria-label={`Street scene. ${dark ? 'Night' : 'Day'}. ${detected ? 'Cat detected under the sensor.' : 'No movement.'} Streetlight ${on ? 'on' : 'off'}.`}>
+      <div className="sc-stage" style={{ background: dark ? '#141f38' : '#8ecdf7' }}>
+      <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet" className={`sc ${dark ? 'night' : 'day'}`} role="img" aria-label={`Street scene. ${dark ? 'Night' : 'Day'}. ${detected ? 'Cat detected under the sensor.' : 'No movement.'} Streetlight ${on ? 'on' : 'off'}.`}>
         <defs>
           <linearGradient id="sc-cone" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#fff3b0" stopOpacity="0.7" />
@@ -134,6 +135,7 @@ function Streetlight({ env, on, setVar }: Props) {
           </text>
         </g>
       </svg>
+      </div>
       <div className="sc-controls">
         <button className="lx-btn sm" aria-pressed={dark} onClick={() => setVar('dark', !dark)}>
           {dark ? 'Make it daytime' : 'Make it night-time'}
