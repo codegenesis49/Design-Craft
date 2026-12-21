@@ -42,9 +42,12 @@ const { chromium } = require('playwright-core');
   // Error reporting.
   await p.goto(base + '#/codecraft/python');
   await p.waitForSelector('.cm-content');
-  await p.getByRole('button', { name: 'Run' }).click();
-  await p.waitForSelector('.cc-console span', { timeout: 30000 });
-  const out = await p.locator('.cc-console').innerText();
+  await p.getByRole('button', { name: 'Run', exact: true }).click();
+  await p.locator('#cx-in').waitFor({ timeout: 30000 });
+  await p.locator('#cx-in').fill('Sam');
+  await p.keyboard.press('Enter');
+  await p.locator('.cx-done').waitFor({ timeout: 30000 });
+  const out = await p.locator('.cx-console pre').innerText();
   if (!out.includes('Hello Sam 3')) fail('console output: ' + out);
   await p.screenshot({ path: `${shots}/code-03-console.png` });
   if (errors.length) fail(errors.join('\n'));
