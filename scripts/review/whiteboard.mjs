@@ -554,6 +554,60 @@ try {
   await t.getByLabel(/Share to pupils/).click();
   await ada.locator('.wb-shared').waitFor({ state: 'detached' });
 
+  // Timer on every screen, red once it runs out, and an extension challenge
+  // for pupils who finished in time, shown beside their answer.
+  await btn(t, 'Quick Whiteboard').click();
+  await ada.getByText('Listen to your teacher').waitFor();
+  await t.getByLabel('Timer length').selectOption('60');
+  await btn(t, 'Start timer').click();
+  await t.getByText('Timer started on every screen.').waitFor();
+  for (const p of [ada, bo, cy]) await p.locator('.wb-countdown').waitFor();
+  await btn(t, '+30s').click();
+  await ada.locator('.wb-countdown', { hasText: /^1:[23]/ }).waitFor();
+  await ada.getByLabel('Your answer').fill('A router joins networks');
+  await bo.getByLabel('Your answer').fill('It forwards packets');
+  await Promise.all([
+    btn(ada, 'Show My Answer').click(),
+    btn(bo, 'Show My Answer').click(),
+  ]);
+  await t.getByText('2/34').waitFor();
+  await shot(t, '21-teacher-timer');
+  // The timer runs out.
+  await pool.query(
+    "with r as (select current_round_id id from whiteboard.sessions where status = 'active' order by created_at desc limit 1) update whiteboard.rounds set timer_ends_at = (select max(submitted_at) from whiteboard.responses where round_id = (select id from r)) + interval '1 millisecond' where id = (select id from r)",
+  );
+  await cy.locator('.wb-countdown.over', { hasText: "Time's up" }).waitFor();
+  await t.locator('.wb-countdown.over').waitFor();
+  await shot(cy, '22-pupil-time-up');
+  await cy
+    .locator('.wb-split-main')
+    .getByLabel('Your answer')
+    .fill('Late answer');
+  await cy
+    .locator('.wb-split-main')
+    .getByRole('button', { name: 'Show My Answer' })
+    .click();
+  await t.getByText('3/34').waitFor();
+  await t.getByRole('button', { name: 'Extension challenge (2)' }).click();
+  await t
+    .getByLabel('Extension challenge question')
+    .fill('Explain how a router decides where to send a packet.');
+  await btn(t, 'Send extension challenge').click();
+  await ada.getByText('Extension challenge: you finished in time!').waitFor();
+  await ada.locator('.wb-split.two').waitFor();
+  await ada.locator('.wb-split-main').getByLabel('Your answer').waitFor();
+  await bo.getByText('Extension challenge: you finished in time!').waitFor();
+  await cy.waitForTimeout(3500);
+  assert.equal(
+    await cy.getByText('Extension challenge').count(),
+    0,
+    'late finisher gets no extension',
+  );
+  await t.getByText('Extension', { exact: true }).first().waitFor();
+  await shot(ada, '23-pupil-extension-side-by-side');
+  await btn(t, 'Stop timer').click();
+  await ada.locator('.wb-countdown').waitFor({ state: 'detached' });
+
   // Remove a pupil: they lose access.
   await frame(t, 'Dee R')
     .getByRole('button', { name: /Dee R's whiteboard/ })

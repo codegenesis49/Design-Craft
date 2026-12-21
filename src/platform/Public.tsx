@@ -68,7 +68,7 @@ export function PublicPages() {
         element={<ProjectOutline />}
       />
       <Route path="/curriculum" element={<Curriculum />} />
-      {['ExamPrep', 'Classwork', 'Homework', 'Contact'].map((title) => (
+      {['Classwork', 'Homework', 'Contact'].map((title) => (
         <Route
           key={title}
           path={'/' + title.toLowerCase()}
@@ -180,6 +180,21 @@ export function Curriculum({ personal = false }: { personal?: boolean }) {
           ))}
         </article>
       ))}
+    </section>
+  );
+}
+
+export function ExamPrepLaunch() {
+  return (
+    <section>
+      <h1>ExamPrep</h1>
+      <p>
+        Topic practice, mock papers with a timer, exam technique and targeted
+        revision for OCR J836 R050.
+      </p>
+      <Link className="action" to="/examprep">
+        Open ExamPrep
+      </Link>
     </section>
   );
 }

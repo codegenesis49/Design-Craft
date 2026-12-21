@@ -4,6 +4,7 @@
 // the network the pupil built in the previous challenge, and has a working
 // starter network for pupils who skipped its predecessor.
 
+import { commission } from './commission';
 import { Builder, ip } from './templates';
 import {
   centralStorage,
@@ -98,13 +99,6 @@ export type PathChallenge = {
   starter: () => Topology;
   /** A working answer (used for tests and as the next starter). */
   solution: () => Topology;
-};
-
-export type PlannedChallenge = {
-  number: number;
-  pathway: Pathway;
-  title: string;
-  phase: number;
 };
 
 const NET = '192.168.1.';
@@ -2064,33 +2058,31 @@ export const pathChallenges: PathChallenge[] = [
   },
 ];
 
-export const plannedChallenges: PlannedChallenge[] = [
-  ['Build two separate LANs', 4],
-  ['Connect different networks using routers', 4],
-  ['Connect remote offices through a WAN', 4],
-  ['Send email between separate LANs', 4],
-  ['Transfer files across a WAN', 4],
-  ['Inspect all four TCP/IP layers', 4],
-  ['Investigate segmentation and encapsulation', 4],
-  ['Investigate TCP reassembly', 4],
-  ['Compare TCP and UDP under simulated packet loss', 4],
-  ['Investigate mesh connectivity and alternative routes', 4],
-  ['Troubleshoot DNS', 5],
-  ['Repair SMTP communication', 5],
-  ['Repair IMAP or POP3 communication', 5],
-  ['Repair an incorrect gateway or routing configuration', 5],
-  ['Repair wireless connectivity', 5],
-  ['Compare HTTP and HTTPS', 5],
-  ['Investigate fictional security events', 5],
-  ['Configure a virtual firewall', 5],
-  ['Complete a simulated security investigation', 5],
-  ['Construct, configure, test and secure a complete business network', 5],
-].map(([title, phase], i) => ({
-  number: 21 + i,
-  title: title as string,
-  phase: phase as number,
-  pathway: pathways[Math.floor((20 + i) / 10)].id,
-}));
+const branchTitles = [
+  'Build two separate LANs',
+  'Connect different networks using routers',
+  'Connect remote offices through a WAN',
+  'Send email between separate LANs',
+  'Transfer files across a WAN',
+  'Inspect all four TCP/IP layers',
+  'Investigate segmentation and encapsulation',
+  'Investigate TCP reassembly',
+  'Compare TCP and UDP under simulated packet loss',
+  'Investigate mesh connectivity and alternative routes',
+  'Troubleshoot DNS',
+  'Repair SMTP communication',
+  'Repair IMAP or POP3 communication',
+  'Repair an incorrect gateway or routing configuration',
+  'Repair wireless connectivity',
+  'Compare HTTP and HTTPS',
+  'Investigate fictional security events',
+  'Configure a virtual firewall',
+  'Complete a simulated security investigation',
+  'Construct, configure, test and secure a complete business network',
+];
+pathChallenges.push(
+  ...branchTitles.map((title, i) => commission(i + 21, title)),
+);
 
 /** Pupil progress and saved versions (never overwritten). */
 export type Attempt = {
@@ -2117,6 +2109,37 @@ export function startingNetwork(
   const prev = c.extends ? progress[c.extends]?.submitted : undefined;
   if (prev?.topology) {
     const copy = structuredClone(prev.topology);
+    if (c.number > 21) {
+      // A pupil may have replaced the supplied site hardware or used every
+      // switch port. Keep their saved layout intact and offer a fresh start
+      // if the next supplied equipment cannot be connected.
+      const required = ['ws', 'es', 'desk', 'print', 'hub', 'east'];
+      if (c.number > 22) required.push('westR');
+      if (c.number > 23) required.push('eastR');
+      if (c.number > 35) required.push('mobile', 'radio');
+      const hub = copy.devices.find((d) => d.id === 'hub');
+      if (
+        required.some((id) => !copy.devices.some((d) => d.id === id)) ||
+        !hub?.services?.mail
+      )
+        return { topology: c.starter(), from: 'starter' };
+      for (const id of c.number === 22
+        ? ['ws', 'es']
+        : c.number === 35
+          ? ['ws']
+          : []) {
+        const sw = copy.devices.find((d) => d.id === id)!;
+        if (
+          !sw.ifaces.some(
+            (port) =>
+              !copy.links.some((l) =>
+                [l.a, l.b].some((e) => e.device === id && e.iface === port.id),
+              ),
+          )
+        )
+          return { topology: c.starter(), from: 'starter' };
+      }
+    }
     return {
       topology: c.prepare ? c.prepare(copy) : copy,
       from: 'previous',

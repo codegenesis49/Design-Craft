@@ -1401,3 +1401,100 @@
   font-weight: 700;
   margin-bottom: 6px;
 }
+
+/* Clock and countdown */
+.wb-clock {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.wb-clock-time {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--wb-soft);
+}
+.wb-countdown {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--wb-chip);
+  color: var(--wb-ink);
+  font-size: 18px;
+}
+.wb-countdown.soon {
+  background: #fef3c7;
+  color: #92400e;
+}
+.wb-countdown.over {
+  background: #dc2626;
+  color: #fff;
+  animation: wb-pulse 1s ease-in-out infinite alternate;
+}
+.wb-countdown small {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+@keyframes wb-pulse {
+  to {
+    background: #b91c1c;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-countdown.over {
+    animation: none;
+  }
+}
+.wb-clock.big .wb-clock-time {
+  font-size: 24px;
+}
+.wb-clock.big .wb-countdown {
+  font-size: 40px;
+  padding: 6px 22px;
+}
+.wb-clock.big .wb-countdown small {
+  font-size: 16px;
+}
+.wb-timer-controls {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Pupil: original question beside a probing question or extension */
+.wb-pupil-main.wide {
+  width: min(100% - 24px, 1500px);
+}
+.wb-split {
+  display: grid;
+  gap: 14px;
+}
+.wb-split-side {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+@media (min-width: 900px) {
+  .wb-split.two {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+@media (max-width: 899px) {
+  .wb-split-side {
+    order: -1;
+  }
+}
+.wb-tag.extension {
+  color: var(--wb-ok);
+}
+.wb-extension h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

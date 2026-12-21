@@ -15,6 +15,7 @@ export async function database(root = path.resolve(import.meta.dirname, '../..')
       id uuid primary key default gen_random_uuid(),
       email text,
       email_confirmed_at timestamptz,
+      is_anonymous boolean not null default false,
       raw_app_meta_data jsonb default '{}'::jsonb,
       raw_user_meta_data jsonb default '{}'::jsonb);
     create function auth.uid() returns uuid language sql stable as
@@ -28,11 +29,23 @@ export async function database(root = path.resolve(import.meta.dirname, '../..')
   return db;
 }
 
-export async function signUp(db, email, meta = {}, confirmed = true) {
+export async function signUp(db, email, meta = {}, confirmed = true, app = {}) {
   const { rows } = await db.query(
-    `insert into auth.users(email, email_confirmed_at, raw_user_meta_data)
-     values ($1, $2, $3) returning id`,
-    [email, confirmed ? new Date().toISOString() : null, JSON.stringify(meta)],
+    `insert into auth.users(email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data)
+     values ($1, $2, $3, $4) returning id`,
+    [email, confirmed ? new Date().toISOString() : null, JSON.stringify(meta), JSON.stringify(app)],
+  );
+  return rows[0].id;
+}
+
+// A verified teacher: the administrator-granted role, not the sign-up choice.
+export const signUpTeacher = (db, email, meta = {}) =>
+  signUp(db, email, { account_type: 'teacher', ...meta }, true, { itcraft_role: 'teacher' });
+
+// A Supabase anonymous user (guest host): no email, is_anonymous = true.
+export async function signInAnonymously(db) {
+  const { rows } = await db.query(
+    `insert into auth.users(is_anonymous) values (true) returning id`,
   );
   return rows[0].id;
 }

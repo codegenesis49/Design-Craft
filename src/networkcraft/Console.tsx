@@ -1,7 +1,7 @@
 // Simulation console: event log, playback controls and the four-layer
 // packet inspector. It only reads recorded SimEvents.
 
-import { useState } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import type { SimEvent } from './engine/types';
 import type { Outcome, Simulator } from './engine/sim';
 import { layerInfo, protocols } from './protocols';
@@ -65,6 +65,12 @@ export function PacketInspector({ event }: { event?: SimEvent }) {
             </dd>
             <dt>Data</dt>
             <dd className="nc-mono">{l.application.summary}</dd>
+            {l.application.data && (
+              <>
+                <dt>Payload</dt>
+                <dd className="nc-mono">{l.application.data}</dd>
+              </>
+            )}
           </dl>
         </section>
       )}
@@ -91,11 +97,12 @@ export function PacketInspector({ event }: { event?: SimEvent }) {
                 <dd className="nc-mono">{l.transport.flags}</dd>
               </>
             )}
-            {advanced && l.transport.seq !== undefined && (
+            {(l.transport.seq !== undefined ||
+              l.transport.ack !== undefined) && (
               <>
                 <dt>Sequence / ack</dt>
                 <dd className="nc-mono">
-                  {l.transport.seq} / {l.transport.ack ?? '—'}
+                  {l.transport.seq ?? '—'} / {l.transport.ack ?? '—'}
                 </dd>
               </>
             )}
@@ -163,7 +170,23 @@ const icon: Record<SimEvent['status'], string> = {
   fail: '✖',
 };
 
+const tags = (e: SimEvent) => [
+  ...new Set(
+    [
+      e.protocol,
+      e.layers?.application?.protocol,
+      e.layers?.transport?.protocol,
+      e.layers?.internet?.icmp ? 'ICMP' : e.layers?.internet?.protocol,
+      e.layers?.link?.medium,
+    ].filter((x): x is string => !!x),
+  ),
+];
+
 type Props = {
+  onInspect: (event: SimEvent) => void;
+  onFilter: (steps: number[] | null) => void;
+  demo: boolean;
+  toggleDemo: () => void;
   trace: Trace | null;
   step: number;
   setStep: (n: number) => void;
@@ -180,6 +203,10 @@ type Props = {
 };
 
 export default function Console({
+  onInspect,
+  onFilter,
+  demo,
+  toggleDemo,
   trace,
   step,
   setStep,
@@ -196,23 +223,41 @@ export default function Console({
 }: Props) {
   const [protocol, setProtocol] = useState('all');
   const [device, setDevice] = useState('all');
-  const [inspect, setInspect] = useState<number | null>(null);
+  const log = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    setProtocol('all');
+    setDevice('all');
+  }, [trace]);
+  useEffect(() => {
+    if (demo)
+      log.current
+        ?.querySelector('[aria-current="step"]')
+        ?.scrollIntoView({ block: 'nearest' });
+  }, [step, demo]);
   const events = trace?.outcome.events ?? [];
-  const shown = events
-    .map((e, i) => ({ e, i }))
-    .filter(
-      ({ e }) =>
-        (protocol === 'all' || e.protocol === protocol) &&
-        (device === 'all' || e.at === device || e.to === device),
-    );
+  const shown = useMemo(
+    () =>
+      events
+        .map((e, i) => ({ e, i }))
+        .filter(
+          ({ e }) =>
+            (protocol === 'all' || tags(e).includes(protocol)) &&
+            (device === 'all' || e.at === device || e.to === device),
+        ),
+    [events, protocol, device],
+  );
+  useEffect(() => {
+    if (protocol === 'all' && device === 'all') return;
+    onFilter(shown.map((x) => x.i));
+    return () => onFilter(null);
+  }, [protocol, device, shown, onFilter]);
   const current = events[step];
-  const inspected =
-    inspect !== null ? events[inspect] : current?.layers ? current : undefined;
-  const protocolsSeen = [...new Set(events.map((e) => e.protocol))];
+  const inspected = current?.layers ? current : undefined;
+  const protocolsSeen = [...new Set(events.flatMap(tags))];
   const devicesSeen = [
     ...new Set(events.flatMap((e) => [e.at, e.to].filter(Boolean) as string[])),
   ];
-  const last = events.length - 1;
+  const last = shown[shown.length - 1]?.i ?? 0;
   return (
     <div className="nc-console-body">
       <div
@@ -220,6 +265,9 @@ export default function Console({
         role="toolbar"
         aria-label="Simulation playback"
       >
+        <button className="nc-btn" aria-pressed={demo} onClick={toggleDemo}>
+          {demo ? 'Return to lab' : 'Teacher demo'}
+        </button>
         <strong className="nc-trace-label">
           {trace ? trace.label : 'No simulation yet'}
         </strong>
@@ -236,17 +284,20 @@ export default function Console({
           className="nc-btn nc-btn-ghost"
           onClick={() => {
             setPlaying(false);
-            setStep(0);
+            setStep(shown[0]?.i ?? 0);
           }}
-          disabled={!trace}
+          disabled={!shown.length}
           aria-label="Restart"
         >
           ⏮
         </button>
         <button
           className="nc-btn nc-btn-ghost"
-          onClick={() => setStep(Math.max(0, step - 1))}
-          disabled={!trace || step === 0}
+          onClick={() => {
+            setPlaying(false);
+            setStep([...shown].reverse().find((x) => x.i < step)?.i ?? step);
+          }}
+          disabled={!shown.some((x) => x.i < step)}
           aria-label="Previous event"
         >
           ◀
@@ -254,18 +305,21 @@ export default function Console({
         <button
           className="nc-btn nc-btn-primary"
           onClick={() => {
-            if (step >= last) setStep(0);
+            if (step >= last) setStep(shown[0]?.i ?? 0);
             setPlaying(!playing);
           }}
-          disabled={!trace}
+          disabled={!shown.length}
           aria-label={playing ? 'Pause' : 'Play'}
         >
           {playing ? '❚❚ Pause' : '▶ Play'}
         </button>
         <button
           className="nc-btn nc-btn-ghost"
-          onClick={() => setStep(Math.min(last, step + 1))}
-          disabled={!trace || step >= last}
+          onClick={() => {
+            setPlaying(false);
+            setStep(shown.find((x) => x.i > step)?.i ?? step);
+          }}
+          disabled={!shown.some((x) => x.i > step)}
           aria-label="Next event"
         >
           ▶
@@ -303,6 +357,18 @@ export default function Console({
         <span className="nc-meta">
           {trace ? `Event ${step + 1} of ${events.length}` : ''}
         </span>
+        {demo && (
+          <button
+            className="nc-btn"
+            disabled={!shown.length}
+            onClick={() => {
+              setStep(shown[0]?.i ?? 0);
+              setPlaying(true);
+            }}
+          >
+            Replay
+          </button>
+        )}
         <button
           className="nc-btn nc-btn-ghost"
           onClick={onClear}
@@ -311,6 +377,11 @@ export default function Console({
           Clear log
         </button>
       </div>
+      {demo && current && (
+        <div className="nc-demo-note">
+          {step + 1}/{events.length} · {current.protocol} · {current.message}
+        </div>
+      )}
       <div className="nc-console-grid">
         <div className="nc-log">
           <div className="nc-row nc-filters">
@@ -341,6 +412,9 @@ export default function Console({
               </select>
             </label>
           </div>
+          {trace && !shown.length && (
+            <p className="nc-hint">No events match these filters.</p>
+          )}
           {!trace && (
             <p className="nc-hint">
               Open a device (double-click it) and use its Command Prompt or Web
@@ -348,7 +422,7 @@ export default function Console({
               recorded here so you can replay it.
             </p>
           )}
-          <ol className="nc-events">
+          <ol ref={log} className="nc-events">
             {shown.map(({ e, i }) => (
               <li
                 key={e.id}
@@ -356,8 +430,9 @@ export default function Console({
               >
                 <button
                   onClick={() => {
+                    onInspect(e);
                     setStep(i);
-                    setInspect(e.layers ? i : null);
+
                     setPlaying(false);
                   }}
                   aria-current={i === step ? 'step' : undefined}
