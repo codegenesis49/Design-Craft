@@ -50,10 +50,10 @@ export const topics: TopicArea[] = [
         code: '1.1',
         title: 'Mind maps',
         notes: [
-          'A mind map has a central theme (central node), nodes, sub-nodes and linking lines.',
+          'A mind map links the central idea to main nodes. Sub-nodes add detail to each main node.',
           'The three types are library (reference), tunnel timeline and presentation.',
           'Use keywords, not sentences. Each sub-node adds detail to the node it hangs from.',
-          'Advantage: easy to add ideas and see links. Disadvantage: becomes cluttered and shows no order.',
+          'Advantage: easy to add ideas and see links. Disadvantage: can become cluttered when there are many branches.',
         ],
       },
       {
@@ -106,7 +106,7 @@ export const topics: TopicArea[] = [
         notes: [
           'An HCI is the way a person and a device communicate: what they see, hear and touch.',
           'A good HCI is easy to learn, accessible, consistent and suited to its users and setting.',
-          'Application areas include kiosks, cars, smart TVs, games consoles, phones and medical devices.',
+          'Application areas include banking, embedded systems, entertainment, fitness, home appliances and retail.',
         ],
       },
       {
@@ -165,10 +165,10 @@ export const topics: TopicArea[] = [
         code: '3.2',
         title: 'Data use',
         notes: [
-          'Data types: integer, real, currency, percentage, date/time, Boolean, text and alphanumeric.',
+          'Data types: integer, decimal, real, currency, percentage, date, Boolean, text and alphanumeric.',
           'Validation checks that data is sensible and follows rules. It cannot prove the data is correct.',
-          'Validation tools: presence, range, length, format, type and lookup checks.',
-          'Verification checks data was copied or entered accurately: double entry and visual (proofreading) checks.',
+          'Validation tools: data type, format, length, lookup, presence and range checks, input masks and limited choice.',
+          'Verification checks data was copied or entered accurately: double entry and manual checking.',
         ],
       },
       {
@@ -176,8 +176,8 @@ export const topics: TopicArea[] = [
         code: '3.3',
         title: 'Data collection methods',
         notes: [
-          'Primary data is collected first-hand: questionnaires, interviews, focus groups, observation.',
-          'Secondary data was collected by someone else: published studies, websites, existing records.',
+          'Primary data is collected first-hand: email, interviews, online questionnaires and surveys.',
+          'Secondary data was collected by someone else: books, government statistics, magazines and websites.',
           'Primary data fits the exact need but takes time; secondary data is quick but may be out of date.',
         ],
       },
@@ -186,7 +186,7 @@ export const topics: TopicArea[] = [
         code: '3.4',
         title: 'Storage of collected data',
         notes: [
-          'Physical storage: hard disk drives, solid-state drives, USB flash drives, optical discs, magnetic tape.',
+          'Physical storage: primary hard drives, network drives, portable HDDs and SSDs, NAS devices, USB flash drives and portable wireless drives.',
           'Logical storage such as cloud storage is accessed over a network and managed by a provider.',
           'Backups should be kept separately and tested so data can be restored.',
         ],
@@ -217,9 +217,9 @@ export const topics: TopicArea[] = [
         code: '4.1',
         title: 'Threats',
         notes: [
-          'Malware: virus, worm, Trojan, ransomware, spyware, adware, botnet.',
-          'A virus needs a host file and a user to run it; a worm spreads across a network on its own.',
-          'Social engineering tricks people: phishing, pretexting, baiting, quid pro quo, shoulder surfing.',
+          'The four threat groups are denial of service (DoS), hacking, malware and social engineering.',
+          'Examples include adware, botnets, ransomware, spyware, Trojan Horses, viruses and worms.',
+          'Social engineering tricks people: phishing, pretexting, baiting, quid pro quo, scareware and shoulder surfing.',
           'Hackers: black hat (malicious), grey hat (no permission, may not mean harm), white hat (permission).',
         ],
       },
@@ -229,7 +229,7 @@ export const topics: TopicArea[] = [
         title:
           'The impacts of a cyber-security attack on individuals and/or organisations',
         notes: [
-          'Data loss, theft or modification; identity theft; disruption to services.',
+          'Impacts include data destruction, manipulation, modification, theft in transit or at rest, denial of service to authorised users and identity theft.',
           'Financial loss, fines under the Data Protection Act and damage to reputation and trust.',
         ],
       },
@@ -238,9 +238,9 @@ export const topics: TopicArea[] = [
         code: '4.3',
         title: 'Prevention measures',
         notes: [
-          'Physical: locks, biometrics, RFID cards, keypads, privacy screens.',
-          'Logical: firewalls, anti-malware, encryption, strong passwords, two-factor authentication, access rights.',
-          'Secure destruction: overwriting software, magnetic wipe (degaussing), physical destruction.',
+          'Physical safeguards include biometric devices, hardware firewalls, RFID, keypads and physically secured backups.',
+          'Logical safeguards include software firewalls, anti-malware, encryption, usernames and passwords, two-factor authentication, access rights and protected backups.',
+          'Secure destruction: data erasure, data sanitation, magnetic wipe and physical destruction.',
           'Data at rest is stored on a device; data in transit is being sent across a network.',
         ],
       },
@@ -287,7 +287,7 @@ export const topics: TopicArea[] = [
         code: '5.3',
         title: 'Digital devices',
         notes: [
-          'Laptops, desktops, tablets, smartphones and smart TVs each suit different communications and audiences.',
+          'Laptops, desktops, tablets, smartphones, smartboards and smart TVs each suit different communications and audiences.',
         ],
       },
       {
@@ -295,9 +295,9 @@ export const topics: TopicArea[] = [
         code: '5.4',
         title: 'Distribution channels',
         notes: [
-          'Channels include email, messaging, websites, mobile apps, cloud, social media and VoIP.',
+          'Channels include email, messaging, websites, mobile apps, cloud, multimedia and VoIP.',
           'Connectivity: wired, Wi-Fi, Bluetooth, 4G/5G and mobile hotspots.',
-          'Wi-Fi gives mobility but signals can be weak or interrupted; wired is faster, stable and more secure but fixed.',
+          'Wi-Fi gives mobility but signals can be weak or interrupted; wired connections can be stable but restrict movement.',
         ],
       },
       {
@@ -305,7 +305,7 @@ export const topics: TopicArea[] = [
         code: '5.5',
         title: 'Audience demographics',
         notes: [
-          'Consider age, location, ethnicity, gender, income and accessibility needs when choosing a communication and channel.',
+          'Consider age, location, gender and accessibility needs when choosing a communication and channel.',
         ],
       },
     ],
@@ -325,7 +325,7 @@ export const topics: TopicArea[] = [
         title: 'Use of IoE',
         notes: [
           'The four pillars: people, processes, data and things.',
-          'Interactions: device to device (D2D, also machine to machine), human to device (H2D) and device to human.',
+          'Interactions include device to device (D2D) and human to device (H2D).',
           'Sensors collect readings; controllers decide; actuators such as motors act.',
         ],
       },
@@ -334,7 +334,7 @@ export const topics: TopicArea[] = [
         code: '6.2',
         title: 'Application areas in everyday life',
         notes: [
-          'Smart homes, healthcare monitoring, transport, agriculture, retail and smart cities.',
+          'Energy management, health, manufacturing, military or emergency services, smart devices and transport.',
           'Benefits: automation, efficiency, real-time data. Drawbacks: privacy, security and reliance on connectivity.',
         ],
       },
