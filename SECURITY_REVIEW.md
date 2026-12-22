@@ -3,7 +3,7 @@
 22 December 2026. Reviewed version: `main` at `3b2e4e2`, the version live on itcraftlab.uk.
 All changes are on the local branch `security/hardening-dec-22`.
 
-**Nothing here is live.** Nothing was pushed, deployed or applied to the production database. Production was only read: settings, function definitions, row counts and public page headers.
+**State:** the security migration was applied to the live database on 22 December 2026, after the owner approved it. The website changes are in a pull request and are not live until it is merged. The usage counts migration is not applied. During the review itself, production was only read.
 
 ## Summary
 
@@ -19,8 +19,7 @@ The most useful fixes are for classrooms:
 
 | Decision | Recommendation |
 | --- | --- |
-| Push the branch and open one pull request | Yes. Check the free deploy preview before merging. |
-| Apply `20261222140000_security_hardening.sql` | Yes, before the next lesson that uses ITCraft Live. |
+| Merge the pull request | Yes, after checking the free deploy preview. |
 | Turn on usage counts (section 3.7) | Only when you are happy with the new privacy wording. Off until then. |
 | Raise the sign-in limits in Supabase (section 5.3) | Yes, before several classes sign in together. |
 
@@ -48,20 +47,20 @@ These were checked and are working. They were left as they are.
 
 | # | Issue | Severity | Status |
 | --- | --- | --- | --- |
-| 1 | ITCraft Live: 30 joins a minute, and 15 wrong PINs in 10 minutes, for a whole school address | High (classroom) | Fixed, needs migration |
+| 1 | ITCraft Live: 30 joins a minute, and 15 wrong PINs in 10 minutes, for a whole school address | High (classroom) | Fixed, live |
 | 2 | Missing `/assets/` files answered 404 with a one-year cache | High (reliability) | Fixed |
 | 3 | No recovery when a tab needs a file that an update removed. The page went blank | High (reliability) | Fixed |
 | 4 | Whiteboard seat offered to the next pupil on a shared computer without asking | Medium (privacy) | Fixed |
 | 5 | Signing out while offline failed and left the pupil signed in | Medium (privacy) | Fixed |
-| 6 | Join limits counted the first address in `x-forwarded-for`, which the caller can write. Someone could dodge a limit or use up a school's allowance | Medium | Fixed, needs migration |
-| 7 | `projects` and `project_artifacts` are live but unused. Any guest sign-in could store unlimited 2 MB rows and fill the 500 MB database | Medium | Fixed, needs migration |
+| 6 | Join limits counted the first address in `x-forwarded-for`, which the caller can write. Someone could dodge a limit or use up a school's allowance | Medium | Fixed, live |
+| 7 | `projects` and `project_artifacts` are live but unused. Any guest sign-in could store unlimited 2 MB rows and fill the 500 MB database | Medium | Fixed, live |
 | 8 | No Content-Security-Policy, framing or permissions headers | Medium | Fixed |
-| 9 | If an exam was reopened after release, a pupil who had started but not handed in could request the answer key. The site never makes this request | Low | Fixed, needs migration |
-| 10 | A guest host could raise the 40-pupil limit to 100 | Low | Fixed, needs migration |
-| 11 | Unverified and guest users could send teacher access requests, and declined users could resend at once | Low | Fixed, needs migration |
-| 12 | The older class-code function had no limit on guesses. The site uses the newer one, which has | Low | Fixed, needs migration |
+| 9 | If an exam was reopened after release, a pupil who had started but not handed in could request the answer key. The site never makes this request | Low | Fixed, live |
+| 10 | A guest host could raise the 40-pupil limit to 100 | Low | Fixed, live |
+| 11 | Unverified and guest users could send teacher access requests, and declined users could resend at once | Low | Fixed, live |
+| 12 | The older class-code function had no limit on guesses. The site uses the newer one, which has | Low | Fixed, live |
 | 13 | The CyberCraft ransomware mission loaded fonts from Google, which sent pupils' addresses there | Low (privacy) | Fixed |
-| 14 | Browser roles held TRUNCATE on some public tables. It cannot be reached through the web API | Low | Fixed, needs migration |
+| 14 | Browser roles held TRUNCATE on some public tables. It cannot be reached through the web API | Low | Fixed, live |
 | 15 | The `projects` migration is live but missing from the repository | Low | Reported |
 | 16 | The ransomware mission asks for two sound files that were never added to the repository. The ringtone and phone call are silent | Not security | Reported |
 | 17 | `react-router` 6 has published advisories, fixed only in version 7 | Low here | Reported (8.2) |
@@ -106,7 +105,7 @@ Inline styles stay allowed, because the diagram and code editors need them. Came
 - A guest host's temporary sign-in ends with "End session", or after 12 hours.
 - Saved work is **not** deleted. It is stored under each account and opens only for that account.
 
-### 3.6 Database (migration, not applied)
+### 3.6 Database (migration, applied 22 December 2026)
 
 `20261222140000_security_hardening.sql` fixes issues 1, 6, 7, 9 to 12 and 14. It deletes no rows and drops no tables. Join limits become 600 a minute and 150 wrong codes in 10 minutes for one address, for both Live and Whiteboard.
 
@@ -159,16 +158,16 @@ The scanning costs very little. [Netlify charges](https://docs.netlify.com/manag
 
 ### 5.1 Migrations, in this order
 
-1. `20261222140000_security_hardening.sql`. It works with both the current site and the new one, so it can go first.
+1. `20261222140000_security_hardening.sql`. **Applied.** It works with both the current site and the new one.
 2. `20261222150000_usage_counts.sql`. Only if you want usage counts. Then set `VITE_USAGE_COUNTS = "true"` in `netlify.toml`.
 
-After the first one, join a test whiteboard and run this. It should show an ordinary address, not `unknown`. If it does not, everyone shares one limit, so use the rollback in section 10.
+Checked after applying: one join with a wrong code was sent to the live site and an ordinary address was recorded, so each school is counted separately. To repeat the check, join a test whiteboard and run this. If it ever shows `unknown`, everyone shares one limit, so use the rollback in section 10.
 
 ```sql
 select client, at from whiteboard.join_attempts order by at desc limit 1;
 ```
 
-The `cf-connecting-ip` header it relies on is described in a [Supabase community report](https://github.com/orgs/supabase/discussions/34647), not in official documentation. This is why the check matters.
+The `cf-connecting-ip` header it relies on is described in a [Supabase community report](https://github.com/orgs/supabase/discussions/34647), not in official documentation. This is why the check was made.
 
 ### 5.2 Optional clean-up
 
