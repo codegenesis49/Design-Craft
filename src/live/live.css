@@ -7,7 +7,8 @@
   --live-soft: #c7d2fe;
   min-height: 100vh;
   background: var(--live-bg);
-  color: #fff;
+  /* Off-white on indigo: softer than pure white on a dark page. */
+  color: #f4f1e8;
   font-family: inherit;
 }
 .live-student header {
@@ -79,6 +80,10 @@
   letter-spacing: 0.3em;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+.live-student input {
+  background: var(--tint-card);
+  color: var(--tint-ink);
 }
 .live-card button,
 .live-student button.ghost {

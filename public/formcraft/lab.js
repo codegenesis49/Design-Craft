@@ -388,6 +388,7 @@ window.addEventListener('message', (event) => {
     save();
   }
   if (data.theme) document.documentElement.dataset.theme = data.theme;
+  if (data.tint) document.documentElement.dataset.tint = data.tint;
   if (data.test) emit({ testResult: testField(data.test), index: data.index });
   if (data.id && requests.has(data.id)) {
     requests.get(data.id)(data);

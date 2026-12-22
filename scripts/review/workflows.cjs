@@ -70,8 +70,8 @@ const assert = require('node:assert/strict'),
       .first()
       .waitFor();
     await shot('12-workspace');
-    await btn('Light theme').click();
-    await shot('12-light');
+    await btn('Dark theme').click();
+    await shot('12-dark');
     await go('sqlcraft/j277/2');
     await query('SELECT * FROM tblMusic;');
     await btn('Submit answer').click();

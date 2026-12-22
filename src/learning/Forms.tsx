@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '../data/workspace';
 import { usePreference } from '../sqlcraft/preferences';
+import { ColourMenu, useTint } from '../reading/colour';
 import {
   formPath,
   rules,
@@ -75,6 +76,7 @@ export function Studio({
   const ref = useRef<HTMLIFrameElement>(null),
     { database: store } = useWorkspace(),
     navigate = useNavigate(),
+    tint = useTint(),
     session = useRef(new Map<string, unknown>());
   // Bring older designs up to date (identifiers, events, bindings) once.
   const design = useMemo(
@@ -99,11 +101,11 @@ export function Studio({
     }
   }
   const init = () => {
-    send({ init: true, theme, design: design ?? work.form, trial });
+    send({ init: true, theme, tint, design: design ?? work.form, trial });
     if (tab) send({ tab });
     if (select) send({ select });
   };
-  useEffect(() => send({ theme }), [theme]);
+  useEffect(() => send({ theme, tint }), [theme, tint]);
   useEffect(() => {
     if (test) send({ test, index: test.index });
   }, [test]);
@@ -332,6 +334,7 @@ function FormPage({
             </NavLink>
           ))}
         </nav>
+        <ColourMenu dark={theme === 'dark'} onPick={() => setTheme('light')} />
         <button
           className="icon-btn"
           aria-label="Switch theme"

@@ -1,0 +1,50 @@
+/* Dyslexia-friendly page colours, shared by every ITCraft Lab page.
+   Soft tinted paper instead of bright white, dark grey instead of black.
+   data-tint on <html> picks the colour (src/reading/colour.tsx); cream is the
+   default. The FormCraft studio and the 404 page link this file too. These are
+   light-mode values: each tool keeps its own dark palette. */
+:root {
+  --tint-page: #f6f1e4;
+  --tint-page-2: #efe8d6;
+  --tint-card: #fffcf4;
+  --tint-line: #e2d9c4;
+  --tint-line-2: #cfc4aa;
+  --tint-ink: #23262f;
+  --tint-ink-soft: #545a68;
+}
+:root[data-tint='blue'] {
+  --tint-page: #e6eef7;
+  --tint-page-2: #dbe5f1;
+  --tint-card: #f3f7fc;
+  --tint-line: #cbd8e8;
+  --tint-line-2: #b5c6dc;
+}
+:root[data-tint='green'] {
+  --tint-page: #e8f1e6;
+  --tint-page-2: #dce9d9;
+  --tint-card: #f5faf3;
+  --tint-line: #cddfc9;
+  --tint-line-2: #b6cfb1;
+}
+:root[data-tint='grey'] {
+  --tint-page: #ebebea;
+  --tint-page-2: #e0e0de;
+  --tint-card: #f7f7f5;
+  --tint-line: #d6d6d2;
+  --tint-line-2: #c2c2bd;
+}
+:root[data-tint='white'] {
+  --tint-page: #f5f6f8;
+  --tint-page-2: #eceef2;
+  --tint-card: #ffffff;
+  --tint-line: #dde1e8;
+  --tint-line-2: #c9cfd9;
+}
+/* Paper is the reader's own choice, so printing never spends ink on a tint. */
+@media print {
+  :root:root {
+    --tint-page: #ffffff;
+    --tint-page-2: #f4f4f4;
+    --tint-card: #ffffff;
+  }
+}

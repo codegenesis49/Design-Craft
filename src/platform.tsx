@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { usePreference } from './sqlcraft/preferences';
+import { ColourMenu } from './reading/colour';
 import { DashboardPages, displayName } from './platform/Dashboard';
 import './platform.css';
 import { useLearning, home, teacher } from './learning/session';
@@ -109,13 +110,20 @@ function Brand() {
 type ThemeProps = { dark: boolean; toggle: () => void };
 function ThemeToggle({ dark, toggle }: ThemeProps) {
   return (
-    <button
-      className="icon-btn theme-toggle"
-      onClick={toggle}
-      aria-label={dark ? 'Use light mode' : 'Use dark mode'}
-    >
-      {dark ? <Sun size={20} /> : <Moon size={20} />}
-    </button>
+    <>
+      <ColourMenu
+        className="icon-btn colour-toggle"
+        dark={dark}
+        onPick={toggle}
+      />
+      <button
+        className="icon-btn theme-toggle"
+        onClick={toggle}
+        aria-label={dark ? 'Use light mode' : 'Use dark mode'}
+      >
+        {dark ? <Sun size={20} /> : <Moon size={20} />}
+      </button>
+    </>
   );
 }
 

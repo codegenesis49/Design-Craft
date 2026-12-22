@@ -54,7 +54,7 @@ export default function ContentAdmin() {
   const { user, client } = useLearning();
   if (!user || !client || !isContentAdmin(user))
     return (
-      <div className="ep-app tint-cream font-lexend ca-app">
+      <div className="ep-app font-lexend ca-app">
         <main className="ca-refused">
           <h1>Administrators only</h1>
           <p>
@@ -129,7 +129,7 @@ function Dashboard() {
       }),
     );
   return (
-    <div className="ep-app tint-cream font-lexend ca-app">
+    <div className="ep-app font-lexend ca-app">
       <header className="ca-top">
         <div>
           <Link to={home(user, null)}>← Dashboard</Link>

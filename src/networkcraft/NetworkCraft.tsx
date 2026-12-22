@@ -14,6 +14,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useWorkspace } from '../data/workspace';
+import { ColourMenu } from '../reading/colour';
 import { usePreference } from '../sqlcraft/preferences';
 import { useHistory } from '../hooks/useHistory';
 import { Simulator, type Outcome } from './engine/sim';
@@ -159,10 +160,11 @@ const keyOf = (m: Mode) =>
 
 export default function NetworkCraft() {
   const { storage } = useWorkspace();
-  // NetworkCraft follows CyberCraft's dark analyst look by default.
+  // Opens in the site's page colour; CyberCraft's dark analyst look is one
+  // click away. The key changed because the old one saved dark for everyone.
   const [theme, setTheme] = usePreference(
-    'networkcraft.theme',
-    'dark',
+    'networkcraft.theme.v2',
+    'light',
     (v): v is 'light' | 'dark' => v === 'light' || v === 'dark',
   );
   const [advanced, setAdvanced] = usePreference(
@@ -753,6 +755,12 @@ export default function NetworkCraft() {
             />
             Advanced options
           </label>
+          <ColourMenu
+            className="nc-icon-btn"
+            size={18}
+            dark={theme === 'dark'}
+            onPick={() => setTheme('light')}
+          />
           <button
             className="nc-icon-btn"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}

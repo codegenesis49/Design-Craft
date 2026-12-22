@@ -36,7 +36,7 @@ Tests: `src/tests/networkcraft-engine.test.ts` (engine) and `scripts/review/netw
 
 ## What iteration 2 delivers
 
-- **CyberCraft look**: CyberCraft palette (#090d13 background, cyan/green/amber/red status), Rajdhani headings and Share Tech Mono labels (bundled via @fontsource), dark by default (`networkcraft.theme`), light theme kept.
+- **CyberCraft look**: CyberCraft palette (#090d13 background, cyan/green/amber/red status), Rajdhani headings and Share Tech Mono labels (bundled via @fontsource), used by the dark theme. NetworkCraft opens in the site's soft page colour (`networkcraft.theme.v2`), with the dark look one click away.
 - **Hardware assets**: `src/shared/assets/hardware.tsx`, 19 original SVG illustrations (desktop, laptop, phone, printer, router with antennas, 1U switch, hub, access point, firewall, generic/DNS/web/email/file/DHCP servers, internet, WAN, Ethernet, wireless). Original artwork, so no licence or attribution is needed; stored in the repo. Server pictures follow the services a server runs.
 - **Device size**: S/M/L control in the top bar (44/58/76 px boxes, saved per user). Nodes are compact tiles with mono name, IP and a text status line (never colour alone).
 - **Asset library**: 3-column grid with names under icons, search, tooltips, drag or click to add, grouped as End Devices, Network Devices, Servers, Connections, Wireless, WAN Infrastructure. Ethernet and WAN link tools connect two clicked devices. Only simulated items are listed (no firewall/cloud placeholders).

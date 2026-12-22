@@ -12,6 +12,7 @@ import ResourcesPage from './components/LearningResources';
 import AssessmentPage from './components/ExamPractice';
 import { isPlatformPath } from './platform';
 import { PublicPages } from './platform/Public';
+import { ColourMenu } from './reading/colour';
 import StorageNotice from './components/StorageNotice';
 
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
@@ -113,6 +114,7 @@ export default function App() {
           <Link className="btn btn-ghost btn-sm" to="/lab/wireframe">
             Wireframes
           </Link>
+          <ColourMenu />
         </nav>
       </header>
       <main className="main">

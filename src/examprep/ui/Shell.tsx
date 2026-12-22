@@ -16,6 +16,7 @@ import { useLearning, home } from '../../learning/session';
 import type { Settings, Store } from '../store';
 import { qualifications } from '../bank';
 import { ReadingRuler } from './Reading';
+import { adoptTint, setTint, tints, useTint } from '../../reading/colour';
 
 export function useTheme() {
   return usePreference(
@@ -42,6 +43,8 @@ export function Shell({
   const cs =
     pathname.startsWith('/examprep/spec/j277') ||
     (pathname === '/examprep' && q?.id === 'j277');
+  // Background chosen here before the colour became a site-wide setting.
+  useEffect(() => adoptTint(s.tint), [s.tint]);
   useEffect(() => {
     document.title = 'ExamPrep · ITCraft Lab';
   }, []);
@@ -49,7 +52,7 @@ export function Shell({
     <div
       className={
         'ep-app' +
-        ` tint-${s.tint} font-${s.font}` +
+        ` font-${s.font}` +
         (s.readable ? ' readable' : '') +
         (s.reduceMotion ? ' still' : '')
       }
@@ -132,6 +135,8 @@ export function Shell({
           <div className="ep-top-tools">
             <SettingsMenu
               settings={s}
+              dark={theme === 'dark'}
+              toLight={() => setTheme('light')}
               onChange={(next) =>
                 store.update((st) => ({
                   ...st,
@@ -176,12 +181,17 @@ export function Shell({
 
 function SettingsMenu({
   settings,
+  dark,
+  toLight,
   onChange,
 }: {
   settings: Settings;
+  dark: boolean;
+  toLight: () => void;
   onChange: (s: Partial<Settings>) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const tint = useTint();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -220,24 +230,18 @@ function SettingsMenu({
               </button>
             ))}
           </div>
-          <p className="ep-overline">Background</p>
+          <p className="ep-overline">Page colour</p>
           <div className="ep-seg ep-tints">
-            {(
-              [
-                ['cream', 'Cream'],
-                ['blue', 'Blue'],
-                ['green', 'Green'],
-                ['grey', 'Grey'],
-                ['white', 'White'],
-              ] as const
-            ).map(([t, label]) => (
+            {tints.map(([t, label]) => (
               <button
                 key={t}
-                className={'tint-' + t}
-                aria-pressed={settings.tint === t}
-                onClick={() => onChange({ tint: t })}
+                aria-pressed={!dark && tint === t}
+                onClick={() => {
+                  setTint(t);
+                  toLight();
+                }}
               >
-                {label}
+                <span data-swatch={t} aria-hidden="true" /> {label}
               </button>
             ))}
           </div>

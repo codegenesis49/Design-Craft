@@ -1,22 +1,22 @@
 /* CodeCraft Python challenges and IDE. Brief text uses Lexend on a cream
    card with short lines; code stays monospace. */
 .cx-challenge { flex: 1; display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr) 330px; gap: 12px; padding: 12px; min-height: 0; align-items: start; }
-.cx-brief { background: #fffdf7; color: #1f2937; border: 2px solid #e5dcc6; border-radius: 16px; padding: 16px; font-family: Lexend, 'Segoe UI', system-ui, sans-serif; font-size: 17px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; }
+.cx-brief { background: var(--tint-card); color: var(--tint-ink); border: 2px solid var(--tint-line); border-radius: 16px; padding: 16px; font-family: Lexend, 'Segoe UI', system-ui, sans-serif; font-size: 17px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; }
 .cx-brief header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .cx-brief header small { flex-basis: 100%; color: #15803d; font-weight: 600; }
 .cx-brief h2 { margin: 0; flex: 1; font-size: 1.35em; }
 .cx-brief h3 { margin: 8px 0 0; font-size: 1em; }
-.cx-brief .ep-tool { display: inline-flex; align-items: center; gap: 6px; border: 2px solid #e5dcc6; background: #fff; color: #1f2937; border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 0.85em; }
+.cx-brief .ep-tool { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--tint-line); background: var(--tint-page); color: #1f2937; border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 0.85em; }
 .cx-sentences { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.cx-sentences li { background: #fff; border-left: 6px solid #d97706; border-radius: 8px; padding: 6px 12px; }
+.cx-sentences li { background: var(--tint-page); border-left: 6px solid #d97706; border-radius: 8px; padding: 6px 12px; }
 .cx-example { border-collapse: collapse; width: 100%; font-size: 0.92em; }
-.cx-example th, .cx-example td { border: 2px solid #e5dcc6; padding: 6px 8px; text-align: left; vertical-align: top; }
-.cx-example td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #fff; }
+.cx-example th, .cx-example td { border: 2px solid var(--tint-line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.cx-example td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--tint-page); }
 .cx-hints { display: flex; flex-direction: column; gap: 6px; }
 .cx-hint { margin: 0; display: flex; gap: 8px; align-items: flex-start; background: #fef9c3; border-radius: 10px; padding: 8px 10px; }
 .cx-hint svg { flex: none; margin-top: 4px; color: #a16207; }
 .cx-tests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.cx-tests li { display: flex; gap: 8px; align-items: flex-start; background: #fff; border: 2px solid #e5dcc6; border-radius: 10px; padding: 6px 10px; }
+.cx-tests li { display: flex; gap: 8px; align-items: flex-start; background: var(--tint-page); border: 2px solid var(--tint-line); border-radius: 10px; padding: 6px 10px; }
 .cx-tests li > svg { flex: none; margin-top: 4px; color: #94a3b8; }
 .cx-tests li.ok { border-color: #86efac; }
 .cx-tests li.ok > svg { color: #15803d; }
@@ -27,7 +27,7 @@
 .cx-tests .cx-why { color: #b91c1c; }
 .cx-note { margin: 0; background: #fff7ed; border-left: 6px solid #f97316; border-radius: 8px; padding: 6px 10px; }
 
-.cx-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 14px; border-radius: 10px; border: 2px solid #d97706; background: #d97706; color: #fff; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
+.cx-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 14px; border-radius: 10px; border: 2px solid #b45309; background: #b45309; color: #fff; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
 .cx-btn.ghost { background: var(--lx-surface, #fff); color: var(--lx-text, #1f2937); border-color: var(--lx-border, #e2e8f0); }
 .cx-btn.danger { background: #b91c1c; border-color: #b91c1c; }
 .cx-btn:disabled { opacity: 0.45; cursor: default; }

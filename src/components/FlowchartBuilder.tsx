@@ -39,15 +39,15 @@ export function FcNode({ data, selected, width, height }: { data: any; selected?
       />
       <svg className="fc-shape" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {kind === 'start' || kind === 'end' ? (
-          <rect x={1.5} y={1.5} width={w - 3} height={h - 3} rx={(h - 3) / 2} fill="#fff" stroke={stroke} strokeWidth={2.2} />
+          <rect x={1.5} y={1.5} width={w - 3} height={h - 3} rx={(h - 3) / 2} fill="var(--tint-card)" stroke={stroke} strokeWidth={2.2} />
         ) : kind === 'process' ? (
-          <rect x={1.5} y={1.5} width={w - 3} height={h - 3} fill="#fff" stroke={stroke} strokeWidth={2.2} />
+          <rect x={1.5} y={1.5} width={w - 3} height={h - 3} fill="var(--tint-card)" stroke={stroke} strokeWidth={2.2} />
         ) : kind === 'decision' ? (
-          <polygon points={`${w / 2},2 ${w - 2},${h / 2} ${w / 2},${h - 2} 2,${h / 2}`} fill="#fff" stroke={stroke} strokeWidth={2.2} />
+          <polygon points={`${w / 2},2 ${w - 2},${h / 2} ${w / 2},${h - 2} 2,${h / 2}`} fill="var(--tint-card)" stroke={stroke} strokeWidth={2.2} />
         ) : kind === 'io' ? (
-          <polygon points={`${w * 0.14},2 ${w - 2},2 ${w * 0.86},${h - 2} 2,${h - 2}`} fill="#fff" stroke={stroke} strokeWidth={2.2} />
+          <polygon points={`${w * 0.14},2 ${w - 2},2 ${w * 0.86},${h - 2} 2,${h - 2}`} fill="var(--tint-card)" stroke={stroke} strokeWidth={2.2} />
         ) : (
-          <circle cx={w / 2} cy={h / 2} r={Math.min(w, h) / 2 - 2} fill="#fff" stroke={stroke} strokeWidth={2.2} />
+          <circle cx={w / 2} cy={h / 2} r={Math.min(w, h) / 2 - 2} fill="var(--tint-card)" stroke={stroke} strokeWidth={2.2} />
         )}
       </svg>
       <span className="fc-label" style={kind === 'decision' ? { maxWidth: Math.max(60, w * 0.7) } : undefined}>

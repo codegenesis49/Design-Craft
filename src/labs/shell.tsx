@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowLeft, Moon, Pause, Play, Sun } from 'lucide-react';
+import { ColourMenu } from '../reading/colour';
 import './labs.css';
 
 type Prefs = { dark: boolean; reduced: boolean };
@@ -83,6 +84,12 @@ export function LabShell({
             ))}
           </nav>
           <div className="lx-prefs">
+            <ColourMenu
+              className="lx-icon"
+              size={16}
+              dark={prefs.dark}
+              onPick={() => setPrefs((p) => ({ ...p, dark: false }))}
+            />
             <button
               className="lx-icon"
               aria-pressed={prefs.reduced}

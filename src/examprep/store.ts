@@ -52,6 +52,7 @@ export type Settings = {
   readable: boolean; // dyslexia-friendly spacing and font
   reduceMotion: boolean;
   practiceTimer: boolean; // show an optional session timer in practice
+  /** Older saves only: the page colour is now site-wide (reading/colour.tsx). */
   tint: 'cream' | 'white' | 'blue' | 'green' | 'grey';
   font: 'lexend' | 'standard';
   ruler: boolean; // reading ruler that follows the pointer

@@ -151,14 +151,14 @@ export function spotLabel(sc: Pick<IoTScenario, 'rooms' | 'spots'>, s: Spot) {
 
 const STEPS = ['Story', 'Place devices', 'Connect', 'Rules', 'Secure', 'Check'] as const;
 
-type Prefs = { size: 'normal' | 'large'; tint: 'cream' | 'blue' | 'green' | 'white' };
+type Prefs = { size: 'normal' | 'large' };
 const PREFS_KEY = 'itcraft.iotcraft.prefs.v1';
 function useReadingPrefs() {
   const [p, setP] = useState<Prefs>(() => {
     try {
-      return { size: 'normal', tint: 'cream', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
+      return { size: 'normal', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
     } catch {
-      return { size: 'normal', tint: 'cream' };
+      return { size: 'normal' };
     }
   });
   useEffect(() => localStorage.setItem(PREFS_KEY, JSON.stringify(p)), [p]);
@@ -373,15 +373,12 @@ export function IoTWorkspace({
   ];
 
   return (
-    <div className={`iotc iotc-${prefs.size} iotc-tint-${prefs.tint}`}>
+    <div className={`iotc iotc-${prefs.size}`}>
       <section className="iotc-steps" aria-label="Steps">
         <div className="iotc-prefs" aria-label="Reading settings">
           <button type="button" className={prefs.size === 'large' ? 'on' : ''} aria-pressed={prefs.size === 'large'} onClick={() => setPrefs({ ...prefs, size: prefs.size === 'large' ? 'normal' : 'large' })}>
             A+ Bigger text
           </button>
-          {(['cream', 'blue', 'green', 'white'] as const).map((t) => (
-            <button key={t} type="button" className={`tint tint-${t}${prefs.tint === t ? ' on' : ''}`} aria-pressed={prefs.tint === t} aria-label={`${t} background`} title={`${t} background`} onClick={() => setPrefs({ ...prefs, tint: t })} />
-          ))}
         </div>
         <ol className="iotc-tabs">
           {STEPS.map((s, i) => (

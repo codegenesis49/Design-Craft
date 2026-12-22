@@ -48,7 +48,7 @@ const symbols: SymbolCard[] = [
 
 function SymbolSvg({ kind }: { kind: SymbolKind }) {
   const common = {
-    fill: '#ffffff',
+    fill: 'var(--tint-card)',
     stroke: '#2b41ad',
     strokeWidth: 3,
   };

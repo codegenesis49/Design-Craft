@@ -8,6 +8,7 @@ import '@fontsource/inter/700.css';
 import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
 import '@xyflow/react/dist/style.css';
+import './reading/colour';
 import './styles.css';
 import './enhancements.css';
 import App from './App';

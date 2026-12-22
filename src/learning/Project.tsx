@@ -6,6 +6,7 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
+import { ColourMenu } from '../reading/colour';
 import { Database, LayoutTemplate, Moon, Sun } from 'lucide-react';
 import { useWorkspace } from '../data/workspace';
 import { home, useLearning } from './session';
@@ -191,6 +192,7 @@ function Workspace({ p }: { p: Brief }) {
             </NavLink>
           ))}
         </nav>
+        <ColourMenu dark={theme === 'dark'} onPick={() => toggle('light')} />
         <button
           className="icon-btn"
           aria-label="Switch theme"

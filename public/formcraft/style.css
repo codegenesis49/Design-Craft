@@ -286,7 +286,7 @@ main { padding: 22px; max-width: 1400px; margin: 0 auto; }
 .status-bar .sb-icons { display: flex; gap: 6px; align-items: center; }
 
 .phone-screen {
-  background: #FBFCFD;
+  background: var(--tint-page);
   border-radius: 20px;
   min-height: 440px;
   max-height: 560px;
@@ -341,7 +341,7 @@ main { padding: 22px; max-width: 1400px; margin: 0 auto; }
   border: 1px solid var(--line);
   border-radius: 6px;
   font-size: 13px;
-  background: #F7F9FA;
+  background: var(--tint-page);
   color: var(--ink-soft);
   pointer-events: none;
   box-sizing: border-box;
@@ -524,7 +524,7 @@ main { padding: 22px; max-width: 1400px; margin: 0 auto; }
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 10px 10px 8px;
-  background: #FAFBFC;
+  background: var(--tint-page);
 }
 .val-rule .rule-help {
   margin: 4px 0 0;
@@ -669,7 +669,7 @@ main { padding: 22px; max-width: 1400px; margin: 0 auto; }
   font-size: 12px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: #F5F7F8;
+  background: var(--tint-page);
   border-left: 3px solid var(--line);
 }
 .check-line.pass { border-left-color: var(--success); }
@@ -722,7 +722,7 @@ main { padding: 22px; max-width: 1400px; margin: 0 auto; }
   border-radius: 4px;
 }
 #testTable input[type="text"]:focus, #testTable select:focus { background: #fff; border-color: var(--line); }
-#testTable tr:nth-child(even) { background: #FAFBFC; }
+#testTable tr:nth-child(even) { background: var(--tint-page); }
 
 .row-delete {
   background: none;
@@ -1046,7 +1046,7 @@ main { padding: 22px; max-width: 1400px; margin: 0 auto; }
   gap: 6px;
   padding: 4px;
   border-radius: 999px;
-  background: #e8eef0;
+  background: var(--tint-page);
   border: 1px solid var(--line);
   margin: 8px 0 14px;
 }
@@ -1129,7 +1129,7 @@ main { padding: 22px; max-width: 1400px; margin: 0 auto; }
   border: 1px solid var(--line);
   border-radius: 6px;
   font-size: 13px;
-  background: #F7F9FA;
+  background: var(--tint-page);
   color: var(--ink);
   pointer-events: none;
   box-sizing: border-box;

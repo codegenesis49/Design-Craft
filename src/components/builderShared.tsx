@@ -7,6 +7,7 @@ import {
   Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Wand2, Save, ImageDown,
   Printer, RotateCcw, HelpCircle, CheckCircle2, AlertTriangle, XCircle, FileCode2,
 } from 'lucide-react';
+import { tintValue } from '../reading/colour';
 import { CheckResult, ModuleId } from '../types';
 
 async function exportImage(format: 'png' | 'svg', flowEl: HTMLElement, nodes: any[], filename: string) {
@@ -17,7 +18,7 @@ async function exportImage(format: 'png' | 'svg', flowEl: HTMLElement, nodes: an
   const h = Math.min(2000, Math.max(500, bounds.height + 120));
   const vp = getViewportForBounds(bounds, w, h, 0.4, 2, 0.08);
   const opts = {
-    backgroundColor: '#f6f7fa',
+    backgroundColor: tintValue('page'),
     width: w,
     height: h,
     style: {

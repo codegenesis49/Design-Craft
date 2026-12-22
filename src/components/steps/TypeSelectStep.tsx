@@ -15,7 +15,7 @@ function MiniMap({ type }: { type: MindMapType }) {
       <svg viewBox="0 0 220 110" role="img" aria-label="Library mind map example: a central topic with four category branches" style={{ width: '100%', height: 'auto' }}>
         {pts.map(([x, y], i) => <line key={i} x1={110} y1={55} x2={x} y2={y} stroke={stroke} strokeWidth={1.2} />)}
         {node(110, 55, 64, 'var(--primary-tint)')}
-        {pts.map(([x, y], i) => node(x, y, 52, '#fff', `n${i}`))}
+        {pts.map(([x, y], i) => node(x, y, 52, 'var(--tint-card)', `n${i}`))}
         <text x={110} y={59} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--ink)">Topic</text>
         {['Users', 'Inputs', 'Outputs', 'Access'].map((t, i) => (
           <text key={t} x={pts[i][0]} y={pts[i][1] + 3.5} textAnchor="middle" fontSize="8" fill="var(--ink)">{t}</text>
@@ -34,11 +34,11 @@ function MiniMap({ type }: { type: MindMapType }) {
         <rect x={18} y={40} width={84} height={30} rx={15} fill="var(--primary-tint)" stroke={stroke} />
         <text x={60} y={53} textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--ink)">Problem to</text>
         <text x={60} y={63} textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--ink)">solve</text>
-        {[22, 55, 88].map((y, i) => <rect key={y} x={104} y={y - 8} width={48} height={16} rx={8} fill="#fff" stroke={stroke} />)}
+        {[22, 55, 88].map((y, i) => <rect key={y} x={104} y={y - 8} width={48} height={16} rx={8} fill="var(--tint-card)" stroke={stroke} />)}
         {['Path A', 'Path B', 'Path C'].map((t, i) => (
           <text key={t} x={128} y={[22, 55, 88][i] + 3} textAnchor="middle" fontSize="8" fill="var(--ink)">{t}</text>
         ))}
-        {[22, 55].map((y) => <rect key={y} x={168} y={y - 7} width={44} height={14} rx={7} fill="#fff" stroke={stroke} />)}
+        {[22, 55].map((y) => <rect key={y} x={168} y={y - 7} width={44} height={14} rx={7} fill="var(--tint-card)" stroke={stroke} />)}
         {['Action', 'Action'].map((t, i) => (
           <text key={i} x={190} y={[22, 55][i] + 3} textAnchor="middle" fontSize="7.5" fill="var(--ink)">{t}</text>
         ))}
@@ -54,13 +54,13 @@ function MiniMap({ type }: { type: MindMapType }) {
       <text x={110} y={32} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--ink)">Topic</text>
       {[35, 110, 185].map((x, i) => (
         <g key={x}>
-          <rect x={x - 28} y={62} width={56} height={16} rx={8} fill="#fff" stroke={stroke} />
+          <rect x={x - 28} y={62} width={56} height={16} rx={8} fill="var(--tint-card)" stroke={stroke} />
           <text x={x} y={73} textAnchor="middle" fontSize="8" fill="var(--ink)">{`Section ${i + 1}`}</text>
         </g>
       ))}
       {[35, 110].map((x) => (
         <g key={x}>
-          <rect x={x - 24} y={90} width={48} height={13} rx={6.5} fill="#fff" stroke={stroke} />
+          <rect x={x - 24} y={90} width={48} height={13} rx={6.5} fill="var(--tint-card)" stroke={stroke} />
           <text x={x} y={99.5} textAnchor="middle" fontSize="7.5" fill="var(--ink)">Sub-point</text>
         </g>
       ))}

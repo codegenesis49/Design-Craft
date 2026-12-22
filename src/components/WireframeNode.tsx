@@ -104,7 +104,7 @@ export function wave(x0: number, x1: number, y: number, amp = 4, len = 26) {
 export function wireShape(kind: WireKind, w: number, h: number, label = '', sw = 2.4): ReactNode {
   const p = sw / 2 + 0.5;
   const line = { fill: 'none', stroke: INK, strokeWidth: sw, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  const box = (r = 0) => <rect x={p} y={p} width={Math.max(0, w - 2 * p)} height={Math.max(0, h - 2 * p)} rx={r} fill="#fff" stroke={INK} strokeWidth={sw} />;
+  const box = (r = 0) => <rect x={p} y={p} width={Math.max(0, w - 2 * p)} height={Math.max(0, h - 2 * p)} rx={r} fill="var(--tint-card)" stroke={INK} strokeWidth={sw} />;
   const rows = (rowH: number) => Math.max(1, Math.floor((h - 4) / rowH));
   switch (kind) {
     case 'section':
@@ -131,7 +131,7 @@ export function wireShape(kind: WireKind, w: number, h: number, label = '', sw =
       const r = Math.min(w, h) / 2 - p;
       const cx = w / 2, cy = h / 2, bar = r * 0.55;
       return <>
-        <circle cx={cx} cy={cy} r={r} fill="#fff" stroke={INK} strokeWidth={sw} />
+        <circle cx={cx} cy={cy} r={r} fill="var(--tint-card)" stroke={INK} strokeWidth={sw} />
         {[-0.4, 0, 0.4].map((k) => <path key={k} d={`M${cx - bar} ${cy + k * r}L${cx + bar} ${cy + k * r}`} {...line} />)}
       </>;
     }
@@ -177,11 +177,11 @@ export function wireShape(kind: WireKind, w: number, h: number, label = '', sw =
         const y = top + i * step;
         const mark = kind === 'radio'
           ? <>
-              <circle cx={10} cy={y} r={6.5} fill="#fff" stroke={INK} strokeWidth={sw * 0.8} />
+              <circle cx={10} cy={y} r={6.5} fill="var(--tint-card)" stroke={INK} strokeWidth={sw * 0.8} />
               {i === 1 || n === 1 ? <circle cx={10} cy={y} r={3} fill={INK} /> : null}
             </>
           : <>
-              <rect x={3.5} y={y - 6.5} width={13} height={13} fill="#fff" stroke={INK} strokeWidth={sw * 0.8} />
+              <rect x={3.5} y={y - 6.5} width={13} height={13} fill="var(--tint-card)" stroke={INK} strokeWidth={sw * 0.8} />
               {i === 1 || n === 1 ? <path d={`M6 ${y}L9.5 ${y + 3.5}L15 ${y - 5}`} {...line} strokeWidth={sw * 0.8} /> : null}
             </>;
         return <g key={i}>{mark}<path d={wave(24, Math.max(30, w - 6 - (i % 2) * 14), y, 3, 14)} {...line} strokeWidth={sw * 0.8} /></g>;

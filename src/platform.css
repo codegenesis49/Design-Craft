@@ -3,12 +3,12 @@
   --primary: #4054d8;
   --hover: #3445bf;
   --on-primary: white;
-  --paper: #f8fafc;
-  --surface: #ffffff;
-  --sidebar: #ffffff;
-  --ink: #0f172a;
-  --ink-soft: #64748b;
-  --border: #e2e8f0;
+  --paper: var(--tint-page);
+  --surface: var(--tint-card);
+  --sidebar: var(--tint-card);
+  --ink: var(--tint-ink);
+  --ink-soft: var(--tint-ink-soft);
+  --border: var(--tint-line);
   --active: #eef2ff;
   --shadow: 0 2px 4px rgb(15 23 42 / 3%);
   background: var(--paper);
@@ -24,7 +24,7 @@
   --ink: #f1f5f9;
   --ink-soft: #94a3b8;
   --border: #334155;
-  --primary: #818cf8;
+  --primary: #98a2fb;
   --on-primary: #0f172a;
   --active: #26364c;
   --hover: #a5b4fc;
@@ -283,7 +283,7 @@
   padding-top: 18px;
 }
 .lab-action {
-  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
 }
 .lab-status {
   color: var(--ink-soft);
@@ -725,6 +725,13 @@
   }
   .site-header .icon-btn {
     width: 30px;
+  }
+}
+
+/* Phones: the logo alone keeps the header buttons on screen. */
+@media (max-width: 440px) {
+  .site-header .brand-name {
+    display: none;
   }
 }
 
