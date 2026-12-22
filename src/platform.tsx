@@ -233,8 +233,9 @@ const navigation = [
   [
     'My Learning',
     [
-      ['/classwork', 'Classwork', ClipboardList],
       ['/homework', 'Homework', House],
+      ['/classwork', 'Assignments', ClipboardList],
+      ['/whiteboards', 'My Whiteboards', PenLine],
       ['/my-projects', 'My Projects', Folder],
       ['/progress', 'My Progress', ChartColumn],
     ],
@@ -247,7 +248,7 @@ const teaching = [
     [
       ['/dashboard', 'Dashboard', LayoutDashboard],
       ['/classes', 'My Classes', Users],
-      ['/assignments', 'Assignments', ClipboardList],
+      ['/assignments', 'Homework', ClipboardList],
       ['/projects', 'Projects', FolderKanban],
       ['/challenges', 'Challenges', Trophy],
       ['/whiteboard', 'Digital Whiteboard', PenLine],
@@ -292,6 +293,7 @@ const tones: Record<string, string> = {
   '/labs': 'teal',
   '/exam-prep': 'pink',
   '/whiteboard': 'teal',
+  '/whiteboards': 'teal',
   '/itcraft-live': 'orange',
   '/live': 'rose',
   '/reports': 'blue',

@@ -1,5 +1,6 @@
 import { StudentOverview } from '../overview/StudentOverview';
 import { Library, ChallengeLinks, Forms } from '../learning/Library';
+import { lazy, Suspense, type ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
   BookOpen,
@@ -24,7 +25,20 @@ import {
   ProjectOutline,
   SectionHeader,
 } from './Catalog';
-import { Curriculum, ExamPrepLaunch, Placeholder } from './Public';
+import { Curriculum, ExamPrepLaunch } from './Public';
+
+const page = (name: 'PupilSummary' | 'MyClass' | 'MyWhiteboards' | 'MyWhiteboard') =>
+  lazy(() => import('../homework/Pupil').then((m) => ({ default: m[name] })));
+const PupilSummary = page('PupilSummary');
+const MyClass = page('MyClass');
+const MyWhiteboards = page('MyWhiteboards');
+const MyWhiteboard = page('MyWhiteboard');
+const MyWork = lazy(() =>
+  import('../homework/Pupil').then((m) => ({ default: m.MyWork })),
+);
+const Load = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={<p role="status">Loading…</p>}>{children}</Suspense>
+);
 
 export function displayName(user: User) {
   const profile = user.user_metadata;
@@ -119,14 +133,13 @@ function SavedProjects({ items }: { items: Project[] | null }) {
 function Overview({ user }: { user: User }) {
   const saved = useSavedProjects();
   const { count, total } = useProgress();
-  const name = displayName(user);
+  const first: unknown = user.user_metadata?.first_name;
+  const name = typeof first === 'string' && first ? first : displayName(user);
   return (
     <div className="overview">
-      <StudentOverview name={name}/>
-      <section className="hub hub-info">
-        <h2>Your assigned work</h2>
-        <p>Work set by a teacher opens in a separate class-code session. <Link to="/dashboard/class">How to join a class</Link></p>
-      </section>
+      <StudentOverview name={name}>
+        <Load><PupilSummary /></Load>
+      </StudentOverview>
       <section><h2>Active projects</h2><Library active /></section>
       <section className="summary-grid" aria-label="Activity on this device">
         <SummaryCard
@@ -249,14 +262,16 @@ export function DashboardPages({
       <Route
         path="/dashboard/class"
         element={
-          <>
-            <h1>My Class</h1>
-            <p>
-              Sign out and join using your class code and fictional nickname to
-              keep your class work separate.
-            </p>
-          </>
+          <Load><MyClass /></Load>
         }
+      />
+      <Route
+        path="/dashboard/whiteboards"
+        element={<Load><MyWhiteboards /></Load>}
+      />
+      <Route
+        path="/dashboard/whiteboards/:id"
+        element={<Load><MyWhiteboard /></Load>}
       />
       <Route path="/dashboard" element={<Overview user={user} />} />
       <Route path="/dashboard/curriculum" element={<Curriculum personal />} />
@@ -272,11 +287,11 @@ export function DashboardPages({
       />
       <Route
         path="/dashboard/classwork"
-        element={<Placeholder title="Classwork" personal />}
+        element={<Load><MyWork kind="assignment" /></Load>}
       />
       <Route
         path="/dashboard/homework"
-        element={<Placeholder title="Homework" personal />}
+        element={<Load><MyWork kind="homework" /></Load>}
       />
       <Route
         path="/dashboard/my-projects"

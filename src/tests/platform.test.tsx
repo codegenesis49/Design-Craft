@@ -114,7 +114,7 @@ function renderAccount(path: string) {
   );
 }
 
-it('opens the free dashboard after sign-in and keeps the sidebar across sections', () => {
+it('opens the free dashboard after sign-in and keeps the sidebar across sections', async () => {
   renderAccount('/sign-in');
   expect(screen.getByText('Welcome back!')).toBeTruthy();
   expect(screen.getByText(/No saved projects yet/)).toBeTruthy();
@@ -128,8 +128,9 @@ it('opens the free dashboard after sign-in and keeps the sidebar across sections
     'Labs',
     'Projects',
     'ExamPrep',
-    'Classwork',
     'Homework',
+    'Assignments',
+    'My Whiteboards',
     'My Projects',
     'My Progress',
     'Account settings',
@@ -139,7 +140,10 @@ it('opens the free dashboard after sign-in and keeps the sidebar across sections
         name: title === 'Account settings' ? 'Settings' : title,
       }),
     );
-    expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy();
+    // Homework pages load on demand.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: title }, { timeout: 5000 }),
+    ).toBeTruthy();
   }
   fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
   fireEvent.click(screen.getByText('Explore project'));

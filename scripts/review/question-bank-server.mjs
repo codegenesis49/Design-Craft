@@ -12,6 +12,7 @@ const users = {
   teacher: await signUpTeacher(db, 'teacher@example.test'),
   pupil: await signUp(db, 'pupil@example.test'),
 };
+const passwords = {};
 let guests = 0;
 
 async function profile(id) {
@@ -47,6 +48,28 @@ async function answer(req, url, body) {
   const uid = users[token] ?? null;
   if (url.pathname === '/session') return session(url.searchParams.get('as'));
   if (url.pathname === '/auth/v1/user') return profile(uid);
+  if (url.pathname === '/auth/v1/signup' && JSON.parse(body || '{}').email) {
+    // As with email confirmation on: no session until the address is confirmed.
+    const { email, password, data } = JSON.parse(body);
+    const id = await inTurn(() => signUp(db, email, data, false));
+    users[email] = id;
+    passwords[email] = password;
+    return { ...(await profile(id)), identities: [{ id }] };
+  }
+  if (url.pathname === '/confirm') {
+    const id = users[url.searchParams.get('email')];
+    await inTurn(() => db.query('update auth.users set email_confirmed_at = now() where id = $1', [id]));
+    return { confirmed: true };
+  }
+  if (url.pathname === '/auth/v1/token') {
+    const { email, password } = JSON.parse(body);
+    if (!users[email] || passwords[email] !== password) throw Object.assign(new Error('Invalid login'), { code: 'invalid_credentials' });
+    if (!(await profile(users[email])).email_confirmed_at) throw Object.assign(new Error('Email not confirmed'), { code: 'email_not_confirmed' });
+    return session(email);
+  }
+  if (url.pathname === '/auth/v1/logout') return null;
+  // For tests that need a link to have expired.
+  if (url.pathname === '/sql') return inTurn(async () => (await db.query(body)).rows);
   if (url.pathname === '/auth/v1/signup') {
     guests += 1;
     const name = 'guest' + guests;

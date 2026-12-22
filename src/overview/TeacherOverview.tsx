@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ClipboardList, PenLine, RefreshCw, Users, Zap } from 'lucide-react';
-import { useLearning } from '../learning/session';
+import { classroomEnabled, useLearning } from '../learning/session';
+import { NOT_READY, timeLeft, useHomework, type ListRow } from '../homework/api';
 import { live, type GameSummary } from '../live/api';
 import { wb, type SessionSummary } from '../whiteboard/api';
 import { lessons, summary, assignmentStats, type ClassData, type Lesson } from './metrics';
@@ -28,6 +29,25 @@ function ClassOverview({data}:{data: ClassData}) {
     <div className="hub-links"><Link to="/teacher/classes"><Users size={16}/>Manage classes</Link>
     {active.length>0 && <Link to={'/teacher/assignments/new'+(selected?'?class='+selected:'')}><ClipboardList size={16}/>Assign work</Link>}
     {rows.length>5 && <Link to="/teacher/reports">All reports</Link>}</div>
+  </section>;
+}
+
+function HomeworkOverview() {
+  const {client}=useLearning();
+  const {data,error,load}=useHomework<ListRow[]>(client,'list');
+  const open=data?.filter(s=>!s.expired)??[];
+  return <section className="hub-box">
+    <div className="hub-head"><h2>Homework and assignments</h2>
+      <div className="hub-links"><Link className="hub-primary" to="/teacher/assignments/new"><ClipboardList size={16}/>Create a homework link</Link>
+      <Link to="/teacher/classes"><Users size={16}/>Manage classes</Link></div></div>
+    {error && <p role="status">{error===NOT_READY?'Homework is not available yet.':<>{error} <button type="button" onClick={()=>void load()}>Try again</button></>}</p>}
+    {data && !data.length && <p>Choose questions or lab activities, set when the link expires, and share it with your pupils.</p>}
+    {data && data.length>0 && !open.length && <p>No open homework. Earlier work and marks are under Homework.</p>}
+    {open.slice(0,5).map(s=><Link className="hub-line" key={s.id} to={'/teacher/assignments/'+s.id}>
+      <span><b>{s.title}</b><small>{s.class??'Anyone with the link'} · {timeLeft(Date.parse(s.expires_at)-Date.now())}</small></span>
+      <span>{s.submitted}{s.pupils?'/'+s.pupils:''} handed in</span><ArrowRight size={18}/>
+    </Link>)}
+    {data && data.length>0 && <Link to="/teacher/assignments">See all homework</Link>}
   </section>;
 }
 
@@ -84,7 +104,7 @@ export function TeacherOverview({data,status,refresh}:Props) {
         </>:<p>No sessions started during this period. Start a whiteboard or live game, or choose a wider date range.</p>}
       </>}
     </section>
-    {data ? <>{status}<ClassOverview data={data}/></> : <details className="hub-info"><summary>Class assignments · setup and availability</summary>{status}</details>}
+    {!classroomEnabled ? <HomeworkOverview/> : data ? <>{status}<ClassOverview data={data}/></> : <details className="hub-info"><summary>Class assignments · setup and availability</summary>{status}</details>}
     {selector}
     {cs?<CSTopics teacher history={{}}/>:<Revision teacher/>}
   </div>

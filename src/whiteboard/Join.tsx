@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   CheckCircle2,
@@ -22,6 +22,7 @@ import { ClockTimer } from './Timer';
 import './whiteboard.css';
 
 const SEAT = 'itcraft.wb.seat';
+type Account = 'none' | 'pupil' | 'teacher';
 type Seat = { token: string; name: string; title: string };
 
 function readSeat(): Seat | null {
@@ -39,9 +40,11 @@ function readSeat(): Seat | null {
 export default function JoinWhiteboard({
   client,
   displayName = '',
+  account = 'none',
 }: {
   client: SupabaseClient | null;
   displayName?: string;
+  account?: Account;
 }) {
   const [seat, setSeat] = useState<Seat | null>(readSeat);
   const [notice, setNotice] = useState('');
@@ -64,6 +67,7 @@ export default function JoinWhiteboard({
           client={client}
           notice={notice}
           suggested={displayName}
+          account={account}
           onJoin={(s) => {
             localStorage.setItem(SEAT, JSON.stringify(s));
             setNotice('');
@@ -79,14 +83,17 @@ function JoinForm({
   client,
   notice,
   suggested,
+  account,
   onJoin,
 }: {
   client: SupabaseClient | null;
   notice: string;
   suggested: string;
+  account: Account;
   onJoin: (s: Seat) => void;
 }) {
-  const { search } = useLocation();
+  const location = useLocation();
+  const { search } = location;
   const [code, setCode] = useState(() =>
     (new URLSearchParams(search).get('code') || '')
       .replace(/\D/g, '')
@@ -162,6 +169,21 @@ function JoinForm({
         <button className="wb-btn primary big" disabled={busy}>
           {busy ? 'Joining…' : 'Join'}
         </button>
+        {account === 'pupil' && (
+          <small>
+            You are signed in, so this whiteboard is saved to your dashboard.
+          </small>
+        )}
+        {account === 'none' && (
+          <small>
+            You can join without an account. To keep your answers on your
+            dashboard,{' '}
+            <Link to="/login" state={{ destination: location }}>
+              sign in first
+            </Link>
+            .
+          </small>
+        )}
       </form>
     </main>
   );
