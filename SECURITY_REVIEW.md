@@ -40,7 +40,8 @@ These were checked and are working. They were left as they are.
 | Answer keys | Stay on the server until release. None of the 597 questions is in the website files. |
 | Storage | One bucket, for question pictures. Public to read, administrators only to upload, 2 MB, pictures only. |
 | Realtime | Messages say only "something changed", on long random channel names. The data itself is fetched through the checked functions. |
-| Credentials | Only the project address and the publishable key are in the site. Both are meant to be public. No secret key was found in the current files. |
+| Credentials | Only the project address and the publishable key are in the site. Both are meant to be public. No secret key was found in the current files or in any of the 150 commits checked, including old branches. |
+| Repository | GitHub secret scanning and push protection are on. Nobody has forked the repository. |
 | Domain | `http://itcraftlab.uk` and `https://www` each reach the main address in one step. `http://www` takes two, which is normal when each step stays secure. No loops. HSTS is on for one year. |
 
 ## 2. Confirmed configuration issues
