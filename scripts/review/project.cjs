@@ -32,7 +32,11 @@ const assert = require('node:assert/strict'),
   const btn = (name, q = p) =>
       q.getByRole('button', { name, exact: true }).first(),
     link = (name, q = p) => q.getByRole('link', { name, exact: true }).first();
-  const shot = async (label) => console.log(label);
+  const shot = async (label) => {
+    console.log(label);
+    if (process.env.SHOTS)
+      await p.screenshot({ path: `${process.env.SHOTS}/${project}-${label}.png` });
+  };
   async function query(text) {
     const editor = p.getByLabel('Write your SQL');
     await editor.click();
@@ -45,7 +49,9 @@ const assert = require('node:assert/strict'),
     await go('project/' + project);
     await shot('19-project');
     await btn('Start building').click();
-    await link('Open FormCraft').click();
+    // The task card stays beside the studio and ticks fields as they are built.
+    const guide = p.getByRole('complementary', { name: 'Project instructions' });
+    await guide.getByText('Your task:').waitFor();
     const f = p.frameLocator('iframe');
     await f.locator('[data-type=text].tool-item').click();
     await f.locator('#setLabel').fill(canteen ? 'Student Name' : 'First Name');
@@ -70,11 +76,17 @@ const assert = require('node:assert/strict'),
     await f.getByLabel('Screen name').fill('Welcome');
     await f.locator('select[name=template]').selectOption('Welcome');
     await btn('Create screen', f).click();
+    assert.equal(
+      await guide.locator('.project-items [data-ok=true]').count(),
+      values.length + 1,
+    );
     await shot('16-screens');
     await btn('Registration', f).click();
     await btn('Switch theme').click();
     await shot('22-dark-form');
     await btn('Switch theme').click();
+    await btn('Check requirements').click();
+    await p.getByText('Requirements met.').waitFor();
     await link('SQLCraft').click();
     await p.getByText('SQLite ready').waitFor();
     await btn('Create database').click();
@@ -94,7 +106,7 @@ const assert = require('node:assert/strict'),
     );
     await p.locator('summary').filter({ hasText: table }).waitFor();
     // Bind each input (Push) to its column, then wire the button in Backend.
-    await link('FormCraft').click();
+    await link('Studio').click();
     await p.waitForTimeout(800);
     await f.locator('#screens').getByRole('button', { name: /Registration/ }).click();
     const fieldLabels = [canteen ? 'Student Name' : 'First Name', ...labels];
@@ -119,7 +131,7 @@ const assert = require('node:assert/strict'),
     await link('Connections').click();
     await p.getByRole('heading', { name: 'Database connections' }).waitFor();
     await shot('18-mapping');
-    await link('FormCraft').click();
+    await link('Studio').click();
     await p.waitForTimeout(800);
     await f.locator('#screens').getByRole('button', { name: /Registration/ }).click();
     await f.locator('[data-tab=test]').click();
@@ -170,7 +182,7 @@ const assert = require('node:assert/strict'),
     await p.reload();
     for (let n = 2; n <= 10; n++) {
       await p
-        .locator('.project-body >aside a')
+        .locator('.project-stages a')
         .nth(n - 1)
         .click();
       if (n === 10) {
@@ -182,6 +194,7 @@ const assert = require('node:assert/strict'),
         await btn('Check requirements').click();
         await p.getByText('Requirements met.').waitFor();
       }
+      await shot('stage-' + n);
       console.log('verified step', n);
     }
     await p.reload();
@@ -191,7 +204,7 @@ const assert = require('node:assert/strict'),
   } catch (e) {
     console.error(e.message);
     console.log((await p.locator('body').innerText()).slice(-600));
-    await p.screenshot({ path: '/tmp/problem.png' });
+    await p.screenshot({ path: `/tmp/problem-${project}.png` });
     process.exitCode = 1;
   } finally {
     await browser.close();
