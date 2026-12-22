@@ -1,5 +1,4 @@
 import {
-  lazy,
   Suspense,
   useEffect,
   useMemo,
@@ -8,6 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import { lazyPage } from '../shared/updates';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { createWorkspace, WorkspaceContext } from '../data/workspace';
@@ -31,14 +31,21 @@ import {
 } from 'lucide-react';
 import { verificationMessages } from './startup';
 import { destination, forget, recall, remember } from './pending';
+import {
+  clearPersonalLeftovers,
+  forgetSession,
+  guestHostExpired,
+  noteAccount,
+} from './leave';
+import { useUsage } from '../shared/usage';
 import { ForgotPassword } from './ForgotPassword';
 import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
 
-const JoinGame = lazy(() => import('../live/JoinGame'));
-const JoinWhiteboard = lazy(() => import('../whiteboard/Join'));
-const WhiteboardHost = lazy(() => import('../whiteboard/Host'));
-const WhiteboardProjector = lazy(() => import('../whiteboard/Projector'));
+const JoinGame = lazyPage(() => import('../live/JoinGame'));
+const JoinWhiteboard = lazyPage(() => import('../whiteboard/Join'));
+const WhiteboardHost = lazyPage(() => import('../whiteboard/Host'));
+const WhiteboardProjector = lazyPage(() => import('../whiteboard/Projector'));
 
 const protectedPath = /^\/(account|dashboard|workspace|teacher)(\/|$)/;
 const verificationUrl = () => window.location.origin + window.location.pathname;
@@ -59,6 +66,7 @@ export function AuthGate({
   const returnHome = useRef<(() => void) | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  useUsage(location.pathname);
   const verified = session?.user.email_confirmed_at ? session.user : null;
   const profileReady = true;
   const user = verified && !verified.is_anonymous ? verified : null;
@@ -102,6 +110,10 @@ export function AuthGate({
     if (!authClient) return;
     const { data } = authClient.auth.onAuthStateChange((event, current) => {
       setRestored(event === 'INITIAL_SESSION' && !!current);
+      if (current && !current.user.is_anonymous) noteAccount(current.user.id);
+      // Supabase asks for no other auth call inside this callback.
+      if (event === 'INITIAL_SESSION' && guestHostExpired(current?.user))
+        setTimeout(() => void authClient.auth.signOut({ scope: 'local' }), 0);
       setSession(current);
       // Local logout fires before the server finishes revoking the session.
       // Navigate only on this transition so a later response cannot interrupt
@@ -251,10 +263,19 @@ export function AuthGate({
     setSignOutError(false);
     try {
       const { error } = await authClient.auth.signOut({ scope: 'local' });
-      if (error) setSignOutError(true);
-      else returnHome.current?.();
+      if (error) throw error;
+      clearPersonalLeftovers();
+      returnHome.current?.();
     } catch {
-      setSignOutError(true);
+      // Offline: end the session on this computer without the server.
+      forgetSession();
+      clearPersonalLeftovers();
+      if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token/.test(k)))
+        setSignOutError(true);
+      else {
+        window.location.hash = '#/';
+        window.location.reload();
+      }
     } finally {
       returnHome.current = null;
       setSigningOut(false);
@@ -305,6 +326,10 @@ export function AuthGate({
                       workspace.clearTemporary();
                     }
                     start(null);
+                    // A guest whiteboard host also has a temporary sign-in.
+                    if (session?.user.is_anonymous)
+                      void authClient?.auth.signOut({ scope: 'local' });
+                    clearPersonalLeftovers();
                     navigate('/');
                   }}
                 >

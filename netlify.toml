@@ -4,6 +4,10 @@
 
 [build.environment]
   NODE_VERSION = "24"
+  # Anonymous usage counts stay off until this is "true". Apply the migration
+  # 20261222150000_usage_counts.sql first. It also adds a section to the
+  # privacy notice.
+  VITE_USAGE_COUNTS = "false"
 
 # --- Sensitive and source paths --------------------------------------------
 # Only the built dist/ folder is published, so these files are not deployed
@@ -65,11 +69,48 @@
   force = true
 
 # --- Headers ----------------------------------------------------------------
+# The Content-Security-Policy is set per page, never on "/*". If two rules for
+# one path both sent a policy, a browser would enforce both at once.
+#
+# To try a policy without enforcing it, rename that rule's header to
+# Content-Security-Policy-Report-Only. Problems then only appear in the
+# browser console and nothing is blocked.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    # FormCraft Studio frames a page of this site, so same-origin is allowed.
+    X-Frame-Options = "SAMEORIGIN"
+    Cross-Origin-Opener-Policy = "same-origin"
+    # Camera and microphone stay available to this site for future activities.
+    # The browser still asks the user first.
+    Permissions-Policy = "camera=(self), microphone=(self), fullscreen=(self), clipboard-write=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()"
+
+# The app itself. Routes live after the "#", so these are its only two paths.
+# If the Supabase project changes, change its address here as well.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tcvpvmbsnlkhbaxwwcbd.supabase.co; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://tcvpvmbsnlkhbaxwwcbd.supabase.co wss://tcvpvmbsnlkhbaxwwcbd.supabase.co; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tcvpvmbsnlkhbaxwwcbd.supabase.co; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://tcvpvmbsnlkhbaxwwcbd.supabase.co wss://tcvpvmbsnlkhbaxwwcbd.supabase.co; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+
+# FormCraft Studio's sandboxed frame. It never uses the network.
+[[headers]]
+  for = "/formcraft/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+
+# CyberCraft missions are single files with inline scripts, so inline scripts
+# are allowed here only. They cannot contact any server.
+[[headers]]
+  for = "/cybercraft/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 
 [[headers]]
   for = "/robots.txt"
@@ -81,11 +122,10 @@
   [headers.values]
     Content-Type = "application/xml; charset=utf-8"
 
-# Hashed build files never change, so browsers and crawlers can cache them.
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+# Long-term caching for /assets is NOT set here. A rule for "/assets/*" also
+# matches files that do not exist, so browsers kept the "not found" answer for
+# a year. The build writes one rule per real file to dist/_headers instead
+# (see vite.config.ts), and a missing file is never cached.
 
 # Keep the 404 page itself out of search results.
 [[headers]]

@@ -5,12 +5,12 @@
 //   CHROME=/usr/bin/google-chrome node scripts/review/live.mjs
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
-import { database, signUp } from './db.mjs';
+import { database, signUpTeacher } from './db.mjs';
 
 const SHOTS = process.env.SHOTS || '/tmp/shots';
 const url = process.env.URL || 'http://localhost:4260/#/';
 const db = await database();
-const teacher = await signUp(db, 'teacher@example.test', { account_type: 'teacher', display_name: 'Test Teacher' });
+const teacher = await signUpTeacher(db, 'teacher@example.test', { display_name: 'Test Teacher' });
 
 // One PGlite connection: run calls one at a time with the caller's identity.
 let queue = Promise.resolve();
@@ -64,7 +64,7 @@ async function context(asTeacher) {
             id,
             email: 'teacher@example.test',
             email_confirmed_at: new Date().toISOString(),
-            app_metadata: {},
+            app_metadata: { itcraft_role: 'teacher' },
             user_metadata: { display_name: 'Test Teacher' },
           },
         }),

@@ -16,6 +16,7 @@ export async function database(root = path.resolve(import.meta.dirname, '../..')
       email text,
       email_confirmed_at timestamptz,
       is_anonymous boolean not null default false,
+      created_at timestamptz not null default now(),
       raw_app_meta_data jsonb default '{}'::jsonb,
       raw_user_meta_data jsonb default '{}'::jsonb);
     create function auth.uid() returns uuid language sql stable as

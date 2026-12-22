@@ -579,6 +579,8 @@ await db.query(
   "update whiteboard.rounds set timer_ends_at = (select max(submitted_at) from whiteboard.responses where round_id = $1) + interval '1 millisecond' where id = $1",
   [ms.round.id],
 );
+// Without this pause the next answer could land inside that millisecond.
+await new Promise((done) => setTimeout(done, 25));
 await P(() =>
   call('submit', {
     token: mB.token,

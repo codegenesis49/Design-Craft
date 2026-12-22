@@ -14,6 +14,7 @@ import './enhancements.css';
 import App from './App';
 import { startAuth } from './auth/startup';
 import { AuthGate } from './auth/AuthGate';
+import { PageBoundary } from './shared/updates';
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 root.render(
@@ -26,9 +27,11 @@ void startAuth().then((client) => {
   root.render(
     <React.StrictMode>
       <HashRouter>
-        <AuthGate authClient={client}>
-          <App />
-        </AuthGate>
+        <PageBoundary>
+          <AuthGate authClient={client}>
+            <App />
+          </AuthGate>
+        </PageBoundary>
       </HashRouter>
     </React.StrictMode>,
   );

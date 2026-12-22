@@ -2,7 +2,8 @@ import Workbook, { useScores } from './Workbook';
 import { workbookTitle } from './year11';
 import { useLearning, home } from '../learning/session';
 import { recordTask } from '../learning/record';
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { lazyPage } from '../shared/updates';
 import {
   NavLink,
   Link,
@@ -40,8 +41,8 @@ import { ColourMenu } from '../reading/colour';
 import { usePreference, validActivity, type Activity } from './preferences';
 import './learning.css';
 
-const Workspace = lazy(() => import('./Workspace'));
-const Studio = lazy(() => import('./SQLCraft'));
+const Workspace = lazyPage(() => import('./Workspace'));
+const Studio = lazyPage(() => import('./SQLCraft'));
 
 const root = '/sqlcraft';
 const links = [

@@ -1,6 +1,7 @@
 // Practical design questions: the DesignCraft editor opens inside the
 // question, beside the brief, so learners never leave the assessment.
-import { lazy, Suspense, useCallback, useRef, useState } from 'react';
+import { Suspense, useCallback, useRef, useState } from 'react';
+import { lazyPart } from '../../shared/updates';
 import { ReactFlowProvider } from '@xyflow/react';
 import { Maximize2, Minimize2, PenTool, Save } from 'lucide-react';
 import { useWorkspace } from '../../data/workspace';
@@ -12,11 +13,11 @@ import { contexts } from '../bank';
 import type { PracticalValue } from '../marking';
 import type { ResponseProps } from './Responses';
 
-const MindMapBuilder = lazy(() => import('../../components/MindMapBuilder'));
-const FlowchartBuilder = lazy(
+const MindMapBuilder = lazyPart(() => import('../../components/MindMapBuilder'));
+const FlowchartBuilder = lazyPart(
   () => import('../../components/FlowchartBuilder'),
 );
-const LayoutBuilder = lazy(() => import('../../components/LayoutBuilder'));
+const LayoutBuilder = lazyPart(() => import('../../components/LayoutBuilder'));
 const noop = () => {};
 
 export function Practical({

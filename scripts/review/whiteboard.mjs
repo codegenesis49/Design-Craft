@@ -31,7 +31,8 @@ await pool.query(`
   do $$ begin create role service_role; exception when duplicate_object then null; end $$;
   create schema auth; create schema extensions;
   create table auth.users(id uuid primary key default gen_random_uuid(), email text,
-    email_confirmed_at timestamptz, raw_app_meta_data jsonb default '{}'::jsonb,
+    email_confirmed_at timestamptz, is_anonymous boolean not null default false,
+    created_at timestamptz not null default now(), raw_app_meta_data jsonb default '{}'::jsonb,
     raw_user_meta_data jsonb default '{}'::jsonb);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
@@ -46,8 +47,8 @@ for (const f of fs
   await pool.query(fs.readFileSync(path.join(dir, f), 'utf8'));
 const teacher = (
   await pool.query(
-    `insert into auth.users(email, email_confirmed_at, raw_user_meta_data)
-     values ('teacher@example.test', now(), '{"account_type":"teacher","display_name":"Test Teacher"}') returning id`,
+    `insert into auth.users(email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
+     values ('teacher@example.test', now(), '{"itcraft_role":"teacher"}', '{"account_type":"teacher","display_name":"Test Teacher"}') returning id`,
   )
 ).rows[0].id;
 async function rpc(uid, action, payload) {
@@ -123,7 +124,7 @@ async function context(asTeacher, viewport = { width: 1440, height: 900 }) {
             id,
             email: 'teacher@example.test',
             email_confirmed_at: new Date().toISOString(),
-            app_metadata: {},
+            app_metadata: { itcraft_role: 'teacher' },
             user_metadata: { display_name: 'Test Teacher' },
           },
         }),
