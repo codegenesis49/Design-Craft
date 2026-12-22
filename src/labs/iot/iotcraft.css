@@ -12,7 +12,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
   align-items: start;
   gap: 14px;
   padding: 14px;
@@ -107,13 +107,43 @@
 .iotc .lx-panel { border: 0; padding: 0; background: transparent; max-height: none; }
 
 .iotc-view { position: sticky; top: 62px; display: flex; flex-direction: column; gap: 10px; min-width: 0; max-height: calc(100vh - 70px); overflow: auto; }
-.iotc-stage { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid var(--iotc-line); background: #1e293b; height: 56vh; min-height: 360px; flex: none; }
+.iotc-stage { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid var(--iotc-line); background: #1e293b; height: calc(100vh - 250px); min-height: 520px; flex: none; touch-action: none; }
+.iotc-view.full { background: var(--iotc-bg); padding: 12px; max-height: none; overflow: auto; }
+.iotc-view.full .iotc-stage { height: calc(100vh - 110px); }
+.iotc-view.full .iotc-readings, .iotc-view.full .iotc-log { display: none; }
+
+/* the device tray on the canvas */
+.iotc-tray { position: absolute; top: 62px; left: 10px; bottom: 10px; width: 210px; display: flex; flex-direction: column; gap: 6px; background: rgba(255, 253, 247, 0.94); border: 2px solid var(--iotc-line); border-radius: 14px; padding: 8px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); }
+.iotc-stage:not(.tray-open) .iotc-tray { bottom: auto; width: auto; }
+.iotc-tray header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.iotc-tray h4 { margin: 4px 2px 2px; font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--iotc-soft); }
+.iotc-tray ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.iotc-tray-item { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 6px; text-align: left; border: 2px solid var(--iotc-line); border-radius: 10px; background: #fff; color: var(--iotc-ink); padding: 4px 6px; cursor: grab; font-size: 0.82em; line-height: 1.25; user-select: none; touch-action: none; }
+.iotc-tray-item:hover, .iotc-tray-item:focus-visible { border-color: var(--iotc-accent); }
+.iotc-tray-item.on { border-color: #f59e0b; background: #fffbeb; }
+.iotc-tray-item.done { opacity: 0.5; cursor: not-allowed; }
+.iotc-tray-ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; }
+.iotc-tray-item.k-sensor .iotc-tray-ico { background: #0284c7; }
+.iotc-tray-item.k-actuator .iotc-tray-ico { background: #ea580c; }
+.iotc-tray-item.k-network .iotc-tray-ico { background: #7c3aed; }
+.iotc-tray-item.k-cloud .iotc-tray-ico { background: #475569; }
+.iotc-tray-item.k-app .iotc-tray-ico { background: #0d9488; }
+.iotc-tray-n { min-width: 22px; height: 22px; border-radius: 999px; background: var(--iotc-accent); color: #fff; font-weight: 700; font-size: 0.85em; display: grid; place-items: center; padding: 0 5px; }
+.iotc-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(12px, 12px); display: flex; align-items: center; gap: 6px; background: #0f172a; color: #fff; padding: 6px 12px; border-radius: 10px; font-family: Lexend, 'Segoe UI', sans-serif; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+.iotc-banner { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: #0f172a; color: #fff; padding: 6px 8px 6px 16px; border-radius: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); max-width: calc(100% - 260px); }
+.iotc-banner.soft { background: rgba(21, 128, 61, 0.95); padding: 8px 16px; }
+.iotc-banner .iotc-btn { min-height: 34px; padding: 2px 10px; }
+.iotc-cam button.on { background: #facc15; }
+.iotc-placing { background: #fffbeb; border: 2px solid #f59e0b; border-radius: 12px; padding: 10px; }
+.iotc-placing ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.iotc-placing .iotc-btn { min-height: 36px; padding: 2px 10px; font-size: 0.9em; }
+.iotc-row-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .iotc-canvas { position: absolute; inset: 0; }
 .iotc-canvas.loading { display: grid; place-items: center; font-weight: 600; }
 .iotc-clock { position: absolute; top: 10px; left: 10px; background: rgba(15, 23, 42, 0.82); color: #fff; font-weight: 700; font-size: 1.4em; padding: 2px 14px; border-radius: 12px; font-variant-numeric: tabular-nums; }
 .iotc-cam { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; }
 .iotc-cam button { width: 40px; height: 40px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.9); color: var(--iotc-ink); display: grid; place-items: center; cursor: pointer; }
-.iotc-info { position: absolute; left: 10px; bottom: 10px; width: min(320px, calc(100% - 20px)); background: var(--iotc-card); border: 2px solid var(--iotc-line); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.iotc-info { position: absolute; right: 10px; bottom: 10px; width: min(320px, calc(100% - 20px)); background: var(--iotc-card); border: 2px solid var(--iotc-line); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
 .iotc-info strong { display: block; font-size: 1.05em; padding-right: 36px; }
 .iotc-info .iotc-close { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; color: var(--iotc-ink); display: grid; place-items: center; cursor: pointer; }
 .iotc-info small { display: block; color: var(--iotc-soft); }
@@ -143,7 +173,8 @@
   .iotc { grid-template-columns: 1fr; }
   .iotc-steps { order: 2; }
   .iotc-view { position: static; max-height: none; overflow: visible; }
-  .iotc-stage { height: 50vh; min-height: 320px; }
+  .iotc-stage { height: 70vh; min-height: 420px; }
+  .iotc-tray { width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .iotc * { transition: none !important; animation: none !important; }
