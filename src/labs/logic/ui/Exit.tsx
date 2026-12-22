@@ -36,6 +36,7 @@ const dropNot = (a: Ast): Ast | null => {
 
 /** Builds one diagnostic question for a challenge (the same one each time). */
 export function exitQuestion(c: Challenge): Question {
+  if (c.exit) return c.exit;
   const exp = expectedAst(c);
   const L = letters(c);
   const out = outputDef(c);

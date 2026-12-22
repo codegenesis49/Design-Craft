@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { CheckCircle2, Play } from 'lucide-react';
 import { LabShell } from '../shell';
+import { useLearning } from '../../learning/session';
+import { ChallengeSourceContext, useChallengeCatalogue } from './remote';
 import { CheckPanel } from '../core/CheckPanel';
 import { useArtefact, useProgress } from '../core/store';
 import type { FeedbackPolicy, MarkResult, Mode } from '../core/activity';
@@ -151,7 +153,10 @@ function ScenarioPage() {
 }
 
 export default function LogicCraftApp() {
+  const { client } = useLearning();
+  const source = useChallengeCatalogue(client);
   return (
+    <ChallengeSourceContext.Provider value={source}>
     <Routes>
       <Route index element={<Hub />} />
       <Route path="learn" element={<Learn />} />
@@ -169,5 +174,6 @@ export default function LogicCraftApp() {
       <Route path="progress" element={<ProgressPage />} />
       <Route path=":id" element={<ScenarioPage />} />
     </Routes>
+    </ChallengeSourceContext.Provider>
   );
 }

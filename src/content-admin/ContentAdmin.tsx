@@ -35,6 +35,7 @@ import { ImportPage } from './Import';
 import { Papers } from './Papers';
 import { Questions } from './Questions';
 import { Scenarios, Structure } from './Setup';
+import { LogicChallenges } from './LogicChallenges';
 
 const ROOT = '/content-admin';
 const TABS = [
@@ -42,6 +43,7 @@ const TABS = [
   ['papers', 'Papers'],
   ['flashcards', 'Flashcards'],
   ['scenarios', 'Scenarios'],
+  ['logiccraft', 'LogicCraft'],
   ['coverage', 'Coverage'],
   ['import', 'Import'],
   ['history', 'History'],
@@ -222,6 +224,7 @@ function Dashboard() {
                 element={<HistoryPage onOpen={openRevision} />}
               />
               <Route path={ROOT + '/structure'} element={<Structure />} />
+              <Route path={ROOT + '/logiccraft'} element={<LogicChallenges />} />
               <Route
                 path="*"
                 element={<Navigate replace to={to('questions')} />}

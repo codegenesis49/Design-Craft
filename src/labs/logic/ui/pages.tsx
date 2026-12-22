@@ -9,6 +9,7 @@ import { LabShell } from '../../shell';
 import { useArtefact, useProgress } from '../../core/store';
 import type { Mode } from '../../core/activity';
 import { useLearning, teacher as isTeacher } from '../../../learning/session';
+import { useChallengeSource } from '../remote';
 import {
   CHALLENGES, challengeActivity, challengeById, expectedAst, expectedText, letters, markChallenge, outputDef, startCircuit, varDefs, type Challenge,
   type ChallengeResult, type ChallengeWork, type Tier,
@@ -183,6 +184,8 @@ export function ChallengeList() {
 export function ChallengePage() {
   const { n = '' } = useParams();
   const c = challengeById(n);
+  const source = useChallengeSource();
+  if (!c && source === 'loading') return <p className="lx-pad" role="status">Loading the challenge…</p>;
   if (!c) return <p className="lx-pad">Challenge not found. <Link to="/systemscraft/logic/challenges">All challenges</Link></p>;
   return <ChallengePlayer key={c.id} c={c} />;
 }

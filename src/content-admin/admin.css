@@ -559,3 +559,45 @@ button.ca-open:hover strong {
     flex-wrap: wrap;
   }
 }
+/* LogicCraft challenges */
+.lc-admin-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.lc-admin-list button.ca-open:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.lc-admin-tags {
+  display: flex;
+  gap: 0.4em;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.lc-admin-inputs {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.6em 1em;
+  display: grid;
+  gap: 0.3em;
+}
+.lc-admin-table {
+  margin-top: 1em;
+}
+.lc-admin-table td,
+.lc-admin-table th {
+  min-width: 0 !important;
+  text-align: center !important;
+}
+.lc-admin-problems {
+  margin: 1em 0 0;
+  padding-left: 2em;
+}
+.lc-admin-history > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+}
