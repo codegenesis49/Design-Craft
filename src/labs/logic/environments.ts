@@ -17,7 +17,25 @@ export type EnvVar = {
 
 export type EnvOutput = { id: string; type: string; label: string; on: string; off: string };
 
-export type EnvId = 'bench' | 'streetlight' | 'alarm' | 'supermarket' | 'greenhouse' | 'classroom' | 'themepark' | 'car' | 'vending';
+export type EnvId =
+  | 'bench'
+  | 'streetlight'
+  | 'alarm'
+  | 'supermarket'
+  | 'greenhouse'
+  | 'classroom'
+  | 'themepark'
+  | 'car'
+  | 'vending'
+  | 'garden'
+  | 'petfeeder'
+  | 'railway'
+  | 'stadium'
+  | 'smartroom'
+  | 'crossing'
+  | 'restaurant'
+  | 'firealarm'
+  | 'bedroom';
 
 export type Environment = {
   id: EnvId;
@@ -33,21 +51,22 @@ const o = (id: string, type: string, label: string, on: string, off: string): En
 export const ENVIRONMENTS: Record<EnvId, Environment> = {
   bench: {
     id: 'bench',
-    title: 'Electronics bench',
-    blurb: 'Switches, a pressure pad, a light sensor, a bulb and an LED on a workbench.',
+    // Kept as 'bench' so saved projects and progress still open; shown as a home.
+    title: 'Home',
+    blurb: 'A living room with wall switches, a ceiling light, a night-light LED, a doormat pad and a light sensor on the window.',
     vars: [
-      v('A', 'switch', 'Switch A', 'switch A is on', 'switch A is off'),
-      v('B', 'switch', 'Switch B', 'switch B is on', 'switch B is off'),
-      v('C', 'switch', 'Switch C', 'switch C is on', 'switch C is off'),
-      v('weight', 'pressure', 'Pressure pad', 'someone stands on the pad', 'nobody is on the pad'),
-      v('bright', 'light', 'Light sensor', 'it is bright', 'it is dark'),
+      v('A', 'switch', 'Wall switch A', 'switch A is on', 'switch A is off'),
+      v('B', 'switch', 'Wall switch B', 'switch B is on', 'switch B is off'),
+      v('C', 'switch', 'Wall switch C', 'switch C is on', 'switch C is off'),
+      v('weight', 'pressure', 'Doormat pad', 'someone stands on the doormat', 'nobody is on the doormat'),
+      v('bright', 'light', 'Window light sensor', 'it is bright outside', 'it is dark outside'),
     ],
-    outputs: [o('lamp', 'lamp', 'Bulb', 'lights up', 'stays off'), o('led', 'led', 'LED', 'lights up', 'stays off')],
+    outputs: [o('lamp', 'lamp', 'Ceiling light', 'lights up', 'stays off'), o('led', 'led', 'Night-light LED', 'lights up', 'stays off')],
   },
   streetlight: {
     id: 'streetlight',
     title: 'Smart streetlight',
-    blurb: 'A street with houses, a streetlight, a motion sensor and a light sensor. A cat, a pedestrian and a cyclist pass by.',
+    blurb: 'A street with houses, a streetlight, a motion sensor and a darkness sensor. A cat, a pedestrian and a cyclist pass by.',
     vars: [
       v('dark', 'ldr', 'Darkness sensor', 'it is dark', 'it is daylight'),
       v('motion', 'pir', 'Motion sensor', 'movement is detected', 'nothing is moving'),
@@ -78,8 +97,9 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
   supermarket: {
     id: 'supermarket',
     title: 'Supermarket doors',
-    blurb: 'Sliding doors with a motion sensor on each side, an opening-hours switch and a maintenance lock.',
+    blurb: 'Sliding doors with a motion sensor, side sensors, an opening-hours switch and a maintenance lock. Shoppers come and go with their bags.',
     vars: [
+      v('motion', 'pir', 'Door motion sensor', 'someone approaches the door', 'nobody is near the door'),
       v('shop', 'timer', 'Opening hours timer', 'the shop is open', 'the shop is closed'),
       v('outside', 'proximity', 'Outside sensor', 'a customer approaches from outside', 'nobody is outside'),
       v('inside', 'proximity', 'Inside sensor', 'a customer approaches from inside', 'nobody is inside the doorway'),
@@ -120,10 +140,10 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
   },
   themepark: {
     id: 'themepark',
-    title: 'Theme park ride',
-    blurb: 'A rollercoaster car with a safety barrier, seat restraints, an operator start button and an emergency stop.',
+    title: 'Rollercoaster',
+    blurb: 'A rollercoaster station: passengers board, the gate closes, restraints lock and the operator presses start. An emergency stop overrides everything.',
     vars: [
-      v('barrier', 'doorsensor', 'Barrier sensor', 'the safety barrier is closed', 'the safety barrier is open'),
+      v('barrier', 'doorsensor', 'Gate sensor', 'the station gate is closed', 'the station gate is open'),
       v('restraint', 'pressure', 'Restraint sensor', 'every restraint is locked', 'a restraint is not locked'),
       v('operator', 'button', 'Operator button', 'the operator presses start', 'the operator has not pressed start'),
       v('estop', 'switch', 'Emergency stop', 'the emergency stop is pressed', 'the emergency stop is not pressed'),
@@ -133,7 +153,7 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
   car: {
     id: 'car',
     title: 'Smart car',
-    blurb: 'A car dashboard with a driver, engine, seat belt sensor, door sensor, headlights and a warning light.',
+    blurb: 'Inside a car: a driver, the ignition, a seat belt sensor, a door sensor, headlights and a dashboard warning light.',
     vars: [
       v('engine', 'switch', 'Engine switch', 'the engine is running', 'the engine is off'),
       v('belt', 'seatbelt', 'Seat belt sensor', 'the seat belt is fastened', 'the seat belt is not fastened'),
@@ -158,6 +178,97 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
     ],
     outputs: [o('dispenser', 'dispenser', 'Dispenser', 'dispenses', 'stays still'), o('error', 'display', 'Error display', 'shows an error', 'stays blank')],
   },
+  garden: {
+    id: 'garden',
+    title: 'Smart garden',
+    blurb: 'A garden with plants, sunshine, rain clouds, a soil moisture sensor, a rain sensor and a sprinkler.',
+    vars: [
+      v('dry', 'moisture', 'Soil moisture sensor', 'the soil is dry', 'the soil is moist'),
+      v('rain', 'rain', 'Rain sensor', 'it is raining', 'it is not raining'),
+    ],
+    outputs: [o('sprinkler', 'sprinkler', 'Sprinkler', 'sprays', 'stays off')],
+  },
+  petfeeder: {
+    id: 'petfeeder',
+    title: 'Automatic pet feeder',
+    blurb: 'A kitchen with a dog, a food bowl and a feeder. A pet sensor sees the dog and a bowl sensor checks for food.',
+    vars: [
+      v('pet', 'proximity', 'Pet sensor', 'the dog is at the bowl', 'the dog is not at the bowl'),
+      v('empty', 'beam', 'Bowl sensor', 'the bowl is empty', 'there is food in the bowl'),
+    ],
+    outputs: [o('feeder', 'dispenser', 'Food dispenser', 'dispenses food', 'stays closed')],
+  },
+  railway: {
+    id: 'railway',
+    title: 'Railway level crossing',
+    blurb: 'A road crossing a railway, with track sensors on both sides, warning lights, barriers and waiting cars.',
+    vars: [
+      v('left', 'proximity', 'Left track sensor', 'a train approaches from the left', 'no train on the left'),
+      v('right', 'proximity', 'Right track sensor', 'a train approaches from the right', 'no train on the right'),
+    ],
+    outputs: [o('crossing', 'crossing', 'Warning lights and barriers', 'flash and lower', 'stay up')],
+  },
+  stadium: {
+    id: 'stadium',
+    title: 'Football stadium',
+    blurb: 'A football pitch with players, spectators, floodlights, a darkness sensor and a match switch.',
+    vars: [
+      v('dark', 'ldr', 'Darkness sensor', 'it is dark', 'it is daylight'),
+      v('match', 'timer', 'Match switch', 'a match is in progress', 'no match is being played'),
+    ],
+    outputs: [o('floodlights', 'lamp', 'Floodlights', 'switch on', 'stay off')],
+  },
+  smartroom: {
+    id: 'smartroom',
+    title: 'Smart window',
+    blurb: 'A room that warms up in the sun, with a temperature sensor, a rain sensor and a motorised window.',
+    vars: [
+      v('hot', 'thermo', 'Temperature sensor', 'the room is too hot', 'the room is cool enough'),
+      v('rain', 'rain', 'Rain sensor', 'it is raining', 'it is not raining'),
+    ],
+    outputs: [o('window', 'smartwindow', 'Smart window', 'opens', 'stays closed')],
+  },
+  crossing: {
+    id: 'crossing',
+    title: 'School crossing',
+    blurb: 'A pedestrian crossing outside a school with a push button, a traffic-stopped sensor and a green-figure signal.',
+    vars: [
+      v('button', 'button', 'Crossing button', 'the button has been pressed', 'the button has not been pressed'),
+      v('stopped', 'pressure', 'Traffic sensor', 'the traffic has stopped', 'traffic is moving'),
+    ],
+    outputs: [o('walk', 'crossing', 'Green figure signal', 'shows the green figure', 'shows the red figure')],
+  },
+  restaurant: {
+    id: 'restaurant',
+    title: 'Restaurant door',
+    blurb: 'A restaurant on a high street in the evening, with an automatic door, a motion sensor above it and an OPEN sign that staff switch on and off.',
+    vars: [
+      v('motion', 'pir', 'Door motion sensor', 'someone is moving near the door', 'nobody is near the door'),
+      v('open', 'switch', 'Open sign switch', 'the restaurant is open', 'the restaurant is closed'),
+    ],
+    outputs: [o('doors', 'autodoor', 'Automatic door', 'opens', 'stays closed')],
+  },
+  firealarm: {
+    id: 'firealarm',
+    title: 'Fire alarm',
+    blurb: 'A school food technology room with a smoke sensor and a heat sensor on the ceiling, a fire alarm bell and a fire exit.',
+    vars: [
+      v('smoke', 'smoke', 'Smoke sensor', 'smoke is detected', 'the air is clear'),
+      v('hot', 'thermo', 'Heat sensor', 'the ceiling is very hot', 'the temperature is normal'),
+      v('test', 'button', 'Test button', 'the caretaker presses the test button', 'the test button is not pressed'),
+    ],
+    outputs: [o('bell', 'siren', 'Fire alarm bell', 'rings', 'stays silent')],
+  },
+  bedroom: {
+    id: 'bedroom',
+    title: 'Alarm clock',
+    blurb: 'A bedroom before dawn. Someone is fast asleep next to an alarm clock with a wake-up time and a snooze button.',
+    vars: [
+      v('time', 'timer', 'Wake-up time reached', 'it is 7:00 or later', 'it is before 7:00'),
+      v('snooze', 'button', 'Snooze button', 'snooze is on', 'snooze is off'),
+    ],
+    outputs: [o('alarm', 'buzzer', 'Alarm buzzer', 'rings', 'stays silent')],
+  },
 };
 
 export const envVar = (env: EnvId, id: string) => ENVIRONMENTS[env].vars.find((x) => x.id === id);
@@ -165,7 +276,7 @@ export const envVar = (env: EnvId, id: string) => ENVIRONMENTS[env].vars.find((x
 // ---------------------------------------------------------------------------
 // Streetlight world
 
-export type Walker = { id: number; kind: 'cat' | 'pedestrian' | 'bicycle'; x: number; speed: number };
+export type Walker = { id: number; kind: 'cat' | 'pedestrian' | 'bicycle' | 'car'; x: number; speed: number };
 export type StreetState = {
   t: number;
   /** Light level 0-100 %. */
@@ -181,7 +292,18 @@ export type StreetState = {
   clouds: number;
 };
 
-export const BEAM = { from: 430, to: 610 };
+/**
+ * Street layout, in scene units, shared by the drawing and the detection
+ * logic. Walkers travel left to right, so the motion sensor sits on the
+ * streetlight pole and looks down and to the LEFT, along the pavement the
+ * walkers approach from. Anyone on the pavement between ZONE.from and ZONE.to
+ * is detected: from well before they reach the lamp until they have passed
+ * beneath it. Cars on the road are outside the sensor's view.
+ */
+export const POLE = { x: 540, top: 120, sensorY: 205, ground: 392 };
+export const ZONE = { from: 280, to: 580 };
+/** Kept for older code: the detection zone. */
+export const BEAM = ZONE;
 export const STREET_END = 900;
 
 export const street = {
@@ -197,12 +319,12 @@ export const street = {
     clouds: 0,
   }),
   release(s: StreetState, kind: Walker['kind']): StreetState {
-    const speed = kind === 'cat' ? 120 : kind === 'pedestrian' ? 80 : 240;
+    const speed = kind === 'cat' ? 120 : kind === 'pedestrian' ? 80 : kind === 'car' ? 330 : 220;
     return { ...s, walkers: [...s.walkers, { id: s.next, kind, x: -60, speed }], next: s.next + 1 };
   },
   step(s: StreetState, dt: number): StreetState {
     const diff = s.target - s.light;
-    const light = Math.abs(diff) < 1 ? s.target : s.light + Math.sign(diff) * Math.min(Math.abs(diff), 45 * dt);
+    const light = Math.abs(diff) < 1 ? s.target : s.light + Math.sign(diff) * Math.min(Math.abs(diff), 30 * dt);
     let noise = Math.max(0, s.noise - dt);
     const walkers: Walker[] = [];
     for (const w of s.walkers) {
@@ -213,13 +335,15 @@ export const street = {
     }
     return { ...s, t: s.t + dt, light, walkers, noise, clouds: (s.clouds + dt * 12) % 900 };
   },
-  inBeam: (x: number) => x >= BEAM.from && x <= BEAM.to,
+  inBeam: (x: number) => x >= ZONE.from && x <= ZONE.to,
+  /** True when the motion sensor can see this walker (pavement users inside the zone). */
+  detects: (w: Walker) => w.kind !== 'car' && street.inBeam(w.x),
   /** Sensor readings. Light is a number; the sensors apply their thresholds. */
   sense(s: StreetState): Record<string, boolean | number> {
     return {
       dark: s.light,
       bright: s.light,
-      motion: s.forced || s.walkers.some((w) => street.inBeam(w.x)),
+      motion: s.forced || s.walkers.some(street.detects),
       sound: s.noise > 0 ? 80 : 35,
       override: s.override,
     };
@@ -319,6 +443,10 @@ const READINGS: Partial<Record<EnvId, Record<string, Reading>>> = {
   greenhouse: { dry: { from: 'dry', on: 20, off: 60 }, water: { from: 'water', on: 70, off: 10 }, hot: { from: 'hot', on: 30, off: 18 } },
   classroom: { dark: { from: 'dark', on: 5, off: 90 }, hot: { from: 'hot', on: 30, off: 18 } },
   car: { dark: { from: 'dark', on: 5, off: 90 } },
+  garden: { dry: { from: 'dry', on: 20, off: 60 } },
+  smartroom: { hot: { from: 'hot', on: 30, off: 18 } },
+  stadium: { dark: { from: 'dark', on: 5, off: 90 } },
+  firealarm: { hot: { from: 'hot', on: 45, off: 21 } },
 };
 
 /** Environment values for one truth-table row of an environment. */

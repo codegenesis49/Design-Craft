@@ -9,7 +9,7 @@ function MindmapExample() {
   const twig = (x1: number, y1: number, x2: number, y2: number) => <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--border-strong)" strokeWidth={1.4} />;
   const pill = (x: number, y: number, w: number, text: string, color: string, small = false) => (
     <g>
-      <rect x={x - w / 2} y={y - (small ? 12 : 15)} width={w} height={small ? 24 : 30} rx={small ? 12 : 15} fill="#fff" stroke={color} strokeWidth={2} />
+      <rect x={x - w / 2} y={y - (small ? 12 : 15)} width={w} height={small ? 24 : 30} rx={small ? 12 : 15} fill="var(--tint-card)" stroke={color} strokeWidth={2} />
       <text x={x} y={y + 4} textAnchor="middle" fontSize={small ? 11 : 12.5} fontWeight={600} fill="var(--ink)">{text}</text>
     </g>
   );
@@ -48,7 +48,7 @@ function FlowchartExample() {
     <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--ink-soft)" strokeWidth={1.7} markerEnd="url(#arr)" />
   );
   const label = (x: number, y: number, t: string) => (
-    <g><rect x={x - 15} y={y - 10} width={30} height={17} rx={4} fill="#fff" /><text x={x} y={y + 3} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="var(--ink)">{t}</text></g>
+    <g><rect x={x - 15} y={y - 10} width={30} height={17} rx={4} fill="var(--tint-card)" /><text x={x} y={y + 3} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="var(--ink)">{t}</text></g>
   );
   const text = (x: number, y: number, t: string, dy = 0) => (
     <text x={x} y={y + 4 + dy} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ink)">{t}</text>
@@ -60,37 +60,37 @@ function FlowchartExample() {
           <path d="M0,0 L8,4.5 L0,9 z" fill="var(--ink-soft)" />
         </marker>
       </defs>
-      <rect x={cx - 60} y={16} width={120} height={38} rx={19} fill="#fff" stroke="var(--primary)" strokeWidth={2} />
+      <rect x={cx - 60} y={16} width={120} height={38} rx={19} fill="var(--tint-card)" stroke="var(--primary)" strokeWidth={2} />
       {text(cx, 35, 'Start')}
       {arrow(cx, 54, cx, 78)}
-      <polygon points={`${cx - 95},82 ${cx + 95},82 ${cx + 75},118 ${cx - 115},118`} fill="#fff" stroke="var(--teal)" strokeWidth={2} />
+      <polygon points={`${cx - 95},82 ${cx + 95},82 ${cx + 75},118 ${cx - 115},118`} fill="var(--tint-card)" stroke="var(--teal)" strokeWidth={2} />
       {text(cx - 10, 100, 'Display welcome screen')}
       {arrow(cx, 118, cx, 142)}
-      <polygon points={`${cx - 95},146 ${cx + 95},146 ${cx + 75},182 ${cx - 115},182`} fill="#fff" stroke="var(--teal)" strokeWidth={2} />
+      <polygon points={`${cx - 95},146 ${cx + 95},146 ${cx + 75},182 ${cx - 115},182`} fill="var(--tint-card)" stroke="var(--teal)" strokeWidth={2} />
       {text(cx - 10, 164, 'Input booking code')}
       {arrow(cx, 182, cx, 206)}
-      <rect x={cx - 85} y={210} width={170} height={40} fill="#fff" stroke="var(--ink-soft)" strokeWidth={2} />
+      <rect x={cx - 85} y={210} width={170} height={40} fill="var(--tint-card)" stroke="var(--ink-soft)" strokeWidth={2} />
       {text(cx, 230, 'Check the code')}
       {arrow(cx, 250, cx, 274)}
-      <polygon points={`${cx},278 ${cx + 105},330 ${cx},382 ${cx - 105},330`} fill="#fff" stroke="var(--amber)" strokeWidth={2} />
+      <polygon points={`${cx},278 ${cx + 105},330 ${cx},382 ${cx - 105},330`} fill="var(--tint-card)" stroke="var(--amber)" strokeWidth={2} />
       {text(cx, 322, 'Is the code', 0)}{text(cx, 338, 'valid?', 0)}
       {/* No route: error, loop back to input */}
       {arrow(cx - 105, 330, 190, 330)}
       {label(275, 322, 'No')}
-      <polygon points={`110,312 210,312 195,348 95,348`} fill="#fff" stroke="var(--teal)" strokeWidth={2} />
+      <polygon points={`110,312 210,312 195,348 95,348`} fill="var(--tint-card)" stroke="var(--teal)" strokeWidth={2} />
       {text(152, 330, 'Display error')}
       {arrow(152, 312, 152, 164)}
       {arrow(152, 164, cx - 115, 164)}
       {/* Yes route */}
       {arrow(cx, 382, cx, 406)}
       {label(cx + 24, 398, 'Yes')}
-      <rect x={cx - 85} y={410} width={170} height={40} fill="#fff" stroke="var(--ink-soft)" strokeWidth={2} />
+      <rect x={cx - 85} y={410} width={170} height={40} fill="var(--tint-card)" stroke="var(--ink-soft)" strokeWidth={2} />
       {text(cx, 430, 'Retrieve the booking')}
       {arrow(cx, 450, cx, 474)}
-      <polygon points={`${cx - 95},478 ${cx + 95},478 ${cx + 75},514 ${cx - 115},514`} fill="#fff" stroke="var(--teal)" strokeWidth={2} />
+      <polygon points={`${cx - 95},478 ${cx + 95},478 ${cx + 75},514 ${cx - 115},514`} fill="var(--tint-card)" stroke="var(--teal)" strokeWidth={2} />
       {text(cx - 10, 496, 'Output the tickets')}
       {arrow(cx + 75, 496, 600, 496)}
-      <rect x={604} y={477} width={110} height={38} rx={19} fill="#fff" stroke="var(--primary)" strokeWidth={2} />
+      <rect x={604} y={477} width={110} height={38} rx={19} fill="var(--tint-card)" stroke="var(--primary)" strokeWidth={2} />
       {text(659, 496, 'End')}
     </svg>
   );
@@ -98,13 +98,13 @@ function FlowchartExample() {
 function LayoutExample({wireframe}:{wireframe:boolean}) {
   return (
     <svg viewBox="0 0 760 430" role="img" aria-label={wireframe?'Worked high-fidelity wireframe for a library search kiosk':'Worked visualisation diagram for a library event poster'} className="worked-layout">
-      <rect x="70" y="35" width="620" height="350" rx="10" fill="#fff" stroke="#8b93a7" strokeWidth="2"/>
+      <rect x="70" y="35" width="620" height="350" rx="10" fill="var(--tint-card)" stroke="#8b93a7" strokeWidth="2"/>
       {wireframe ? <>
         <rect x="70" y="35" width="620" height="62" rx="10" fill="#edf0f8"/><text x="100" y="74" fontWeight="700" fontSize="20">LIBRARY SEARCH</text>
-        <rect x="120" y="128" width="520" height="58" rx="8" fill="#fff" stroke="#8b93a7"/><text x="140" y="163" fill="#4a5268">Book title or author</text>
+        <rect x="120" y="128" width="520" height="58" rx="8" fill="var(--tint-card)" stroke="#8b93a7"/><text x="140" y="163" fill="#4a5268">Book title or author</text>
         <rect x="120" y="205" width="245" height="54" rx="8" fill="#3d5ae0"/><text x="242" y="239" textAnchor="middle" fill="#fff" fontWeight="700">Search</text>
-        <rect x="395" y="205" width="245" height="54" rx="8" fill="#fff" stroke="#3d5ae0"/><text x="517" y="239" textAnchor="middle" fill="#2b41ad" fontWeight="700">Clear</text>
-        <rect x="120" y="290" width="520" height="60" rx="8" fill="#f6f7fa"/><text x="145" y="326">Results and shelf location appear here</text>
+        <rect x="395" y="205" width="245" height="54" rx="8" fill="var(--tint-card)" stroke="#3d5ae0"/><text x="517" y="239" textAnchor="middle" fill="#2b41ad" fontWeight="700">Clear</text>
+        <rect x="120" y="290" width="520" height="60" rx="8" fill="var(--tint-page)"/><text x="145" y="326">Results and shelf location appear here</text>
       </> : <>
         <rect x="70" y="35" width="620" height="95" rx="10" fill="#263b7a"/><text x="380" y="78" textAnchor="middle" fill="#fff" fontWeight="700" fontSize="28">READING FESTIVAL</text><text x="380" y="105" textAnchor="middle" fill="#dbe4ff">Discover a new story</text>
         <rect x="105" y="160" width="220" height="150" fill="#e4f4f1" stroke="#0e8a7b"/><path d="M105 310L185 225l50 50 38-42 52 77" fill="none" stroke="#0e8a7b" strokeWidth="3"/><text x="215" y="335" textAnchor="middle" fontSize="12">Large event photograph</text>

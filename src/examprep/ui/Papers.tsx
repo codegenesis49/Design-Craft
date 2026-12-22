@@ -24,10 +24,12 @@ const SERIES_INTRO: Record<Paper['series'], string> = {
   mock: 'Exam conditions with a 90-minute timer. Answers and marks are shown only when you finish.',
   mastery:
     'Harder questions that test close distinctions, unfamiliar contexts and justified judgements.',
+  special:
+    'Papers in the Guided Exam Practice pattern: design tools first, short questions, then one scenario that builds.',
 };
 
 export const paperMarks = (p: Paper) =>
-  p.sections
+  p.visibility === 'protected' ? p.marks : p.sections
     .flatMap((s) => s.items)
     .reduce((n, id) => n + (paperItem(p, id)?.marks ?? 0), 0);
 
@@ -61,8 +63,9 @@ export function PaperLevels({
                     .filter((h) => h.paper === p.id)
                     .slice(-1)[0];
                   const marks = paperMarks(p);
-                  const to =
-                    live && !live.submittedAt
+                  const to = p.visibility === 'protected'
+                    ? `/examprep/secure/${p.id}`
+                    : live && !live.submittedAt
                       ? `/examprep/mocks/${p.id}/sit`
                       : `/examprep/mocks/${p.id}`;
                   return (
@@ -87,6 +90,11 @@ export function PaperLevels({
                             <span className="ep-pill">
                               {DIFFICULTY_LABEL[p.difficulty]} difficulty
                             </span>
+                            {p.visibility === 'protected' && (
+                              <span className="ep-pill">
+                                Answers held back
+                              </span>
+                            )}
                             {live && !live.submittedAt && (
                               <span className="ep-pill on">In progress</span>
                             )}

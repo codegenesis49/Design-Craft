@@ -70,8 +70,8 @@ const assert = require('node:assert/strict'),
       .first()
       .waitFor();
     await shot('12-workspace');
-    await btn('Light theme').click();
-    await shot('12-light');
+    await btn('Dark theme').click();
+    await shot('12-dark');
     await go('sqlcraft/j277/2');
     await query('SELECT * FROM tblMusic;');
     await btn('Submit answer').click();
@@ -80,7 +80,6 @@ const assert = require('node:assert/strict'),
     await go('project/novafest');
     await shot('19-project');
     await btn('Start building').click();
-    await link('Open FormCraft').click();
     const f = p.frameLocator('iframe');
     await f.locator('[data-type=text].tool-item').click();
     await f.locator('#setLabel').fill('First Name');

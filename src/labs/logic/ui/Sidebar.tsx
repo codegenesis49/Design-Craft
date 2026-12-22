@@ -14,22 +14,13 @@ import { expectedAst, expectedText, outputDef, rowKey, varDefs, type Challenge, 
 import { evalAst } from '../expr';
 import type { Snapshot } from '../propagation';
 import type { Selection } from './Canvas';
-import type { World } from './worlds';
+import type { World } from '../worlds/store';
 import { ExpressionStrip } from './Studio';
 import { GateSymbol } from './assets';
 
 export type Tab = 'challenge' | 'properties' | 'values' | 'expression' | 'table' | 'tests' | 'hints';
 
-const TABS: [Tab, string][] = [
-  ['challenge', 'Challenge'],
-  ['properties', 'Properties'],
-  ['values', 'Values'],
-  ['expression', 'Expression'],
-  ['table', 'Truth table'],
-  ['tests', 'Tests'],
-  ['hints', 'Hints'],
-];
-
+/** The content of one drawer tab (the drawer and its tabs belong to the studio). */
 export function Sidebar(p: {
   tab: Tab;
   setTab: (t: Tab) => void;
@@ -56,36 +47,109 @@ export function Sidebar(p: {
   onHighlight: (s: Set<string> | undefined) => void;
   outputs: Record<string, boolean | undefined>;
 }) {
-  const tabs = TABS.filter(([t]) => (p.challenge ? true : t !== 'challenge' && t !== 'tests' && t !== 'hints'));
   return (
-    <aside className="lg-sidebar" aria-label="Studio panel">
-      <div className="lg-tabs" role="tablist">
-        {tabs.map(([t, label]) => (
-          <button key={t} role="tab" aria-selected={p.tab === t} className={p.tab === t ? 'on' : ''} onClick={() => p.setTab(t)}>
-            {label}
-            {t === 'tests' && p.result && <span className={`lg-dot-score ${p.result.score === p.result.max ? 'ok' : 'fail'}`} />}
-          </button>
-        ))}
+    <div className="lg-tabpanel" role="tabpanel">
+      {p.tab === 'challenge' && p.challenge && <ChallengeTab {...p} challenge={p.challenge} />}
+      {p.tab === 'properties' && <Properties {...p} />}
+      {p.tab === 'values' && <Values {...p} />}
+      {p.tab === 'expression' && (
+        <section>
+          <h3>Boolean expression</h3>
+          <p className="lg-note">Point at part of the expression to highlight its gates and wires.</p>
+          <ExpressionStrip circuit={p.circuit} letters={p.letters} challenge={p.challenge} onHighlight={p.onHighlight} />
+          <h4>Mathematical notation (optional)</h4>
+          <ExpressionStrip circuit={p.circuit} letters={p.letters} challenge={p.challenge} onHighlight={p.onHighlight} notation="math" />
+          <p className="lg-note">A · B means A AND B, A + B means A OR B and ¬A means NOT A.</p>
+        </section>
+      )}
+      {p.tab === 'table' && <TableTab {...p} />}
+      {p.tab === 'tests' && p.challenge && <TestsTab {...p} challenge={p.challenge} />}
+      {p.tab === 'hints' && p.challenge && <HintsTab {...p} challenge={p.challenge} />}
+    </div>
+  );
+}
+
+/** Full challenge information, shown under the instruction bar when "Details" is open. */
+export function ChallengeDetails({
+  challenge: c,
+  def,
+  mode,
+  setMode,
+  result,
+  tested,
+  teacher,
+}: {
+  challenge: Challenge;
+  def: ActivityDefinition<any> | null;
+  mode: Mode;
+  setMode?: (m: Mode) => void;
+  result: ChallengeResult | null;
+  tested: string[];
+  teacher: boolean;
+  next: { to: string; title: string } | null;
+}) {
+  const vars = varDefs(c);
+  const out = outputDef(c);
+  const guided = mode === 'guided' || mode === 'demonstration';
+  return (
+    <div className="lg-details">
+      <div>
+        <span className="lg-kicker">
+          Challenge {c.n} · {c.tier === 'mastery' ? 'advanced' : c.tier} · about {c.minutes} min
+        </span>
+        <p className="lg-brief">{c.brief}</p>
+        <h4>What each input means</h4>
+        <ul className="lg-meanings">
+          {vars.map((v, i) => (
+            <li key={v.id}>
+              <b>{String.fromCharCode(65 + i)}</b> = 1 when {v.on}. {guided && <span>({v.label})</span>}
+            </li>
+          ))}
+          <li className="out">
+            <b>Q</b> = the {out.label.toLowerCase()} ({out.on} on 1)
+          </li>
+        </ul>
+        {c.given === 'expression' && <p className="lg-given">Q = {expectedText(c)}</p>}
+        {c.given === 'table' && <GivenTable c={c} />}
+        {mode === 'demonstration' && c.given === undefined && <p className="lg-given teacher">Model answer (teacher view): Q = {expectedText(c)}</p>}
       </div>
-      <div className="lg-tabpanel" role="tabpanel">
-        {p.tab === 'challenge' && p.challenge && <ChallengeTab {...p} challenge={p.challenge} />}
-        {p.tab === 'properties' && <Properties {...p} />}
-        {p.tab === 'values' && <Values {...p} />}
-        {p.tab === 'expression' && (
-          <section>
-            <h3>Boolean expression</h3>
-            <p className="lg-note">Point at part of the expression to highlight its gates and wires.</p>
-            <ExpressionStrip circuit={p.circuit} letters={p.letters} challenge={p.challenge} onHighlight={p.onHighlight} />
-            <h4>Mathematical notation (optional)</h4>
-            <ExpressionStrip circuit={p.circuit} letters={p.letters} challenge={p.challenge} onHighlight={p.onHighlight} notation="math" />
-            <p className="lg-note">A · B means A AND B, A + B means A OR B and ¬A means NOT A.</p>
-          </section>
+      <div>
+        {setMode && (
+          <label className="lg-field">
+            How you are working
+            <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+              <option value="guided">Guided: helpful parts, explanations and hints</option>
+              <option value="independent">Independent: wider choice of parts, feedback on request</option>
+              <option value="exam">Exam conditions: score only, no hints</option>
+              {teacher && <option value="demonstration">Teacher demonstration</option>}
+            </select>
+          </label>
         )}
-        {p.tab === 'table' && <TableTab {...p} />}
-        {p.tab === 'tests' && p.challenge && <TestsTab {...p} challenge={p.challenge} />}
-        {p.tab === 'hints' && p.challenge && <HintsTab {...p} challenge={p.challenge} />}
+        {def && (
+          <>
+            <h4>
+              Success criteria <small>{def.criteria.reduce((s, x) => s + x.marks, 0)} marks</small>
+            </h4>
+            <ul className="lg-criteria">
+              {def.criteria.map((cr) => {
+                const r = result?.criteria.find((x) => x.id === cr.id);
+                return (
+                  <li key={cr.id} className={r ? (r.met ? 'ok' : 'fail') : ''}>
+                    {r ? r.met ? <CheckCircle2 size={16} /> : <XCircle size={16} /> : <CircleDashed size={16} />}
+                    <span>
+                      {cr.label} <small>{cr.marks}</small>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="lg-muted">
+              Tested {tested.filter((k) => k.length === c.vars.length).length} of {1 << c.vars.length} combinations. Specification: {[...new Set(def.objectives.map(objectiveLabel))].join(' · ')}
+            </p>
+          </>
+        )}
       </div>
-    </aside>
+    </div>
   );
 }
 

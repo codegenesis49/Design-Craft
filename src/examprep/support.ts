@@ -89,9 +89,10 @@ export function shortBank(item: ShortItem): string[] {
   const others = allItems
     .filter(
       (o): o is ShortItem =>
-        o.kind === 'short' && o.id !== item.id && o.subtopic === item.subtopic,
+        o.kind === 'short' && !o.stub && o.id !== item.id && o.subtopic === item.subtopic,
     )
     .flatMap((o) => o.accept.map((g) => g[0]))
+    .concat(item.others ?? [])
     .filter((s) => !taken.has(s.toLowerCase()));
   const distractors = shuffle([...new Set(others)], item.id).slice(
     0,
@@ -148,8 +149,9 @@ export function applySupport(
   level: SupportLevel,
   opts: { examples?: boolean } = {},
 ): Item {
+  if (item.stub) return item;
   if (level === 'full') {
-    if (item.kind === 'short' && !item.bank)
+    if (item.kind === 'short' && !item.bank && !item.auto)
       return { ...item, bank: shortBank(item) };
     if (item.kind === 'written' && !item.starters)
       return { ...item, starters: startersFor(item) };
@@ -170,8 +172,8 @@ export function applySupport(
     return { ...item, hint: item.hint };
   }
   // Exam conditions: practice-only word banks go; recall is typed.
-  const { hint: _hint, ...rest } = item;
-  void _hint;
+  const { hint: _hint, hints: _hints, ...rest } = item;
+  void [_hint, _hints];
   const bare = rest as Item;
   if (
     bare.kind === 'table' &&
@@ -196,6 +198,7 @@ export const SERIES_LABEL: Record<Paper['series'], string> = {
   independent: 'Independent Practice Paper',
   mock: 'Mock Examination',
   mastery: 'Mastery Challenge',
+  special: 'Specials',
 };
 export const SERIES_ORDER: Paper['series'][] = [
   'guided',
@@ -203,6 +206,7 @@ export const SERIES_ORDER: Paper['series'][] = [
   'independent',
   'mock',
   'mastery',
+  'special',
 ];
 export const DIFFICULTY_LABEL: Record<Paper['difficulty'], string> = {
   foundation: 'Foundation',

@@ -1,9 +1,9 @@
 .sc {
-  --sc-bg: #f8fafc;
-  --sc-panel: #fff;
-  --sc-text: #17233a;
-  --sc-muted: #536477;
-  --sc-line: #d8e1eb;
+  --sc-bg: var(--tint-page);
+  --sc-panel: var(--tint-card);
+  --sc-text: var(--tint-ink);
+  --sc-muted: var(--tint-ink-soft);
+  --sc-line: var(--tint-line);
   --sc-accent: #1754bb;
   --sc-head-bg: #075985;
   --sc-head-text: #ffffff;
@@ -65,7 +65,7 @@
 .sc select {
   font: inherit;
   color: var(--sc-text);
-  background: white;
+  background: var(--tint-card);
   border: 1px solid var(--sc-line);
   border-radius: 7px;
   padding: 8px 10px;
@@ -223,7 +223,7 @@
   min-width: 100px;
 }
 .sc tr:nth-child(even) {
-  background: #f8fafc;
+  background: var(--tint-page);
 }
 .sc-result {
   margin-top: 12px;

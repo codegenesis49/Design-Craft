@@ -39,16 +39,21 @@ it('uses a separate SQLCraft shell and persists the chosen theme across mounts',
     screen.queryByRole('navigation', { name: 'Main navigation' }),
   ).toBeNull();
   expect(screen.getByText('Export database')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
-  expect(
-    view.container.querySelector('.sql-app')?.getAttribute('data-theme'),
-  ).toBe('light');
+  const theme = () =>
+    view.container.querySelector('.sql-app')?.getAttribute('data-theme');
+  expect(theme()).toBe('light');
+  fireEvent.click(screen.getByRole('button', { name: 'Dark theme' }));
+  expect(theme()).toBe('dark');
   view.unmount();
   view = mount();
-  await screen.findByRole('button', { name: 'Dark theme' });
-  expect(
-    view.container.querySelector('.sql-app')?.getAttribute('data-theme'),
-  ).toBe('light');
+  await screen.findByRole('button', { name: 'Light theme' });
+  expect(theme()).toBe('dark');
+  // A page colour is for light mode, so picking one leaves the dark theme.
+  fireEvent.click(screen.getByRole('button', { name: 'Page colour' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Blue' }));
+  expect(theme()).toBe('light');
+  expect(document.documentElement.dataset.tint).toBe('blue');
+  expect(localStorage.getItem('itcraft.tint')).toBe('blue');
   fireEvent.click(screen.getByRole('link', { name: 'ITCraft Lab' }));
   await screen.findByText('Explore our tools');
 });

@@ -11,7 +11,7 @@ type Course = Flashcard['qualification'];
 const COLUMN_LIST = 'id,v,qualification,topic,subtopic,spec,kind,front,back,answers,visual,note,sort_order';
 const PAGE = 100;
 const MAX = 10000;
-const VISUALS = new Set([
+export const VISUALS = new Set([
   'flow-terminator','flow-process','flow-decision','flow-io','flow-arrow',
   'wire-image','wire-button','wire-nav','wire-text','mind-central','mind-sub',
   'riverside-wireframe','riverside-poster','riverside-mindmap','riverside-flowchart',

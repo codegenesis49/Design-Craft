@@ -33,7 +33,10 @@ describe('LogicCraft challenge library', () => {
   it('has at least 40 challenges with unique ids and functional criteria', () => {
     expect(CHALLENGES.length).toBeGreaterThanOrEqual(40);
     expect(new Set(CHALLENGES.map((c) => c.id)).size).toBe(CHALLENGES.length);
-    expect(CHALLENGES.map((c) => c.n)).toEqual(CHALLENGES.map((_, i) => i + 1));
+    // Numbers are stable (saved links and progress); the list itself is in learning order.
+    expect(CHALLENGES.map((c) => c.n).sort((a, b) => a - b)).toEqual(CHALLENGES.map((_, i) => i + 1));
+    const tiers = ['beginner', 'intermediate', 'advanced', 'mastery'];
+    expect(CHALLENGES.map((c) => tiers.indexOf(c.tier))).toEqual(CHALLENGES.map((c) => tiers.indexOf(c.tier)).sort());
     for (const c of CHALLENGES) {
       expect(() => expectedAst(c)).not.toThrow();
       expect(c.hints.length).toBeGreaterThan(0);

@@ -25,13 +25,13 @@
   font-size: 14px;
 }
 .sql-app[data-theme='light'] {
-  --sql-bg: #edf2f8;
-  --sql-panel: #fff;
-  --sql-editor: #fcfdff;
-  --sql-hover: #e9f0f9;
-  --sql-text: #172d44;
-  --sql-muted: #4c617b;
-  --sql-line: #9aabc0;
+  --sql-bg: var(--tint-page);
+  --sql-panel: var(--tint-card);
+  --sql-editor: var(--tint-card);
+  --sql-hover: var(--tint-page-2);
+  --sql-text: var(--tint-ink);
+  --sql-muted: var(--tint-ink-soft);
+  --sql-line: var(--tint-line-2);
   --sql-accent: #075985;
   --sql-button: #075985;
   --sql-keyword: #1647a4;

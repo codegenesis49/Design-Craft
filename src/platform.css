@@ -3,12 +3,12 @@
   --primary: #4054d8;
   --hover: #3445bf;
   --on-primary: white;
-  --paper: #f8fafc;
-  --surface: #ffffff;
-  --sidebar: #ffffff;
-  --ink: #0f172a;
-  --ink-soft: #64748b;
-  --border: #e2e8f0;
+  --paper: var(--tint-page);
+  --surface: var(--tint-card);
+  --sidebar: var(--tint-card);
+  --ink: var(--tint-ink);
+  --ink-soft: var(--tint-ink-soft);
+  --border: var(--tint-line);
   --active: #eef2ff;
   --shadow: 0 2px 4px rgb(15 23 42 / 3%);
   background: var(--paper);
@@ -24,7 +24,7 @@
   --ink: #f1f5f9;
   --ink-soft: #94a3b8;
   --border: #334155;
-  --primary: #818cf8;
+  --primary: #98a2fb;
   --on-primary: #0f172a;
   --active: #26364c;
   --hover: #a5b4fc;
@@ -244,86 +244,6 @@
 .public-layout footer nav {
   font-size: 13px;
 }
-.public-hero {
-  text-align: center;
-  max-width: 760px;
-  margin-inline: auto;
-  padding: 24px 0;
-}
-.public-hero .overline {
-  font-size: 12px;
-}
-.public-hero h1 {
-  font-size: 36px;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
-  margin: 6px 0;
-}
-.public-hero p {
-  font-size: 17px;
-}
-.public-layout .featured {
-  margin-top: 24px;
-}
-.public-layout .featured .featured-card {
-  padding: 16px;
-  gap: 16px;
-  flex-direction: row;
-}
-.public-layout .featured .registration {
-  width: 84px;
-}
-.public-layout .featured :is(p, .project-link) {
-  font-size: 13px;
-  margin-top: 4px;
-}
-.tool-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 12px;
-}
-.platform .tool-grid .lab-card {
-  padding: 16px;
-  min-height: 156px;
-}
-.tool-grid .lab-icon {
-  width: 36px;
-  height: 36px;
-}
-.tool-grid .lab-card h3 {
-  font-size: 16px;
-  margin-top: 7px;
-}
-.tool-grid p {
-  font-size: 13px;
-  line-height: 1.32;
-  margin: 3px 0 0;
-}
-.tool-grid :is(.lab-action, .lab-status) {
-  font-size: 13px;
-  padding-top: 5px;
-}
-@media (min-width: 1280px) {
-  .tool-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-@media (max-width: 767px) {
-  .tool-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 400px) {
-  .tool-grid {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 540px) {
-  .public-layout .featured .registration {
-    display: none;
-  }
-}
 .lab-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -363,7 +283,7 @@
   padding-top: 18px;
 }
 .lab-action {
-  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
 }
 .lab-status {
   color: var(--ink-soft);
@@ -746,12 +666,6 @@
   .public-layout footer .site-width {
     flex-wrap: wrap;
   }
-  .public-hero h1 {
-    font-size: 32px;
-  }
-  .public-hero p {
-    font-size: 15px;
-  }
   .lab-grid,
   .compact.lab-grid,
   .learn-links,
@@ -797,7 +711,7 @@
     gap: 2px;
   }
 }
-@media (max-width: 374px) {
+@media (max-width: 420px) {
   .site-header .site-width,
   .site-header nav {
     gap: 4px;
@@ -811,6 +725,13 @@
   }
   .site-header .icon-btn {
     width: 30px;
+  }
+}
+
+/* Phones: the logo alone keeps the header buttons on screen. */
+@media (max-width: 440px) {
+  .site-header .brand-name {
+    display: none;
   }
 }
 

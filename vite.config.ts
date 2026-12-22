@@ -6,6 +6,7 @@ export default defineConfig({
   base: './',
   test: {
     environment: 'node',
+    setupFiles: ['src/tests/setup-bank.ts'],
     include: ['src/tests/**/*.test.{ts,tsx}'],
   },
 } as any);

@@ -2,10 +2,11 @@
   --teal: #4054d8;
   --teal-dark: #233368;
   --teal-light: #eef2ff;
-  --paper: #f8fafc;
-  --line: #e2e8f0;
-  --ink: #0f172a;
-  --ink-soft: #52647a;
+  --paper: var(--tint-page);
+  --card: var(--tint-card);
+  --line: var(--tint-line);
+  --ink: var(--tint-ink);
+  --ink-soft: var(--tint-ink-soft);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -264,3 +265,6 @@ body.trial :is(.topbar, #mobile, .app-footer) {
 #testResultLog .console-error { color: #b91c1c; margin: 2px 0; }
 #testResultLog .console-info { margin: 2px 0; }
 #testResultLog .console-message { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: var(--teal-light); font-weight: 600; }
+:root[data-theme='dark'] .accordion-toggle {
+  color: #111827;
+}

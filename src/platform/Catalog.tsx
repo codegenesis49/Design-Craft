@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
+  CircuitBoard,
   Code2,
   Cpu,
   Sprout,
@@ -85,15 +86,24 @@ export const labs: Record<string, Lab> = {
   },
 };
 
-function LabCard({
-  lab,
-  compact,
-  tool = false,
+/** A lab may be overridden with an external address (VITE_*_URL). */
+export function LabLink({
+  url,
+  ...props
 }: {
-  lab: Lab;
-  compact: boolean;
-  tool?: boolean;
+  url: string;
+  className: string;
+  style: CSSProperties;
+  children: ReactNode;
 }) {
+  return url.startsWith('/') ? (
+    <Link {...props} to={url} />
+  ) : (
+    <a {...props} href={url} />
+  );
+}
+
+function LabCard({ lab, compact }: { lab: Lab; compact: boolean }) {
   const { name, icon: Icon, accent, description, url } = lab;
   const props = {
     className: 'panel lab-card',
@@ -102,7 +112,7 @@ function LabCard({
   const content = (
     <>
       <span className="lab-icon">
-        <Icon size={compact || tool ? 22 : 26} aria-hidden />
+        <Icon size={compact ? 22 : 26} aria-hidden />
       </span>
       <h3>{name}</h3>
       {!compact && <p>{description}</p>}
@@ -116,41 +126,57 @@ function LabCard({
     </>
   );
   if (!url) return <article {...props}>{content}</article>;
-  return url.startsWith('/') ? (
-    <Link {...props} to={url}>
+  return (
+    <LabLink {...props} url={url}>
       {content}
-    </Link>
-  ) : (
-    <a {...props} href={url}>
-      {content}
-    </a>
+    </LabLink>
   );
 }
 
-const tools: Lab[] = [
-  { ...labs.formcraft, description: 'Forms, validation and testing.' },
-  { ...labs.sqlcraft, description: 'Databases and SQL queries.' },
-  { ...labs.designcraft, description: 'Wireframes and design tools.' },
-  { ...labs.codecraft, description: 'Programming and algorithms.' },
-  { ...labs.networkcraft, description: 'Networks and protocols.' },
+export const tools: Lab[] = [
+  {
+    ...labs.formcraft,
+    description: 'Build forms, validate input and test them.',
+  },
+  {
+    ...labs.sqlcraft,
+    description: 'Create tables and write SQL queries.',
+  },
+  {
+    ...labs.designcraft,
+    description: 'Draw wireframes and flowcharts.',
+  },
+  {
+    ...labs.codecraft,
+    description: 'Write and step through Python programs.',
+  },
+  {
+    ...labs.networkcraft,
+    description: 'Build networks and trace the data.',
+  },
   {
     name: 'ExamPrep',
     icon: GraduationCap,
     accent: '#BE4078',
-    description: 'Exam practice and revision.',
+    description: 'Exam questions, papers and flashcards.',
     url: '/examprep',
   },
+  {
+    ...labs.systemscraft,
+    description: 'Build a PC and watch the CPU run.',
+  },
+  {
+    name: 'LogicCraft',
+    icon: CircuitBoard,
+    accent: '#2563EB',
+    description: 'Wire up logic gates and test the circuit.',
+    url: '/systemscraft/logic',
+  },
+  {
+    ...labs.emerging,
+    description: 'Build smart homes and greenhouses in 3D.',
+  },
 ];
-
-export function ToolGrid() {
-  return (
-    <div className="tool-grid">
-      {tools.map((tool) => (
-        <LabCard key={tool.name} lab={tool} compact={false} tool />
-      ))}
-    </div>
-  );
-}
 
 export function LabGrid({ compact = false }: { compact?: boolean }) {
   return (

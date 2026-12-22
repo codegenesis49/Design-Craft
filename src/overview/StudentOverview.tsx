@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Layers } from 'lucide-react';
 import { useCourse, CSTopics } from './Course';
@@ -6,7 +6,7 @@ import { csPath, csStats, units } from '../examprep/j277';
 import { topics } from '../examprep/bank/r050-topics';
 import { Revision, type Evidence } from './Revision';
 
-export function StudentOverview({name,group,temporary=false}:{name?:string;group?:string;temporary?:boolean}) {
+export function StudentOverview({name,group,temporary=false,children}:{name?:string;group?:string;temporary?:boolean;children?:ReactNode}) {
   const {state,cs,selector}=useCourse();
   const history=state.csHistory??{};
   const next=units.find(u=>{const s=csStats(history,u.code);return s.done<s.total});
@@ -31,6 +31,7 @@ export function StudentOverview({name,group,temporary=false}:{name?:string;group
       <div className="hub-links">{cs?<><Link to={csPath}>J277 practice</Link><Link to={csPath+'?view=progress'}>My results</Link></>:<><Link to="/examprep/flashcards"><Layers size={16}/>Flashcards</Link>
       <Link to="/examprep/mocks"><BookOpen size={16}/>Full papers</Link></>}</div>
     </div>
+    {children}
     {selector}
     {cs?<section className="hub-next">
       <div><small>Next in ExamPrep · J277</small><h2>{next?next.code+' · '+next.title:'Review your results'}</h2><p>{csStats(history).done} of {csStats(history).total} questions attempted</p></div>

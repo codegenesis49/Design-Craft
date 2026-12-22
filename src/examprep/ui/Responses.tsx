@@ -262,7 +262,7 @@ function Table({
   };
   const isBank = (k: string) => {
     const [r, c] = k.split('-').map(Number);
-    return 'bank' in (item.rows[r]?.[c] ?? {});
+    return !item.choices?.[c] && 'bank' in (item.rows[r]?.[c] ?? {});
   };
   const placed = Object.entries(cells)
     .filter(([k]) => isBank(k))
@@ -312,6 +312,37 @@ function Table({
                         —
                       </td>
                     );
+                  const choices = item.choices?.[c];
+                  if ('bank' in cell && choices) {
+                    const st = reveal
+                      ? cell.bank.includes(cells[k] ?? '')
+                      : null;
+                    return (
+                      <td key={k}>
+                        <select
+                          className={
+                            'ep-input ep-cell-select' +
+                            (st === true ? ' good' : st === false ? ' bad' : '')
+                          }
+                          aria-label={label}
+                          disabled={locked}
+                          value={cells[k] ?? ''}
+                          onChange={(e) => set(k, e.target.value || undefined)}
+                        >
+                          <option value="">Choose…</option>
+                          {choices.map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                        </select>
+                        {/* A closed list cuts long sentences short. */}
+                        {(cells[k]?.length ?? 0) > 24 && (
+                          <small className="ep-cell-chosen" aria-hidden="true">
+                            {cells[k]}
+                          </small>
+                        )}
+                      </td>
+                    );
+                  }
                   if ('bank' in cell && item.recall) {
                     const st = reveal
                       ? cell.bank.some((b) => sameAnswer(b, cells[k] ?? ''))

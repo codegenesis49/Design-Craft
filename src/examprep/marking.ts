@@ -16,7 +16,7 @@ import type {
   MatchItem,
   MarkingSource,
 } from './types';
-import { canon, matchAccepted, sameAnswer } from './answers';
+import { canon, closeGroup, matchAccepted, sameAnswer } from './answers';
 
 export type ShortValue = { answers: string[]; confirmed?: number[] };
 export type TableValue = {
@@ -158,7 +158,9 @@ export function markShort(item: ShortItem, value: unknown): Outcome {
         label: `“${answer}”`,
         detail: 'Not accepted for this question.',
       };
-    const g = matchGroup(answer, item.accept, item.strict);
+    let g = matchGroup(answer, item.accept, item.strict);
+    const near = g < 0 && item.auto;
+    if (near) g = closeGroup(answer, item.accept);
     if (seen.has(canon(answer)))
       return {
         ok: false,
@@ -170,12 +172,20 @@ export function markShort(item: ShortItem, value: unknown): Outcome {
       return {
         ok: false,
         label: `“${answer}”`,
-        detail: 'Repeats an earlier answer, so it cannot earn another mark.',
+        detail: item.auto
+          ? 'Counts as the same answer as an earlier one, so it cannot earn another mark.'
+          : 'Repeats an earlier answer, so it cannot earn another mark.',
       };
     if (g >= 0) {
       used.add(g);
       score++;
-      return { ok: true, label: `“${answer}”`, detail: 'Accepted.' };
+      return {
+        ok: true,
+        label: `“${answer}”`,
+        detail: near
+          ? `Accepted. Check your spelling: ${item.accept[g][0]}.`
+          : 'Accepted.',
+      };
     }
     if (v.confirmed?.includes(i)) {
       score++;
@@ -185,6 +195,12 @@ export function markShort(item: ShortItem, value: unknown): Outcome {
         detail: 'You checked this against the mark scheme and counted it.',
       };
     }
+    if (item.auto)
+      return {
+        ok: false,
+        label: `“${answer}”`,
+        detail: 'Not one of the accepted answers.',
+      };
     unsure = true;
     return {
       ok: null,
@@ -231,9 +247,22 @@ export function markTable(item: TableItem, value: unknown): Outcome {
     row.forEach((cell, c) => {
       const k = cellKey(r, c);
       const answer = (v.cells?.[k] ?? '').trim();
-      if ('bank' in cell) {
+      if ('bank' in cell && item.choices?.[c]) {
+        const right = cell.bank.includes(answer);
+        const ok = right && rowBankOk;
+        if (ok) score++;
+        lines.push({
+          ok,
+          label: `${rowLabel} · ${item.columns[c].toLowerCase()}`,
+          detail: ok
+            ? `“${answer}” is correct.`
+            : right
+              ? 'No mark: it must support the correct answer before it in the row.'
+              : `${answer ? 'That does not fit. ' : 'Not answered. '}Answer: ${cell.bank[0]}`,
+        });
+      } else if ('bank' in cell) {
         const ok = cell.bank.some((b) => sameAnswer(b, answer));
-        rowBankOk = ok;
+        rowBankOk = rowBankOk && ok;
         if (ok) score++;
         else if (answer && item.traps?.[answer]) tags.add(item.traps[answer]);
         lines.push({
@@ -594,9 +623,26 @@ function markRaw(item: Item, value: unknown): Outcome {
   }
 }
 
+/** True when no part of the question needs a person to judge the answer. */
+export function marksItself(item: Item): boolean {
+  if (item.stub) return !!item.auto;
+  switch (item.kind) {
+    case 'written':
+    case 'practical':
+      return false;
+    case 'short':
+      return !!item.auto;
+    case 'table':
+      return !item.rows.some((r) => r.some((c) => 'text' in c));
+    default:
+      return true;
+  }
+}
+
 /** Has the learner given enough of a response to check it? */
 export function answered(item: Item, value: unknown): boolean {
   if (value === undefined || value === null) return false;
+  if (item.stub) return true; // the saved answer is there; its question is not loaded yet
   switch (item.kind) {
     case 'choice':
       return typeof value === 'number';

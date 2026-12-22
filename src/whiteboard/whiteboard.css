@@ -1,19 +1,19 @@
 /* Digital Whiteboard. Full-screen pages (.wb-app) carry their own light and
    dark palette; pages inside the platform layout use the platform tokens. */
 .wb-app {
-  --wb-bg: #f4f6fb;
-  --wb-surface: #ffffff;
-  --wb-board: #ffffff;
-  --wb-ink: #0f172a;
-  --wb-soft: #5b6478;
-  --wb-line: #dfe4ee;
+  --wb-bg: var(--tint-page);
+  --wb-surface: var(--tint-card);
+  --wb-board: var(--tint-card);
+  --wb-ink: var(--tint-ink);
+  --wb-soft: var(--tint-ink-soft);
+  --wb-line: var(--tint-line);
   --wb-primary: #4054d8;
   --wb-primary-ink: #ffffff;
   --wb-ok: #0f8a5f;
   --wb-warn: #b45309;
   --wb-bad: #c2410c;
   --wb-probe: #7c3aed;
-  --wb-chip: #eef1f8;
+  --wb-chip: var(--tint-page-2);
   --wb-focus: #fbbf24;
   min-height: 100vh;
   background: var(--wb-bg);
@@ -147,7 +147,7 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--wb-chip, #eef1f8);
+  background: var(--wb-chip, var(--tint-page-2));
   font-size: 12px;
   font-weight: 700;
   color: var(--wb-soft, inherit);
@@ -1497,4 +1497,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
+}
+.wb-pupil-bar .wb-btn.icon:first-of-type {
+  margin-left: auto;
 }

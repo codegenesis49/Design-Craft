@@ -36,6 +36,7 @@ import {
 } from './challenges';
 import { databases } from './databases';
 import { lessons, glossary } from './lessons';
+import { ColourMenu } from '../reading/colour';
 import { usePreference, validActivity, type Activity } from './preferences';
 import './learning.css';
 
@@ -425,7 +426,7 @@ export default function LearningApp() {
   const back = home(user, visitor);
   const [params] = useSearchParams();
   const form = params.get('form');
-  const [theme, setTheme] = usePreference('sqlcraft.theme.v2', 'dark', isTheme);
+  const [theme, setTheme] = usePreference('sqlcraft.theme.v3', 'light', isTheme);
   const [activity, setActivity] = usePreference<Activity>(
     'sqlcraft.activity.v2',
     {},
@@ -461,6 +462,12 @@ export default function LearningApp() {
             </NavLink>
           ))}
         </nav>
+        <ColourMenu
+          className=""
+          size={15}
+          dark={theme === 'dark'}
+          onPick={() => setTheme('light')}
+        />
         <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}{' '}
           {theme === 'dark' ? 'Light theme' : 'Dark theme'}

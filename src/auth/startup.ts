@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { recall } from './pending';
 
 function configuredClient() {
   const url = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -83,7 +84,7 @@ export async function startAuth(
       ? '/login?verification=' + problem
       : params.get('recover') === '1'
         ? '/reset-password'
-        : '/dashboard';
+        : recall() ?? '/dashboard';
     history.replaceState(null, '', url.pathname + '#' + route);
   }
   return client;

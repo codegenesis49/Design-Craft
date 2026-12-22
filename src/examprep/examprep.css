@@ -63,8 +63,6 @@
   color-scheme: dark;
 }
 .ep-app.readable {
-  --ep-bg: #fbf7ec;
-  --ep-card: #fffdf6;
   letter-spacing: 0.02em;
   word-spacing: 0.08em;
   line-height: 1.8;
@@ -323,7 +321,8 @@
   right: 0;
   top: calc(100% + 8px);
   z-index: 30;
-  width: 17em;
+  width: 19em;
+  max-width: 92vw;
   padding: 1em;
   background: var(--ep-card);
   border: 1px solid var(--ep-line);
@@ -1504,6 +1503,14 @@ button.ep-step:hover {
   margin: 0 auto;
   color: var(--ep-ink);
 }
+.ep-quick {
+  margin-bottom: 1em;
+}
+.ep-cell-select {
+  width: 100%;
+  min-width: 13em;
+  min-height: 44px;
+}
 .ep-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
@@ -2500,11 +2507,11 @@ button.ep-step:hover {
   aspect-ratio: 0.72;
   padding: 0.7em 0.6em;
   border-radius: 6px;
-  background: #fff;
-  border: 1px solid #d8dbe8;
+  background: var(--tint-card);
+  border: 1px solid var(--tint-line);
   box-shadow:
-    4px 4px 0 #e9ebf4,
-    8px 8px 0 #f2f3f9;
+    4px 4px 0 var(--tint-page-2),
+    8px 8px 0 var(--tint-page-2);
   display: flex;
   flex-direction: column;
   gap: 0.3em;
@@ -2522,7 +2529,7 @@ button.ep-step:hover {
   display: block;
   height: 0.45em;
   border-radius: 3px;
-  background: #e3e6f2;
+  background: var(--tint-line);
 }
 .ep-paper-sheet strong {
   color: #e11d48;
@@ -3028,13 +3035,13 @@ button.ep-step:hover {
    ===================================================================== */
 .ep-app {
   --ep-font: 'Lexend', 'Nunito', system-ui, sans-serif;
-  --ep-bg: #f6f1e4;
-  --ep-bg-2: #efe8d6;
-  --ep-card: #fffcf4;
-  --ep-ink: #23262f;
-  --ep-muted: #545a68;
-  --ep-line: #e2d9c4;
-  --ep-line-2: #cfc4aa;
+  --ep-bg: var(--tint-page);
+  --ep-bg-2: var(--tint-page-2);
+  --ep-card: var(--tint-card);
+  --ep-ink: var(--tint-ink);
+  --ep-muted: var(--tint-ink-soft);
+  --ep-line: var(--tint-line);
+  --ep-line-2: var(--tint-line-2);
   --ep-primary: #22577a;
   --ep-primary-2: #1a4561;
   --ep-soft: #e3edf2;
@@ -3047,34 +3054,6 @@ button.ep-step:hover {
 }
 .ep-app.font-standard {
   --ep-font: 'Nunito', 'Inter', system-ui, sans-serif;
-}
-.ep-app.tint-white {
-  --ep-bg: #f5f6f8;
-  --ep-bg-2: #eceef2;
-  --ep-card: #ffffff;
-  --ep-line: #dde1e8;
-  --ep-line-2: #c9cfd9;
-}
-.ep-app.tint-blue {
-  --ep-bg: #e6eef7;
-  --ep-bg-2: #dbe5f1;
-  --ep-card: #f3f7fc;
-  --ep-line: #cbd8e8;
-  --ep-line-2: #b5c6dc;
-}
-.ep-app.tint-green {
-  --ep-bg: #e8f1e6;
-  --ep-bg-2: #dce9d9;
-  --ep-card: #f5faf3;
-  --ep-line: #cddfc9;
-  --ep-line-2: #b6cfb1;
-}
-.ep-app.tint-grey {
-  --ep-bg: #ebebea;
-  --ep-bg-2: #e0e0de;
-  --ep-card: #f7f7f5;
-  --ep-line: #d6d6d2;
-  --ep-line-2: #c2c2bd;
 }
 .ep-app[data-theme='dark'] {
   --ep-bg: #17181c;
@@ -3449,23 +3428,18 @@ textarea.ep-input {
 .ep-ruler-bottom {
   bottom: 0;
 }
+.ep-tints {
+  flex-wrap: wrap;
+}
 .ep-tints button {
+  flex: 1 1 30%;
   font-size: 0.85em !important;
 }
-.ep-tints .tint-cream {
-  background: #f6f1e4;
-}
-.ep-tints .tint-blue {
-  background: #e6eef7;
-}
-.ep-tints .tint-green {
-  background: #e8f1e6;
-}
-.ep-tints .tint-grey {
-  background: #ebebea;
-}
-.ep-tints .tint-white {
-  background: #ffffff;
+.ep-tints [data-swatch] {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }
 @media print {
   .ep-ruler {
@@ -3956,4 +3930,23 @@ div.ep-fc-inner {
 }
 .ep-fc-opt .ep-seg button {
   white-space: nowrap;
+}
+
+.ep-q-image {
+  display: block;
+  max-width: 100%;
+  max-height: 26em;
+  margin: 0 auto;
+}
+
+.ep-cell-chosen {
+  display: block;
+  margin-top: 0.35em;
+  font-weight: 500;
+}
+
+@media (min-width: 700px) {
+  .ep-figures.pairs {
+    grid-template-columns: 1fr 1fr;
+  }
 }

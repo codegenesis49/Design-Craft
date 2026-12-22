@@ -1,34 +1,31 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import {
   Link,
+  NavLink,
   useLocation,
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
-import {
-  PanelLeft,
-  FolderKanban,
-  CheckCircle,
-  Play,
-  Circle,
-  Sun,
-  Moon,
-  ArrowLeft,
-} from 'lucide-react';
+import { ColourMenu } from '../reading/colour';
+import { Database, LayoutTemplate, Moon, Sun } from 'lucide-react';
 import { useWorkspace } from '../data/workspace';
 import { home, useLearning } from './session';
 import { recordTask } from './record';
 import { projects } from './workbook';
 import { ChallengeBrief } from './ChallengeBrief';
 import { useWork, stages, type Brief } from './model';
-import { plan, required, verify, queries } from './require';
+import { stillMet, verify } from './require';
 import { Connection } from './Connection';
 import { Testing, Feedback } from './Testing';
 import { Studio, useTheme } from './Forms';
 import { Backend } from './formcraft/Backend';
+import { ProjectGuide } from './formcraft/ProjectGuide';
+import { stageTools } from './formcraft/projectGuides';
 import { useCatalog } from './formcraft/useCatalog';
 import { projectDatabase, type Design } from './formcraft/design';
 import type { Work } from './model';
+import '../sqlcraft/learning.css';
+const SQL = lazy(() => import('../sqlcraft/SQLCraft'));
 
 function ProjectBackend({
   work,
@@ -59,28 +56,7 @@ function ProjectBackend({
     />
   );
 }
-import '../sqlcraft/learning.css';
-const SQL = lazy(() => import('../sqlcraft/SQLCraft'));
-const launch = [
-  '',
-  'formcraft',
-  'formcraft',
-  'formcraft',
-  'sqlcraft',
-  'connections',
-  'formcraft',
-  'testing',
-  'sqlcraft',
-  '',
-];
-const labels: Record<string, string> = {
-  brief: 'Brief',
-  formcraft: 'FormCraft',
-  sqlcraft: 'SQLCraft',
-  connections: 'Connections',
-  backend: 'Backend',
-  testing: 'Testing',
-};
+
 export function Guided({ id }: { id: string }) {
   const project = projects.find((p) => p.id === id);
   return project ? (
@@ -89,12 +65,14 @@ export function Guided({ id }: { id: string }) {
     <Link to="/projects">Project unavailable. Open library</Link>
   );
 }
+// Same layout as a FormCraft challenge: the FormCraft navigation, the form bar,
+// then the task card beside whichever tool the learner is using.
 function Workspace({ p }: { p: Brief }) {
-  const { work: w, save, error } = useWork(p.id, p.title);
+  const { work: w, save: store, error } = useWork(p.id, p.title);
   const session = useLearning(),
     { database } = useWorkspace();
   const [theme, toggle] = useTheme(),
-    [collapsed, collapse] = useState(window.innerWidth < 1024);
+    [guideOpen, setGuideOpen] = useState(true);
   const { pathname } = useLocation(),
     [params] = useSearchParams(),
     navigate = useNavigate();
@@ -105,12 +83,15 @@ function Workspace({ p }: { p: Brief }) {
       : tab === 'brief'
         ? 0
         : w.step;
+  // A stage opens its own tool; the tabs open a tool without leaving the stage.
+  const tool = tab === 'task' || tab === 'brief' ? stageTools[step] : tab;
   const [notice, show] = useState(''),
     [busy, setBusy] = useState(false);
   const root = '/project/' + p.id,
-    task = (i: number) => root + '/task/' + (i + 1);
-  const completed = w.done.includes(step);
-  const rows = required(p, w, step);
+    task = (i: number) => root + '/task/' + (i + 1),
+    back = home(session.user, session.visitor);
+  const save = (patch: Partial<Work>) =>
+    store(patch, patch.form ? stillMet(p, w, patch.form) : []);
   const changeLevel = (level: string) => {
     if (
       level !== w.level &&
@@ -124,35 +105,29 @@ function Workspace({ p }: { p: Brief }) {
   useEffect(() => {
     show('');
     if (step !== w.step || !w.updated) save({ step });
-    if (window.innerWidth < 1024) collapse(true);
   }, [pathname]);
-  useEffect(() => {
-    const narrow = window.matchMedia('(max-width:1023px)');
-    const resize = () => collapse(narrow.matches);
-    narrow.addEventListener('change', resize);
-    return () => narrow.removeEventListener('change', resize);
-  }, []);
-  async function check(submit = false) {
+  async function check() {
+    const submit = step === stages.length - 1;
     setBusy(true);
     show('');
     try {
-      if (submit && w.done.filter((i) => i !== 9).length !== 9)
-        throw Error('Finish the other nine stages before submitting.');
       for (const i of submit ? stages.map((_, i) => i) : [step]) {
         const reason = await verify(database, p, w, i);
         if (reason) {
           save({ done: w.done.filter((t) => t !== i), submitted: undefined });
-          throw Error(stages[i] + '. ' + reason);
+          throw Error(submit ? title(i) + '. ' + reason : reason);
         }
       }
-      const done = Array.from(new Set([...w.done, step]));
+      const done = submit
+        ? stages.map((_, i) => i)
+        : Array.from(new Set([...w.done, step]));
       save({ done, submitted: submit ? Date.now() : w.submitted });
       const evidence = {
         complete: true,
         feedback:
           step === 7
             ? w.tests?.length + ' tests passed'
-            : step === 9
+            : submit
               ? 'Peer feedback and evaluation recorded'
               : stages[step],
       };
@@ -171,37 +146,53 @@ function Workspace({ p }: { p: Brief }) {
       setBusy(false);
     }
   }
-  const tool = launch[step],
-    form = tab === 'formcraft',
-    sql = tab === 'sqlcraft';
   const title = (i: number) =>
     i === 1 && p.id === 'canteen' ? 'Design order screen' : stages[i];
+  const tabs = [
+    ['Studio', 'formcraft'],
+    ['Connections', 'connections'],
+    ['Backend', 'backend'],
+    ['Testing', 'testing'],
+  ];
   return (
-    <div className="platform project-lab" data-theme={theme}>
+    <div className="platform form-lab project-lab" data-theme={theme}>
       <header className="lab-bar">
-        <button
-          className="icon-btn"
-          aria-label="Toggle requirements"
-          aria-expanded={!collapsed}
-          onClick={() => collapse(!collapsed)}
+        <Link to="/formcraft">
+          <LayoutTemplate /> FormCraft
+        </Link>
+        <nav aria-label="Project tools" className="form-tabs">
+          {tabs.map(([label, key]) => (
+            <Link
+              key={key}
+              to={root + '/' + key}
+              className={tool === key ? 'active' : undefined}
+              aria-current={tool === key ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <Link
+          className="sql-shortcut"
+          to={root + '/sqlcraft'}
+          aria-current={tool === 'sqlcraft' ? 'page' : undefined}
         >
-          <PanelLeft />
-        </button>
-        <strong>
-          <FolderKanban size={18} /> {p.title}
-        </strong>
-        <small>Guided project</small>
-        <span className="project-count">
-          {w.done.length} of 10 stages completed
-          <progress
-            aria-label="Completed stages"
-            value={w.done.length}
-            max={10}
-          />
-        </span>
-        <small role="status">
-          {error || (w.updated ? 'Saved in browser' : 'Opening…')}
-        </small>
+          <Database size={16} /> SQLCraft
+        </Link>
+        <nav aria-label="FormCraft" className="secondary-tabs">
+          {(
+            [
+              ['Challenges', '/formcraft/challenges'],
+              ['My Forms', '/formcraft/forms'],
+              ['Help', '/formcraft/help'],
+            ] as const
+          ).map(([label, to]) => (
+            <NavLink key={label} to={to} end>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <ColourMenu dark={theme === 'dark'} onPick={() => toggle('light')} />
         <button
           className="icon-btn"
           aria-label="Switch theme"
@@ -209,277 +200,112 @@ function Workspace({ p }: { p: Brief }) {
         >
           {theme === 'dark' ? <Sun /> : <Moon />}
         </button>
-        <Link to={home(session.user, session.visitor) || '/'}>
-          Exit project
-        </Link>
+        {back !== '/' && <Link to={back}>Dashboard</Link>}
         <Link to="/">ITCraft Lab</Link>
       </header>
-      <div className="project-body" data-collapsed={collapsed}>
-        <aside aria-label="Project requirements">
-          <h2 className="overline">Project requirements</h2>
-          {stages.map((_, i) => {
-            const Icon = w.done.includes(i)
-              ? CheckCircle
-              : step === i
-                ? Play
-                : Circle;
-            return (
-              <Link
-                title={title(i)}
-                key={i}
-                to={task(i)}
-                aria-current={step === i ? 'step' : undefined}
-                data-done={w.done.includes(i)}
-              >
-                <Icon size={16} />
-                <span>
-                  {i + 1}. {title(i)}
-                  <small>
-                    {labels[launch[i]] ?? 'Project'}{' '}
-                    {w.done.includes(i) && ' · Complete'}
-                  </small>
-                </span>
-              </Link>
-            );
-          })}
-        </aside>
-        <div className="project-main">
-          <nav aria-label="Project tools">
-            {Object.entries(labels).map(([key, label]) => (
-              <Link
-                key={key}
-                aria-current={
-                  tab === key ||
-                  (key === 'brief' && tab === 'task' && step === 0)
-                    ? 'page'
-                    : undefined
+      <div className="form-info">
+        <strong>{p.title}</strong>
+        <span className="project-count">
+          <progress
+            aria-label="Completed stages"
+            value={w.done.length}
+            max={stages.length}
+          />
+          {w.done.length} of {stages.length} stages completed
+        </span>
+        <small role="status">
+          {error || (w.updated ? 'Saved in browser' : 'Opening…')} · Fictional
+          data only
+        </small>
+      </div>
+      <div className="skill-layout">
+        {guideOpen ? (
+          <ProjectGuide
+            key={step}
+            p={p}
+            work={w}
+            step={step}
+            title={title}
+            to={task}
+            busy={busy}
+            feedback={notice}
+            onCheck={() => void check()}
+            onHide={() => setGuideOpen(false)}
+          />
+        ) : (
+          <button className="skill-show" onClick={() => setGuideOpen(true)}>
+            Show task
+          </button>
+        )}
+        {tool === 'formcraft' ? (
+          <Studio
+            work={w}
+            save={save}
+            connections={root + '/connections'}
+            backend={root + '/backend'}
+            select={params.get('select')}
+            theme={theme}
+          />
+        ) : tool === 'sqlcraft' ? (
+          <div className="project-tool sql-app" data-theme={theme}>
+            <Suspense fallback="Loading SQLCraft…">
+              <SQL
+                target={params.get('db') || w.database}
+                targetTable={params.get('table') || w.table}
+                suggested={p.db}
+                onSelect={(database, table) => save({ database, table })}
+                onQuery={(sql) =>
+                  save({
+                    queries: [
+                      sql,
+                      ...(w.queries ?? []).filter((q) => q !== sql),
+                    ].slice(0, 20),
+                  })
                 }
-                to={key === 'brief' ? task(0) : root + '/' + key}
-              >
-                {label}
-              </Link>
-            ))}
-            {tab !== 'task' && tab !== 'brief' && (
-              <Link to={task(step)}>
-                <ArrowLeft size={14} /> Back to Project
-              </Link>
-            )}
-            {sql && <Link to={root + '/formcraft'}>Back to FormCraft</Link>}
-          </nav>
-          {form ? (
-            <Studio
-              work={w}
-              save={save}
-              connections={root + '/connections'}
-              backend={root + '/backend'}
-              select={params.get('select')}
-              theme={theme}
-            />
-          ) : sql ? (
-            <div className="sql-app" data-theme={theme}>
-              <Suspense fallback="Loading SQLCraft…">
-                <SQL
-                  target={params.get('db') || w.database}
-                  targetTable={params.get('table') || w.table}
-                  suggested={p.db}
-                  onSelect={(database, table) => save({ database, table })}
-                  onQuery={(sql) =>
-                    save({
-                      queries: [
-                        sql,
-                        ...(w.queries ?? []).filter((q) => q !== sql),
-                      ].slice(0, 20),
-                    })
-                  }
-                />
-              </Suspense>
-            </div>
-          ) : (
+              />
+            </Suspense>
+          </div>
+        ) : (
+          <div className="project-tool">
             <main className="learning lab-content">
-              {tab === 'connections' ? (
+              {tool === 'connections' ? (
                 <Connection
                   work={w}
                   save={save}
                   sql={root + '/sqlcraft'}
                   studio={root + '/formcraft'}
                 />
-              ) : tab === 'backend' ? (
+              ) : tool === 'backend' ? (
                 <ProjectBackend work={w} save={save} />
-              ) : tab === 'testing' ? (
+              ) : tool === 'testing' ? (
                 <Testing work={w} save={save} theme={theme} p={p} />
+              ) : tool === 'feedback' ? (
+                <Feedback work={w} save={save} />
               ) : (
                 <>
-                  <div className="overline">
-                    Step {step + 1} of 10 · {w.level}
-                    {[4, 5, 6, 8].includes(step)
-                      ? ' · Integrated extension'
-                      : ''}
-                  </div>
-                  {step !== 9 && <h1>{title(step)}</h1>}
-                  {!step && (
-                    <ChallengeBrief
-                      p={p}
-                      level={w.level}
-                      levelPicker={
-                        <div className="chips">
-                          {Object.keys(p.levels).map((l) => (
-                            <button
-                              aria-pressed={w.level === l}
-                              key={l}
-                              onClick={() => changeLevel(l)}
-                            >
-                              {l}
-                            </button>
-                          ))}
-                        </div>
-                      }
-                    />
-                  )}
-                  {step >= 1 && step <= 3 && (
-                    <section className="panel scroll">
-                      <h2>Requirements</h2>
-                      <p>
-                        Use the exact field labels on the first screen. Use a
-                        password control for simulated passwords. Add a Submit
-                        button for the integrated workflow.
-                      </p>
-                      <table>
-                        <thead>
-                          <tr>
-                            {[
-                              'Status',
-                              'Field',
-                              'Control',
-                              'Data type',
-                              'Requirement',
-                            ].map((s) => (
-                              <th key={s}>{s}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.map(({ row, ok }) => (
-                            <tr key={row[0]}>
-                              <td>{ok ? '✓ Met' : 'Pending'}</td>
-                              {row.map((v, i) => (
-                                <td key={i}>{v}</td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {!rows.length && (
-                        <p>
-                          Extension for this pathway · Enable review before
-                          submit on one input.
-                        </p>
-                      )}
-                      <p>
-                        For time masks use 00:00. Use a fictional source for
-                        manual checks.
-                      </p>
-                    </section>
-                  )}
-                  {step === 4 && (
-                    <section className="panel">
-                      <h2>Requirements</h2>
-                      <p>
-                        Create {p.db} and a table named {p.table}. Add an
-                        INTEGER primary key, then plan the following fields.
-                      </p>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Column</th>
-                            <th>SQLite type</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {plan(p, w)
-                            .filter(
-                              (r) => !/confirm|password|submit/i.test(r[0]),
-                            )
-                            .map(([name, , type]) => (
-                              <tr key={name}>
-                                <td>{name.replace(/[^a-zA-Z]/g, '')}</td>
-                                <td>
-                                  {type === 'Integer'
-                                    ? 'INTEGER'
-                                    : type === 'Currency'
-                                      ? 'REAL'
-                                      : 'TEXT'}
-                                </td>
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
-                    </section>
-                  )}
-                  {step === 5 && (
-                    <Connection
-                      work={w}
-                      save={save}
-                      sql={root + '/sqlcraft'}
-                      studio={root + '/formcraft'}
-                    />
-                  )}
-                  {step === 6 && (
-                    <section className="panel">
-                      <h2>Requirements</h2>
-                      <p>
-                        Add a second screen named Welcome with a greeting.
-                        Configure the starting screen’s button to validate the
-                        form, insert a record, then navigate to Welcome. Check
-                        that invalid input prevents navigation.
-                      </p>
-                    </section>
-                  )}
-                  {step === 7 && (
-                    <Testing p={p} work={w} save={save} theme={theme} />
-                  )}
-                  {step === 8 && (
-                    <article className="panel">
-                      <h2>Requirements</h2>
-                      <p>
-                        Use Preview to submit fictional examples including
-                        records inside and outside the requested filters. Run
-                        these queries in your project database.
-                      </p>
-                      <ol>
-                        {queries(p, w).map(([q]) => (
-                          <li key={q}>{q}</li>
+                  <h1>{p.title}</h1>
+                  <ChallengeBrief
+                    p={p}
+                    level={w.level}
+                    levelPicker={
+                      <div className="chips">
+                        {Object.keys(p.levels).map((l) => (
+                          <button
+                            aria-pressed={w.level === l}
+                            key={l}
+                            onClick={() => changeLevel(l)}
+                          >
+                            {l}
+                          </button>
                         ))}
-                      </ol>
-                    </article>
-                  )}
-                  {step === 9 && <Feedback work={w} save={save} />}
-                  {tool && !['connections', 'testing'].includes(tool) && (
-                    <Link className="action primary" to={root + '/' + tool}>
-                      Open {labels[tool]}
-                    </Link>
-                  )}
-                  <footer className="sticky actions">
-                    {step > 0 && <Link to={task(step - 1)}>Previous task</Link>}
-                    <span>{completed ? 'Completed' : 'In progress'}</span>
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => check(step === 9)}
-                    >
-                      {step === 0
-                        ? 'Start building'
-                        : step === 9
-                          ? 'Submit project'
-                          : 'Check requirements'}
-                    </button>
-                    {step < 9 && <Link to={task(step + 1)}>Next task</Link>}
-                    <strong role="status">{notice}</strong>
-                  </footer>
+                      </div>
+                    }
+                  />
                 </>
               )}
             </main>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

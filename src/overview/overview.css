@@ -41,7 +41,7 @@
 .platform .hub .hub-next{padding:24px 28px;background:linear-gradient(112deg,#202d66,#3e4dbb);border-radius:15px;color:white}
 .platform .hub .hub-next :is(p,small){color:#e2e7ff}
 .platform .hub .hub-next h2{margin:5px 0;color:white}
-.platform .hub .hub-next a{background:white;color:#24368a;border:0}
+.platform .hub .hub-next a{background:var(--tint-card);color:#24368a;border:0}
 @media(max-width:1050px){.hub .hub-split{grid-template-columns:1fr}.hub .hub-choices{grid-template-columns:1fr 1fr}.platform .hub .hub-stats{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.hub .hub-picker,.hub .hub-choices{grid-template-columns:1fr}.platform .hub .hub-line{flex-wrap:wrap;gap:9px}.hub .hub-line>span:first-child{flex-basis:100%}.hub .hub-meter{flex:1}.hub .hub-stats>div{padding:12px}.platform .hub .hub-next{padding:18px}.platform .hub .hub-picker button{padding:12px}.hub .hub-head h1{font-size:24px}.hub .hub-controls{width:100%}.hub .hub-controls select{flex:1}}
 

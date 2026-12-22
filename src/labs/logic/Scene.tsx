@@ -12,7 +12,10 @@ type Props = {
   setVar: (id: string, value: boolean) => void;
 };
 
-const BEAM = [430, 610];
+// The motion sensor on the pole looks down and to the left, towards the cat
+// as it approaches (it walks left to right), and covers the pavement under
+// the lamp. The same numbers drive the drawing and the detection.
+const BEAM = [170, 420];
 
 function Cat({ x, walking, flip }: { x: number; walking: boolean; flip?: boolean }) {
   return (
@@ -40,7 +43,7 @@ function Streetlight({ env, on, setVar }: Props) {
   // Cat position follows the motion value when it is set by a test row.
   useEffect(() => {
     if (walking) return;
-    setX(env.motion ? 520 : 80);
+    setX(env.motion ? 300 : 80);
   }, [env.motion, walking]);
 
   const walk = () => {
@@ -48,7 +51,7 @@ function Streetlight({ env, on, setVar }: Props) {
     if (reduced) {
       // Reduced motion: three still positions instead of a walk.
       setWalking(true);
-      setX(520);
+      setX(300);
       setVar('motion', true);
       setTimeout(() => {
         setX(880);
@@ -120,8 +123,8 @@ function Streetlight({ env, on, setVar }: Props) {
         </g>
         {/* detection beam */}
         <g className={`sc-beam${detected ? ' hit' : ''}`}>
-          <line x1="402" y1="128" x2={BEAM[0]} y2="250" />
-          <line x1="402" y1="128" x2={BEAM[1]} y2="250" />
+          <line x1="396" y1="128" x2={BEAM[0]} y2="250" />
+          <line x1="396" y1="128" x2={BEAM[1]} y2="250" />
         </g>
         <path d="M400,250 V96 Q400,76 380,76 H350" className="sc-post" />
         <rect x="330" y="72" width="50" height="22" rx="10" className={`sc-lamp${on ? ' on' : ''}`} />

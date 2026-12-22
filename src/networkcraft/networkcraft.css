@@ -1,21 +1,21 @@
 /* NetworkCraft: teal identity, light and dark modes. */
 .nc-app {
-  --nc-accent: #0e8f8f;
+  --nc-accent: #0b6e6e;
   --nc-accent-ink: #fff;
   --nc-accent-soft: #e0f5f4;
-  --nc-bg: #f3f7f8;
-  --nc-surface: #fff;
-  --nc-ink: #0f1f26;
-  --nc-soft: #4f6570;
-  --nc-border: #d3e0e4;
+  --nc-bg: var(--tint-page);
+  --nc-surface: var(--tint-card);
+  --nc-ink: var(--tint-ink);
+  --nc-soft: var(--tint-ink-soft);
+  --nc-border: var(--tint-line);
   --nc-ok: #0f7b4a;
   --nc-warn: #9a5b00;
   --nc-fail: #b42335;
   --nc-zone-lan: rgba(14, 143, 143, 0.07);
   --nc-zone-wan: rgba(98, 74, 200, 0.07);
-  --nc-panel: #f7fafb;
-  --nc-faint: #8a9ba4;
-  --nc-border-strong: #a9c2c9;
+  --nc-panel: var(--tint-page-2);
+  --nc-faint: #646c7a;
+  --nc-border-strong: var(--tint-line-2);
   --nc-tile: #16202b;
   --nc-glow: 0 0 10px rgba(14, 143, 143, 0.35);
   --nc-cable: #7d939c;
@@ -919,7 +919,7 @@ a.nc-card:hover {
 }
 .nc-page-view {
   flex: 1;
-  background: #fff;
+  background: var(--tint-card);
   border: 1px solid #d5dee5;
   border-radius: 8px;
   padding: 14px;
@@ -960,24 +960,24 @@ a.nc-card:hover {
   outline: none;
 }
 .vd-wbody .nc-btn {
-  background: #fff;
+  background: var(--tint-card);
   color: #1f2b36;
   border-color: #c6d1da;
 }
 .vd-wbody .nc-btn-primary {
-  background: #0e8f8f;
+  background: #0b6e6e;
   color: #fff;
-  border-color: #0e8f8f;
+  border-color: #0b6e6e;
 }
 .vd-wbody .nc-hint,
 .vd-wbody .nc-meta {
   color: #55636e;
 }
 .vd-wbody {
-  --nc-border: #d3e0e4;
+  --nc-border: var(--tint-line);
   --nc-ink: #1f2b36;
-  --nc-surface: #fff;
-  --nc-accent: #0e8f8f;
+  --nc-surface: var(--tint-card);
+  --nc-accent: #0b6e6e;
   --nc-accent-soft: #e0f5f4;
   --nc-ok: #0f7b4a;
   --nc-fail: #b42335;
@@ -992,7 +992,7 @@ a.nc-card:hover {
   border: 1px solid #c6d1da;
   border-radius: 8px;
   padding: 6px 8px;
-  background: #fff;
+  background: var(--tint-card);
   color: #1f2b36;
 }
 .vd-wbody .nc-terminal input {
@@ -1680,20 +1680,20 @@ a.nc-card:hover {
 }
 .nc-file-view pre {
   white-space: pre-wrap;
-  background: #fff;
+  background: var(--tint-card);
   border: 1px solid #d6dee6;
   border-radius: 6px;
   padding: 8px;
 }
 .nc-app .vd-wbody {
   /* App windows inside the virtual device are light, like CyberCraft's. */
-  --nc-surface: #fff;
-  --nc-panel: #fff;
+  --nc-surface: var(--tint-card);
+  --nc-panel: var(--tint-card);
   --nc-ink: #1f2b36;
-  --nc-soft: #4f6570;
-  --nc-border: #c5d0da;
-  --nc-border-strong: #a9b8c4;
-  --nc-accent: #0e8f8f;
+  --nc-soft: var(--tint-ink-soft);
+  --nc-border: var(--tint-line-2);
+  --nc-border-strong: var(--tint-line-2);
+  --nc-accent: #0b6e6e;
   --nc-accent-ink: #fff;
   --nc-accent-soft: #e0f5f4;
   --nc-ok: #0f7b4a;
@@ -1996,7 +1996,7 @@ a.nc-card:hover {
   color: #6b7c8a;
 }
 .nc-fm-side button:hover {
-  background: #eef4f6;
+  background: var(--tint-page-2);
 }
 .nc-fm-side .nc-fm-on {
   background: #d8f1f1;
@@ -2017,7 +2017,7 @@ a.nc-card:hover {
   margin: 0;
   border: 1px solid #d6dee6;
   border-radius: 8px;
-  background: #fff;
+  background: var(--tint-card);
   min-height: 60px;
   max-height: 220px;
   overflow: auto;
@@ -2035,10 +2035,10 @@ a.nc-card:hover {
   cursor: pointer;
 }
 .nc-fm-list button:hover {
-  background: #eef4f6;
+  background: var(--tint-page-2);
 }
 .nc-fm-list .nc-fm-sel {
-  background: #0e8f8f;
+  background: #0b6e6e;
   color: #fff;
 }
 .nc-fm-list small {
@@ -2075,7 +2075,7 @@ a.nc-card:hover {
   position: relative;
   height: 22px;
   border-radius: 11px;
-  background: #e3eaee;
+  background: var(--tint-page-2);
   overflow: hidden;
 }
 .nc-ft-progress span {
@@ -2197,4 +2197,11 @@ a.nc-card:hover {
 }
 .nc-toast {
   pointer-events: none;
+}
+@media (max-width: 600px) {
+  .nc-top {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 6px;
+  }
 }

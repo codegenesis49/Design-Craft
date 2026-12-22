@@ -34,3 +34,16 @@ snapshots by gate level, so the display can be stepped, slowed or paused.
 - Progress, mastery and projects stay on the device; cloud sync waits for the pupil sign-in decision.
 - Explanation questions are keyword-marked as provisional; teacher confirmation is not wired into Teaching Studio.
 - Sound is optional and muted by default.
+
+## Challenges from the database
+
+Migration `supabase/migrations/20261222100000_logiccraft_challenges.sql` (not applied yet) adds a private `logicbank` schema with `challenges` and `revisions`, and two functions:
+
+- `public.logiccraft_challenges(known)`: anyone; published and hidden rows only.
+- `public.logiccraft_admin(action, payload)`: content administrators only (`app_metadata.itcraft_admin`); actions `list`, `save` (with the version the editor opened), `status` (`draft`, `published`, `hidden`, `archived`) and `history`. Nothing is deleted.
+
+The 50 built-in challenges stay in `src/labs/logic/challenges.ts`. `src/labs/logic/remote.ts` loads the rows when LogicCraft opens and merges them: a new number adds a challenge (at the end of its level, or after the number in `after`), a built-in number replaces that challenge, and `hidden` removes it. Rows that name an unknown scene, input or output, or an expression the app cannot read, are skipped. Before the migration is applied, or when the database cannot be reached, pupils get the built-in list.
+
+Administrators edit challenges in Content management → LogicCraft (`src/content-admin/LogicChallenges.tsx`): scene, inputs, output, expected behaviour written with the letters pupils see, hints, an optional exit question, a live truth table, Preview in LogicCraft (this browser tab only), Publish, Hide, Archive and History. A challenge can use any of the existing animated scenes; a new kind of scene needs code in `src/labs/logic/worlds/`.
+
+Tests: `src/tests/logiccraft-remote.test.ts`, and on PGlite `node scripts/review/test-logiccraft-challenges.mjs`.

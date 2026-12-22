@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 const CONTACT_EMAIL = 'support@itcraftlab.uk';
-const LAST_UPDATED = '21 December 2026';
+const LAST_UPDATED = '22 December 2026';
 
 const sections = [
   ['who', 'Who we are'],
@@ -76,9 +76,18 @@ export default function PrivacyNotice() {
             <tr>
               <th scope="row">You create an account</th>
               <td>
-                Email address, display name, account type (learner or
-                teacher) and your password, which is stored only in hashed
+                Email address, first and last name (pupils) or display name
+                (teachers), account type (learner or teacher) and your password, which is stored only in hashed
                 form by our authentication provider.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">You join a class or do homework</th>
+              <td>
+                The classes you belong to, and for homework and assignments:
+                your name, answers, marks, teacher comments and when you
+                started and handed in. Your teacher sees these with your first
+                and last name.
               </td>
             </tr>
             <tr>
@@ -101,7 +110,9 @@ export default function PrivacyNotice() {
               <td>
                 The display name you enter, your answers and drawings, and
                 feedback from your teacher. Teachers’ session details (title,
-                class, subject and topic) are also stored.
+                class, subject and topic) are also stored. If you join while
+                signed in, the session is linked to your account so that you
+                can see it on your dashboard.
               </td>
             </tr>
             <tr>
@@ -179,19 +190,23 @@ export default function PrivacyNotice() {
         </p>
         <ul>
           <li>
-            <strong>Supabase</strong> provides account sign-in, account
-            emails and our database. Our database is hosted in the European
-            Union (Ireland).
+            <strong>Hosting and database providers</strong> run the website,
+            account sign-in and the database that stores the information
+            described above. Our database is hosted in the European Union
+            (Ireland).
           </li>
           <li>
-            <strong>Netlify</strong> hosts the website and delivers its pages.
+            <strong>Email delivery</strong> is used to send account emails,
+            such as address confirmation and password resets.
           </li>
         </ul>
         <p>
           Where a provider processes information outside the UK, it does so
           under data protection terms that include safeguards recognised under
           UK law. We do not share personal information with anyone else unless
-          the law requires us to.
+          the law requires us to. You can ask us for the names of the
+          providers we use at{' '}
+          <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>.
         </p>
       </section>
 
@@ -215,6 +230,11 @@ export default function PrivacyNotice() {
             created, once it has finished.
           </li>
           <li>
+            <strong>Homework and assignments</strong>, including answers and
+            marks, are kept for one year after the homework link expires, or
+            until the teacher deletes them.
+          </li>
+          <li>
             <strong>Teacher-set exams</strong> are kept while the teacher’s
             account is active, and teachers can ask us to delete them at any
             time.
@@ -232,7 +252,9 @@ export default function PrivacyNotice() {
           ITCraft Lab is designed for use in secondary school computing and IT
           lessons. Pupils can join whiteboards and games with a code and a
           display name, without creating an account. We recommend using a
-          first name or nickname rather than a full name.
+          first name or nickname rather than a full name when joining this
+          way. Homework needs a pupil account with an email address, first
+          name and last name, so that the teacher knows whose work it is.
         </p>
         <p>
           If a teacher uses ITCraft Lab with a class, their school may also be

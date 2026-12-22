@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { CheckCircle2, Play } from 'lucide-react';
 import { LabShell } from '../shell';
+import { useLearning } from '../../learning/session';
+import { ChallengeSourceContext, useChallengeCatalogue } from './remote';
 import { CheckPanel } from '../core/CheckPanel';
 import { useArtefact, useProgress } from '../core/store';
 import type { FeedbackPolicy, MarkResult, Mode } from '../core/activity';
 import { LogicEditor } from './Editor';
 import { Scene } from './Scene';
-import { Hub, ChallengeList, ChallengePage, Builder, Projects, ProgressPage } from './ui/pages';
+import { Hub, ChallengeList, ChallengePage, Builder, Projects, ProgressPage, LOGIC_NAV } from './ui/pages';
 import { Learn, TruthTableLab, ExpressionLab, ExamPractice } from './ui/Labs';
 import { Arcade, ArcadeGame } from './ui/Arcade';
 import { scenarioById, type LogicArtefact, type LogicScenario } from './scenarios';
@@ -127,7 +129,7 @@ function ScenarioPage() {
   const { record } = useProgress();
   if (!s) return <p className="lx-pad">Scenario not found. <Link to="/systemscraft/logic">Back to LogicCraft</Link></p>;
   return (
-    <LabShell title="LogicCraft" subtitle={s.activity.title} accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle={s.activity.title} accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lx-modebar">
         <label>
           View as{' '}
@@ -151,7 +153,10 @@ function ScenarioPage() {
 }
 
 export default function LogicCraftApp() {
+  const { client } = useLearning();
+  const source = useChallengeCatalogue(client);
   return (
+    <ChallengeSourceContext.Provider value={source}>
     <Routes>
       <Route index element={<Hub />} />
       <Route path="learn" element={<Learn />} />
@@ -169,5 +174,6 @@ export default function LogicCraftApp() {
       <Route path="progress" element={<ProgressPage />} />
       <Route path=":id" element={<ScenarioPage />} />
     </Routes>
+    </ChallengeSourceContext.Provider>
   );
 }

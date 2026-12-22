@@ -50,14 +50,18 @@ const editorTheme = EditorView.theme({
   '.cm-activeLine, .cm-activeLineGutter': {
     backgroundColor: 'var(--sql-hover)',
   },
+  // The selection is drawn behind the text, so the solid active-line colour
+  // hid the highlight on the line with the cursor. Drop it while text is selected.
+  '&.cm-has-selection .cm-activeLine': { backgroundColor: 'transparent' },
   '.cm-tooltip': {
     backgroundColor: 'var(--sql-panel)',
     color: 'var(--sql-text)',
   },
   '.cm-cursor': { borderLeftColor: 'var(--sql-text)' },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
-    backgroundColor: 'var(--sql-selection)',
-  },
+  // Match CodeMirror's own selectors so the theme colour wins over its default
+  // pale lilac, which made selected text hard to read in the dark theme.
+  '& > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-content ::selection':
+    { backgroundColor: 'var(--sql-selection) !important' },
 });
 
 type Props = {
@@ -89,6 +93,13 @@ export default function QueryEditor(props: Props) {
           placeholder('Write a SELECT query…'),
           config.current.of(sql(teachingSqlConfig(initial.schema))),
           EditorView.contentAttributes.of({ 'aria-label': 'Write your SQL' }),
+          EditorView.editorAttributes.compute(
+            ['selection'],
+            (state): Record<string, string> =>
+              state.selection.ranges.some((range) => !range.empty)
+                ? { class: 'cm-has-selection' }
+                : {},
+          ),
           Prec.high(
             keymap.of([
               {

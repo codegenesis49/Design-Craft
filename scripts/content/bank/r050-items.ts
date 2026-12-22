@@ -1,4 +1,4 @@
-import type { Item } from '../types';
+import type { Item } from '../../../src/examprep/types';
 
 // The R050 item bank. Sources:
 //  - "GEP1": Akpan's Guided Exam Practice 1 paper and teacher answers.
@@ -2773,7 +2773,7 @@ export const items: Item[] = [
     improve:
       'Name who is affected (the volunteers), what they are doing (updating stock records), and the consequence for the centre.',
     tags: ['explain-development', 'connectivity'],
-    source: 'Akpan’s example',
+    source: 'ITCraft Lab teacher example',
   },
   {
     ...at(5, 'ta5-channels'),

@@ -40,6 +40,8 @@ import { useWorkspace } from '../data/workspace';
 import { validActivity } from '../sqlcraft/preferences';
 
 const TeacherLive = lazy(() => import('../live/TeacherLive'));
+const Classes = lazy(() => import('../homework/Classes'));
+const Assignments = lazy(() => import('../homework/Assignments'));
 const TeacherWhiteboard = lazy(() => import('../whiteboard/TeacherHome'));
 
 function OpenWhiteboard() {
@@ -897,6 +899,20 @@ export function Teacher() {
           Approved teacher account. Use the header to change theme or sign out.
         </p>
       </>
+    );
+  // Classes and homework with pupil accounts. The older class-code sessions
+  // below are used only where VITE_CLASSROOM_ENABLED is set.
+  if (!classroomEnabled && page === 'classes')
+    return (
+      <Suspense fallback={<p role="status">Loading classes…</p>}>
+        <Classes />
+      </Suspense>
+    );
+  if (!classroomEnabled && (page === 'assignments' || page === 'reports'))
+    return (
+      <Suspense fallback={<p role="status">Loading homework…</p>}>
+        <Assignments />
+      </Suspense>
     );
   if (page === 'dashboard') return <TeacherOverview data={data} status={status} refresh={service.refresh}/>;
   if (!data)

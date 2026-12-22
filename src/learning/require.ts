@@ -188,56 +188,47 @@ export function queries(p: Brief, w: Work) {
       : []),
   ];
 }
-export async function verify(store: string, p: Brief, w: Work, step: number) {
-  const screens = w.form?.screens ?? [];
-  if (!step) return '';
-  if (step <= 3) {
-    const missing = required(p, w, step).filter((x) => !x.ok);
-    if (missing.length)
-      return 'Check ' + missing.map((x) => x.row[0]).join(', ') + '.';
-    if (
-      step === 3 &&
-      !required(p, w, step).length &&
-      !screens[0]?.fields.some((f) => f.verification === 'reviewBeforeSubmit')
-    )
-      return 'Enable review before submit for one field.';
-    return '';
-  }
-  if (step === 6) {
-    const welcome = screens
-      .slice(1)
-      .find(
-        (s) =>
-          normal(s.name) === 'welcome' &&
-          s.fields.some(
-            (f) =>
-              f.type === 'label' &&
-              f.label.trim() &&
-              f.label !== 'New label text',
+export const hasReview = (w: Work) =>
+  !!w.form?.screens[0]?.fields.some(
+    (f) => f.verification === 'reviewBeforeSubmit',
+  );
+/** Progress on stage 7: a Welcome screen, reached after validate and insert. */
+export function welcomeFlow(w: Work) {
+  const welcome = w.form?.screens
+    .slice(1)
+    .find(
+      (s) =>
+        normal(s.name) === 'welcome' &&
+        s.fields.some(
+          (f) =>
+            f.type === 'label' && f.label.trim() && f.label !== 'New label text',
+        ),
+    );
+  // Events replace the old per-control action lists; legacy lists are
+  // converted by normaliseDesign. Code-mode events count when they match.
+  const design = w.form
+    ? normaliseDesign(w.form as unknown as Design, w.connection)
+    : undefined;
+  const start = design?.screens[0];
+  const sequences =
+    !design || !start
+      ? []
+      : [start, ...(start?.fields ?? [])].flatMap((owner) =>
+          Object.entries(owner?.events ?? {}).map(([name, event]) =>
+            event?.mode === 'code'
+              ? (codeToActions(
+                  event.code ?? '',
+                  name as EventName,
+                  design,
+                  start,
+                ) ?? codeOrder(event.code ?? '', design))
+              : (event?.actions ?? []),
           ),
-      );
-    // Events replace the old per-control action lists; legacy lists are
-    // converted by normaliseDesign. Code-mode events count when they match.
-    const design = w.form
-      ? normaliseDesign(w.form as unknown as Design, w.connection)
-      : undefined;
-    const start = design?.screens[0];
-    const sequences =
-      !design || !start
-        ? []
-        : [start, ...(start?.fields ?? [])].flatMap((owner) =>
-            Object.entries(owner?.events ?? {}).map(([name, event]) =>
-              event?.mode === 'code'
-                ? (codeToActions(
-                    event.code ?? '',
-                    name as EventName,
-                    design,
-                    start,
-                  ) ?? codeOrder(event.code ?? '', design))
-                : (event?.actions ?? []),
-            ),
-          );
-    return welcome &&
+        );
+  return {
+    screen: !!welcome,
+    actions:
+      !!welcome &&
       sequences.some((a) => {
         const insert = a.findIndex((x) => x.kind === 'insert');
         return (
@@ -246,10 +237,47 @@ export async function verify(store: string, p: Brief, w: Work, step: number) {
           a.findIndex((x) => x.kind === 'navigate' && x.screen === welcome.id) >
             insert
         );
-      })
+      }),
+  };
+}
+/** What is missing from a stage that only depends on the form itself. */
+function formProblem(p: Brief, w: Work, step: number) {
+  if (step === 6)
+    return welcomeFlow(w).actions
       ? ''
       : 'Add a Welcome screen with a message. In the Backend tab, configure Validate form → Insert record → Navigate to Welcome on the starting screen.';
-  }
+  const rows = required(p, w, step);
+  const missing = rows.filter((x) => !x.ok);
+  if (missing.length)
+    return 'Check ' + missing.map((x) => x.row[0]).join(', ') + '.';
+  if (step === 3 && !rows.length && !hasReview(w))
+    return 'Enable review before submit for one field.';
+  return '';
+}
+/** Finished stages that are still correct after the form changes. */
+export function stillMet(p: Brief, before: Work, form: Work['form']) {
+  const after = { ...before, form };
+  // Stage 6 depends on the bound inputs of the starting screen.
+  const bindings = (w: Work) =>
+    JSON.stringify(
+      (w.form as unknown as Design | undefined)?.screens[0]?.fields.map((f) => [
+        f.id,
+        f.type,
+        f.label,
+        f.dataType,
+        f.verification,
+        f.binding,
+      ]),
+    );
+  return before.done.filter((step) =>
+    step === 5
+      ? bindings(before) === bindings(after)
+      : [1, 2, 3, 6].includes(step) && !formProblem(p, after, step),
+  );
+}
+export async function verify(store: string, p: Brief, w: Work, step: number) {
+  if (!step) return '';
+  if (step <= 3 || step === 6) return formProblem(p, w, step);
   if (step === 7)
     return w.tests?.length && w.tests.every((r) => r.result === 'Pass')
       ? ''

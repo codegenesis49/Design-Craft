@@ -122,7 +122,8 @@ export function useWork(id: string, title: string) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [unsaved]);
   const ref = useRef(work);
-  function save(patch: Partial<Work>) {
+  // `keep` lists finished stages that a form change has not affected.
+  function save(patch: Partial<Work>, keep: number[] = []) {
     if (patch.form && ref.current.form) {
       const fields = (d: Design) =>
         JSON.stringify(d.screens.map((s) => s.fields));
@@ -136,7 +137,7 @@ export function useWork(id: string, title: string) {
             actual: '',
           }));
         patch.done = ref.current.done.filter(
-          (n) => ![1, 2, 3, 5, 6, 7, 9].includes(n),
+          (n) => ![1, 2, 3, 5, 6, 7, 9].includes(n) || keep.includes(n),
         );
       }
     }

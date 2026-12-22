@@ -16,7 +16,7 @@ import { Canvas, type Selection } from './Canvas';
 import { GateSymbol } from './assets';
 import { GateBehaviour } from './Sidebar';
 import { Studio, type StudioWork } from './Studio';
-import { ACCENT } from './pages';
+import { ACCENT, LOGIC_NAV } from './pages';
 
 // ---------------------------------------------------------------------------
 // A small live circuit: click an input to toggle it and watch the signal.
@@ -102,7 +102,7 @@ export function Learn() {
   const [vals, setVals] = useState<Record<string, Record<string, boolean>>>({});
   const [binary, setBinary] = useState(false);
   return (
-    <LabShell title="LogicCraft" subtitle="Learn Logic" accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle="Learn Logic" accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-page">
         <h1>Learn Logic</h1>
         <section className="lg-learn-intro">
@@ -198,7 +198,7 @@ export function TruthTableLab() {
   const [mode, setMode] = useState<TTMode>('watch');
   const [expr, setExpr] = useState('(A AND B) OR C');
   return (
-    <LabShell title="LogicCraft" subtitle="Truth Table Lab" accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle="Truth Table Lab" accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-modebar">
         <div className="lg-seg" role="group" aria-label="Mode">
           {(['watch', 'complete', 'predict', 'construct'] as TTMode[]).map((m) => (
@@ -452,7 +452,7 @@ export function ExpressionLab() {
   const sop = minterms.length === 0 ? '0' : minterms.length === 8 ? '1' : minterms.map((r) => `(${vars3.map((v) => (r[v] ? v : `NOT ${v}`)).join(' AND ')})`).join(' OR ');
 
   return (
-    <LabShell title="LogicCraft" subtitle="Expression Lab" accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle="Expression Lab" accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-page">
         <h1>Expression Lab</h1>
         <section className="lg-exprlab">
@@ -572,7 +572,7 @@ export function ExamPractice() {
   const total = QUESTIONS.reduce((s, q) => s + q.marks, 0);
   const got = Object.values(marked).reduce((s, m) => s + m.score, 0);
   return (
-    <LabShell title="LogicCraft" subtitle="Exam Practice" accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle="Exam Practice" accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-page narrow">
         <h1>Exam Practice</h1>
         <p className="lg-lead">OCR J277 2.4 Boolean logic style questions. {Object.keys(marked).length ? `Score so far: ${got} / ${total} marks.` : `${QUESTIONS.length} questions, ${total} marks.`}</p>

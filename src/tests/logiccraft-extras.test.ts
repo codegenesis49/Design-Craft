@@ -11,7 +11,7 @@ import { route } from '../labs/logic/routing';
 import { addAttempt, EMPTY, statusOf, topicState, streak } from '../labs/logic/mastery';
 import { validProject } from '../labs/logic/projects';
 import { challengeById } from '../labs/logic/challenges';
-import type { World } from '../labs/logic/ui/worlds';
+import type { World } from '../labs/logic/worlds/store';
 
 const ast = (s: string) => {
   const r = parse(s);

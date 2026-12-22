@@ -3,6 +3,7 @@ const { chromium } = require('playwright-core');
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium' });
   const p = await b.newPage();
   p.on('pageerror', (e) => console.log(e.message));
+  // ONLY=project checks just the paths that start with that text.
   const paths = [
     '',
     'register',
@@ -14,8 +15,10 @@ const { chromium } = require('playwright-core');
     'project/novafest/sqlcraft',
     'project/novafest/formcraft',
     'project/novafest/connections',
+    'project/novafest/backend',
     'project/novafest/testing',
-  ];
+    'project/canteen/task/2',
+  ].filter((path) => path.startsWith(process.env.ONLY || ''));
   try {
     for (const path of paths) {
       await p.goto('http://localhost:4260/#/' + path);
@@ -28,7 +31,7 @@ const { chromium } = require('playwright-core');
           document.documentElement.scrollHeight,
           ...[
             ...document.querySelectorAll(
-              'main.lab-content,.dash-layout main,.sql-app,.project-main,.project-lab,.form-lab',
+              'main.lab-content,.dash-layout main,.sql-app,.project-tool,.skill-guide,.project-lab,.form-lab',
             ),
           ].map((e) => [
             e.className,

@@ -19,8 +19,24 @@ export type Attempt = {
   source?: Outcome['source'];
 };
 
+/** The paper as it was when the learner started it. */
+export type PaperSnapshot = {
+  paper: import('./types').Paper;
+  items: import('./types').Item[];
+  contexts: Record<string, import('./types').Context>;
+};
+
 export type MockSession = {
   paper: string;
+  /**
+   * Frozen at the start, so editing or unpublishing a question or paper never
+   * changes an attempt. Absent on attempts made before the question bank
+   * moved to the database: those are read against version 1 of each question,
+   * which is then saved here.
+   */
+  snapshot?: PaperSnapshot;
+  /** Server attempt this came from (protected papers). */
+  attempt?: string;
   mode: 'exam' | 'practice';
   startedAt: string;
   minutes: number | null; // null: no timer
@@ -36,6 +52,7 @@ export type Settings = {
   readable: boolean; // dyslexia-friendly spacing and font
   reduceMotion: boolean;
   practiceTimer: boolean; // show an optional session timer in practice
+  /** Older saves only: the page colour is now site-wide (reading/colour.tsx). */
   tint: 'cream' | 'white' | 'blue' | 'green' | 'grey';
   font: 'lexend' | 'standard';
   ruler: boolean; // reading ruler that follows the pointer

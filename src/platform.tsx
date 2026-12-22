@@ -15,6 +15,7 @@ import {
   House,
   Layers,
   LayoutDashboard,
+  Library,
   Menu,
   Moon,
   PenLine,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { usePreference } from './sqlcraft/preferences';
+import { ColourMenu } from './reading/colour';
 import { DashboardPages, displayName } from './platform/Dashboard';
 import './platform.css';
 import { useLearning, home, teacher } from './learning/session';
@@ -108,13 +110,20 @@ function Brand() {
 type ThemeProps = { dark: boolean; toggle: () => void };
 function ThemeToggle({ dark, toggle }: ThemeProps) {
   return (
-    <button
-      className="icon-btn theme-toggle"
-      onClick={toggle}
-      aria-label={dark ? 'Use light mode' : 'Use dark mode'}
-    >
-      {dark ? <Sun size={20} /> : <Moon size={20} />}
-    </button>
+    <>
+      <ColourMenu
+        className="icon-btn colour-toggle"
+        dark={dark}
+        onPick={toggle}
+      />
+      <button
+        className="icon-btn theme-toggle"
+        onClick={toggle}
+        aria-label={dark ? 'Use light mode' : 'Use dark mode'}
+      >
+        {dark ? <Sun size={20} /> : <Moon size={20} />}
+      </button>
+    </>
   );
 }
 
@@ -191,7 +200,7 @@ function PublicLayout({
           </nav>
         </div>
       </header>
-      <main className={'site-width' + (pathname === '/' ? '' : ' inner-page')}>
+      <main className={pathname === '/' ? '' : 'site-width inner-page'}>
         {children}
       </main>
       <footer>
@@ -200,7 +209,7 @@ function PublicLayout({
           <nav aria-label="Footer">
             <Link to="/about">About</Link>
             <Link to="/privacy">Privacy</Link>
-            <Link to="/contact">Contact</Link>
+            <Link to="/contact">Contact us</Link>
           </nav>
         </div>
       </footer>
@@ -224,8 +233,9 @@ const navigation = [
   [
     'My Learning',
     [
-      ['/classwork', 'Classwork', ClipboardList],
       ['/homework', 'Homework', House],
+      ['/classwork', 'Assignments', ClipboardList],
+      ['/whiteboards', 'My Whiteboards', PenLine],
       ['/my-projects', 'My Projects', Folder],
       ['/progress', 'My Progress', ChartColumn],
     ],
@@ -238,7 +248,7 @@ const teaching = [
     [
       ['/dashboard', 'Dashboard', LayoutDashboard],
       ['/classes', 'My Classes', Users],
-      ['/assignments', 'Assignments', ClipboardList],
+      ['/assignments', 'Homework', ClipboardList],
       ['/projects', 'Projects', FolderKanban],
       ['/challenges', 'Challenges', Trophy],
       ['/whiteboard', 'Digital Whiteboard', PenLine],
@@ -283,6 +293,7 @@ const tones: Record<string, string> = {
   '/labs': 'teal',
   '/exam-prep': 'pink',
   '/whiteboard': 'teal',
+  '/whiteboards': 'teal',
   '/itcraft-live': 'orange',
   '/live': 'rose',
   '/reports': 'blue',
@@ -299,6 +310,7 @@ function useRoot() {
 }
 function DashboardSidebar({ logout }: { logout: ReactNode }) {
   const root = useRoot();
+  const { user } = useLearning();
   return (
     <aside className="dash-sidebar">
       {(root === '/teacher'
@@ -337,6 +349,12 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
             </Link>
           </>
         )}
+        {root !== '/guest' && user?.app_metadata?.itcraft_admin === true && (
+          <Link to="/content-admin" title="Content management">
+            <Library size={26} />
+            <span>Content management</span>
+          </Link>
+        )}
         <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
           <Settings size={26} />
           <span>Settings</span>
@@ -370,6 +388,9 @@ function AccountMenu({ user, logout }: { user: User; logout: ReactNode }) {
       {menu.open && (
         <div className="account-options">
           <Link to={root + '/settings'}>Account settings</Link>
+          {user.app_metadata?.itcraft_admin === true && (
+            <Link to="/content-admin">Content management</Link>
+          )}
           <Link to="/">Back to public website</Link>
           {logout}
         </div>

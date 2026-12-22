@@ -1,18 +1,24 @@
-// The LogicCraft simulation studio: toolbar, searchable library, a circuit
-// view and an animated environment side by side (resizable), and a sidebar
-// with the challenge, properties, values, expression, truth table, tests and
-// hints. Used for free building, every challenge, saved projects, teacher
-// demonstrations and assignments.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// The LogicCraft studio. Three panels: a compact component library, the
+// circuit editor and the live simulation. The truth table, expression,
+// properties, hints and test results open on demand in a drawer over the
+// simulation, so the circuit always stays visible. In a challenge, a short
+// instruction bar sits above the workspace.
+//
+// Rendering: the world (animation) lives in a store outside React. Only the
+// simulation panel re-renders on animation frames; the editor re-renders when
+// a sensor reading or the circuit changes. The canvas fills its panel and is
+// sized from the panel's outer box, which never depends on scrollbars, so the
+// old resize feedback loop (and the flicker it caused) cannot happen.
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  Columns2, Copy, Eye, EyeOff, Maximize, Minimize, Pause, PanelLeft, Play, Presentation, Redo2, RotateCcw, RotateCw, Save,
-  Sigma, StepForward, Trash2, Undo2, Volume2, VolumeX, ZoomIn, ZoomOut,
+  ChevronDown, ChevronUp, Eye, EyeOff, Lightbulb, ListChecks, Maximize, Minimize, PanelLeftClose, Presentation, Redo2, RotateCcw,
+  Save, Settings2, Sigma, Table2, Trash2, Turtle, Undo2, X, ZoomIn, ZoomOut, Expand,
 } from 'lucide-react';
 import type { GraphNode } from '../../core/sim';
-import type { FeedbackPolicy, MarkResult, Mode } from '../../core/activity';
+import type { FeedbackPolicy, Mode } from '../../core/activity';
 import { visibleFeedback } from '../../core/activity';
 import { usePrefs } from '../../shell';
-import { sensorByType } from '../../core/devices';
 import { COMPONENTS, outputsOf, varOf, type Circuit } from '../model';
 import { validate } from '../analyse';
 import { ENVIRONMENTS, type EnvId } from '../environments';
@@ -22,44 +28,63 @@ import {
 import { useHistory } from '../history';
 import { format, spanAt, type Ast } from '../expr';
 import { circuitExpression } from '../challenges';
-import { usePropagation, type Speed } from '../propagation';
-import { size, snap } from '../routing';
+import { usePropagation } from '../propagation';
+import { CANVAS, size, snap } from '../routing';
 import { Canvas, uid, type LibraryItem, type Selection } from './Canvas';
 import { Library } from './Library';
-import { Scene } from './scenes';
-import { useWorld } from './worlds';
-import { Sidebar, type Tab } from './Sidebar';
+import { useWorld } from '../worlds/store';
+import { SimulationPanel } from '../worlds/SimulationPanel';
+import { ChallengeDetails, Sidebar, type Tab } from './Sidebar';
 import { DemoBar, type DemoState } from './Demo';
 import { useSounds } from './sound';
+import { ExitQuestion, starsEarned } from './Exit';
 
-export type StudioWork = ChallengeWork & { name?: string; env?: EnvId };
+export type StudioWork = ChallengeWork & { name?: string; env?: EnvId; exit?: boolean; solved?: boolean };
+
+/** The circuit does the job (behaviour and inputs); trying every combination is a separate star. */
+export const solvedBy = (r: ChallengeResult) => r.criteria.filter((c) => c.id !== 'tested').every((c) => c.met);
 
 const ALL_ITEMS = (): LibraryItem[] => Object.values(COMPONENTS).map((t) => ({ type: t.type }));
 
 type View = 'split' | 'circuit' | 'scene';
+/** The area where new parts are placed; "Fit" shows at least this. */
+const WORK = { w: 680, h: 470 };
+
+const MemoCanvas = memo(Canvas);
 
 export function Studio({
   challenge,
   work,
   onWork,
   mode = 'guided',
+  setMode,
   feedback,
   onCheck,
   onSaveProject,
+  onRestart,
+  next,
+  toast,
   title,
   teacher = false,
   initialTab,
+  header,
 }: {
   challenge?: Challenge | null;
   work: StudioWork;
   onWork: (w: StudioWork) => void;
   mode?: Mode;
+  setMode?: (m: Mode) => void;
   feedback?: FeedbackPolicy;
   onCheck?: (r: ChallengeResult) => void;
   onSaveProject?: (w: StudioWork) => void;
+  onRestart?: () => void;
+  next?: { to: string; title: string } | null;
+  toast?: { text: string; big?: boolean } | null;
   title?: string;
   teacher?: boolean;
   initialTab?: Tab;
+  /** Extra controls for the free-building bar (environment picker). */
+  header?: ReactNode;
 }) {
   const { reduced } = usePrefs();
   const env: EnvId = challenge?.env ?? work.env ?? 'bench';
@@ -80,32 +105,75 @@ export function Studio({
     const t = setTimeout(() => setStatus(''), 5000);
     return () => clearTimeout(t);
   }, [status]);
-  const [paused, setPaused] = useState(false);
-  const [speed, setSpeed] = useState<Speed>('normal');
+  const [slow, setSlow] = useState(false);
   const [showValues, setShowValues] = useState(true);
-  const [showExpr, setShowExpr] = useState(false);
   const [view, setView] = useState<View>('split');
-  const [split, setSplit] = useState(0.55);
-  // Zoom: null fits the working area (the left 640 units, where new parts go) to the pane.
-  const [zoomSet, setZoom] = useState<number | null>(null);
-  const [fit, setFit] = useState(0.8);
-  const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setFit(Math.max(0.75, Math.min(1.2, (el.clientWidth - 4) / 640))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
-  const zoom = zoomSet ?? fit;
-  const [tab, setTab] = useState<Tab>(initialTab ?? (challenge ? 'challenge' : 'values'));
+  const [libOpen, setLibOpen] = useState(() => typeof innerWidth === 'undefined' || innerWidth > 1100);
+  // Share of the space between the circuit and the simulation (circuit side).
+  const [split, setSplit] = useState(0.58);
+  const [drawer, setDrawer] = useState<Tab | null>(initialTab ?? null);
+  const [details, setDetails] = useState(false);
   const [result, setResult] = useState<ChallengeResult | null>(null);
   const [highlight, setHighlight] = useState<Set<string> | undefined>();
   const [full, setFull] = useState(false);
   const [demo, setDemo] = useState<DemoState | null>(mode === 'demonstration' && teacher ? { hideOutputs: false, hideNames: false, hideValues: false, hold: false, large: true } : null);
+  const [celebrate, setCelebrate] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const centre = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // Fill the window below the site and lab headers (measured, never from our own size).
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const place = () => {
+      const top = Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY));
+      el.style.setProperty('--lg-top', `${top}px`);
+    };
+    place();
+    addEventListener('resize', place);
+    return () => removeEventListener('resize', place);
+  }, []);
   const sounds = useSounds();
+
+  // --- Canvas window: measured from the pane's outer box only. ------------
+  const pane = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 640, h: 440 });
+  useEffect(() => {
+    const el = pane.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.round(entry.contentRect.width);
+      const h = Math.round(entry.contentRect.height);
+      // Only real changes of at least 2 px; never react to our own redraws.
+      setBox((b) => (Math.abs(b.w - w) < 2 && Math.abs(b.h - h) < 2 ? b : { w, h }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
+  const [zoomSet, setZoom] = useState<number | null>(null);
+  const [panAt, setPan] = useState({ x: 0, y: 0 });
+  const fit = Math.max(0.45, Math.min(1.35, Math.min(box.w / WORK.w, box.h / WORK.h)));
+  const zoom = zoomSet ?? fit;
+  const canvasView = { x: panAt.x, y: panAt.y, w: box.w / zoom, h: box.h / zoom };
+  const onPan = useCallback((dx: number, dy: number) => {
+    setPan((p) => ({ x: Math.max(-300, Math.min(CANVAS.w - 100, p.x + dx)), y: Math.max(-200, Math.min(CANVAS.h - 100, p.y + dy)) }));
+  }, []);
+  /** Fit every component (and the working area) into view. */
+  const fitAll = () => {
+    if (!circuit.nodes.length) {
+      setZoom(null);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    let x0 = 0, y0 = 0, x1 = WORK.w, y1 = WORK.h;
+    for (const n of circuit.nodes) {
+      const s = size(n.type);
+      x0 = Math.min(x0, n.x - 20); y0 = Math.min(y0, n.y - 20);
+      x1 = Math.max(x1, n.x + s.w + 30); y1 = Math.max(y1, n.y + s.h + 30);
+    }
+    const z = Math.max(0.35, Math.min(1.35, Math.min(box.w / (x1 - x0), box.h / (y1 - y0))));
+    setZoom(z);
+    setPan({ x: x0, y: y0 });
+  };
 
   const envDef = ENVIRONMENTS[env];
   const issues = useMemo(() => validate(circuit), [circuit]);
@@ -120,19 +188,18 @@ export function Studio({
     return m;
   }, [circuit, envDef]);
 
-  // Outputs read from the previous display, so the world reacts to what is shown.
-  const [shownOutputs, setShownOutputs] = useState<Record<string, boolean>>({});
-  const world = useWorld(env, shownOutputs, paused, reduced);
+  const paused = false;
+  const world = useWorld(env, paused, reduced);
 
   const holdBefore = useMemo(() => (demo?.hold ? new Set(Object.values(outputNodes)) : undefined), [demo?.hold, outputNodes]);
-  const sim = usePropagation(circuit, world.values, { paused, speed, reduced, holdBefore });
+  const sim = usePropagation(circuit, world.values, { paused, speed: slow ? 'slow' : 'normal', reduced, holdBefore });
 
-  const outputs: Record<string, boolean | undefined> = {};
-  for (const o of envDef.outputs) outputs[o.id] = outputNodes[o.id] ? !!sim.display.inputs[`${outputNodes[o.id]}.in`] : undefined;
-  const outKey = JSON.stringify(outputs);
-  useEffect(() => {
-    setShownOutputs(JSON.parse(outKey));
-  }, [outKey]);
+  const outputsNow: Record<string, boolean | undefined> = {};
+  for (const o of envDef.outputs) outputsNow[o.id] = outputNodes[o.id] ? !!sim.display.inputs[`${outputNodes[o.id]}.in`] : undefined;
+  const outKey = JSON.stringify(outputsNow);
+  const outputs = useMemo(() => JSON.parse(outKey) as Record<string, boolean | undefined>, [outKey]);
+  // The world reacts to what the circuit's outputs show.
+  useEffect(() => world.store.setOutputs(outputs), [world.store, outputs]);
   // Sound effects when an output device changes.
   const prevOut = useRef(outKey);
   useEffect(() => {
@@ -163,16 +230,24 @@ export function Studio({
 
   const meanings = useMemo(() => Object.fromEntries(envDef.vars.map((v) => [v.id, `1 when ${v.on}`])), [envDef]);
 
+  // The scene shows only what the challenge is about.
+  const usesKey = challenge ? [...challenge.vars, challenge.output].join() : '*';
+  const uses = useCallback((id: string) => usesKey === '*' || usesKey.split(',').includes(id), [usesKey]);
+
+  const independent = mode === 'independent' || mode === 'exam';
   const items: LibraryItem[] = useMemo(() => {
     if (challenge) {
       const base = palette(challenge);
-      return [...base, ...['nand', 'nor', 'xor', 'xnor'].map((type) => ({ type }))];
+      // Independent practice offers a wider choice of parts.
+      const extra = independent ? ['and', 'or', 'not', 'nand', 'nor', 'xor', 'xnor', 'switch', 'button'] : ['nand', 'nor', 'xor', 'xnor'];
+      const have = new Set(base.map((b) => b.type));
+      return [...base, ...extra.filter((t) => !have.has(t)).map((type) => ({ type }))];
     }
     const envItems = envDef.vars.map((v) => ({ type: v.sensor, var: v.id, label: v.label }));
     const envOuts = envDef.outputs.map((o) => ({ type: o.type, label: o.label }));
     const taken = new Set([...envItems.map((i) => i.type), ...envOuts.map((o) => o.type)]);
     return [...envItems, ...envOuts, ...ALL_ITEMS().filter((i) => !taken.has(i.type) || COMPONENTS[i.type].kind === 'gate')];
-  }, [challenge, envDef]);
+  }, [challenge, envDef, independent]);
 
   const change = useCallback((c: Circuit, group?: string) => history.set(c, group), [history]);
 
@@ -180,10 +255,10 @@ export function Studio({
     const t = COMPONENTS[item.type];
     if (!t) return;
     const { w, h } = size(item.type);
-    const col = t.kind === 'gate' ? 0.21 : t.kind === 'output' ? 0.4 : 0.02;
+    const colX = t.kind === 'gate' ? 252 : t.kind === 'output' ? 480 : 24;
     const same = circuit.nodes.filter((n) => COMPONENTS[n.type]?.kind === t.kind).length;
     const base: GraphNode = { id: uid(item.type.slice(0, 2)), type: item.type, x: 0, y: 0, label: item.label };
-    const pos = at ? { x: at.x - w / 2, y: at.y - h / 2 } : { x: 1200 * col + (t.kind === 'gate' ? (same % 2) * 110 : 0), y: 40 + ((same * 90) % 540) };
+    const pos = at ? { x: at.x - w / 2, y: at.y - h / 2 } : { x: colX + (t.kind === 'gate' ? (same % 2) * 110 : 0), y: 40 + ((same * 90) % 400) };
     const props: GraphNode['props'] = {};
     if (item.var) props.var = item.var;
     else if (t.kind !== 'gate' && t.kind !== 'output' && t.inputs.length === 0 && item.type !== 'switch' && item.type !== 'button') props.var = t.senses ?? item.type;
@@ -222,8 +297,8 @@ export function Studio({
       else world.set(v, value);
       return;
     }
-    const next = value ?? !n.props?.on;
-    change({ ...circuit, nodes: circuit.nodes.map((m) => (m.id === n.id ? { ...m, props: { ...m.props, on: next } } : m)) }, `toggle:${n.id}`);
+    const nextOn = value ?? !n.props?.on;
+    change({ ...circuit, nodes: circuit.nodes.map((m) => (m.id === n.id ? { ...m, props: { ...m.props, on: nextOn } } : m)) }, `toggle:${n.id}`);
   };
 
   const applyRow = (row: Record<string, boolean>) => {
@@ -239,17 +314,26 @@ export function Studio({
     if (!challenge) return;
     const r = markChallenge(challenge, workRef.current);
     setResult(r);
-    setTab('tests');
+    setDrawer('tests');
     onCheck?.(r);
-    sounds.play(r.score === r.max ? 'win' : 'off');
+    const ok = solvedBy(r);
+    if (ok && !workRef.current.solved) onWork({ ...workRef.current, solved: true });
+    sounds.play(ok ? 'win' : 'off');
+    if (ok) {
+      setCelebrate(true);
+      setTimeout(() => setCelebrate(false), 2600);
+    }
   };
 
   const useHint = () => onWork({ ...workRef.current, hintsUsed: (workRef.current.hintsUsed ?? 0) + 1 });
+  const showHint = () => {
+    if ((workRef.current.hintsUsed ?? 0) === 0) useHint();
+    setDrawer('hints');
+  };
 
   const resetSim = () => {
     world.reset();
     sim.finish();
-    setPaused(false);
   };
 
   // Keyboard shortcuts while focus is inside the studio.
@@ -274,15 +358,14 @@ export function Studio({
         removeSelected();
       } else if (e.key.toLowerCase() === 'r' && !mod && selected?.kind === 'node') {
         rotate(e.shiftKey ? -90 : 90);
+      } else if (e.key === 'Escape' && drawer) {
+        setDrawer(null);
       } else if (selected?.kind === 'node' && e.key.startsWith('Arrow')) {
         e.preventDefault();
         const d = e.shiftKey ? 50 : 10;
         const [dx, dy] = ({ ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] } as Record<string, number[]>)[e.key] ?? [0, 0];
         const n = circuit.nodes.find((x) => x.id === selected.id);
         if (n) change({ ...circuit, nodes: circuit.nodes.map((m) => (m.id === n.id ? { ...m, ...snap(m, m.x + dx, m.y + dy) } : m)) }, `move:${n.id}`);
-      } else if (e.key === ' ' && (document.activeElement as HTMLElement)?.classList.contains('lg-canvas')) {
-        e.preventDefault();
-        setPaused((p) => !p);
       }
     };
     addEventListener('keydown', key);
@@ -299,15 +382,15 @@ export function Studio({
     else void root.current?.requestFullscreen?.();
   };
 
-  // Resizable split between the two views.
+  // Draggable divider between the circuit and the simulation.
   const dragSplit = (e: React.PointerEvent) => {
-    const box = centre.current?.getBoundingClientRect();
-    if (!box) return;
-    const vertical = box.width < 900;
-    const move = (ev: PointerEvent) => {
-      const r = vertical ? (ev.clientY - box.top) / box.height : (ev.clientX - box.left) / box.width;
-      setSplit(Math.max(0.2, Math.min(0.8, r)));
-    };
+    const el = body.current;
+    const left = pane.current?.parentElement?.getBoundingClientRect();
+    const sim = el?.querySelector('.lg-sim')?.getBoundingClientRect();
+    if (!left || !sim) return;
+    const start = left.left;
+    const total = sim.right - start;
+    const move = (ev: PointerEvent) => setSplit(Math.max(0.3, Math.min(0.75, (ev.clientX - start) / total)));
     const up = () => {
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', up);
@@ -321,68 +404,115 @@ export function Studio({
   const shownResult = result ? (visibleFeedback(result, effectiveFeedback) as ChallengeResult | null) : null;
   const def = challenge ? challengeActivity(challenge) : null;
   const hideOutputs = !!demo?.hideOutputs;
+  const builds = !!challenge && (challenge.kind === 'build' || challenge.kind === 'debug' || challenge.kind === 'optimise');
+  const won = !!result && solvedBy(result);
+  const stars = challenge ? starsEarned(challenge, work, won || !!work.solved) : 0;
+  const allTested = !!challenge && work.tested.filter((k) => k.length === challenge.vars.length).length >= 1 << challenge.vars.length;
+
+  const cols = view === 'circuit' ? `${libOpen ? 'clamp(150px, 15%, 220px)' : '46px'} minmax(0, 1fr) 0 0` : view === 'scene' ? '0 0 0 minmax(0, 1fr)' : `${libOpen ? 'clamp(150px, 15%, 220px)' : '46px'} minmax(0, ${split}fr) 8px minmax(300px, ${1 - split}fr)`;
+
+  const drawerTabs: [Tab, string, ReactNode][] = [
+    ['table', 'Truth table', <Table2 key="t" size={15} />],
+    ['expression', 'Expression', <Sigma key="e" size={15} />],
+    ['properties', 'Properties', <Settings2 key="p" size={15} />],
+    ...(challenge ? ([['tests', 'Results', <ListChecks key="r" size={15} />]] as [Tab, string, ReactNode][]) : []),
+  ];
+
+  const drawerPanel = drawer ? (
+
+            <aside className="lg-drawer" aria-label={drawerTabs.find(([t]) => t === drawer)?.[1] ?? 'Hints'}>
+              <div className="lg-drawer-head">
+                <div className="lg-drawer-tabs" role="tablist">
+                  {[...drawerTabs, ...(challenge && mode !== 'exam' ? ([['hints', 'Hints', <Lightbulb key="h" size={15} />]] as [Tab, string, ReactNode][]) : [])].map(([t, label, icon]) => (
+                    <button key={t} role="tab" aria-selected={drawer === t} className={drawer === t ? 'on' : ''} onClick={() => setDrawer(t)}>
+                      {icon} {label}
+                    </button>
+                  ))}
+                </div>
+                <button className="lg-icon-btn" onClick={() => setDrawer(null)} aria-label="Close panel" title="Close (Esc)"><X size={16} /></button>
+              </div>
+              <div className="lg-drawer-body">
+                <Sidebar
+                  tab={drawer}
+                  setTab={setDrawer}
+                  challenge={challenge ?? null}
+                  def={def}
+                  mode={mode}
+                  circuit={circuit}
+                  selected={selected}
+                  updateNode={updateNode}
+                  rotate={rotate}
+                  removeSelected={removeSelected}
+                  display={sim.display}
+                  world={world}
+                  letters={letters}
+                  envId={env}
+                  applyRow={applyRow}
+                  issues={issues}
+                  result={shownResult}
+                  fullResult={result}
+                  check={check}
+                  hintsUsed={work.hintsUsed ?? 0}
+                  useHint={useHint}
+                  tested={work.tested}
+                  onHighlight={setHighlight}
+                  outputs={outputs}
+                />
+                {drawer === 'tests' && challenge && won && (
+                  <ExitQuestion
+                    challenge={challenge}
+                    answered={!!work.exit}
+                    allTested={allTested}
+                    onAnswer={(ok) => {
+                      if (ok && !workRef.current.exit) onWork({ ...workRef.current, exit: true });
+                      sounds.play(ok ? 'win' : 'off');
+                    }}
+                  />
+                )}
+              </div>
+            </aside>
+          
+  ) : null;
 
   return (
     <div ref={root} className={`lg-studio${demo?.large ? ' large' : ''}${full ? ' full' : ''}`}>
-      <div className="lg-toolbar" role="toolbar" aria-label="Studio tools">
-        <input
-          className="lg-name-input"
-          aria-label="Project name"
-          value={work.name ?? title ?? challenge?.title ?? 'Untitled circuit'}
-          onChange={(e) => onWork({ ...workRef.current, name: e.target.value })}
-        />
-        {onSaveProject && (
-          <button className="lg-tb keep" onClick={() => { onSaveProject(workRef.current); setStatus('Saved to My Projects.'); }} title="Save to My Projects">
-            <Save size={16} /> <span>Save</span>
-          </button>
-        )}
-        <span className="lg-tb-sep" />
-        <button className="lg-tb" onClick={history.undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 size={16} /></button>
-        <button className="lg-tb" onClick={history.redo} disabled={!history.canRedo} title="Redo (Ctrl+Y)" aria-label="Redo"><Redo2 size={16} /></button>
-        <button className="lg-tb" onClick={removeSelected} disabled={!selected} title="Delete (Delete key)" aria-label="Delete"><Trash2 size={16} /></button>
-        <button className="lg-tb" onClick={duplicate} disabled={selected?.kind !== 'node'} title="Duplicate (Ctrl+D)" aria-label="Duplicate"><Copy size={16} /></button>
-        <button className="lg-tb" onClick={() => rotate(90)} disabled={selected?.kind !== 'node'} title="Rotate (R)" aria-label="Rotate"><RotateCw size={16} /></button>
-        <span className="lg-tb-sep" />
-        <button className={`lg-tb keep${paused ? '' : ' on'}`} onClick={() => setPaused(false)} aria-pressed={!paused} title="Play"><Play size={16} /> <span>Play</span></button>
-        <button className={`lg-tb keep${paused ? ' on' : ''}`} onClick={() => setPaused(true)} aria-pressed={paused} title="Pause"><Pause size={16} /> <span>Pause</span></button>
-        <button className="lg-tb" onClick={resetSim} title="Reset the simulation"><RotateCcw size={16} /> <span>Reset</span></button>
-        <button className="lg-tb" onClick={sim.step} disabled={!sim.busy} title="Step the signal forward one gate"><StepForward size={16} /> <span>Step</span></button>
-        <label className="lg-speed">
-          <span className="sr-only">Signal speed</span>
-          <select value={speed} onChange={(e) => setSpeed(e.target.value as Speed)} aria-label="Signal speed">
-            <option value="slow">Slow signals</option>
-            <option value="normal">Normal signals</option>
-            <option value="fast">Fast signals</option>
-          </select>
-        </label>
-        <span className="lg-tb-sep" />
-        <button className={`lg-tb${showValues ? ' on' : ''}`} onClick={() => setShowValues((v) => !v)} aria-pressed={showValues} title="Show values on wires">
-          {showValues ? <Eye size={16} /> : <EyeOff size={16} />} <span>Values</span>
-        </button>
-        <button className={`lg-tb${showExpr ? ' on' : ''}`} onClick={() => setShowExpr((v) => !v)} aria-pressed={showExpr} title="Show Boolean expression">
-          <Sigma size={16} /> <span>Expression</span>
-        </button>
-        <span className="lg-tb-sep" />
-        <div className="lg-zoom" role="group" aria-label="Zoom">
-          <button onClick={() => setZoom(Math.max(0.4, +(zoom - 0.15).toFixed(2)))} aria-label="Zoom out" title="Zoom out"><ZoomOut size={15} /></button>
-          <button onClick={() => setZoom(null)} title="Fit to the view">{zoomSet === null ? 'Fit' : `${Math.round(zoom * 100)}%`}</button>
-          <button onClick={() => setZoom(Math.min(1.6, +(zoom + 0.15).toFixed(2)))} aria-label="Zoom in" title="Zoom in"><ZoomIn size={15} /></button>
-        </div>
-        <div className="lg-seg" role="group" aria-label="Layout">
-          <button className={view === 'circuit' ? 'on' : ''} aria-pressed={view === 'circuit'} onClick={() => setView('circuit')} title="Circuit only"><PanelLeft size={15} /></button>
-          <button className={view === 'split' ? 'on' : ''} aria-pressed={view === 'split'} onClick={() => setView('split')} title="Side by side"><Columns2 size={15} /></button>
-          <button className={view === 'scene' ? 'on' : ''} aria-pressed={view === 'scene'} onClick={() => setView('scene')} title="Hide the circuit"><PanelLeft size={15} style={{ transform: 'scaleX(-1)' }} /></button>
-        </div>
-        <button className="lg-tb" onClick={sounds.toggle} aria-pressed={!sounds.muted} title={sounds.muted ? 'Sound effects off' : 'Sound effects on'} aria-label="Sound effects">
-          {sounds.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-        </button>
-        {teacher && (
-          <button className={`lg-tb${demo ? ' on' : ''}`} aria-pressed={!!demo} onClick={() => setDemo(demo ? null : { hideOutputs: false, hideNames: false, hideValues: false, hold: false, large: true })} title="Teacher demonstration mode">
-            <Presentation size={16} /> <span>Demo</span>
-          </button>
-        )}
-        <button className="lg-tb" onClick={toggleFull} title="Full screen" aria-label="Full screen">{full ? <Minimize size={16} /> : <Maximize size={16} />}</button>
-      </div>
+      {challenge ? (
+        <header className="lg-taskbar">
+          <div className="lg-task">
+            <span className="lg-task-title">{challenge.title}</span>
+            <span className="lg-task-brief">{challenge.brief}</span>
+          </div>
+          <div className="lg-task-actions">
+            {stars > 0 && <span className="lg-stars-big" aria-label={`${stars} of 3 stars`}>{'★'.repeat(stars)}<span>{'★'.repeat(3 - stars)}</span></span>}
+            {mode !== 'exam' && challenge.hints.length > 0 && (
+              <button className="lg-btn" onClick={showHint}><Lightbulb size={15} /> Hint</button>
+            )}
+            {builds && <button className="lg-btn primary" onClick={check}>Check circuit</button>}
+            {onRestart && <button className="lg-btn" onClick={onRestart}><RotateCcw size={15} /> Restart</button>}
+            <button className="lg-btn ghost" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+              Details {details ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </button>
+            {won && next && <Link className="lg-btn primary" to={next.to}>Next challenge</Link>}
+          </div>
+          {toast && <span className={`lg-toast${toast.big ? ' big' : ''}`} role="status">{toast.text}</span>}
+          {details && (
+            <div className="lg-task-details">
+              <ChallengeDetails
+                challenge={challenge}
+                def={def}
+                mode={mode}
+                result={shownResult}
+                tested={work.tested}
+                setMode={setMode}
+                teacher={teacher}
+                next={next ?? null}
+              />
+            </div>
+          )}
+        </header>
+      ) : (
+        header && <header className="lg-taskbar free">{header}</header>
+      )}
       {demo && (
         <DemoBar
           demo={demo}
@@ -400,15 +530,55 @@ export function Studio({
           held={sim.held}
         />
       )}
-      <div className="lg-body">
-        {view !== 'scene' && <Library items={items} objects={world.actions} onAdd={(i) => add(i)} meanings={meanings} />}
-        <div ref={centre} className={`lg-centre view-${view}`} style={{ ['--split' as string]: `${split * 100}%` }}>
-          {view !== 'scene' && (
-            <section className="lg-pane circuit" aria-label="Circuit view">
-              <span className="lg-status" role="status" aria-live="polite" hidden={!status}>{status}</span>
-              <div className="lg-canvas-scroll" ref={scroller}>
-              <Canvas
-                zoom={zoom}
+      <div ref={body} className={`lg-body view-${view}`} style={{ gridTemplateColumns: cols }}>
+        {view !== 'scene' ? <Library items={items} onAdd={(i) => add(i)} meanings={meanings} collapsed={!libOpen} onCollapse={() => setLibOpen((o) => !o)} /> : <span />}
+        {view !== 'scene' ? (
+          <section className="lg-pane circuit" aria-label="Circuit editor">
+            <div className="lg-toolbar" role="toolbar" aria-label="Circuit tools">
+              {!challenge && (
+                <input className="lg-name-input" aria-label="Project name" value={work.name ?? title ?? 'Untitled circuit'} onChange={(e) => onWork({ ...workRef.current, name: e.target.value })} />
+              )}
+              <button className="lg-tb" onClick={history.undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo"><Undo2 size={16} /></button>
+              <button className="lg-tb" onClick={history.redo} disabled={!history.canRedo} title="Redo (Ctrl+Y)" aria-label="Redo"><Redo2 size={16} /></button>
+              <button className="lg-tb" onClick={removeSelected} disabled={!selected} title="Delete the selected part (Delete key)" aria-label="Delete"><Trash2 size={16} /></button>
+              <span className="lg-tb-sep" />
+              <div className="lg-zoom" role="group" aria-label="Zoom">
+                <button onClick={() => setZoom(Math.max(0.35, +(zoom - 0.15).toFixed(2)))} aria-label="Zoom out" title="Zoom out"><ZoomOut size={15} /></button>
+                <button onClick={fitAll} title="Fit the circuit in view">{zoomSet === null ? 'Fit' : `${Math.round(zoom * 100)}%`}</button>
+                <button onClick={() => setZoom(Math.min(1.8, +(zoom + 0.15).toFixed(2)))} aria-label="Zoom in" title="Zoom in"><ZoomIn size={15} /></button>
+              </div>
+              <button className={`lg-tb${showValues ? ' on' : ''}`} onClick={() => setShowValues((v) => !v)} aria-pressed={showValues} title="Show 0 and 1 on the wires" aria-label="Show values">
+                {showValues ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
+              <button className={`lg-tb${slow ? ' on' : ''}`} onClick={() => setSlow((s) => !s)} aria-pressed={slow} title="Slow motion signals" aria-label="Slow motion signals"><Turtle size={16} /></button>
+              <span className="lg-tb-sep" />
+              {drawerTabs.map(([t, label, icon]) => (
+                <button key={t} className={`lg-tb${drawer === t ? ' on' : ''}`} aria-pressed={drawer === t} onClick={() => setDrawer(drawer === t ? null : t)} title={label}>
+                  {icon} <span className="lg-tb-label">{label}</span>
+                  {t === 'tests' && result && <span className={`lg-dot-score ${won ? 'ok' : 'fail'}`} />}
+                </button>
+              ))}
+              <span className="lg-grow" />
+              {onSaveProject && (
+                <button className="lg-tb" onClick={() => { onSaveProject(workRef.current); setStatus('Saved to My Projects.'); }} title="Save to My Projects" aria-label="Save">
+                  <Save size={16} />
+                </button>
+              )}
+              <button className="lg-tb" onClick={resetSim} title="Reset the simulation" aria-label="Reset the simulation"><RotateCcw size={16} /></button>
+              {teacher && (
+                <button className={`lg-tb${demo ? ' on' : ''}`} aria-pressed={!!demo} onClick={() => setDemo(demo ? null : { hideOutputs: false, hideNames: false, hideValues: false, hold: false, large: true })} title="Teacher demonstration mode" aria-label="Teacher demonstration mode">
+                  <Presentation size={16} />
+                </button>
+              )}
+              <button className="lg-tb" onClick={() => setView(view === 'circuit' ? 'split' : 'circuit')} aria-pressed={view === 'circuit'} title={view === 'circuit' ? 'Show the simulation' : 'Expand the circuit'} aria-label={view === 'circuit' ? 'Show the simulation' : 'Expand the circuit'}>
+                {view === 'circuit' ? <PanelLeftClose size={16} style={{ transform: 'scaleX(-1)' }} /> : <Expand size={16} />}
+              </button>
+              <button className="lg-tb" onClick={toggleFull} title="Full screen" aria-label="Full screen">{full ? <Minimize size={16} /> : <Maximize size={16} />}</button>
+            </div>
+            <div className="lg-canvas-box" ref={pane}>
+              <MemoCanvas
+                view={canvasView}
+                onPan={onPan}
                 circuit={circuit}
                 onChange={change}
                 display={sim.display}
@@ -430,81 +600,69 @@ export function Studio({
                 highlight={highlight}
                 issues={issues}
                 reduced={reduced}
-                label={`${title ?? challenge?.title ?? 'Circuit'} circuit view`}
+                label={`${title ?? challenge?.title ?? 'Circuit'} editor`}
               />
-              </div>
-              {showExpr && <ExpressionStrip circuit={circuit} letters={letters} challenge={challenge ?? null} onHighlight={setHighlight} />}
-              {sim.busy && <div className="lg-wave" aria-live="polite">{sim.held ? 'Paused before the output. Predict, then reveal.' : paused ? 'Signal paused. Press Step to move it one gate.' : 'Signal travelling…'}</div>}
-            </section>
-          )}
-          {view === 'split' && <div className="lg-divider" role="separator" aria-orientation="vertical" aria-label="Resize views" tabIndex={0} onPointerDown={dragSplit} onKeyDown={(e) => {
-            if (e.key === 'ArrowLeft') setSplit((s) => Math.max(0.2, s - 0.05));
-            if (e.key === 'ArrowRight') setSplit((s) => Math.min(0.8, s + 0.05));
-          }} />}
+              {circuit.nodes.length === 0 && (
+                <p className="lg-empty-hint">
+                  <b>Start here</b>
+                  Drag parts from the left onto this space, or click them to add.
+                  <br />
+                  Then drag from a dot on one part to a dot on another to connect them.
+                </p>
+              )}
+              <span className="lg-status" role="status" aria-live="polite" hidden={!status}>{status}</span>
+              {sim.held && <div className="lg-wave" aria-live="polite">Paused before the output. Predict, then reveal.</div>}
+            </div>
+          </section>
+        ) : (
+          <span />
+        )}
+        {view === 'split' ? (
+          <div
+            className="lg-divider"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the circuit and the simulation"
+            aria-valuenow={Math.round(split * 100)}
+            aria-valuemin={30}
+            aria-valuemax={75}
+            tabIndex={0}
+            onPointerDown={dragSplit}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') setSplit((s) => Math.max(0.3, s - 0.05));
+              if (e.key === 'ArrowRight') setSplit((s) => Math.min(0.75, s + 0.05));
+            }}
+          />
+        ) : (
+          <span />
+        )}
+        <div className="lg-simwrap" hidden={view === 'circuit'}>
           {view !== 'circuit' && (
-            <section className="lg-pane scene" aria-label="Simulation view">
-              <div className="lg-scene-head">
-                <strong>{envDef.title}</strong>
-                {paused && <span className="lg-chip">Paused</span>}
-              </div>
-              <div className="lg-scene">
-                <Scene world={world} outputs={outputs} hideOutputs={hideOutputs} reduced={reduced} />
-              </div>
-              <ul className="lg-readings" aria-label="Sensor readings">
-                {envDef.vars.map((v) => {
-                  const raw = world.values[v.id];
-                  const unit = sensorByType.get(v.sensor)?.reading?.unit;
-                  const on = !!world.conditions[v.id];
-                  return (
-                    <li key={v.id} className={on ? 'on' : ''}>
-                      {v.label}
-                      {typeof raw === 'number' && unit ? <small> {Math.round(raw)}{unit.startsWith('%') ? unit : ` ${unit}`}</small> : null}
-                      <b>{on ? 1 : 0}</b>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="lg-scene-controls">
-                {world.actions.map((a) => (
-                  <button key={a.id} className={`lg-ctl${a.pressed ? ' on' : ''}`} aria-pressed={a.pressed} onClick={a.run} disabled={a.disabled}>
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            </section>
+            <SimulationPanel
+              store={world.store}
+              outputs={outputs}
+              uses={uses}
+              letters={letters}
+              outLetter={challenge ? 'Q' : undefined}
+              hideOutputs={hideOutputs}
+              reduced={reduced}
+              muted={sounds.muted}
+              onMute={sounds.toggle}
+              expanded={view === 'scene'}
+              onExpand={() => setView(view === 'scene' ? 'split' : 'scene')}
+              overlay={drawerPanel}
+            />
           )}
         </div>
-        <Sidebar
-          tab={tab}
-          setTab={setTab}
-          challenge={challenge ?? null}
-          def={def}
-          mode={mode}
-          circuit={circuit}
-          selected={selected}
-          updateNode={updateNode}
-          rotate={rotate}
-          removeSelected={removeSelected}
-          display={sim.display}
-          world={world}
-          letters={letters}
-          envId={env}
-          applyRow={applyRow}
-          issues={issues}
-          result={shownResult}
-          fullResult={result}
-          check={check}
-          hintsUsed={work.hintsUsed ?? 0}
-          useHint={useHint}
-          tested={work.tested}
-          onHighlight={setHighlight}
-          outputs={outputs}
-        />
       </div>
+      {celebrate && (
+        <div className="lg-celebrate" aria-hidden="true">
+          {[...Array(18).keys()].map((i) => <i key={i} style={{ ['--i' as string]: i }} />)}
+        </div>
+      )}
     </div>
   );
 }
-
 
 /** Expression under the circuit. Selecting part of it highlights the gates. */
 export function ExpressionStrip({ circuit, letters, challenge, onHighlight, notation = 'words' }: { circuit: Circuit; letters: Record<string, string>; challenge: Challenge | null; onHighlight: (s: Set<string> | undefined) => void; notation?: 'words' | 'math' }) {
@@ -533,9 +691,8 @@ export function ExpressionStrip({ circuit, letters, challenge, onHighlight, nota
                 const b = Math.max(sel.anchorOffset, sel.focusOffset);
                 pick(a, b);
               }}
-              onMouseLeave={() => undefined}
             >
-              {segments(f.text, f.spans).map((seg, i) => (
+              {segments(f.text).map((seg, i) => (
                 <span key={i} className="lg-expr-seg" onMouseEnter={() => pick(seg.start, seg.start + 1)} onMouseLeave={() => onHighlight(undefined)} onClick={() => pick(seg.start, seg.start + 1)}>
                   {seg.text}
                 </span>
@@ -550,7 +707,7 @@ export function ExpressionStrip({ circuit, letters, challenge, onHighlight, nota
 }
 
 /** Splits text at token boundaries so each piece can be hovered. */
-function segments(text: string, _spans: { start: number; end: number }[]) {
+function segments(text: string) {
   const out: { start: number; text: string }[] = [];
   const re = /\s+|[()·+¬⊕]|[^\s()·+¬⊕]+/g;
   let m: RegExpExecArray | null;

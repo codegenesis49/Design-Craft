@@ -12,11 +12,14 @@ import ResourcesPage from './components/LearningResources';
 import AssessmentPage from './components/ExamPractice';
 import { isPlatformPath } from './platform';
 import { PublicPages } from './platform/Public';
+import { ColourMenu } from './reading/colour';
 import StorageNotice from './components/StorageNotice';
 
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
 const NetworkCraft = lazy(() => import('./networkcraft/NetworkCraft'));
 const ExamPrep = lazy(() => import('./examprep/ExamPrepApp'));
+const ContentAdmin = lazy(() => import('./content-admin/ContentAdmin'));
+const HomeworkPage = lazy(() => import('./homework/Work'));
 const LabsApp = lazy(() => import('./labs/LabsApp'));
 const LAB_PATH = /^\/(systemscraft|codecraft|emerging|studio|missions|assignment)(\/|$)/;
 
@@ -45,6 +48,12 @@ export default function App() {
         <NetworkCraft />
       </Suspense>
     );
+  if (/^\/h\/./.test(loc.pathname))
+    return (
+      <Suspense fallback={<p role="status">Loading homework…</p>}>
+        <HomeworkPage />
+      </Suspense>
+    );
   if (LAB_PATH.test(loc.pathname))
     return (
       <Suspense fallback={<p role="status">Loading lab…</p>}>
@@ -55,6 +64,12 @@ export default function App() {
     return (
       <Suspense fallback={<p role="status">Loading ExamPrep…</p>}>
         <ExamPrep />
+      </Suspense>
+    );
+  if (/^\/content-admin(\/|$)/.test(loc.pathname))
+    return (
+      <Suspense fallback={<p role="status">Loading content management…</p>}>
+        <ContentAdmin />
       </Suspense>
     );
   if (isPlatformPath(loc.pathname)) return <PublicPages />;
@@ -106,6 +121,7 @@ export default function App() {
           <Link className="btn btn-ghost btn-sm" to="/lab/wireframe">
             Wireframes
           </Link>
+          <ColourMenu />
         </nav>
       </header>
       <main className="main">

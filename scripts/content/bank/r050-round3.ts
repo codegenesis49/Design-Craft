@@ -11,8 +11,8 @@ import type {
   Level,
   MarkPoint,
   PracticalItem,
-} from '../types';
-import type { OcrFormatId, Section } from './structure';
+} from '../../../src/examprep/types';
+import type { OcrFormatId, Section } from '../../../src/examprep/bank/structure';
 
 const SRC = 'ITCraft Lab original (OCR style), round 3';
 

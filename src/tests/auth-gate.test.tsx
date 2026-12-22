@@ -78,15 +78,18 @@ it.each(['teacher', 'independent_learner'])('requests verified registration for 
     <AuthGate authClient={client}><ProtectedPage /></AuthGate>
   </MemoryRouter>);
   fireEvent.click(screen.getByRole('button',{name:role==='teacher'?'Teacher':'Student'}))
-  if(role!=='teacher')fireEvent.click(screen.getByRole('button',{name:'Independent learner'}))
-  fireEvent.change(screen.getByLabelText('Display name'),{target:{value:'Casey'}})
+  if(role==='teacher')fireEvent.change(screen.getByLabelText('Display name'),{target:{value:'Casey'}})
+  else {
+    fireEvent.change(screen.getByLabelText('First name'),{target:{value:'Casey'}})
+    fireEvent.change(screen.getByLabelText('Last name'),{target:{value:'Reed'}})
+  }
   fireEvent.change(screen.getByLabelText('Confirm password'),{target:{value:'test-password'}})
   fireEvent.change(screen.getByLabelText(/^Email( address)?$/), {target: {value: 'example@example.test'}});
   fireEvent.change(screen.getByLabelText('Password'), {target: {value: 'test-password'}});
   fireEvent.click(screen.getByRole('button', {name: role==='teacher'?'Create teacher account':'Create account'}));
   expect((await screen.findByRole('status')).textContent).toMatch(/verify your email/);
   expect(signUp).toHaveBeenCalledWith(expect.objectContaining({
-    options: {data: {account_type: role,display_name:'Casey'}, emailRedirectTo: window.location.origin + '/'},
+    options: {data: role==='teacher'?{account_type: role,display_name:'Casey'}:{account_type: role,first_name:'Casey',last_name:'Reed',display_name:'Casey Reed'}, emailRedirectTo: window.location.origin + '/'},
   }));
   view.unmount();
 });

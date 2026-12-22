@@ -1,3 +1,4 @@
+import { ColourMenu } from '../reading/colour';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Moon, PenLine, Sun } from 'lucide-react';
@@ -51,14 +52,22 @@ export function ThemeButton({
   toggle: () => void;
 }) {
   return (
-    <button
-      className="wb-btn icon"
-      onClick={toggle}
-      aria-label={value === 'dark' ? 'Use light mode' : 'Use dark mode'}
-      title={value === 'dark' ? 'Light mode' : 'Dark mode'}
-    >
-      {value === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
+    <>
+      <ColourMenu
+        className="wb-btn icon"
+        size={18}
+        dark={value === 'dark'}
+        onPick={toggle}
+      />
+      <button
+        className="wb-btn icon"
+        onClick={toggle}
+        aria-label={value === 'dark' ? 'Use light mode' : 'Use dark mode'}
+        title={value === 'dark' ? 'Light mode' : 'Dark mode'}
+      >
+        {value === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
+    </>
   );
 }
 

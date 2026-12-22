@@ -1,6 +1,6 @@
 // Logic Arcade: six original games. Each has a timed mode and an untimed
 // practice option, records personal bests and feeds topic mastery.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Bug, Gamepad2, Lightbulb, Sprout, Timer, Wrench, Zap } from 'lucide-react';
 import { LabShell, usePrefs } from '../../shell';
@@ -9,10 +9,13 @@ import { evaluate, outputsOf } from '../model';
 import { CHALLENGES, diagnose, expectedAst, letters, outputDef, startCircuit, varDefs, type Challenge } from '../challenges';
 import { greenhouse, ENVIRONMENTS } from '../environments';
 import { useMastery, type Topic } from '../mastery';
-import { ACCENT } from './pages';
+import { ACCENT, LOGIC_NAV } from './pages';
 import { CircuitView, circuitFor } from './Labs';
-import { Scene } from './scenes';
-import { useWorld } from './worlds';
+import { SCENES } from '../worlds/scenes';
+import { WORLDS } from '../worlds/models';
+import { SimulationPanel } from '../worlds/SimulationPanel';
+import { useWorld } from '../worlds/store';
+import '../worlds/worlds.css';
 
 /** Small seeded random generator so a round can be replayed and tested. */
 export function rng(seed: number) {
@@ -51,7 +54,7 @@ const GAMES = [
 export function Arcade() {
   const { record } = useMastery();
   return (
-    <LabShell title="LogicCraft" subtitle="Logic Arcade" accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle="Logic Arcade" accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-page">
         <h1>Logic Arcade</h1>
         <p className="lg-lead">Every game has a timed mode and an untimed practice mode. Personal bests are saved on this device.</p>
@@ -76,7 +79,7 @@ export function ArcadeGame() {
   if (!g) return <p className="lx-pad">Game not found. <Link to="/systemscraft/logic/arcade">Logic Arcade</Link></p>;
   const Body = { 'light-it-up': LightItUp, 'circuit-rescue': CircuitRescue, 'gate-rush': GateRush, 'save-the-greenhouse': SaveGreenhouse, 'automation-engineer': AutomationEngineer, 'logic-detective': LogicDetective }[g.id]!;
   return (
-    <LabShell title="LogicCraft" subtitle={`Logic Arcade · ${g.title}`} accent={ACCENT} back="/systemscraft/logic/arcade">
+    <LabShell title="LogicCraft" subtitle={`Logic Arcade · ${g.title}`} accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic/arcade">
       <GameFrame game={g}>{(api) => <Body {...api} />}</GameFrame>
     </LabShell>
   );
@@ -378,7 +381,8 @@ function SaveGreenhouse({ add, end, timed }: GameApi) {
   const [vt, setVt] = useState(VENT[0]);
   const [tries, setTries] = useState(0);
   const [res, setRes] = useState<ReturnType<typeof greenhouseRun> | null>(null);
-  const world = useWorld('greenhouse', { sprinkler: false, vent: false }, true, true);
+  const Green = SCENES.greenhouse;
+  const g0 = useMemo(() => WORLDS.greenhouse.initial(), []);
   return (
     <div>
       <p className="lg-note">Choose the logic for the sprinkler and the roof vent, then run two days of weather (rain on both afternoons). Healthy plants and less wasted water score more. {timed ? `You have ${3 - tries} runs left.` : ''}</p>
@@ -394,7 +398,7 @@ function SaveGreenhouse({ add, end, timed }: GameApi) {
           if (timed && tries + 1 >= 3) setTimeout(end, 1500);
         }}>Run two days</button>
       </div>
-      <div className="lg-scene small"><Scene world={{ ...world, green: res ? { ...world.green!, health: res.final, tank: res.tank } : world.green }} outputs={{}} reduced /></div>
+      <div className="lg-scene small"><Green state={res ? { ...g0, health: res.final, tank: res.tank } : g0} outputs={{}} cond={{}} uses={() => true} reduced /></div>
       {res && (
         <div className={`lg-score ${res.health >= 70 ? 'ok' : 'fail'}`}>
           <strong>Plant health {res.health}%</strong>
@@ -463,7 +467,7 @@ function LogicDetective({ add, seed }: GameApi) {
   const diag = useMemo(() => diagnose(c, faulty), [c, faulty]);
   const { reduced } = usePrefs();
   const [replay, setReplay] = useState(0);
-  const world = useWorld(c.env, {}, true, reduced);
+  const world = useWorld(c.env, true, reduced);
   const current = diag.rows[replay % diag.rows.length];
   useEffect(() => {
     current.key.split('').forEach((b, i) => world.set(c.vars[i], b === '1'));
@@ -484,7 +488,7 @@ function LogicDetective({ add, seed }: GameApi) {
   return (
     <div>
       <p className="lg-brief">{c.brief}</p>
-      <div className="lg-scene"><Scene world={world} outputs={{ [c.output]: target ? out : undefined }} reduced={reduced} /></div>
+      <div className="lg-scene"><DetectiveScene c={c} world={world} out={target ? out : undefined} reduced={reduced} /></div>
       <p className="lg-note">The system is replaying every situation. Step 1: click a situation in the table where it behaves incorrectly.</p>
       <table className="lg-table">
         <thead><tr>{varDefs(c).map((v) => <th key={v.id}>{v.label}</th>)}<th>{outputDef(c).label} does</th></tr></thead>
@@ -518,6 +522,15 @@ function LogicDetective({ add, seed }: GameApi) {
       {msg && <p className="lg-note" role="status">{msg}</p>}
       <p className="lg-note">Want to repair it? <Link to={`/systemscraft/logic/challenge/${c.n}`}>Open this circuit in the Debugging Lab</Link>.</p>
     </div>
+  );
+}
+
+function DetectiveScene({ c, world, out, reduced }: { c: Challenge; world: ReturnType<typeof useWorld>; out: boolean | undefined; reduced: boolean }) {
+  const outputs = useMemo(() => ({ [c.output]: out }), [c.output, out]);
+  useEffect(() => world.store.setOutputs(outputs), [world.store, outputs]);
+  const uses = useCallback((id: string) => c.vars.includes(id) || id === c.output, [c]);
+  return (
+    <SimulationPanel store={world.store} outputs={outputs} uses={uses} letters={letters(c)} outLetter="Q" reduced={reduced} muted onMute={() => undefined} expanded={false} onExpand={() => undefined} />
   );
 }
 

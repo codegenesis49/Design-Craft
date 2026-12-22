@@ -2,8 +2,8 @@
 // the coverage table (fewer than 6 questions or fewer than 3 formats). They
 // follow the formats and command words of the OCR sample and past papers but
 // are not copies of OCR questions.
-import type { CommandWord, Item, MarkPoint } from '../types';
-import type { OcrFormatId, Section } from './structure';
+import type { CommandWord, Item, MarkPoint } from '../../../src/examprep/types';
+import type { OcrFormatId, Section } from '../../../src/examprep/bank/structure';
 
 const SRC = 'ITCraft Lab original (OCR style)';
 

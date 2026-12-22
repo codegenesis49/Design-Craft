@@ -15,6 +15,7 @@ import { isPlatformPath, Platform } from '../platform';
 import {
   Learning,
   classroom,
+  classroomEnabled,
   teacher,
   home,
   useLearning,
@@ -29,6 +30,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { verificationMessages } from './startup';
+import { destination, forget, recall, remember } from './pending';
 import { ForgotPassword } from './ForgotPassword';
 import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
@@ -83,6 +85,10 @@ export function AuthGate({
   useEffect(() => {
     if (user && guest) start(null);
   }, [user, guest]);
+  // The page kept for after sign-up has been reached.
+  useEffect(() => {
+    if (user && recall()?.split('?')[0] === location.pathname) forget();
+  }, [user, location.pathname]);
   const workspace = useMemo(
     () =>
       createWorkspace(
@@ -175,16 +181,31 @@ export function AuthGate({
     !user &&
     (!visitor?.ticket || !location.pathname.startsWith('/dashboard'))
   )
-    return <Navigate to="/login" replace state={{ destination: location }} />;
+    return (
+      <Navigate
+        // Most pupils opening a class link are new, so offer an account first.
+        to={
+          location.pathname === '/dashboard/class' &&
+          location.search.includes('code=')
+            ? '/register?role=student'
+            : '/login'
+        }
+        replace
+        state={{ destination: location }}
+      />
+    );
   // Digital Whiteboard: pupils join with a code and a name, signed in or not.
   if (location.pathname === '/whiteboard/join')
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>
         <JoinWhiteboard
           client={authClient}
+          account={!user ? 'none' : teacher(user) ? 'teacher' : 'pupil'}
           displayName={
             user && !teacher(user)
-              ? String(user.user_metadata?.display_name ?? '').slice(0, 24)
+              ? String(user.user_metadata?.display_name ?? '')
+                  .slice(0, 24)
+                  .trim()
               : ''
           }
         />
@@ -212,15 +233,12 @@ export function AuthGate({
       </Suspense>
     );
   if (authPage && user && !(restored && verificationError)) {
-    const destination = location.state?.destination;
-    const pathname = destination?.pathname;
+    const kept = teacher(user) ? null : recall();
     return (
       <Navigate
         replace
         to={
-          typeof pathname === 'string' && protectedPath.test(pathname)
-            ? { pathname, search: destination.search, hash: destination.hash }
-            : home(user, null)
+          destination(location.state?.destination) ?? kept ?? home(user, null)
         }
       />
     );
@@ -374,8 +392,22 @@ function AccountForm({
 
   const { start } = useLearning();
   const navigate = useNavigate();
+  // Pupils sent here by a homework, class or whiteboard link return to it.
+  const next = destination(location.state?.destination);
+  const query = new URLSearchParams(location.search);
+  const forHomework = !!next?.pathname.startsWith('/h/');
+  const classCode =
+    (next?.pathname === '/dashboard/class' &&
+      new URLSearchParams(next.search).get('code')) ||
+    query.get('code') ||
+    '';
   const [role, setRole] = useState(
-    location.pathname === '/join-class' ? 'student' : 'guest',
+    location.pathname === '/join-class' ||
+      query.get('role') === 'student' ||
+      forHomework ||
+      classCode
+      ? 'student'
+      : 'guest',
   );
   const [independent, setIndependent] = useState(false);
   const [forgotting, setForgotting] = useState(false);
@@ -398,7 +430,7 @@ function AccountForm({
         );
       else setSentTo(email);
     } catch {
-      setError('Could not reach Supabase. Please try again.');
+      setError('Could not reach the server. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -414,19 +446,27 @@ function AccountForm({
       setError('The passwords do not match.');
       return;
     }
+    const first = String(fields.get('first_name') ?? '').trim();
+    const last = String(fields.get('last_name') ?? '').trim();
+    const code = String(fields.get('class_code') ?? '').replace(/\s/g, '');
     setBusy(true);
     setError('');
     try {
       if (registering) {
+        // Kept until the confirmation email has been opened.
+        if (/^[\w-]+$/.test(code))
+          remember({ pathname: '/dashboard/class', search: '?code=' + code });
+        else if (next) remember(next);
         const result = await client.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: verificationUrl(),
             data: {
-              account_type:
-                role === 'teacher' ? 'teacher' : 'independent_learner',
-              display_name: String(fields.get('display_name')).trim(),
+              account_type: 'independent_learner',
+              first_name: first,
+              last_name: last,
+              display_name: (first + ' ' + last).slice(0, 60).trim(),
             },
           },
         });
@@ -465,7 +505,7 @@ function AccountForm({
           );
       }
     } catch {
-      setError('Could not reach Supabase. Please try again.');
+      setError('Could not reach the server. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -517,7 +557,7 @@ function AccountForm({
               </button>
             ))}
           </div>
-          {role === 'student' && (
+          {role === 'student' && classroomEnabled && (
             <div className="segments">
               <button
                 aria-pressed={!independent}
@@ -560,7 +600,10 @@ function AccountForm({
             tab ends access. Export work you want to keep.
           </small>
         </form>
-      ) : registering && role === 'student' && !independent ? (
+      ) : registering &&
+        role === 'student' &&
+        classroomEnabled &&
+        !independent ? (
         <Join />
       ) : !client ? (
         <p role="alert">Account access is unavailable on this deployment.</p>
@@ -578,7 +621,8 @@ function AccountForm({
           </p>
           <p>
             Open the latest link in this same browser and profile to verify your
-            email and go straight to your dashboard.
+            email and go straight to{' '}
+            {forHomework ? 'your homework' : 'your dashboard'}.
           </p>
           <p>
             If you opened the link on another device or already have an account,
@@ -589,24 +633,28 @@ function AccountForm({
         <form onSubmit={submit}>
           {registering && (
             <>
-              <h2>
-                {role === 'teacher'
-                  ? 'Create a teacher account'
-                  : 'Create your learner account'}
-              </h2>
-              {role === 'teacher' && (
-                <small>
-                  Teacher tools require separate approval after email
-                  verification.
-                </small>
-              )}
+              <h2>Create your pupil account</h2>
+              <small>
+                Use your real name. Your teacher sees it next to your work.
+              </small>
               <label>
-                Display name
+                First name
                 <input
                   required
-                  name="display_name"
-                  maxLength={60}
+                  name="first_name"
+                  maxLength={40}
                   pattern=".*\S.*"
+                  autoComplete="given-name"
+                />
+              </label>
+              <label>
+                Last name
+                <input
+                  required
+                  name="last_name"
+                  maxLength={40}
+                  pattern=".*\S.*"
+                  autoComplete="family-name"
                 />
               </label>
             </>
@@ -643,6 +691,17 @@ function AccountForm({
                   autoComplete="new-password"
                 />
               </label>
+              {!forHomework && !classroomEnabled && (
+                <label>
+                  Class code (optional)
+                  <input
+                    name="class_code"
+                    maxLength={20}
+                    autoComplete="off"
+                    defaultValue={classCode}
+                  />
+                </label>
+              )}
             </>
           )}
           {error && <p role="alert">{error}</p>}
@@ -650,9 +709,7 @@ function AccountForm({
             {busy
               ? 'Please wait…'
               : registering
-                ? role === 'teacher'
-                  ? 'Create teacher account'
-                  : 'Create account'
+                ? 'Create account'
                 : 'Sign in'}
           </button>
           {!registering && (
