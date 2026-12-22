@@ -104,6 +104,7 @@ export const NEXT_STEPS: Record<string, { label: string; route: string }> = {
   'no-hysteresis': { label: 'Smart thermostat: switching margin', route: '/systemscraft/embedded/thermostat' },
   'no-off-rule': { label: 'Greenhouse automation rules', route: '/emerging/iot/greenhouse' },
   'default-credentials': { label: 'CyberCraft firewall mission', route: '/cybercraft/firewall.html' },
+  'device-wrong-place': { label: 'Smart home: placing sensors', route: '/emerging/iot/smart-home' },
 };
 
 export const MISCONCEPTIONS: Record<string, string> = {
@@ -123,6 +124,7 @@ export const MISCONCEPTIONS: Record<string, string> = {
   'no-hysteresis': 'No switching margin, so the boiler cycles rapidly.',
   'embedded-general-purpose': 'Thinks embedded systems are general-purpose computers.',
   'device-not-connected': 'Device added but not connected to the controller.',
+  'device-wrong-place': 'Puts a sensor or device in a room where it cannot do its job.',
   'threshold-too-late': 'Automation threshold set too late to keep conditions safe.',
   'no-vent-rule': 'No rule controls the vent.',
   'no-off-rule': 'A rule turns an actuator on but nothing turns it off.',
