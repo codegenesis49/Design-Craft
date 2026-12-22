@@ -7,36 +7,13 @@ const PrivacyNotice = lazy(() => import('./Privacy'));
 
 import {
   labs,
-  ToolGrid,
   Labs,
   ProjectCard,
   ProjectLibrary,
   ProjectOutline,
-  SectionHeader,
 } from './Catalog';
-
-function LandingPage() {
-  return (
-    <>
-      <section className="public-hero">
-        <div className="overline">LEARN · BUILD · EXPERIMENT</div>
-        <h1>Learn computing by building.</h1>
-        <p>Interactive labs and real-world computing projects.</p>
-      </section>
-      <section>
-        <h2>Explore our tools</h2>
-        <p>Choose a tool to start learning and experimenting.</p>
-        <ToolGrid />
-      </section>
-      <section className="featured">
-        <SectionHeader title="Featured projects">
-          <Link to="/projects">View all projects</Link>
-        </SectionHeader>
-        <Library />
-      </section>
-    </>
-  );
-}
+import { LandingPage } from './Landing';
+import { ContactPage } from './Contact';
 
 export function PublicPages() {
   return (
@@ -69,13 +46,14 @@ export function PublicPages() {
         element={<ProjectOutline />}
       />
       <Route path="/curriculum" element={<Curriculum />} />
-      {['Classwork', 'Homework', 'Contact'].map((title) => (
+      {['Classwork', 'Homework'].map((title) => (
         <Route
           key={title}
           path={'/' + title.toLowerCase()}
           element={<Placeholder title={title} />}
         />
       ))}
+      <Route path="/contact" element={<ContactPage />} />
       <Route
         path="/about"
         element={

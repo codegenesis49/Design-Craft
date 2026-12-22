@@ -192,7 +192,7 @@ function PublicLayout({
           </nav>
         </div>
       </header>
-      <main className={'site-width' + (pathname === '/' ? '' : ' inner-page')}>
+      <main className={pathname === '/' ? '' : 'site-width inner-page'}>
         {children}
       </main>
       <footer>
@@ -201,7 +201,7 @@ function PublicLayout({
           <nav aria-label="Footer">
             <Link to="/about">About</Link>
             <Link to="/privacy">Privacy</Link>
-            <Link to="/contact">Contact</Link>
+            <Link to="/contact">Contact us</Link>
           </nav>
         </div>
       </footer>

@@ -18,7 +18,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('exposes all six tools and keeps working labs directly accessible', () => {
+it('exposes all nine tools and keeps working labs directly accessible', () => {
   render(
     <MemoryRouter>
       <AuthGate authClient={null}>
@@ -38,7 +38,7 @@ it('exposes all six tools and keeps working labs directly accessible', () => {
   expect(
     labs
       .getAllByRole('heading', { level: 3 })
-      .slice(0, 6)
+      .slice(0, 9)
       .map((h) => h.textContent),
   ).toEqual([
     'FormCraft',
@@ -47,7 +47,15 @@ it('exposes all six tools and keeps working labs directly accessible', () => {
     'CodeCraft',
     'NetworkCraft',
     'ExamPrep',
+    'SystemsCraft',
+    'LogicCraft',
+    'IoTCraft',
   ]);
+  expect(
+    labs
+      .getByRole('link', { name: 'support@itcraftlab.uk' })
+      .getAttribute('href'),
+  ).toBe('mailto:support@itcraftlab.uk');
   expect(labs.getByText('FormCraft').closest('a')?.getAttribute('href')).toBe(
     '/formcraft',
   );
