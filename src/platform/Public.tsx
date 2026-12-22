@@ -1,9 +1,10 @@
 import { Library, ChallengeLinks, Forms } from '../learning/Library';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyPage } from '../shared/updates';
 
-const WhiteboardLanding = lazy(() => import('../whiteboard/Landing'));
-const PrivacyNotice = lazy(() => import('./Privacy'));
+const WhiteboardLanding = lazyPage(() => import('../whiteboard/Landing'));
+const PrivacyNotice = lazyPage(() => import('./Privacy'));
 
 import {
   labs,

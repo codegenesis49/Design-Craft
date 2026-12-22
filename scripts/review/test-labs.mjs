@@ -24,7 +24,7 @@ await as(db, selfTeacher, () => fails(call('create_class', { name: 'Fake class',
 assert.match(cls.joinCode, /^[A-Z2-9]{6}$/);
 await as(db, ada, () => call('join_class', { code: cls.joinCode, name: 'Ada' }));
 await as(db, bilal, () => call('join_class', { code: cls.joinCode.toLowerCase(), name: 'Bilal' }));
-await as(db, ada, () => fails(call('join_class', { code: 'ZZZZZZ', name: 'Ada' }), /not recognised/));
+await as(db, ada, async () => assert.match((await call('join_class', { code: 'ZZZZZZ', name: 'Ada' })).join_error, /not recognised/));
 
 // Pupils see the class but not the join code or classmates.
 const seen = await as(db, ada, () => call('classes'));

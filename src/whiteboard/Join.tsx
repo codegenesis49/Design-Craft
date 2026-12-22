@@ -23,20 +23,27 @@ import './whiteboard.css';
 
 const SEAT = 'itcraft.wb.seat';
 type Account = 'none' | 'pupil' | 'teacher';
-type Seat = { token: string; name: string; title: string };
+type Seat = { token: string; name: string; title: string; at?: number };
+const LESSON = 3 * 3600_000;
 
-function readSeat(): Seat | null {
+// This tab's own seat opens straight away. A seat left by another tab may
+// belong to the last person at a shared computer, so it is only offered.
+function readSeat(store: Storage): Seat | null {
   try {
-    const seat = JSON.parse(localStorage.getItem(SEAT) || 'null');
-    return seat && typeof seat.token === 'string' ? seat : null;
+    const seat = JSON.parse(store.getItem(SEAT) || 'null');
+    if (!seat || typeof seat.token !== 'string') return null;
+    return store === sessionStorage || Date.now() - (seat.at ?? 0) < LESSON
+      ? seat
+      : null;
   } catch {
     return null;
   }
 }
 
 // Pupils join with the session code and a name only. The server issues a
-// random token that identifies this seat; it is kept in this browser so a
-// refresh or a dropped connection returns to the same board.
+// random token that identifies this seat; it is kept in this tab so a refresh
+// or a dropped connection returns to the same board. Closing the tab by
+// mistake is covered too: a new tab offers the seat for the rest of the lesson.
 export default function JoinWhiteboard({
   client,
   displayName = '',
@@ -46,11 +53,24 @@ export default function JoinWhiteboard({
   displayName?: string;
   account?: Account;
 }) {
-  const [seat, setSeat] = useState<Seat | null>(readSeat);
+  const [seat, setSeat] = useState<Seat | null>(() => readSeat(sessionStorage));
+  const [offer, setOffer] = useState<Seat | null>(() => readSeat(localStorage));
   const [notice, setNotice] = useState('');
   const theme = useWhiteboardTheme();
-  function leave(message = '') {
+  function forgetSeat() {
+    sessionStorage.removeItem(SEAT);
     localStorage.removeItem(SEAT);
+    setOffer(null);
+  }
+  function take(s: Seat) {
+    const kept = JSON.stringify({ ...s, at: Date.now() });
+    sessionStorage.setItem(SEAT, kept);
+    localStorage.setItem(SEAT, kept);
+    setNotice('');
+    setSeat(s);
+  }
+  function leave(message = '') {
+    forgetSeat();
     setSeat(null);
     setNotice(message);
   }
@@ -62,17 +82,30 @@ export default function JoinWhiteboard({
       </header>
       {seat ? (
         <Board client={client} seat={seat} leave={leave} />
+      ) : offer ? (
+        <main className="wb-join">
+          <section className="wb-card">
+            <h1>Are you {offer.name}?</h1>
+            <p>This computer was last used to join “{offer.title}”.</p>
+            <button
+              className="wb-btn primary big"
+              type="button"
+              onClick={() => take(offer)}
+            >
+              Yes, go back to my board
+            </button>
+            <button className="wb-btn" type="button" onClick={forgetSeat}>
+              No, join as someone else
+            </button>
+          </section>
+        </main>
       ) : (
         <JoinForm
           client={client}
           notice={notice}
           suggested={displayName}
           account={account}
-          onJoin={(s) => {
-            localStorage.setItem(SEAT, JSON.stringify(s));
-            setNotice('');
-            setSeat(s);
-          }}
+          onJoin={take}
         />
       )}
     </div>

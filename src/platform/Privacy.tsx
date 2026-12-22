@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { setUsageOptOut, usageEnabled, usageOptedOut } from '../shared/usage';
 
 const CONTACT_EMAIL = 'support@itcraftlab.uk';
 const LAST_UPDATED = '22 December 2026';
@@ -16,6 +18,40 @@ const sections = [
   ['rights', 'Your rights'],
   ['changes', 'Changes to this notice'],
 ] as const;
+
+// Appears only on a site built with usage counts switched on.
+function UsageCounts() {
+  const [off, setOff] = useState(usageOptedOut);
+  return (
+    <>
+      <p>
+        We count visits so that we can improve the site: how many pages are
+        viewed, which tools are opened, and whether a browser is visiting for
+        the first time that day, week or month. The counts are totals. They do
+        not include your name, your account, your answers or any identifier,
+        and we cannot trace a count back to you. To do this we keep the date
+        of your last visit in your browser.
+      </p>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            checked={!off}
+            onChange={(e) => {
+              setUsageOptOut(!e.target.checked);
+              setOff(usageOptedOut());
+            }}
+          />{' '}
+          Include my visits in these counts
+        </label>
+      </p>
+      <p>
+        We do not use advertising or tracking cookies, and we do not sell
+        personal information.
+      </p>
+    </>
+  );
+}
 
 export default function PrivacyNotice() {
   return (
@@ -130,10 +166,14 @@ export default function PrivacyNotice() {
             </tr>
           </tbody>
         </table>
-        <p>
-          We do not use advertising, we do not use analytics or tracking
-          cookies, and we do not sell personal information.
-        </p>
+        {usageEnabled ? (
+          <UsageCounts />
+        ) : (
+          <p>
+            We do not use advertising, we do not use analytics or tracking
+            cookies, and we do not sell personal information.
+          </p>
+        )}
       </section>
 
       <section id="device">

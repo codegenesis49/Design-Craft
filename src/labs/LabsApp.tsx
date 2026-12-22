@@ -1,16 +1,17 @@
 // Entry point for the simulation labs. Each lab is lazily loaded so large
 // runtimes (the Python interpreter) are only fetched when needed.
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyPage } from '../shared/updates';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-const LogicCraft = lazy(() => import('./logic/LogicCraft'));
-const CodeCraft = lazy(() => import('./code/CodeCraft'));
-const Embedded = lazy(() => import('./embedded/Embedded'));
-const IoT = lazy(() => import('./iot/IoT'));
-const Studio = lazy(() => import('./studio/Studio'));
-const Missions = lazy(() => import('./Missions'));
-const SystemsCraft = lazy(() => import('./systems/SystemsCraft'));
-const PupilAssignment = lazy(() => import('./studio/Pupil'));
+const LogicCraft = lazyPage(() => import('./logic/LogicCraft'));
+const CodeCraft = lazyPage(() => import('./code/CodeCraft'));
+const Embedded = lazyPage(() => import('./embedded/Embedded'));
+const IoT = lazyPage(() => import('./iot/IoT'));
+const Studio = lazyPage(() => import('./studio/Studio'));
+const Missions = lazyPage(() => import('./Missions'));
+const SystemsCraft = lazyPage(() => import('./systems/SystemsCraft'));
+const PupilAssignment = lazyPage(() => import('./studio/Pupil'));
 
 
 export default function LabsApp() {

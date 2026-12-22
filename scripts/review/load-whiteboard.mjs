@@ -24,7 +24,7 @@ await setup.query(`
   do $$ begin create role service_role; exception when duplicate_object then null; end $$;
   create schema auth; create schema extensions;
   create table auth.users(id uuid primary key default gen_random_uuid(), email text,
-    email_confirmed_at timestamptz, raw_app_meta_data jsonb default '{}'::jsonb,
+    email_confirmed_at timestamptz, is_anonymous boolean not null default false, created_at timestamptz not null default now(), raw_app_meta_data jsonb default '{}'::jsonb,
     raw_user_meta_data jsonb default '{}'::jsonb);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
@@ -36,8 +36,8 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort())
   await setup.query(fs.readFileSync(path.join(dir, f), 'utf8'));
 const teacherId = (
   await setup.query(
-    `insert into auth.users(email, email_confirmed_at, raw_user_meta_data)
-     values ('t@example.test', now(), '{"account_type":"teacher"}') returning id`,
+    `insert into auth.users(email, email_confirmed_at, raw_app_meta_data)
+     values ('t@example.test', now(), '{"itcraft_role":"teacher"}') returning id`,
   )
 ).rows[0].id;
 

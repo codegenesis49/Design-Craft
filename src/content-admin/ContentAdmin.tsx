@@ -36,6 +36,7 @@ import { Papers } from './Papers';
 import { Questions } from './Questions';
 import { Scenarios, Structure } from './Setup';
 import { LogicChallenges } from './LogicChallenges';
+import { Usage } from './Usage';
 
 const ROOT = '/content-admin';
 const TABS = [
@@ -48,6 +49,7 @@ const TABS = [
   ['import', 'Import'],
   ['history', 'History'],
   ['structure', 'Qualifications'],
+  ['usage', 'Usage'],
 ] as const;
 
 export default function ContentAdmin() {
@@ -224,6 +226,7 @@ function Dashboard() {
                 element={<HistoryPage onOpen={openRevision} />}
               />
               <Route path={ROOT + '/structure'} element={<Structure />} />
+              <Route path={ROOT + '/usage'} element={<Usage />} />
               <Route path={ROOT + '/logiccraft'} element={<LogicChallenges />} />
               <Route
                 path="*"

@@ -601,3 +601,18 @@ button.ca-open:hover strong {
   align-items: center;
   gap: 1em;
 }
+
+/* Usage summary */
+.ca-usage-now { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.ca-usage-now > div { flex: 1 1 160px; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 10px; }
+.ca-usage-now dt { font-size: 0.9rem; }
+.ca-usage-now dd { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; }
+.ca-usage-period { display: flex; gap: 8px; margin: 16px 0; }
+.ca-usage td { font-variant-numeric: tabular-nums; }
+.ca-usage .ca-table { max-width: none; }
+.ca-usage .ca-table table { width: 100%; min-width: 0; }
+.ca-usage .ca-table :is(th, td) { min-width: 0; width: auto; padding: 8px 10px 8px 0; }
+.ca-usage h3 { margin: 24px 0 8px; }
+.ca-usage > p:last-child { margin-top: 16px; }
+.ca-usage h3 + .ca-table table { width: auto; }
+.ca-usage h3 + .ca-table th { padding-right: 32px; }

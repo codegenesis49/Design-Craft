@@ -376,3 +376,26 @@ a { color: var(--primary-deep); }
   background: var(--ink); color: #fff; font: 500 0.76rem var(--font-body); padding: 5px 9px;
   border-radius: 6px; white-space: nowrap; z-index: 95; pointer-events: none;
 }
+
+/* Shown when part of the site could not load (src/shared/updates.tsx). */
+.update-notice {
+  max-width: 34rem;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+}
+.update-notice h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.update-notice p { margin: 0 0 1rem; }
+.update-notice button {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: #3d5ae0;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

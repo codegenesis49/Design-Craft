@@ -89,6 +89,8 @@ function boot() {
     w.onerror = (e) => reject(new Error(e.message || 'Python could not start'));
   });
   const local = new URL('pyodide/', document.baseURI).href;
+  // A failed start is not kept, so the next run tries again.
+  ready.catch(() => worker === w && restart());
   w.postMessage({ type: 'init', indexURLs: PYODIDE_SOURCES.map((u) => (u === 'LOCAL' ? local : u)) });
   return ready;
 }

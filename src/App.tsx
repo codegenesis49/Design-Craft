@@ -1,7 +1,8 @@
 import { FormLab } from './learning/Forms';
 import { Guided } from './learning/Project';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyPage } from './shared/updates';
 import { PenTool } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import Journey from './components/Journey';
@@ -15,12 +16,12 @@ import { PublicPages } from './platform/Public';
 import { ColourMenu } from './reading/colour';
 import StorageNotice from './components/StorageNotice';
 
-const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
-const NetworkCraft = lazy(() => import('./networkcraft/NetworkCraft'));
-const ExamPrep = lazy(() => import('./examprep/ExamPrepApp'));
-const ContentAdmin = lazy(() => import('./content-admin/ContentAdmin'));
-const HomeworkPage = lazy(() => import('./homework/Work'));
-const LabsApp = lazy(() => import('./labs/LabsApp'));
+const SQLCraft = lazyPage(() => import('./sqlcraft/LearningApp'));
+const NetworkCraft = lazyPage(() => import('./networkcraft/NetworkCraft'));
+const ExamPrep = lazyPage(() => import('./examprep/ExamPrepApp'));
+const ContentAdmin = lazyPage(() => import('./content-admin/ContentAdmin'));
+const HomeworkPage = lazyPage(() => import('./homework/Work'));
+const LabsApp = lazyPage(() => import('./labs/LabsApp'));
 const LAB_PATH = /^\/(systemscraft|codecraft|emerging|studio|missions|assignment)(\/|$)/;
 
 export default function App() {

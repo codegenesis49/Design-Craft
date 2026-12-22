@@ -66,6 +66,8 @@ function TeacherAccessNotice({ user }: { user: User | null }) {
                 ? 'Could not send the request. Try again later.'
                 : data === 'approved'
                   ? 'Teacher access is approved. Sign out and back in.'
+                  : data === 'declined'
+                    ? 'An earlier request was not approved. Please contact us if this is a mistake.'
                   : 'Request sent. An administrator will review it before teacher tools are enabled.',
             );
           }}

@@ -1,4 +1,5 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { lazyPart } from '../shared/updates';
 import {
   Link,
   NavLink,
@@ -25,7 +26,7 @@ import { useCatalog } from './formcraft/useCatalog';
 import { projectDatabase, type Design } from './formcraft/design';
 import type { Work } from './model';
 import '../sqlcraft/learning.css';
-const SQL = lazy(() => import('../sqlcraft/SQLCraft'));
+const SQL = lazyPart(() => import('../sqlcraft/SQLCraft'));
 
 function ProjectBackend({
   work,

@@ -426,3 +426,5 @@ for (const name of ['input', 'change', 'click', 'drop', 'mouseup', 'pointerup'])
   document.addEventListener(name, () => queueMicrotask(save));
 renderScreens();
 emit({ ready: true });
+// Inline handlers are not allowed by this page's security policy.
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));

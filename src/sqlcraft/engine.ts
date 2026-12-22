@@ -54,7 +54,7 @@ export class StudioEngine {
       this.cancel = () => fail('Operation cancelled.');
       w.onerror = () =>
         fail(
-          'SQLite could not start. Check whether WebAssembly is permitted in this browser.',
+          'SQLite could not start. Save a copy of your work, refresh the page and try again. If it still fails, check whether WebAssembly is permitted in this browser.',
         );
       w.onmessage = ({ data }) => {
         if (data.id !== id) return;

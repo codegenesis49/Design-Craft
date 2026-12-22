@@ -3,7 +3,15 @@
 // Written for dyslexic and less confident readers: short sentences, icons
 // with words, read aloud on every step, larger text and tinted backgrounds on
 // request. Every drag has a keyboard and click alternative.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { lazyPart } from '../../shared/updates';
 import {
   Activity,
   AlarmSmoke,
@@ -85,7 +93,7 @@ import {
 import type { CameraCommand, Projector } from './Scene3D';
 import './iotcraft.css';
 
-const Scene3D = lazy(() => import('./Scene3D').then((m) => ({ default: m.IoTScene3D })));
+const Scene3D = lazyPart(() => import('./Scene3D').then((m) => ({ default: m.IoTScene3D })));
 
 const KIND: Record<AssetKind, { word: string; group: string; icon: LucideIcon }> = {
   sensor: { word: 'Sensor: it measures', group: 'Sensors', icon: Activity },

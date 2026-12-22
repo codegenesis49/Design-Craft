@@ -4,10 +4,10 @@ import {
   useState,
   useRef,
   useEffect,
-  lazy,
   Suspense,
   type ReactNode,
 } from 'react';
+import { lazyPage } from '../shared/updates';
 import {
   Link,
   useLocation,
@@ -39,10 +39,10 @@ import { workbook, marks, workbookTitle } from '../sqlcraft/year11';
 import { useWorkspace } from '../data/workspace';
 import { validActivity } from '../sqlcraft/preferences';
 
-const TeacherLive = lazy(() => import('../live/TeacherLive'));
-const Classes = lazy(() => import('../homework/Classes'));
-const Assignments = lazy(() => import('../homework/Assignments'));
-const TeacherWhiteboard = lazy(() => import('../whiteboard/TeacherHome'));
+const TeacherLive = lazyPage(() => import('../live/TeacherLive'));
+const Classes = lazyPage(() => import('../homework/Classes'));
+const Assignments = lazyPage(() => import('../homework/Assignments'));
+const TeacherWhiteboard = lazyPage(() => import('../whiteboard/TeacherHome'));
 
 function OpenWhiteboard() {
   return (

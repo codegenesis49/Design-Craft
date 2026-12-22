@@ -1,6 +1,7 @@
 import { StudentOverview } from '../overview/StudentOverview';
 import { Library, ChallengeLinks, Forms } from '../learning/Library';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { lazyPage } from '../shared/updates';
 import type { User } from '@supabase/supabase-js';
 import {
   BookOpen,
@@ -28,12 +29,12 @@ import {
 import { Curriculum, ExamPrepLaunch } from './Public';
 
 const page = (name: 'PupilSummary' | 'MyClass' | 'MyWhiteboards' | 'MyWhiteboard') =>
-  lazy(() => import('../homework/Pupil').then((m) => ({ default: m[name] })));
+  lazyPage(() => import('../homework/Pupil').then((m) => ({ default: m[name] })));
 const PupilSummary = page('PupilSummary');
 const MyClass = page('MyClass');
 const MyWhiteboards = page('MyWhiteboards');
 const MyWhiteboard = page('MyWhiteboard');
-const MyWork = lazy(() =>
+const MyWork = lazyPage(() =>
   import('../homework/Pupil').then((m) => ({ default: m.MyWork })),
 );
 const Load = ({ children }: { children: ReactNode }) => (
