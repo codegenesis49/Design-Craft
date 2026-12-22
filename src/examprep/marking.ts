@@ -625,6 +625,7 @@ function markRaw(item: Item, value: unknown): Outcome {
 
 /** True when no part of the question needs a person to judge the answer. */
 export function marksItself(item: Item): boolean {
+  if (item.stub) return !!item.auto;
   switch (item.kind) {
     case 'written':
     case 'practical':
@@ -641,6 +642,7 @@ export function marksItself(item: Item): boolean {
 /** Has the learner given enough of a response to check it? */
 export function answered(item: Item, value: unknown): boolean {
   if (value === undefined || value === null) return false;
+  if (item.stub) return true; // the saved answer is there; its question is not loaded yet
   switch (item.kind) {
     case 'choice':
       return typeof value === 'number';

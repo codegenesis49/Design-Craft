@@ -3,7 +3,7 @@
 // the IT Design Tool Workbook (activities 1–4) and Design Tools Workbook 2
 // (Do Now + Starlight Cinema kiosk). Mark schemes follow the booklet's mark
 // scheme where one exists; the others were written to the same OCR pattern.
-import type { Context, Item, MarkPoint } from '../types';
+import type { Context, Item, MarkPoint } from '../../../src/examprep/types';
 
 const Q = { qualification: 'j836-r050' } as const;
 const REV = 'Revision homework booklet';

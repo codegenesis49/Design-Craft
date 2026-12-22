@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { csPath, csQuestions, csStats, correctRecall, units, papers, type CSItem } from '../j277';
+import { csPath, csQuestions, toCsItem, csStats, correctRecall, units, papers, type CSItem } from '../j277';
 import type { Store } from '../store';
 import type { Outcome } from '../types';
 import { answered, mark as markItem } from '../marking';
-import { contexts, papers as fullPapers } from '../bank';
+import { contexts, getItem, papers as fullPapers } from '../bank';
+import { LoadMessage, SignInPrompt, useMember, useQuestions } from '../content/load';
 import { ResponseFor } from './Responses';
 import { Feedback } from './Feedback';
 import { Figure } from './Art';
@@ -20,7 +21,10 @@ export function ComputerScience({store}:{store:Store}){
   const paper=set==='1'||set==='2';
   const items=csQuestions.filter(q=>set==='retry'?!!history[q.id] && history[q.id].score<history[q.id].max:
     paper?q.unit.code.startsWith(set+'.'):q.unit.code===set);
-  if(set && (items.length || set==="retry")) return <Run key={set} store={store} items={items} title={selected?.title??(paper?'Paper '+set+' practice':'Review missed marks')}/>;
+  const member=useMember();
+  const open=member?items:items.filter(q=>q.item.sample);
+  if(set && items.length && !open.length) return <section className="ep-p-page cs-course"><Link className="ep-p-back" to={csPath}>← All J277 topics</Link><SignInPrompt/></section>;
+  if(set && (items.length || set==="retry")) return <Run key={set} store={store} items={open} title={selected?.title??(paper?'Paper '+set+' practice':'Review missed marks')}/>;
   const stats=csStats(history);
   const missed=csQuestions.filter(q=>history[q.id] && history[q.id].score<history[q.id].max).length;
   return <section className="ep-p-page cs-course">
@@ -54,11 +58,13 @@ function Run({store,items,title}:{store:Store;items:CSItem[];title:string}){
   const [queue]=useState(items);
   const [n,move]=useState(0);
   const [scores,update]=useState<Record<string,number>>({});
-  const item=queue[n];
+  const load=useQuestions(queue.slice(n,n+3).map(q=>q.id));
+  const now=queue[n]&&getItem(queue[n].id);
+  const item=queue[n]&&(now?toCsItem(now)??queue[n]:queue[n]);
   return <section className="ep-p-page cs-course">
     <Link className="ep-p-back" to={csPath}>← All J277 topics</Link>
     <h1>{title}</h1>
-    {item?<Question key={item.id} item={item} number={n+1} total={queue.length} advance={()=>move(n+1)} record={score=>{
+    {item?.item.stub?<LoadMessage state={load.state} retry={load.retry}/>:item?<Question key={item.id} item={item} number={n+1} total={queue.length} advance={()=>move(n+1)} record={score=>{
       update(s=>({...s,[item.id]:score}));
       store.update(s=>({...s,csHistory:{...s.csHistory,[item.id]:{
         score,max:item.marks,at:new Date().toISOString(),attempts:(s.csHistory?.[item.id]?.attempts??0)+1,

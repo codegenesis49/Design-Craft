@@ -1,18 +1,19 @@
-// Loads published revision content from the database. If the database cannot
-// be reached, is not set up yet, or returns nothing usable for a course, the
-// content bundled with the app is used for that course instead.
+// Loads the published catalogue: which questions, papers and topics exist. If
+// the database cannot be reached the list that ships with the app is used, so
+// menus and progress still work. Neither holds any question wording; the
+// questions themselves are fetched when they are opened (./load.ts).
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { bundled, setBank, type BankData } from '../bank';
-import { bundledCsItems, setCsItems } from '../j277';
+import { bundled, bundledCsItems, setBank, type BankData } from '../bank';
+import { setCsItems } from '../j277';
 import type { Context, Item, Qualification, TopicArea } from '../types';
 import {
-  rowToItem,
+  listed,
   rowToPaper,
-  usable,
+  stubToItem,
   type PaperRow,
-  type QuestionRow,
   type ScenarioRow,
+  type StubRow,
 } from './map';
 
 export type Hierarchy = {
@@ -40,12 +41,12 @@ export type Hierarchy = {
 };
 export type Catalogue = Hierarchy & {
   stamp: string;
-  questions: QuestionRow[];
-  scenarios: ScenarioRow[];
+  questions: StubRow[];
+  scenarios: Pick<ScenarioRow, 'id' | 'course' | 'title'>[];
   papers: PaperRow[];
 };
 
-export const toContext = (s: ScenarioRow): Context => ({
+export const toContext = (s: Pick<ScenarioRow, 'id' | 'title'> & Partial<ScenarioRow>): Context => ({
   id: s.id,
   title: s.title,
   paragraphs: s.paragraphs ?? [],
@@ -62,7 +63,7 @@ export function parseCatalogue(c: Catalogue): {
     [c.questions, c.scenarios, c.papers, c.courses, c.topics, c.specs].some((x) => !Array.isArray(x))
   )
     throw new Error('Invalid catalogue');
-  const all = c.questions.filter(usable).map(rowToItem);
+  const all = c.questions.filter(listed).map(stubToItem);
   const cs = all.filter((i) => i.qualification === 'j277');
   let items = all.filter((i) => i.qualification !== 'j277');
   // A course with no published questions keeps its bundled ones.

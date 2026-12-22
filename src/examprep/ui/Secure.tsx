@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Lock, Send } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { getPaper } from '../bank';
+import { SignInPrompt, useMember } from '../content/load';
 import { toContext } from '../content/remote';
 import {
   rowToItem,
@@ -57,6 +58,7 @@ export function toSession(s: Sitting): MockSession {
 export function SecurePaper({ store }: { store: Store }) {
   const { paper = '' } = useParams();
   const { client } = useLearning();
+  const member = useMember();
   const navigate = useNavigate();
   const p = getPaper(paper);
   const [sitting, setSitting] = useState<Sitting | null>(null);
@@ -138,12 +140,6 @@ export function SecurePaper({ store }: { store: Store }) {
     setProblem('');
     try {
       if (!client) throw new Error('Protected papers need a connection to ITCraft Lab.');
-      const { data } = await client.auth.getSession();
-      if (!data.session) {
-        // Guests get a temporary identity that owns this one attempt.
-        const guest = await client.auth.signInAnonymously();
-        if (guest.error) throw guest.error;
-      }
       const s = (await call('start', { paper, again })) as Sitting;
       sessionStorage.setItem(key, s.attempt);
       open(s);
@@ -212,9 +208,13 @@ export function SecurePaper({ store }: { store: Store }) {
               </ul>
               <p className="ep-muted small">{p.source}</p>
             </div>
-            <button className="ep-btn primary big" disabled={busy} onClick={() => void start()}>
-              Start or resume the paper <ArrowRight size={18} aria-hidden="true" />
-            </button>
+            {member ? (
+              <button className="ep-btn primary big" disabled={busy} onClick={() => void start()}>
+                Start or resume the paper <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            ) : (
+              <SignInPrompt>Sign in to take this paper. Your answers are saved to your account.</SignInPrompt>
+            )}
           </>
         )}
         {problem && <p className="ep-alert" role="alert">{problem}</p>}

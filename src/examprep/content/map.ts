@@ -5,6 +5,7 @@
 // without the other. The app works with a single Item. These two functions
 // convert between the shapes and are exact inverses for every bank item
 // (src/tests/question-bank.test.ts).
+import { marksItself } from '../marking';
 import type { Item, MarkPoint, Paper } from '../types';
 
 export type Asset =
@@ -45,7 +46,14 @@ export type QuestionRow = {
   position?: number;
   content: Record<string, unknown>;
   answer: Record<string, unknown>;
+  others?: string[]; // word bank distractors
 };
+/** A question in the catalogue: enough to list and count it, nothing to copy. */
+export type StubRow = Pick<
+  QuestionRow,
+  'id' | 'course' | 'unit' | 'topic' | 'subtopic' | 'spec' | 'kind' | 'style' | 'section' | 'format' | 'scenario'
+  | 'difficulty' | 'command' | 'marks' | 'group' | 'part' | 'tags' | 'version'
+> & { auto?: boolean; sample?: boolean };
 
 export type ScenarioRow = {
   id: string;
@@ -267,6 +275,7 @@ export function rowToItem(row: QuestionRow): Item {
   if (row.kind === 'practical') out.criteria = points ?? [];
   if (row.kind === 'short') {
     out.accept = row.accepted ?? [];
+    if (row.others?.length) out.others = row.others;
     out.why ??= '';
   }
   if (row.kind === 'choice') {
@@ -314,7 +323,29 @@ export function rowToPaper(row: PaperRow): Paper {
   };
 }
 
+const tidy = (o: Record<string, unknown>) => {
+  for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === null || o[k] === false) delete o[k];
+  return o as unknown as Item;
+};
+export const stubToItem = (r: StubRow): Item =>
+  tidy({
+    id: r.id, qualification: r.course, unit: r.unit, topic: r.topic, subtopic: r.subtopic, spec: r.spec,
+    kind: r.kind, style: r.style, section: r.section, format: r.format, context: r.scenario,
+    difficulty: r.difficulty, command: r.command, marks: r.marks, group: r.group, part: r.part,
+    tags: r.tags?.length ? r.tags : undefined, version: r.version, auto: r.auto, sample: r.sample, stub: true,
+  });
+/** The catalogue entry of a full question. */
+export const toStub = (i: Item): Item =>
+  tidy({
+    id: i.id, qualification: i.qualification, topic: i.topic, subtopic: i.subtopic, spec: i.spec,
+    kind: i.kind, style: i.style, section: i.section, format: i.format, context: i.context,
+    difficulty: i.difficulty, command: i.command, marks: i.marks, group: i.group, part: i.part,
+    tags: [...new Set([...(i.tags ?? []), ...Object.values(('traps' in i && i.traps) || {})])], auto: marksItself(i), stub: true,
+  });
+
 const KINDS = new Set(Object.keys(SECRET));
+export const listed = (r: StubRow) =>
+  !!r && typeof r.id === 'string' && KINDS.has(r.kind) && Number.isInteger(r.marks);
 /** Enough of a check that a bad row cannot break a page. */
 export function usable(row: QuestionRow): boolean {
   const c = row?.content;

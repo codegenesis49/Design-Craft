@@ -1,4 +1,4 @@
-import type { Item } from '../types';
+import type { Item } from '../../../src/examprep/types';
 
 // Original R050 Topic Area 2 practice. IDs are stable across reordering.
 export const hciPractice: Item[] = [

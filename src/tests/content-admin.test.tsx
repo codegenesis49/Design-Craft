@@ -9,8 +9,8 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { bundled } from '../examprep/bank';
-import { bundledCsItems } from '../examprep/j277';
+import { source as bundled, sourceCsItems as bundledCsItems } from '../../scripts/content/source';
+
 import {
   itemToRow,
   rowToItem,

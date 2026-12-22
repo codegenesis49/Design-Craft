@@ -89,9 +89,10 @@ export function shortBank(item: ShortItem): string[] {
   const others = allItems
     .filter(
       (o): o is ShortItem =>
-        o.kind === 'short' && o.id !== item.id && o.subtopic === item.subtopic,
+        o.kind === 'short' && !o.stub && o.id !== item.id && o.subtopic === item.subtopic,
     )
     .flatMap((o) => o.accept.map((g) => g[0]))
+    .concat(item.others ?? [])
     .filter((s) => !taken.has(s.toLowerCase()));
   const distractors = shuffle([...new Set(others)], item.id).slice(
     0,
@@ -148,6 +149,7 @@ export function applySupport(
   level: SupportLevel,
   opts: { examples?: boolean } = {},
 ): Item {
+  if (item.stub) return item;
   if (level === 'full') {
     if (item.kind === 'short' && !item.bank && !item.auto)
       return { ...item, bank: shortBank(item) };

@@ -31,7 +31,8 @@ export type MockSession = {
   /**
    * Frozen at the start, so editing or unpublishing a question or paper never
    * changes an attempt. Absent on attempts made before the question bank
-   * moved to the database: those are read against the bundled version 1.
+   * moved to the database: those are read against version 1 of each question,
+   * which is then saved here.
    */
   snapshot?: PaperSnapshot;
   /** Server attempt this came from (protected papers). */

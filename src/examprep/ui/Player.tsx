@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Context, Item, Outcome } from '../types';
 import { contexts as bankContexts, getItem, getTopic, OCR_FORMATS } from '../bank';
+import { LoadMessage, useQuestions } from '../content/load';
 import { applySupport, type SupportLevel } from '../support';
 import { ReadAloud, speakable } from './Reading';
 import { answered, mark } from '../marking';
@@ -56,6 +57,11 @@ export type PlayerProps = {
 };
 
 export function Player(p: PlayerProps) {
+  const [index, setIndex] = useState(() =>
+    Math.max(0, Math.min(p.start ?? 0, p.ids.length - 1)),
+  );
+  // The question on screen and the next two, unless the caller has them all.
+  const load = useQuestions(p.items ? [] : p.ids.slice(index, index + 3));
   const items = useMemo(
     () =>
       p.ids
@@ -66,10 +72,8 @@ export function Player(p: PlayerProps) {
             ? applySupport(i, p.support, { examples: !!p.examples })
             : i,
         ),
-    [p.ids, p.items, p.support, p.examples],
-  );
-  const [index, setIndex] = useState(() =>
-    Math.min(p.start ?? 0, items.length - 1),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.ids, p.items, p.support, p.examples, load.version],
   );
   const [nav, setNav] = useState(() => window.innerWidth >= 1100);
   const [hint, setHint] = useState(0); // how many hints are open
@@ -97,14 +101,14 @@ export function Player(p: PlayerProps) {
   const value = slot?.value;
   const exam = p.mode === 'exam';
   const showFeedback = exam ? !!p.submitted : !!slot?.checked;
-  const outcome = item && showFeedback ? mark(item, value) : null;
+  const outcome = item && !item.stub && showFeedback ? mark(item, value) : null;
   useEffect(() => {
     setHint(0);
     main.current?.scrollTo?.({ top: 0 });
     main.current
       ?.querySelector<HTMLElement>('.ep-q-prompt')
       ?.focus({ preventScroll: true });
-  }, [index]);
+  }, [index, item?.stub]);
   if (!item) return <p role="status">No questions found.</p>;
   const topic = getTopic(item.topic);
   const format = OCR_FORMATS.find((f) => f.id === item.format);
@@ -133,7 +137,7 @@ export function Player(p: PlayerProps) {
   };
   const go = (n: number) =>
     setIndex(Math.max(0, Math.min(items.length - 1, n)));
-  const canCheck = answered(item, value);
+  const canCheck = !item.stub && answered(item, value);
   return (
     <div className={'ep-player' + (nav ? ' nav-open' : '')}>
       <header className="ep-player-bar">
@@ -242,7 +246,8 @@ export function Player(p: PlayerProps) {
           />
         )}
         <main className="ep-player-main" ref={main}>
-          {ctx && (
+          {item.stub && <LoadMessage state={load.state} retry={load.retry} />}
+          {!item.stub && ctx && (
             <section
               className={'ep-scenario' + (scenarioOpen ? '' : ' closed')}
               aria-label="Scenario"
@@ -282,7 +287,7 @@ export function Player(p: PlayerProps) {
               )}
             </section>
           )}
-          <article
+          {!item.stub && <article
             className="ep-question"
             style={{ '--topic': topic?.colour } as React.CSSProperties}
           >
@@ -382,7 +387,7 @@ export function Player(p: PlayerProps) {
                 }
               />
             )}
-          </article>
+          </article>}
         </main>
       </div>
       <footer className="ep-player-foot">
@@ -393,7 +398,7 @@ export function Player(p: PlayerProps) {
         >
           <ArrowLeft size={18} aria-hidden="true" /> <span>Previous</span>
         </button>
-        {!exam && !showFeedback && (
+        {!exam && !item.stub && !showFeedback && (
           <button
             className="ep-btn primary"
             onClick={check}

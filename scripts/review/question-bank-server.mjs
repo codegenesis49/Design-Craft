@@ -59,7 +59,7 @@ async function answer(req, url, body) {
     const names = Object.keys(args).filter((n) => /^[a-z_]+$/.test(n));
     const list = names.map((n, i) => n + ' => $' + (i + 1)).join(', ');
     const values = names.map((n) =>
-      args[n] !== null && typeof args[n] === 'object' ? JSON.stringify(args[n]) : args[n],
+      args[n] !== null && typeof args[n] === 'object' && !Array.isArray(args[n]) ? JSON.stringify(args[n]) : args[n],
     );
     const run = async () =>
       (await db.query('select public.' + rpc[1] + '(' + list + ') as out', values)).rows[0].out;

@@ -3,21 +3,13 @@
 // Classwork, homework, ITCraft Live and whiteboards use the adapters below
 // instead of keeping their own copies.
 import type { Item, ItemKind, TopicStyle, CommandWord } from '../types';
-import { items as rawItems } from './r050-items';
-import { LEGACY_META, R050_SPEC, OCR_FORMATS } from './structure';
+import { R050_SPEC, OCR_FORMATS } from './structure';
 import type { OcrFormatId, Section } from './structure';
-import {
-  qualifications as baseQualifications,
-  topics as baseTopics,
-  contexts as baseContexts,
-} from './r050-topics';
-import { bookletItems, bookletContexts } from './r050-booklets';
-import { originalItems } from './r050-originals';
-import { round3Items, round3Contexts } from './r050-round3';
-import { hciPractice } from './r050-hci-practice';
+import { qualifications as baseQualifications, topics as baseTopics } from './r050-topics';
 import { papers as basePapers } from './papers';
 import { plainModel } from '../marking';
 import { csTopics } from './j277-topics';
+import index from './question-index.json';
 import type { SpecCode } from './structure';
 import type { Context, Paper, Qualification, TopicArea } from '../types';
 
@@ -31,59 +23,57 @@ export type BankData = {
   specs: (SpecCode & { course: string })[];
 };
 
-/** Every item carries its structure tags (spec code, OCR format, section). */
-const items: Item[] = [
-  ...rawItems,
-  ...bookletItems,
-  ...originalItems,
-  ...round3Items,
-  ...hciPractice,
-].map((i) => {
-  const meta = LEGACY_META[i.id];
-  return {
-    ...i,
-    spec: i.spec ?? meta?.spec,
-    format: i.format ?? meta?.format,
-    section: i.section ?? meta?.section,
-    status: i.status ?? 'draft',
-  } as Item;
-});
-
 /**
- * The content that ships with the app: version 1 of every question and
- * paper. It is the fallback when the database cannot be reached, and it is
- * how attempts saved before the database existed are read back.
+ * What ships with the app: a list of the questions by topic and type, for
+ * menus and progress. It holds no wording and no answers. Those come from the
+ * database, for the questions a learner opens (content/load.ts).
  */
 export const bundled: BankData = {
-  items,
+  items: index.items as unknown as Item[],
   papers: basePapers,
-  contexts: { ...baseContexts, ...bookletContexts, ...round3Contexts },
+  contexts: Object.fromEntries(index.scenarios.map((s) => [s.id, { ...s, paragraphs: [] }])),
   qualifications: baseQualifications,
   topics: baseTopics,
   specs: R050_SPEC.map((s) => ({ ...s, course: 'j836-r050' })),
 };
+export const bundledCsItems = index.cs as unknown as Item[];
 
 // The active bank. Pages read these when they render; content/remote.ts
-// swaps in the published database content before any page is shown.
+// swaps in the published catalogue before any page is shown.
 export let allItems = bundled.items;
 export let papers = bundled.papers;
 export let contexts = bundled.contexts;
 export let qualifications = bundled.qualifications;
 export let topics = bundled.topics;
 export let specs = bundled.specs;
-let byId = new Map(allItems.map((i) => [i.id, i]));
+let byId = new Map([...bundledCsItems, ...allItems].map((i) => [i.id, i]));
 
 /** `extra` holds items reachable by id only, such as J277 paper questions. */
 export function setBank(data: BankData, extra: Item[] = []) {
-  allItems = data.items;
+  // A question already opened is kept unless a newer version was published.
+  const kept = (i: Item) => {
+    const have = byId.get(i.id);
+    return i.stub && have && !have.stub && (have.version ?? 1) === (i.version ?? 1) ? have : i;
+  };
+  const before = contexts;
+  allItems = data.items.map(kept);
   papers = data.papers;
-  contexts = data.contexts;
+  contexts = Object.fromEntries(
+    Object.entries(data.contexts).map(([id, c]) => [id, !c.paragraphs.length && before[id]?.paragraphs.length ? before[id] : c]),
+  );
   qualifications = data.qualifications;
   topics = data.topics;
   specs = data.specs;
-  byId = new Map([...extra, ...allItems].map((i) => [i.id, i]));
+  byId = new Map([...extra.map(kept), ...allItems].map((i) => [i.id, i]));
 }
-export const resetBank = () => setBank(bundled);
+/** Fills in questions and scenarios that have been fetched. */
+export function addLoaded(items: Item[], scenarios: Context[]) {
+  const got = new Map(items.map((i) => [i.id, i]));
+  allItems = allItems.map((i) => got.get(i.id) ?? i);
+  for (const i of items) byId.set(i.id, i);
+  contexts = { ...contexts, ...Object.fromEntries(scenarios.map((c) => [c.id, c])) };
+}
+export const resetBank = () => setBank(bundled, bundledCsItems);
 export const specPoints = (course: string) =>
   specs.filter((s) => s.course === course);
 export { R050_SPEC, OCR_FORMATS };

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { findItems, getItem, getTopic, specs } from '../bank';
+import { SignInPrompt, useMember } from '../content/load';
 import { marksItself } from '../marking';
 import { shuffle } from '../support';
 import { rules } from '../insights';
@@ -49,6 +50,7 @@ export function Practice({ store }: { store: Store }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const s = store.state;
+  const member = useMember();
   const topic = params.get('topic') ?? undefined;
   const sub = params.get('sub') ?? undefined;
   const style = params.get('style')?.split(',') as TopicStyle[] | undefined;
@@ -70,7 +72,7 @@ export function Practice({ store }: { store: Store }) {
     'reduced';
   // Quick Marks keeps the word banks a question needs to mark itself fairly.
   const support = quick && wanted === 'none' ? 'reduced' : wanted;
-  const ids = useMemo(() => {
+  const found = useMemo(() => {
     if (params.get('ids'))
       return params
         .get('ids')!
@@ -104,7 +106,7 @@ export function Practice({ store }: { store: Store }) {
         const last = s.attempts[i.id]?.slice(-1)[0];
         return !last ? 0 : last.score < last.max ? 1 : 2;
       };
-      return shuffle(list.filter(marksItself), new Date().toISOString())
+      return shuffle(list.filter((i) => marksItself(i) && (member || i.sample)), new Date().toISOString())
         .sort((a, b) => rank(a) - rank(b))
         .slice(0, QUICK)
         .map((i) => i.id);
@@ -115,7 +117,9 @@ export function Practice({ store }: { store: Store }) {
     return sortItems(list).map((i) => i.id);
     // The question list is fixed when the session opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params]);
+  }, [params, member]);
+  // Without an account, only the free sample opens.
+  const ids = useMemo(() => (member ? found : found.filter((id) => getItem(id)?.sample)), [found, member]);
   const t = topic ? getTopic(topic) : undefined;
   const specPoint = spec ? specs.find((x) => x.course === course && x.code === spec) : undefined;
   const title = quick
@@ -138,6 +142,13 @@ export function Practice({ store }: { store: Store }) {
         : quick
           ? `/examprep/spec/${course}`
         : '/examprep';
+  if (found.length && !ids.length)
+    return (
+      <>
+        <SignInPrompt />
+        <p className="ep-empty"><Link to={back}>Back</Link></p>
+      </>
+    );
   if (!ids.length)
     return (
       <div className="ep-empty">
@@ -166,7 +177,7 @@ export function Practice({ store }: { store: Store }) {
   return (
     <Player
       key={params.toString()}
-      title={title}
+      title={ids.length < found.length ? `${title} · free sample` : title}
       ids={ids}
       mode="practice"
       support={support}
@@ -223,12 +234,11 @@ export function PracticalList({ store }: { store: Store }) {
               <TopicArt name="design" colour={t.colour} size={52} />
               <div>
                 <span className="ep-pill marks">{i.marks} marks</span>
-                <strong>{i.prompt}</strong>
+                <strong>{i.prompt ?? t.subtopics.find((x) => x.id === i.subtopic)?.title}</strong>
                 <span className="ep-muted">
-                  {i.kind === 'practical'
-                    ? i.requirements.length + ' requirements'
-                    : ''}{' '}
-                  ·{' '}
+                  {i.kind === 'practical' && !i.stub
+                    ? `${i.requirements.length} requirements · `
+                    : ''}
                   {done
                     ? 'Completed'
                     : store.state.responses[i.id]

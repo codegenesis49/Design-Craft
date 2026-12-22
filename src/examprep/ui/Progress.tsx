@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   bundled,
+  KIND_LABEL,
   findItems,
   getItem,
   getPaper,
@@ -265,9 +266,11 @@ export function Progress({ store }: { store: Store }) {
               return (
                 <li key={r.id + r.at}>
                   <Link to={`/examprep/practice?ids=${r.id}`}>
-                    {item.prompt.length > 90
-                      ? item.prompt.slice(0, 88) + '…'
-                      : item.prompt}
+                    {item.stub
+                      ? `${KIND_LABEL[item.kind]} · ${getTopic(item.topic)?.subtopics.find((x) => x.id === item.subtopic)?.title ?? item.spec}`
+                      : item.prompt.length > 90
+                        ? item.prompt.slice(0, 88) + '…'
+                        : item.prompt}
                   </Link>
                   <small>
                     {getTopic(item.topic)?.code} · {when(r.at)} ·{' '}

@@ -12,7 +12,9 @@ import {
   PenSquare,
   Send,
 } from 'lucide-react';
-import { bundled, contexts, getItem, getPaper } from '../bank';
+import { bundled, getPaper } from '../bank';
+import { fetchQuestions, LIMITED, OFFLINE, SignInPrompt, useMember, type Loaded } from '../content/load';
+import { useLearning } from '../../learning/session';
 import { answered, mark } from '../marking';
 import {
   recordAttempt,
@@ -28,7 +30,6 @@ import {
   applySupport,
   SUPPORT_DETAIL,
   SUPPORT_LABEL,
-  paperItem,
   paperName,
 } from '../support';
 import { Countdown } from './Timer';
@@ -36,38 +37,54 @@ import { Countdown } from './Timer';
 const paperIds = (p: Paper) => p.sections.flatMap((s) => s.items);
 
 /** Copies everything a paper needs, so an attempt never changes later. */
-export function snapshotPaper(p: Paper): PaperSnapshot {
-  const items = paperIds(p).flatMap((id) => paperItem(p, id) ?? []);
-  const used = new Set([
-    ...items.map((i) => i.context),
-    ...p.sections.map((s) => s.context),
-  ]);
+export function snapshotPaper(p: Paper, from: Pick<Loaded, 'items' | 'contexts'>): PaperSnapshot | null {
+  const got = new Map(from.items.map((i) => [i.id, i]));
+  if (paperIds(p).some((id) => !got.has(id))) return null;
   return {
     paper: p,
-    items,
-    contexts: Object.fromEntries(
-      Object.entries(contexts).filter(([id]) => used.has(id)),
-    ),
+    items: paperIds(p).map((id) => applySupport(got.get(id)!, p.support, { examples: false })),
+    contexts: from.contexts,
   };
 }
 
-/** The paper an attempt was started on (see MockSession.snapshot). */
-export function attemptPaper(
-  id: string,
-  session?: MockSession,
-): PaperSnapshot | null {
-  if (session?.snapshot) return session.snapshot;
-  const p = bundled.papers.find((x) => x.id === id);
-  if (!p) return null;
-  return {
-    paper: p,
-    items: paperIds(p).map((x) =>
-      applySupport(bundled.items.find((i) => i.id === x)!, p.support, {
-        examples: false,
-      }),
-    ),
-    contexts: bundled.contexts,
-  };
+/**
+ * The paper an attempt was started on. Attempts from before papers were kept
+ * with them are read against version 1 of each question, which is fetched once
+ * and then saved with the attempt.
+ */
+function useAttemptPaper(id: string, store: Store) {
+  const { client } = useLearning();
+  const session = store.state.mocks[id];
+  const [problem, setProblem] = useState('');
+  const { update } = store;
+  const old = session && !session.snapshot ? session.startedAt : null;
+  useEffect(() => {
+    if (!old) return;
+    const p = bundled.papers.find((x) => x.id === id);
+    if (!p) return setProblem('This paper is no longer available.');
+    let active = true;
+    fetchQuestions(client, paperIds(p), true).then(
+      (r) => {
+        const snapshot = snapshotPaper(p, r);
+        if (!active) return;
+        if (!snapshot) return setProblem(!r.member ? 'sign-in' : r.limited ? LIMITED : OFFLINE);
+        update((s) => {
+          const m = s.mocks[id];
+          return m && !m.snapshot && m.startedAt === old ? { ...s, mocks: { ...s.mocks, [id]: { ...m, snapshot } } } : s;
+        });
+      },
+      () => active && setProblem(OFFLINE),
+    );
+    return () => {
+      active = false;
+    };
+  }, [old, id, client, update]);
+  const waiting = !old ? null : problem === 'sign-in' ? (
+    <SignInPrompt>Sign in to open this paper again. Your answers are still saved on this device.</SignInPrompt>
+  ) : (
+    <p className="ep-empty" role="status">{problem || 'Loading your paper…'}</p>
+  );
+  return { snap: session?.snapshot ?? null, waiting };
 }
 
 /** Question numbers: set in the paper builder, or from the question groups. */
@@ -116,6 +133,10 @@ export function MockStart({ store }: { store: Store }) {
   const { paper = '' } = useParams();
   const p = getPaper(paper);
   const navigate = useNavigate();
+  const { client } = useLearning();
+  const member = useMember();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
   const [mode, setMode] = useState<'exam' | 'practice'>('exam');
   const time = p?.minutes ?? 90;
   const [minutes, setMinutes] = useState<number | null>(time);
@@ -126,7 +147,7 @@ export function MockStart({ store }: { store: Store }) {
   const examOnly = p.series === 'mock' || p.series === 'mastery';
   const marks = paperMarks(p);
   const live = store.state.mocks[p.id];
-  const begin = () => {
+  const begin = async () => {
     if (
       live &&
       !live.submittedAt &&
@@ -135,9 +156,15 @@ export function MockStart({ store }: { store: Store }) {
       )
     )
       return;
+    setBusy(true);
+    setProblem('');
+    const got = await fetchQuestions(client, paperIds(p)).catch(() => null);
+    const snapshot = got && snapshotPaper(p, got);
+    setBusy(false);
+    if (!snapshot) return setProblem(got?.limited ? LIMITED : OFFLINE);
     const session: MockSession = {
       paper: p.id,
-      snapshot: snapshotPaper(p),
+      snapshot,
       mode: examOnly ? 'exam' : mode,
       startedAt: new Date().toISOString(),
       minutes,
@@ -235,9 +262,14 @@ export function MockStart({ store }: { store: Store }) {
           have gone over, so you can finish your answer.
         </p>
       </fieldset>
-      <button className="ep-btn primary big" onClick={begin}>
-        Start the paper <ArrowRight size={18} aria-hidden="true" />
-      </button>
+      {problem && <p className="ep-empty" role="alert">{problem}</p>}
+      {member ? (
+        <button className="ep-btn primary big" onClick={() => void begin()} disabled={busy}>
+          {busy ? 'Getting your paper…' : 'Start the paper'} <ArrowRight size={18} aria-hidden="true" />
+        </button>
+      ) : (
+        <SignInPrompt>Full papers need a free ITCraft Lab account. You can try the free sample in each topic without one.</SignInPrompt>
+      )}
     </div>
   );
 }
@@ -246,12 +278,7 @@ export function MockSit({ store }: { store: Store }) {
   const { paper = '' } = useParams();
   const navigate = useNavigate();
   const session = store.state.mocks[paper];
-  const snap = useMemo(
-    () => (session ? attemptPaper(paper, session) : null),
-    // The questions are fixed for the whole sitting.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [paper, session?.startedAt],
-  );
+  const { snap, waiting } = useAttemptPaper(paper, store);
   const p = snap?.paper;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const ids = useMemo(() => (p ? paperIds(p) : []), [p]);
@@ -259,6 +286,7 @@ export function MockSit({ store }: { store: Store }) {
   useEffect(() => {
     if (!session) navigate(`/examprep/mocks/${paper}`, { replace: true });
   }, [session, paper, navigate]);
+  if (waiting) return waiting;
   if (!p || !session || !snap) return null;
   const items = snap.items;
   const exam = session.mode === 'exam';
@@ -434,13 +462,10 @@ export function MockResults({ store }: { store: Store }) {
   const { paper = '' } = useParams();
   const navigate = useNavigate();
   const session = store.state.mocks[paper];
-  const snap = useMemo(
-    () => (session ? attemptPaper(paper, session) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [paper, session?.startedAt],
-  );
+  const { snap, waiting } = useAttemptPaper(paper, store);
   const p = snap?.paper;
   const [review, setReview] = useState<number | null>(null);
+  if (waiting) return waiting;
   if (!p || !snap || !session?.submittedAt)
     return (
       <p>

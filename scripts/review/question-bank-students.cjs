@@ -1,5 +1,5 @@
 // Browser check of what students get from the question bank, including a
-// protected exam sat by a guest and the fallback when the database is down.
+// protected exam, the free sample and what shows when the database is down.
 // Start the same two servers as question-bank.cjs, with a fresh database.
 const { chromium } = require(process.env.PW ?? 'playwright-core');
 const assert = require('node:assert/strict');
@@ -46,8 +46,41 @@ const admin = async (action, payload) => {
   await admin('set_status', { entity: 'paper', ids: papers.map((p) => p.id), status: 'published' });
   console.log(`  published ${papers.map((p) => p.id).join(', ')}; ${quick.length} Quick Marks questions`);
 
-  // Specials 01 as a visitor with no account: look at every question.
-  const v = await person(null);
+  // A visitor gets the free sample and is asked to sign in for the rest.
+  const w = await person(null);
+  const seenByVisitor = [];
+  w.on('response', async (r) => { if (r.url().includes('/rpc/examprep_questions')) seenByVisitor.push(...JSON.parse(await r.text()).questions.map((q) => q.id)); });
+  await go(w, '/examprep/practice?topic=r050-ta4');
+  await w.locator('.ep-q-prompt').waitFor();
+  assert.match(await w.locator('.ep-player-title').textContent(), /free sample.*of 3/);
+  await shot(w, 'visitor-sample');
+  await go(w, '/examprep/mocks/gep1');
+  await w.getByRole('link', { name: /Sign in or create/ }).waitFor();
+  assert.equal(await w.getByRole('button', { name: /Start the paper/ }).count(), 0);
+  await shot(w, 'visitor-paper');
+  await go(w, '/examprep/spec/j277?set=1.1');
+  await w.getByText('Question 1 of 3').waitFor();
+  assert.ok(new Set(seenByVisitor).size <= 6, 'a visitor received ' + seenByVisitor);
+  ok('a visitor gets three questions per topic and a sign-in prompt for full papers');
+
+  // Topic practice fetches questions as they are reached, not the whole topic.
+  const t = await person('pupil');
+  const opened = new Set();
+  t.on('response', async (r) => { if (r.url().includes('/rpc/examprep_questions')) for (const q of JSON.parse(await r.text()).questions) opened.add(q.id); });
+  await go(t, '/examprep/practice?topic=r050-ta4');
+  await t.locator('.ep-q-prompt').waitFor();
+  await t.waitForTimeout(400);
+  assert.ok(opened.size <= 3, 'fetched ' + opened.size);
+  const total = await t.locator('.ep-nav-q').count();
+  assert.ok(total > 20);
+  await t.locator('.ep-nav-q').nth(total - 1).click();
+  await t.locator('.ep-q-prompt').waitFor();
+  await t.waitForTimeout(300);
+  assert.ok(opened.size <= 5, 'fetched ' + opened.size);
+  ok(`a pupil opens a topic of ${total} questions and only the ones reached are sent`);
+
+  // Specials 01 as a pupil: look at every question.
+  const v = await person('pupil');
   const special = papers.find((p) => p.series === 'special');
   await go(v, '/examprep/mocks/' + special.id);
   await v.getByRole('button', { name: /Start the paper/ }).click();
@@ -60,7 +93,7 @@ const admin = async (action, payload) => {
     if (i === 1) await shot(v, 'specials-q2', true);
     if (await v.locator('.ep-player-main table select').count()) await shot(v, 'specials-justify', true);
   }
-  ok(`a visitor opens Specials 01: all ${n} questions show`);
+  ok(`a pupil opens Specials 01: all ${n} questions show`);
 
   // Quick Marks, and the data types table with a justification drop-down.
   const p = await person('pupil');
@@ -81,7 +114,7 @@ const admin = async (action, payload) => {
   }
   ok('Quick Marks gives 20 self-marking questions' + (seen ? ', with a justification drop-down' : ''));
 
-  // A protected exam: made by the administrator, sat by a guest.
+  // A protected exam: made by the administrator, sat by a pupil.
   const secret = 'Only the mark scheme says this sentence.';
   const src = all.find((q) => q.kind === 'choice' && q.spec === '1.1');
   const [base] = await admin('preview', { ids: [src.id] });
@@ -89,7 +122,7 @@ const admin = async (action, payload) => {
   await admin('set_status', { entity: 'question', ids: ['secret-1'], status: 'published' });
   const paper = await admin('save_paper', { paper: { id: 'secret-paper', unit: 'j836-r050', series: 'mock', number: 9, title: 'Protected check', minutes: 10, marks: q.marks, visibility: 'protected', feedback: 'on_release', sections: [{ title: 'Section A', items: [{ id: 'secret-1' }] }] }, expected: null });
   await admin('set_status', { entity: 'paper', ids: [paper.id], status: 'published' });
-  const g = await person(null);
+  const g = await person('pupil');
   const replies = [];
   g.on('response', async (r) => { if (r.url().includes('/rpc/')) replies.push(await r.text().catch(() => '')); });
   await go(g, '/examprep/secure/secret-paper');
@@ -105,23 +138,28 @@ const admin = async (action, payload) => {
   await shot(g, 'secure-submitted');
   assert.ok(replies.join('').includes('Protected check question?'));
   assert.ok(!replies.join('').includes(secret), 'the answer reached the browser before release');
-  ok('a guest sits a protected exam; the answer never reaches the browser');
+  ok('a pupil sits a protected exam; the answer never reaches the browser');
   await admin('release_feedback', { id: 'secret-paper', release: true });
   await g.reload();
   await g.waitForTimeout(1500);
   await shot(g, 'secure-released');
   assert.ok(replies.join('').includes(secret), 'feedback shows after release');
-  ok('after release the same guest sees the mark scheme');
+  ok('after release the same pupil sees the mark scheme');
 
-  // Database down: the bundled questions take over.
-  const off = await person(null);
+  // Database down: menus and progress work, and questions say why they do not.
+  const off = await person('pupil');
   await off.route(API + '/**', (r) => r.abort());
   await go(off, '/examprep/mocks/gep1');
   await off.getByRole('button', { name: /Start the paper/ }).click();
-  await off.locator('.ep-q-prompt').waitFor();
+  await off.getByText(/could not be loaded/).waitFor();
   await go(off, '/examprep/spec/j277');
   await off.getByText('GCSE Computer Science').first().waitFor();
-  ok('with the database unreachable, papers and J277 practice still work');
+  await go(off, '/examprep/practice?topic=r050-ta4');
+  await off.getByRole('button', { name: 'Try again' }).waitFor();
+  await off.unroute(API + '/**');
+  await off.getByRole('button', { name: 'Try again' }).click();
+  await off.locator('.ep-q-prompt').waitFor();
+  ok('with the database unreachable, menus still work, questions say so, and Try again recovers');
   assert.deepEqual(errors, []);
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

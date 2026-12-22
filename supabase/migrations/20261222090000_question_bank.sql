@@ -3,15 +3,17 @@
 -- "if not exists" / "or replace", and nothing existing is dropped or deleted.
 --
 -- Pattern (same as ITCraft Live, the whiteboard and assigned exams): tables
--- live in a private schema that no client role can reach. Clients use three
+-- live in a private schema that no client role can reach. Clients use four
 -- SECURITY DEFINER functions:
 --
---   public.examprep_catalogue(known)         anyone: published public revision
---                                            content, plus the names (never the
---                                            questions) of protected papers
---   public.examprep_secure(action, payload)  signed-in or guest session: sit a
---                                            protected paper; answers stay on the
---                                            server until feedback is authorised
+--   public.examprep_catalogue(known)         anyone: which questions and papers
+--                                            exist, with no wording or answers
+--   public.examprep_questions(ids)           the questions a learner opens: a
+--                                            fixed sample for visitors, a daily
+--                                            limit for signed-in pupils
+--   public.examprep_secure(action, payload)  signed in: sit a protected paper;
+--                                            answers stay on the server until
+--                                            feedback is authorised
 --   public.question_admin(action, payload)   content administrators only
 --
 -- Administrators are marked with auth.users.raw_app_meta_data.itcraft_admin,
@@ -224,7 +226,7 @@ create table if not exists qbank.questions (
   source text not null default '' check (char_length(source) <= 300),
   provenance jsonb not null default '{}' check (jsonb_typeof(provenance) = 'object'),
   status text not null default 'draft' check (status in ('draft','reviewed','published')),
-  -- practice: public revision, answers may reach the browser for feedback.
+  -- practice: revision, answers reach the browser with the question for feedback.
   -- protected: exam use only, never in the public catalogue.
   visibility text not null default 'practice' check (visibility in ('practice','protected')),
   version integer not null default 1,
@@ -332,6 +334,15 @@ create table if not exists qbank.attempt_responses (
   response jsonb not null check (octet_length(response::text) <= 20000),
   saved_at timestamptz not null default now(),
   primary key (attempt_id, question_id)
+);
+
+-- Which questions a learner opened on which day, for the daily limit.
+-- Kept for a week.
+create table if not exists qbank.opened (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null default current_date,
+  question_id text not null,
+  primary key (user_id, day, question_id)
 );
 
 -- Row level security on every table, with no policy and no grant: a client
@@ -638,6 +649,48 @@ $$;
 
 -- ------------------------------------------------------------ public catalogue
 
+-- ------------------------------------------------------------ who may read
+
+-- A signed-in person with a verified email. Guest sessions do not count:
+-- anyone can start as many of those as they like.
+create or replace function qbank.is_member() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from auth.users u
+                  where u.id = auth.uid() and u.email_confirmed_at is not null and not u.is_anonymous);
+$$;
+
+-- The questions a visitor may try without an account: always the same three
+-- in each topic, so coming back does not reveal more.
+create or replace function qbank.sample() returns setof text
+language sql stable set search_path = '' as $$
+  select id from (
+    select q.id, row_number() over (partition by q.topic_id
+             order by q.scenario_id is not null, q.difficulty, q.position, q.id) n
+      from qbank.questions q where q.status = 'published' and q.visibility = 'practice') x
+   where n <= 3;
+$$;
+
+-- What a menu or a progress page needs: no wording, options or answers.
+create or replace function qbank.stub_json(q qbank.questions) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_strip_nulls(jsonb_build_object(
+      'id', q.id, 'course', u.course_id, 'unit', q.unit_id, 'topic', q.topic_id, 'subtopic', q.subtopic_id,
+      'spec', q.spec_ref, 'kind', q.kind, 'style', q.style, 'section', q.section, 'format', q.format,
+      'scenario', q.scenario_id, 'difficulty', q.difficulty, 'command', q.command_word, 'marks', q.marks,
+      'group', q.group_label, 'part', q.part_label, 'version', q.version,
+      'tags', (select coalesce(jsonb_agg(distinct t), '[]') from (
+                 select unnest(q.tags) t union
+                 select x.value from jsonb_each_text(case when jsonb_typeof(q.answer -> 'traps') = 'object'
+                                                          then q.answer -> 'traps' else '{}' end) x) y),
+      'auto', case when q.kind in ('written', 'practical') then false
+                   when q.kind = 'short' then coalesce((q.content ->> 'auto')::boolean, false)
+                   when q.kind = 'table' then not jsonb_path_exists(q.answer, '$.rows[*][*].text')
+                   else true end))
+    from qbank.units u where u.id = q.unit_id;
+$$;
+
+-- The public catalogue: the course structure, the papers and a list of the
+-- published questions. The questions themselves come from examprep_questions.
 create or replace function public.examprep_catalogue(known text default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare stamp text;
@@ -652,10 +705,12 @@ begin
   end if;
   return qbank.hierarchy_json() || jsonb_build_object(
     'stamp', stamp,
-    'questions', (select coalesce(jsonb_agg(qbank.question_json(q) - array['provenance','reviewed_at','updated_at','position']
+    'questions', (select coalesce(jsonb_agg(qbank.stub_json(q) || case when f.id is null then '{}' else '{"sample":true}'::jsonb end
                          order by q.position, q.id), '[]')
-        from qbank.questions q where q.status = 'published' and q.visibility = 'practice'),
-    'scenarios', (select coalesce(jsonb_agg(qbank.scenario_json(s) - 'updated_at' order by s.id), '[]') from qbank.scenarios s
+        from qbank.questions q left join qbank.sample() f(id) on f.id = q.id
+       where q.status = 'published' and q.visibility = 'practice'),
+    'scenarios', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'course', s.course_id, 'title', s.title) order by s.id), '[]')
+        from qbank.scenarios s
         where exists (select 1 from qbank.questions q where q.scenario_id = s.id and q.status = 'published' and q.visibility = 'practice')
            or exists (select 1 from qbank.paper_sections x join qbank.papers p on p.id = x.paper_id
                        where x.scenario_id = s.id and p.status = 'published' and p.visibility = 'practice')),
@@ -666,6 +721,73 @@ begin
 end $$;
 revoke all on function public.examprep_catalogue(text) from public;
 grant execute on function public.examprep_catalogue(text) to anon, authenticated;
+
+-- Full practice questions, for the ones a learner has opened. Visitors and
+-- guests get the free sample. Everyone else gets at most 150 different
+-- questions a day, so the bank cannot be copied in one go; going back to a
+-- question already opened that day is free. Teachers and administrators have
+-- no limit. `original` returns version 1, for attempts made before snapshots.
+create or replace function public.examprep_questions(ids text[], original boolean default false) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  member boolean := qbank.is_member();
+  staff boolean;
+  want text[];
+  fresh text[];
+  allowed integer;
+  daily constant integer := 150;
+begin
+  if ids is null or cardinality(ids) > 80 then perform qbank.fail('Ask for up to 80 questions at a time.'); end if;
+  select coalesce(array_agg(q.id order by array_position(ids, q.id)), '{}') into want
+    from qbank.questions q
+   where q.id = any(ids) and q.status = 'published' and q.visibility = 'practice'
+     and (member or q.id in (select qbank.sample()));
+  staff := member and exists (select 1 from auth.users u where u.id = uid
+             and (u.raw_app_meta_data ->> 'itcraft_role' = 'teacher' or u.raw_app_meta_data ->> 'itcraft_admin' = 'true'));
+  if member and not staff then
+    -- One request at a time per person, so the count cannot be raced.
+    perform pg_advisory_xact_lock(hashtextextended('qbank.opened:' || uid, 0));
+    delete from qbank.opened where user_id = uid and day < current_date - 6;
+    select daily - count(*) into allowed from qbank.opened where user_id = uid and day = current_date;
+    select coalesce(array_agg(x order by n), '{}') into fresh from unnest(want) with ordinality t(x, n)
+     where not exists (select 1 from qbank.opened o where o.user_id = uid and o.day = current_date and o.question_id = x);
+    if cardinality(fresh) > greatest(allowed, 0) then
+      want := array(select x from unnest(want) x where x <> all(fresh[greatest(allowed, 0) + 1:]));
+      fresh := fresh[1:greatest(allowed, 0)];
+    end if;
+    insert into qbank.opened (user_id, day, question_id) select uid, current_date, unnest(fresh) on conflict do nothing;
+  end if;
+  return jsonb_build_object(
+    'member', member,
+    'limited', member and not staff and exists (select 1 from qbank.questions q where q.id = any(ids) and q.status = 'published'
+                                                  and q.visibility = 'practice' and q.id <> all(want)),
+    'questions', (select coalesce(jsonb_agg(
+          (qbank.question_json(v) - array['provenance','reviewed_at','updated_at','position'])
+          -- Distractors for a word bank: up to four answers to other questions.
+          || case when v.kind <> 'short' then '{}' else jsonb_build_object('others', (
+               select coalesce(jsonb_agg(w), '[]') from (
+                 select g ->> 0 w from qbank.questions o, jsonb_array_elements(o.accepted) g
+                  where o.kind = 'short' and o.subtopic_id = v.subtopic_id and o.id <> v.id
+                    and o.status = 'published' and o.visibility = 'practice'
+                    and lower(g ->> 0) not in (select lower(a) from jsonb_array_elements(v.accepted) h, jsonb_array_elements_text(h) a)
+                  group by 1 order by md5(v.id || (g ->> 0)) limit 4) c
+               )) end order by array_position(want, v.id)), '[]')
+        from qbank.questions q cross join lateral (
+          select coalesce((select r.snapshot from qbank.revisions r
+                            where original and r.entity = 'question' and r.entity_id = q.id and r.version = 1 order by r.id limit 1),
+                          to_jsonb(q)) j) o
+          cross join lateral jsonb_populate_record(null::qbank.questions, o.j) v
+       where q.id = any(want)),
+    'scenarios', (select coalesce(jsonb_agg(qbank.scenario_json(s) - 'updated_at'), '[]') from qbank.scenarios s
+       where s.id in (select q.scenario_id from qbank.questions q where q.id = any(want))
+          -- A section's own scenario, once its questions are open.
+          or s.id in (select x.scenario_id from qbank.paper_sections x join qbank.papers p on p.id = x.paper_id
+                        join qbank.paper_questions i on i.paper_id = x.paper_id and i.section = x.position
+                       where i.question_id = any(want) and p.status = 'published' and p.visibility = 'practice')));
+end $$;
+revoke all on function public.examprep_questions(text[], boolean) from public;
+grant execute on function public.examprep_questions(text[], boolean) to anon, authenticated;
 
 -- ------------------------------------------------------------ protected papers
 
@@ -708,10 +830,7 @@ declare
   a qbank.attempts;
   shown boolean;
 begin
-  if uid is null or not exists (select 1 from auth.users u where u.id = uid
-      and (u.is_anonymous or u.email_confirmed_at is not null)) then
-    perform qbank.fail('Start a guest session or sign in to take this paper.');
-  end if;
+  if not qbank.is_member() then perform qbank.fail('Sign in to take this paper.'); end if;
 
   if action = 'start' then
     select * into pp from qbank.papers where id = p ->> 'paper' and status = 'published' and visibility = 'protected';
@@ -1204,6 +1323,7 @@ grant execute on function public.question_admin(text, jsonb) to authenticated;
 create or replace function qbank.purge() returns void
 language sql security definer set search_path = '' as $$
   delete from qbank.attempts where started_at < now() - interval '120 days';
+  delete from qbank.opened where day < current_date - 6;
 $$;
 
 -- Helpers are for the functions above only.

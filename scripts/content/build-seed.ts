@@ -1,4 +1,4 @@
-// Writes the two content migrations from the bank in the repository:
+// Writes the two content migrations from scripts/content/source.ts:
 //
 //   npx vite-node scripts/content/build-seed.ts
 //
@@ -9,15 +9,14 @@
 // an edit made in the Content Management dashboard.
 import fs from 'node:fs';
 import path from 'node:path';
-import { bundled } from '../../src/examprep/bank';
 import { csTopics } from '../../src/examprep/bank/j277-topics';
 import { itemToRow, type QuestionRow } from '../../src/examprep/content/map';
-import { bundledCsItems } from '../../src/examprep/j277';
 import type { Context, Item, Paper } from '../../src/examprep/types';
 import { independent02 } from './new-papers/independent-02';
 import { mock02 } from './new-papers/mock-02';
 import { specials01 } from './new-papers/specials-01';
 import { quickRecall } from './quick-recall';
+import { source, sourceCsItems } from './source';
 
 const out = path.resolve(import.meta.dirname, '../../supabase/migrations');
 const HCI_TARGET = 20;
@@ -38,7 +37,7 @@ const structure = {
     { id: 'j277', code: 'J277', title: 'OCR GCSE Computer Science' },
     { id: 'ks3', code: 'KS3', title: 'KS3 Computing' },
   ],
-  courses: bundled.qualifications.map((q) => ({
+  courses: source.qualifications.map((q) => ({
     id: q.id, qualification: q.id.split('-')[0], unit: q.unit, title: q.unitTitle,
     available: q.available, minutes: q.examMinutes, marks: q.examMarks, note: q.note,
   })),
@@ -48,11 +47,11 @@ const structure = {
     { id: 'j277-p2', course: 'j277', code: 'Paper 2', title: 'Computational thinking, algorithms and programming', minutes: 90, marks: 80, structure: { A: 50, B: 30 } },
   ],
   topics: [
-    ...bundled.topics.map((t) => ({ ...t, unit: 'j836-r050' })),
+    ...source.topics.map((t) => ({ ...t, unit: 'j836-r050' })),
     ...csTopics.map((t) => ({ ...t, unit: PAPER_1(t.id) ? 'j277-p1' : 'j277-p2' })),
   ].map(({ qualification: _q, ...t }) => t),
   specs: [
-    ...bundled.specs.map((s) => ({
+    ...source.specs.map((s) => ({
       unit: 'j836-r050', code: s.code, topic: 'r050-' + s.topic.toLowerCase(), title: s.title, elements: s.elements,
       target: s.topic === 'TA2' ? HCI_TARGET : 6,
     })),
@@ -140,7 +139,7 @@ begin
 end $papers$;
 `;
 
-const everything = [...bundled.items, ...bundledCsItems];
+const everything = [...source.items, ...sourceCsItems];
 const marks = (ids: string[], pool: Map<string, Item>) =>
   ids.reduce((t, id) => {
     const item = pool.get(id);
@@ -151,7 +150,7 @@ const marks = (ids: string[], pool: Map<string, Item>) =>
 const pool = new Map(everything.map((i) => [i.id, i]));
 if (pool.size !== everything.length) throw new Error('Duplicate question ID');
 
-const livePapers = bundled.papers.map((p, i): SeedPaper => {
+const livePapers = source.papers.map((p, i): SeedPaper => {
   const letters = p.sections.map((_, n) => (n === 0 ? 'A' : 'B'));
   const structure: Record<string, number> = {};
   p.sections.forEach((s, n) => {
@@ -168,13 +167,13 @@ const header = (text: string) =>
 -- NOT APPLIED to production. Safe to run again: only missing rows are added.
 `;
 
-const seed = header(`-- Moves the existing ExamPrep content into the question bank: ${bundled.items.length} R050 and
--- ${bundledCsItems.length} J277 questions, ${Object.keys(bundled.contexts).length} scenarios and ${livePapers.length} papers. IDs are unchanged, so pupils' saved
--- progress keeps working. This content is already public, so it is published.
+const seed = header(`-- Moves the existing ExamPrep content into the question bank: ${source.items.length} R050 and
+-- ${sourceCsItems.length} J277 questions, ${Object.keys(source.contexts).length} scenarios and ${livePapers.length} papers. IDs are unchanged, so pupils' saved
+-- progress keeps working. Pupils already use this content, so it is published.
 -- reviewed_at stays empty until an administrator reviews it, and
 -- provenance.bank_status records the status it had in the code.`)
   + structureSql
-  + scenarioSql(Object.values(bundled.contexts), 'j836-r050')
+  + scenarioSql(Object.values(source.contexts), 'j836-r050')
   + questionSql(everything.map((i, n) => seedRow(i, n + 1, { origin: 'app bundle, December 2026', bank_status: i.status ?? 'draft' })), 'published')
   + paperSql(livePapers, true);
 

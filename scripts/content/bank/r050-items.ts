@@ -1,4 +1,4 @@
-import type { Item } from '../types';
+import type { Item } from '../../../src/examprep/types';
 
 // The R050 item bank. Sources:
 //  - "GEP1": Akpan's Guided Exam Practice 1 paper and teacher answers.

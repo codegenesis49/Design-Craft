@@ -316,7 +316,7 @@ function QuickMarks({ course }: { course: string }) {
       <span className="ep-p-main">
         <strong>Quick Marks</strong>
         <span className="ep-p-meta">
-          20 mixed questions, marked as soon as you answer. {n} to draw from.
+          Up to 20 mixed questions, marked as soon as you answer. {n} to draw from.
         </span>
       </span>
       <ArrowRight className="ep-p-go" size={22} aria-hidden="true" />

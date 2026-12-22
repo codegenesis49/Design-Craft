@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bundled, findItems, resetBank, setBank } from '../examprep/bank';
+import { allItems, findItems, setBank } from '../examprep/bank';
+import { source as bundled, sourceCsItems as bundledCsItems } from '../../scripts/content/source';
 import { closeGroup } from '../examprep/answers';
 import { itemToRow, rowToItem, rowToPaper, usable } from '../examprep/content/map';
-import { bundledCsItems, csQuestions, setCsItems } from '../examprep/j277';
+import { csQuestions, setCsItems } from '../examprep/j277';
 import { mark, marksItself } from '../examprep/marking';
 import { applySupport } from '../examprep/support';
 import type { Item, ShortItem, TableItem } from '../examprep/types';
@@ -159,7 +160,7 @@ describe('active bank', () => {
   it('can be swapped and restored', () => {
     setBank({ ...bundled, items: [quickRecall[0]] });
     expect(findItems()).toHaveLength(1);
-    resetBank();
+    setBank(bundled, bundledCsItems);
     expect(findItems()).toHaveLength(386);
   });
   it('reads paper numbering', () => {

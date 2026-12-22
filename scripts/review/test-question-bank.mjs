@@ -25,6 +25,7 @@ const admin = await signUp(db, 'admin@example.test', {}, true, { itcraft_admin: 
 const call = (fn, action, payload = {}) => one(`select public.${fn}($1, $2)`, [action, JSON.stringify(payload)]);
 const adm = (action, payload) => as(db, admin, () => call('question_admin', action, payload));
 const sit = (who, action, payload) => as(db, who, () => call('examprep_secure', action, payload));
+const questions = (who, ids, original = false) => as(db, who, () => one('select public.examprep_questions($1, $2)', [ids, original]));
 const catalogue = (who, known = null) => as(db, who, () => one('select public.examprep_catalogue($1)', [known]));
 
 // ----------------------------------------------------- content and coverage
@@ -38,11 +39,47 @@ ok('386 R050 and 64 J277 questions; HCI has 20 in each of 2.1 to 2.4, 80 in tota
 const open = await catalogue(null);
 assert.equal(open.questions.length, 450);
 assert.equal(open.papers.length, 6);
-assert.ok(open.questions.every((q) => q.status === 'published' && q.visibility === 'practice'));
+for (const q of open.questions)
+  for (const k of ['prompt', 'content', 'answer', 'accepted', 'model', 'points', 'hints', 'assets', 'misconceptions'])
+    assert.ok(!(k in q), 'the catalogue gives away ' + k);
+assert.ok(open.scenarios.every((s) => Object.keys(s).sort().join() === 'course,id,title'));
 assert.ok(!JSON.stringify(open).includes('nm-01') && !JSON.stringify(open).includes('sr-1a'), 'drafts stay hidden');
 const same = await catalogue(pupil, open.stamp);
 assert.equal(same.unchanged, true);
-ok('Anyone can read published revision content; drafts are hidden; an unchanged copy is not sent again');
+ok('Anyone can see which questions exist, without wording or answers; drafts are hidden; an unchanged copy is not sent again');
+
+// ------------------------------------------------ reading the questions
+const allIds = open.questions.map((q) => q.id);
+const batches = Array.from({ length: Math.ceil(allIds.length / 80) }, (_, i) => allIds.slice(i * 80, i * 80 + 80));
+const everything = async (who) => {
+  const got = new Map();
+  let last;
+  for (const ids of batches) for (const q of (last = await questions(who, ids)).questions) got.set(q.id, q);
+  return { got, last };
+};
+const sample = open.questions.filter((q) => q.sample).map((q) => q.id).sort();
+assert.equal(sample.length, 3 * 17, 'three questions in each of 17 topics');
+for (const who of [null, guest, unverified]) {
+  const { got, last } = await everything(who);
+  assert.deepEqual([...got.keys()].sort(), sample);
+  assert.equal(last.member, false);
+}
+ok('Visitors, guests and unverified accounts only ever get the same three questions per topic');
+const reader = await signUp(db, 'reader@example.test');
+const { got: read, last: over } = await everything(reader);
+assert.equal(read.size, 150);
+assert.equal(over.limited, true);
+assert.equal((await everything(reader)).got.size, 150, 'asking again on the same day gives nothing new');
+assert.equal((await questions(reader, [...read.keys()].slice(0, 80))).questions.length, 80, 'opened questions stay open');
+await db.query(`update qbank.opened set day = day - 1 where user_id = $1`, [reader]);
+assert.equal((await questions(reader, batches[4])).questions.length, batches[4].length, 'the next day unlocks more');
+for (const who of [teacher, admin]) assert.equal((await everything(who)).got.size, 450);
+await as(db, null, () => assert.rejects(questions(null, [...allIds.slice(0, 81)]), /up to 80/));
+assert.equal((await questions(teacher, ['nm-01', 'sr-1a', 'nope'])).questions.length, 0, 'drafts and protected questions are not here');
+const short = (await questions(teacher, open.questions.filter((q) => q.kind === 'short').slice(0, 60).map((q) => q.id))).questions;
+assert.ok(short.some((q) => q.others.length >= 2) && short.every((q) => q.others.length <= 4 && !q.others.some((w) => q.accepted.flat().includes(w))));
+ok('A pupil can open 150 different questions a day, reopen them freely, and never drafts or protected ones; teachers have no limit');
+
 
 // ----------------------------------------------------------- access control
 const people = { visitor: null, guest, pupil, teacher, pretender, unverified };
@@ -80,7 +117,10 @@ const saved = await adm('save_question', { question: { ...edit, prompt: 'Reworde
 assert.deepEqual([saved.version, saved.status, saved.prompt], [2, 'published', 'Reworded?']);
 await assert.rejects(adm('save_question', { question: edit, expected: 1 }), /Someone else changed/);
 const now = await catalogue(null, open.stamp);
-assert.equal(now.questions.find((x) => x.id === 'gep1-3').prompt, 'Reworded?');
+assert.equal(now.questions.find((x) => x.id === 'gep1-3').version, 2);
+assert.equal((await questions(teacher, ['gep1-3'])).questions[0].prompt, 'Reworded?');
+const v1 = (await questions(teacher, ['gep1-3'], true)).questions[0];
+assert.deepEqual([v1.version, v1.prompt, v1.answer], [1, q.prompt, q.answer], 'old attempts are read against version 1');
 const history = await adm('history', { entity: 'question', id: 'gep1-3' });
 assert.deepEqual(history.map((h) => [h.version, h.action, h.by]), [[2, 'edited', 'You'], [1, 'created', 'Import']]);
 assert.equal(history[0].note, 'Clearer');
@@ -134,7 +174,7 @@ const entry = listed.papers.find((p) => p.id === 'mock-02');
 assert.equal(entry.sections, undefined);
 assert.ok(!listed.questions.some((x) => x.id.startsWith('nm-')));
 await as(db, null, () => assert.rejects(call('examprep_secure', 'start', { paper: 'mock-02' }), /permission denied/));
-await assert.rejects(sit(unverified, 'start', { paper: 'mock-02' }), /guest session or sign in/);
+await assert.rejects(sit(unverified, 'start', { paper: 'mock-02' }), /Sign in/);
 const secrets = (await db.query(`select id, kind, content, answer, model_answer, marking_points, accepted from qbank.questions where id like 'nm-%'`)).rows;
 const leaks = (s) => {
   const text = JSON.stringify(s);
@@ -150,8 +190,9 @@ const s = await sit(pupil, 'start', { paper: 'mock-02' });
 assert.equal(s.questions.length, 28 - 1);
 leaks(s);
 await sit(pupil, 'save', { attempt: s.attempt, question: 'nm-01', response: { value: 2 } });
-await assert.rejects(sit(guest, 'open', { attempt: s.attempt }), /Attempt not found/);
-await assert.rejects(sit(guest, 'save', { attempt: s.attempt, question: 'nm-01', response: { value: 0 } }), /Attempt not found/);
+await assert.rejects(sit(guest, 'start', { paper: 'mock-02' }), /Sign in/);
+await assert.rejects(sit(reader, 'open', { attempt: s.attempt }), /Attempt not found/);
+await assert.rejects(sit(reader, 'save', { attempt: s.attempt, question: 'nm-01', response: { value: 0 } }), /Attempt not found/);
 await assert.rejects(sit(pupil, 'save', { attempt: s.attempt, question: 'gep1-3', response: {} }), /Question not found/);
 const resumed = await sit(pupil, 'start', { paper: 'mock-02' });
 assert.deepEqual([resumed.attempt, resumed.responses], [s.attempt, { 'nm-01': { value: 2 } }]);

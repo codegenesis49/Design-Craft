@@ -73,7 +73,7 @@ const SHOTS = process.env.SHOTS;
   await said(a, /Saved. Students see this version/);
   const id = (await a.locator('.ca-editor .ca-bar strong').first().textContent()).trim();
   const student = await person('pupil');
-  const live = async () => (await (await fetch(API + '/rest/v1/rpc/examprep_catalogue', { method: 'POST', body: '{"known":null}' })).json()).questions.find((q) => q.id === id);
+  const live = async () => (await (await fetch(API + '/rest/v1/rpc/examprep_questions', { method: 'POST', headers: { authorization: 'Bearer pupil' }, body: JSON.stringify({ ids: [id] }) })).json()).questions[0];
   assert.equal((await live()).prompt, 'State three browser-check fruits.');
   ok('a new question is previewed, marked automatically and published without a deployment');
 

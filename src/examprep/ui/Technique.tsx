@@ -10,7 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { techniques, extendedGuide } from '../bank/technique';
-import { findItems } from '../bank';
+import { findItems, getItem } from '../bank';
+import { useQuestions } from '../content/load';
 import { ModelAnswer } from './Feedback';
 
 const depth: Record<string, number> = {
@@ -193,6 +194,18 @@ export function TechniqueWord() {
   );
 }
 
+/** The full-mark answer is a real question's model answer, so it loads like one. */
+function Level3Extract() {
+  const { state } = useQuestions(['gep1-16']);
+  const model = getItem('gep1-16')?.model;
+  if (model) return <ModelAnswer model={model} />;
+  return state === 'loading' ? (
+    <p role="status">Loading…</p>
+  ) : (
+    <p>Sign in to read a full-mark answer to this question.</p>
+  );
+}
+
 export function Extended() {
   const nine = findItems({ kind: 'written' }).filter((i) => i.marks >= 9);
   return (
@@ -260,9 +273,7 @@ export function Extended() {
             <ThumbsUp size={18} aria-hidden="true" /> Level 3 extract{' '}
             <span>9 / 9</span>
           </h2>
-          <ModelAnswer
-            model={findItems({}).find((i) => i.id === 'gep1-16')!.model!}
-          />
+          <Level3Extract />
         </div>
       </section>
       <div className="ep-row">

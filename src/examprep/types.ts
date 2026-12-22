@@ -103,6 +103,12 @@ type ItemBase = {
   hints?: string[]; // several guided hints, shown one at a time
   images?: { src: string; alt: string }[];
   visibility?: 'protected'; // exam use only; never in topic practice
+  /** Only the catalogue entry: no wording or answers yet (content/load.ts). */
+  stub?: boolean;
+  /** Catalogue: visitors can use it without an account. */
+  sample?: boolean;
+  /** Catalogue: the question marks itself. */
+  auto?: boolean;
 };
 
 export type CommandWord =
@@ -170,6 +176,8 @@ export type ShortItem = ItemBase & {
   auto?: boolean;
   /** Guided support: a word bank of answers and distractors. */
   bank?: string[];
+  /** Wrong answers for that word bank, chosen by the database. */
+  others?: string[];
   why: string;
 };
 
