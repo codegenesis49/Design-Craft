@@ -24,6 +24,7 @@ import {
   Check,
   discard,
   Lines,
+  locked,
   Num,
   plain,
   Select,
@@ -244,6 +245,7 @@ export function QuestionEditor({
     <>
       <form
         className="ca-editor"
+        {...locked(busy)}
         onSubmit={(e) => {
           e.preventDefault();
           void save();

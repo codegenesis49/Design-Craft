@@ -3972,3 +3972,15 @@ div.ep-fc-inner {
   max-height: 26em;
   margin: 0 auto;
 }
+
+.ep-cell-chosen {
+  display: block;
+  margin-top: 0.35em;
+  font-weight: 500;
+}
+
+@media (min-width: 700px) {
+  .ep-figures.pairs {
+    grid-template-columns: 1fr 1fr;
+  }
+}

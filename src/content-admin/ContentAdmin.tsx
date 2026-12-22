@@ -98,7 +98,7 @@ function Dashboard() {
   useEffect(() => void reload(), [reload]);
   useEffect(() => {
     if (!message) return;
-    const t = setTimeout(() => setMessage(undefined), 8000);
+    const t = setTimeout(() => setMessage(undefined), 5000);
     return () => clearTimeout(t);
   }, [message]);
   const course = start?.courses.some((c) => c.id === params.get('course'))

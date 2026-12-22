@@ -51,6 +51,7 @@ import {
   Select,
   StatusPill,
   Text,
+  locked,
   useUnsaved,
 } from './controls';
 import { FilterBar } from './FilterBar';
@@ -338,8 +339,8 @@ function Builder({
       setError(reason(e));
     } finally {
       await onSaved();
-      setBusy(false);
       if (isNew && id) onOpen(id);
+      setBusy(false);
     }
   }
   const save = () =>
@@ -392,7 +393,7 @@ function Builder({
   const units = start.units.filter((u) => u.course === course);
   const scenarios = start.scenarios.filter((s) => s.course === course);
   return (
-    <div className="ca-editor">
+    <div className="ca-editor" {...locked(busy)}>
       <div className="ca-bar">
         <button className="ep-btn ghost small" onClick={() => leave(onClose)}>
           ← All papers

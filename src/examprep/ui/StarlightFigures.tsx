@@ -167,7 +167,7 @@ function Flyer() {
 
 export function StarlightTools() {
   return (
-    <div className="ep-figures">
+    <div className="ep-figures pairs">
       <MindMap />
       <StarlightFlowchart labels={false} />
       <Wireframe />

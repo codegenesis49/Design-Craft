@@ -261,3 +261,7 @@ export function useUnsaved(dirty: boolean) {
 export const discard = (dirty: boolean) =>
   !dirty || window.confirm('Leave without saving your changes?');
 export const mayLeave = () => discard(unsaved > 0);
+
+/** No typing while a save is running: the reply would overwrite it. */
+export const locked = (busy: boolean) =>
+  (busy ? { inert: '', 'aria-busy': true } : {}) as object;

@@ -334,6 +334,12 @@ function Table({
                             <option key={t}>{t}</option>
                           ))}
                         </select>
+                        {/* A closed list cuts long sentences short. */}
+                        {(cells[k]?.length ?? 0) > 24 && (
+                          <small className="ep-cell-chosen" aria-hidden="true">
+                            {cells[k]}
+                          </small>
+                        )}
                       </td>
                     );
                   }
