@@ -15,6 +15,7 @@ import {
   House,
   Layers,
   LayoutDashboard,
+  Library,
   Menu,
   Moon,
   PenLine,
@@ -299,6 +300,7 @@ function useRoot() {
 }
 function DashboardSidebar({ logout }: { logout: ReactNode }) {
   const root = useRoot();
+  const { user } = useLearning();
   return (
     <aside className="dash-sidebar">
       {(root === '/teacher'
@@ -337,6 +339,12 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
             </Link>
           </>
         )}
+        {root !== '/guest' && user?.app_metadata?.itcraft_admin === true && (
+          <Link to="/content-admin" title="Content management">
+            <Library size={26} />
+            <span>Content management</span>
+          </Link>
+        )}
         <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
           <Settings size={26} />
           <span>Settings</span>
@@ -370,6 +378,9 @@ function AccountMenu({ user, logout }: { user: User; logout: ReactNode }) {
       {menu.open && (
         <div className="account-options">
           <Link to={root + '/settings'}>Account settings</Link>
+          {user.app_metadata?.itcraft_admin === true && (
+            <Link to="/content-admin">Content management</Link>
+          )}
           <Link to="/">Back to public website</Link>
           {logout}
         </div>

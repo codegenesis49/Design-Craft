@@ -17,6 +17,7 @@ import StorageNotice from './components/StorageNotice';
 const SQLCraft = lazy(() => import('./sqlcraft/LearningApp'));
 const NetworkCraft = lazy(() => import('./networkcraft/NetworkCraft'));
 const ExamPrep = lazy(() => import('./examprep/ExamPrepApp'));
+const ContentAdmin = lazy(() => import('./content-admin/ContentAdmin'));
 const LabsApp = lazy(() => import('./labs/LabsApp'));
 const LAB_PATH = /^\/(systemscraft|codecraft|emerging|studio|missions|assignment)(\/|$)/;
 
@@ -55,6 +56,12 @@ export default function App() {
     return (
       <Suspense fallback={<p role="status">Loading ExamPrep…</p>}>
         <ExamPrep />
+      </Suspense>
+    );
+  if (/^\/content-admin(\/|$)/.test(loc.pathname))
+    return (
+      <Suspense fallback={<p role="status">Loading content management…</p>}>
+        <ContentAdmin />
       </Suspense>
     );
   if (isPlatformPath(loc.pathname)) return <PublicPages />;
