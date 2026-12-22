@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHALLENGES } from '../labs/logic/challenges';
 import { combinationsOf } from '../labs/logic/expr';
 import { ENVIRONMENTS, POLE, ZONE, street, type EnvId } from '../labs/logic/environments';
-import { WORLDS, home, HOME, railWorld, crossWorld, coasterWorld, gardenWorld, petWorld, FEEDER } from '../labs/logic/worlds/models';
+import { WORLDS, home, HOME, railWorld, crossWorld, coasterWorld, gardenWorld, petWorld, FEEDER, restaurantWorld, fireWorld, FIRE, bedWorld, BED, type FireState } from '../labs/logic/worlds/models';
 import { WorldStore } from '../labs/logic/worlds/store';
 import { exitQuestion, starsEarned } from '../labs/logic/ui/Exit';
 import { markChallenge, startCircuit } from '../labs/logic/challenges';
@@ -121,6 +121,56 @@ describe('scenario worlds', () => {
 });
 
 describe('exit questions and stars', () => {
+  const run = <S,>(def: { step: (s: S, o: Record<string, boolean>, dt: number) => S }, s: S, out: (s: S) => Record<string, boolean>, secs: number) => {
+    for (let i = 0; i < secs * 20; i++) s = def.step(s, out(s), 0.05);
+    return s;
+  };
+
+  it('restaurant: diners walk in when it is open and go home when it is closed', () => {
+    const circuit = (s: ReturnType<typeof restaurantWorld.initial>) => { const c = restaurantWorld.sense(s); return { doors: !!c.motion && !!c.open }; };
+    let s = restaurantWorld.controls(restaurantWorld.initial()).find((c) => c.id === 'arrive')!.apply(restaurantWorld.initial());
+    s = run(restaurantWorld, s, circuit, 3);
+    expect(s.door).toBeGreaterThan(0.9);
+    s = run(restaurantWorld, s, circuit, 8);
+    expect(s.customers).toHaveLength(0);
+    let closed = restaurantWorld.set(restaurantWorld.initial(), 'open', false);
+    closed = restaurantWorld.controls(closed).find((c) => c.id === 'arrive')!.apply(closed);
+    closed = run(restaurantWorld, closed, circuit, 6);
+    expect(closed.door).toBe(0);
+    expect(closed.turned).toBe(1);
+    expect(restaurantWorld.notice!(closed, { doors: false })).toMatch(/went home/);
+  });
+
+  it('fire alarm: burnt toast gives smoke, a pan fire gives heat, and everyone leaves when the bell rings', () => {
+    const bell = (s: ReturnType<typeof fireWorld.initial>) => { const c = fireWorld.sense(s); return { bell: !!c.smoke || (c.hot as number) > 25 }; };
+    let s: FireState = { ...fireWorld.initial(), source: 'toast' };
+    s = run(fireWorld, s, bell, 2);
+    expect(fireWorld.sense(s).smoke).toBe(true);
+    s = run(fireWorld, s, bell, 6);
+    expect(s.pupils).toHaveLength(0);
+    expect(s.out).toBe(FIRE.desks.length);
+    let pan: FireState = { ...fireWorld.initial(), source: 'pan' };
+    pan = run(fireWorld, pan, () => ({ bell: false }), 2);
+    expect(fireWorld.sense(pan).hot as number).toBeGreaterThan(25);
+    expect(fireWorld.notice!(pan, { bell: false })).toMatch(/silent/);
+  });
+
+  it('alarm clock: rings at 7:00, the sleeper wakes, and snooze gives five quiet minutes', () => {
+    const alarm = (s: ReturnType<typeof bedWorld.initial>) => { const c = bedWorld.sense(s); return { alarm: !!c.time && !c.snooze }; };
+    let s = run(bedWorld, bedWorld.initial(), alarm, 4);
+    expect(bedWorld.sense(s).time).toBe(false);
+    expect(s.awake).toBe(0);
+    s = run(bedWorld, s, alarm, 4);
+    expect(s.clock).toBeGreaterThanOrEqual(BED.wake);
+    expect(s.awake).toBe(1);
+    s = bedWorld.controls(s).find((c) => c.id === 'snooze')!.apply(s);
+    expect(alarm(s).alarm).toBe(false);
+    s = run(bedWorld, s, alarm, 6);
+    expect(alarm(s).alarm).toBe(true);
+    const wrong = run(bedWorld, bedWorld.initial(), () => ({ alarm: true }), 1);
+    expect(bedWorld.notice!(wrong, { alarm: true })).toMatch(/before 7:00/);
+  });
+
   it('every circuit challenge has a well-formed exit question', () => {
     for (const c of CHALLENGES.filter((x) => x.kind === 'build' || x.kind === 'debug' || x.kind === 'optimise')) {
       const q = exitQuestion(c);

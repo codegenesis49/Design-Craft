@@ -32,7 +32,10 @@ export type EnvId =
   | 'railway'
   | 'stadium'
   | 'smartroom'
-  | 'crossing';
+  | 'crossing'
+  | 'restaurant'
+  | 'firealarm'
+  | 'bedroom';
 
 export type Environment = {
   id: EnvId;
@@ -235,6 +238,37 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
     ],
     outputs: [o('walk', 'crossing', 'Green figure signal', 'shows the green figure', 'shows the red figure')],
   },
+  restaurant: {
+    id: 'restaurant',
+    title: 'Restaurant door',
+    blurb: 'A restaurant on a high street in the evening, with an automatic door, a motion sensor above it and an OPEN sign that staff switch on and off.',
+    vars: [
+      v('motion', 'pir', 'Door motion sensor', 'someone is moving near the door', 'nobody is near the door'),
+      v('open', 'switch', 'Open sign switch', 'the restaurant is open', 'the restaurant is closed'),
+    ],
+    outputs: [o('doors', 'autodoor', 'Automatic door', 'opens', 'stays closed')],
+  },
+  firealarm: {
+    id: 'firealarm',
+    title: 'Fire alarm',
+    blurb: 'A school food technology room with a smoke sensor and a heat sensor on the ceiling, a fire alarm bell and a fire exit.',
+    vars: [
+      v('smoke', 'smoke', 'Smoke sensor', 'smoke is detected', 'the air is clear'),
+      v('hot', 'thermo', 'Heat sensor', 'the ceiling is very hot', 'the temperature is normal'),
+      v('test', 'button', 'Test button', 'the caretaker presses the test button', 'the test button is not pressed'),
+    ],
+    outputs: [o('bell', 'siren', 'Fire alarm bell', 'rings', 'stays silent')],
+  },
+  bedroom: {
+    id: 'bedroom',
+    title: 'Alarm clock',
+    blurb: 'A bedroom before dawn. Someone is fast asleep next to an alarm clock with a wake-up time and a snooze button.',
+    vars: [
+      v('time', 'timer', 'Wake-up time reached', 'it is 7:00 or later', 'it is before 7:00'),
+      v('snooze', 'button', 'Snooze button', 'snooze is on', 'snooze is off'),
+    ],
+    outputs: [o('alarm', 'buzzer', 'Alarm buzzer', 'rings', 'stays silent')],
+  },
 };
 
 export const envVar = (env: EnvId, id: string) => ENVIRONMENTS[env].vars.find((x) => x.id === id);
@@ -412,6 +446,7 @@ const READINGS: Partial<Record<EnvId, Record<string, Reading>>> = {
   garden: { dry: { from: 'dry', on: 20, off: 60 } },
   smartroom: { hot: { from: 'hot', on: 30, off: 18 } },
   stadium: { dark: { from: 'dark', on: 5, off: 90 } },
+  firealarm: { hot: { from: 'hot', on: 45, off: 21 } },
 };
 
 /** Environment values for one truth-table row of an environment. */

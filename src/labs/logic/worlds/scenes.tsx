@@ -4,7 +4,7 @@
 import type { JSX } from 'react';
 import { DOORWAY, POLE, ZONE, type EnvId, type ShopState, type StreetState, type Walker, type GreenState } from '../environments';
 import {
-  ALARM, CROSS, FEEDER, HOME, RAIL,
+  ALARM, CROSS, FEEDER, FIRE, HOME, RAIL, type DinerState, type FireState, BED, type BedState,
   type AlarmState, type CabinState, type CoasterState, type CrossState, type FlagState, type GardenState, type HomeState, type Outputs, type PetState,
   type RailState, type RoomState, type StadiumState,
 } from './models';
@@ -919,6 +919,237 @@ function Vending({ outputs, cond, hideOutputs, reduced }: SceneProps<FlagState>)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+// ---------------------------------------------------------------------------
+// Restaurant door in the evening.
+
+function Restaurant({ state: s, outputs, cond, uses, hideOutputs, reduced }: SceneProps<DinerState>) {
+  const gap = s.door * 78;
+  const mid = (DOORWAY.from + DOORWAY.to) / 2;
+  const y = 400;
+  const colours = ['#db2777', '#7c3aed', '#0891b2', '#ea580c'];
+  return (
+    <Svg label={`Restaurant at night. ${s.open ? 'Open' : 'Closed'}. Door ${Math.round(s.door * 100)} percent open. ${s.customers.length} diners.`} bg="#1e1b4b">
+      <Sky night={0.8} t={s.t} ground={y} />
+      <rect x="-400" y={y} width={W + 800} height={H - y + 400} className="ws-pavement" />
+      {/* building, awning and name board */}
+      <rect x="130" y="90" width="540" height={y - 90} fill="#7f1d1d" />
+      <rect x="160" y="104" width="480" height="44" rx="8" fill="#fef3c7" />
+      <text x="400" y="135" textAnchor="middle" className="ws-signtext" style={{ fill: '#7f1d1d' }}>LUNA TRATTORIA</text>
+      {Array.from({ length: 12 }, (_, i) => (
+        <path key={i} d={`M${130 + i * 45},160 h45 v26 a22.5,14 0 0 1 -45,0 Z`} fill={i % 2 ? '#fef2f2' : '#16a34a'} />
+      ))}
+      {/* windows with warm dining room inside */}
+      {[[170, 'l'], [520, 'r']].map(([wx]) => (
+        <g key={wx as number} transform={`translate(${wx},226)`}>
+          <rect width="110" height="120" fill={s.open ? '#fcd34d' : '#334155'} opacity={s.open ? 0.95 : 1} />
+          <rect x="15" y="80" width="80" height="8" fill="#78350f" />
+          {s.open && <><rect x="50" y="64" width="6" height="16" fill="#fff" /><circle cx="53" cy="60" r="4" fill="#f97316" className={reduced ? '' : 'ws-flicker'} /></>}
+          {s.open && <circle cx="25" cy="66" r="11" fill="#92400e" />}
+          {s.open && <circle cx="85" cy="66" r="11" fill="#1e3a8a" />}
+          <rect width="110" height="120" fill="none" stroke="#fef3c7" strokeWidth="6" />
+        </g>
+      ))}
+      {/* OPEN / CLOSED sign */}
+      {uses('open') && (
+        <g transform="translate(400,206)">
+          <rect x="-56" y="-18" width="112" height="30" rx="8" fill="#0f172a" stroke={s.open ? '#f472b6' : '#475569'} strokeWidth="3" />
+          <text y="5" textAnchor="middle" className="ws-neon" style={{ fill: s.open ? '#f472b6' : '#64748b' }}>{s.open ? 'OPEN' : 'CLOSED'}</text>
+        </g>
+      )}
+      {/* doorway */}
+      <rect x={DOORWAY.from - 44} y="236" width={DOORWAY.to - DOORWAY.from + 88} height={y - 236} className="ws-doorframe" />
+      <rect x={DOORWAY.from - 40} y="240" width={DOORWAY.to - DOORWAY.from + 80} height={y - 240} fill={s.open ? '#fde68a' : '#1e293b'} />
+      <rect x={DOORWAY.from - 40 - gap} y="240" width="80" height={y - 240} className="ws-glass" />
+      <rect x={DOORWAY.to - 40 + gap} y="240" width="80" height={y - 240} className="ws-glass" />
+      {hideOutputs && <Hidden x={mid} y={320} />}
+      {uses('motion') && (
+        <>
+          <path d={`M${mid},${232} L${mid - 170},${y} L${mid + 170},${y} Z`} className={`ws-zone${cond.motion ? ' hit' : ''}`} />
+          <Sensor x={mid} y={228} hit={!!cond.motion} kind="pir" />
+        </>
+      )}
+      {/* menu board */}
+      <g transform="translate(90,330)">
+        <rect width="54" height="70" rx="4" fill="#292524" />
+        <text x="27" y="22" textAnchor="middle" className="sp-label" style={{ fill: '#fef3c7' }}>MENU</text>
+        {[34, 44, 54].map((ly) => <rect key={ly} x="10" y={ly} width="34" height="3" fill="#fef3c7" opacity="0.7" />)}
+      </g>
+      {s.customers.map((c) => (
+        <Person key={c.id} x={c.x} y={y} walking={!reduced && c.waiting === 0} colour={colours[c.id % colours.length]} flip={c.from === 'inside'} />
+      ))}
+      {s.customers.some((c) => c.waiting > 0.5) && (
+        <text x={DOORWAY.from - 90} y="214" textAnchor="middle" className="ws-tag light">{s.open ? "Let us in, we're hungry!" : 'Oh no, closed!'}</text>
+      )}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Fire alarm in a school food technology room.
+
+function FireRoom({ state: s, outputs, cond, uses, hideOutputs, reduced }: SceneProps<FireState>) {
+  const bell = !!outputs.bell && !hideOutputs;
+  const y = 400;
+  const flash = bell && !reduced && Math.floor(s.t * 4) % 2 === 0;
+  return (
+    <Svg label={`Food technology room. ${s.source === 'pan' ? 'A pan is on fire.' : s.source === 'toast' ? 'Toast is burning.' : ''} Smoke ${Math.round(s.smoke * 100)} percent, ${Math.round(s.temp)} degrees. Bell ${hideOutputs ? 'hidden' : bell ? 'ringing' : 'silent'}.`} bg="#e2e8f0">
+      <rect x="-400" y="-400" width={W + 800} height={y + 400} fill={flash ? '#fecaca' : '#f1f5f9'} />
+      <rect x="-400" y={y} width={W + 800} height={H - y + 400} fill="#94a3b8" />
+      <rect x="0" y="60" width={W} height="10" fill="#cbd5e1" />
+      {/* cooker with toaster and pan */}
+      <g transform="translate(560,300)">
+        <rect width="120" height="100" fill="#e5e7eb" stroke="#64748b" strokeWidth="3" />
+        <rect x="10" y="30" width="100" height="60" fill="#334155" />
+        <rect x="-70" y="-6" width="58" height="40" rx="8" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" />
+        <rect x="-60" y="-14" width="14" height="10" fill={s.source === 'toast' ? '#44403c' : '#d6a35c'} />
+        <rect x="-36" y="-14" width="14" height="10" fill={s.source === 'toast' ? '#44403c' : '#d6a35c'} />
+        <rect x="20" y="-10" width="80" height="10" rx="4" fill="#1f2937" />
+        <rect x="96" y="-8" width="40" height="6" rx="3" fill="#1f2937" />
+        {s.source === 'pan' && (
+          <g className={reduced ? '' : 'ws-flames'}>
+            <path d="M28,-10 C30,-50 50,-40 46,-70 C66,-50 70,-30 74,-60 C90,-36 92,-20 92,-10 Z" fill="#f97316" />
+            <path d="M40,-10 C44,-34 56,-30 58,-50 C70,-34 74,-24 80,-10 Z" fill="#fde047" />
+          </g>
+        )}
+      </g>
+      {/* smoke gathers under the ceiling and thickens downwards */}
+      <defs>
+        <linearGradient id="ws-smoke" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#475569" stopOpacity="0.95" />
+          <stop offset="1" stopColor="#64748b" stopOpacity="0" />
+        </linearGradient>
+        <filter id="ws-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14" /></filter>
+      </defs>
+      {s.smoke > 0.01 && (
+        <g opacity={Math.min(0.9, s.smoke * 1.4)}>
+          <rect x="-400" y="70" width={W + 800} height={40 + s.smoke * 260} fill="url(#ws-smoke)" />
+          <g filter="url(#ws-soft)">
+            {[[610, 250], [590, 190], [520, 140], [420, 110], [300, 110], [680, 120], [180, 120]].map(([cx, cy], i) => (
+              <ellipse key={i} cx={cx + (reduced ? 0 : Math.sin(s.t * 0.6 + i) * 8)} cy={cy} rx={60 + i * 6} ry={30 + i * 3} fill="#64748b" opacity="0.7" />
+            ))}
+          </g>
+        </g>
+      )}
+      {/* ceiling sensors */}
+      {uses('smoke') && (
+        <g transform="translate(470,70)">
+          <rect x="-26" y="0" width="52" height="14" rx="7" fill="#f8fafc" stroke="#94a3b8" />
+          <circle cx="16" cy="7" r="3.5" fill={cond.smoke ? '#ef4444' : '#22c55e'} />
+          <text y="34" textAnchor="middle" className="sp-label">Smoke sensor</text>
+        </g>
+      )}
+      {uses('hot') && (
+        <g transform="translate(300,70)">
+          <rect x="-22" y="0" width="44" height="14" rx="7" fill="#f8fafc" stroke="#94a3b8" />
+          <circle cx="12" cy="7" r="3.5" fill={cond.hot ? '#ef4444' : '#22c55e'} />
+          <text y="34" textAnchor="middle" className="sp-label">Heat sensor {Math.round(s.temp)}°C</text>
+        </g>
+      )}
+      {/* bell */}
+      <g transform={`translate(150,120) rotate(${bell && !reduced ? Math.sin(s.t * 40) * 8 : 0})`}>
+        <circle r="26" fill={bell ? '#ef4444' : '#b91c1c'} stroke="#7f1d1d" strokeWidth="3" />
+        <circle r="6" fill="#7f1d1d" />
+        {bell && <path d="M-40,-20 a40,40 0 0 0 0,40 M40,-20 a40,40 0 0 1 0,40" fill="none" stroke="#ef4444" strokeWidth="4" />}
+        <text y="48" textAnchor="middle" className="sp-label">Fire alarm bell</text>
+      </g>
+      {hideOutputs && <Hidden x={150} y={128} />}
+      {/* test button */}
+      {uses('test') && (
+        <g transform="translate(60,230)">
+          <rect x="-18" y="-18" width="36" height="36" rx="4" fill="#dc2626" />
+          <circle r="10" fill={s.test ? '#fca5a5' : '#f8fafc'} />
+          <text y="34" textAnchor="middle" className="sp-label">Test</text>
+        </g>
+      )}
+      {/* fire exit */}
+      <g transform={`translate(${FIRE.exit - 30},250)`}>
+        <rect width="70" height="150" fill="#166534" />
+        <rect x="6" y="-30" width="58" height="22" rx="3" fill="#16a34a" />
+        <text x="35" y="-14" textAnchor="middle" className="sp-label" style={{ fill: '#fff' }}>EXIT</text>
+      </g>
+      {/* desks */}
+      {FIRE.desks.map((x) => (
+        <g key={x}>
+          <rect x={x - 40} y="330" width="80" height="10" fill="#a16207" />
+          <rect x={x - 34} y="340" width="6" height="60" fill="#a16207" />
+          <rect x={x + 28} y="340" width="6" height="60" fill="#a16207" />
+        </g>
+      ))}
+      {s.pupils.map((x, i) => (
+        <Person key={i} x={x} y={y} walking={!reduced && !FIRE.desks.includes(x)} colour={['#2563eb', '#16a34a', '#9333ea'][i % 3]} arm={s.silent > 0 ? 1 : 0} />
+      ))}
+      {s.out > 0 && !s.pupils.length && <text x="400" y="250" textAnchor="middle" className="ws-tag">Everyone got out safely</text>}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Bedroom with an alarm clock.
+
+function Bedroom({ state: s, outputs, cond, uses, hideOutputs, reduced }: SceneProps<BedState>) {
+  const ring = !!outputs.alarm && !hideOutputs;
+  const dawn = clampN((s.clock - (BED.wake - 8)) / 12);
+  const hh = Math.floor(s.clock / 60);
+  const mm = Math.floor(s.clock % 60);
+  const time = `${hh}:${String(mm).padStart(2, '0')}`;
+  const shake = ring && !reduced ? Math.sin(s.t * 50) * 4 : 0;
+  const up = s.awake;
+  const y = 400;
+  return (
+    <Svg label={`Bedroom. Clock shows ${time}. Alarm ${hideOutputs ? 'hidden' : ring ? 'ringing' : 'silent'}. ${up > 0.5 ? 'Awake.' : 'Asleep.'}`} bg="#1e1b4b">
+      <rect x="-400" y="-400" width={W + 800} height={y + 400} fill={mix('#312e81', '#fde68a', dawn * 0.55)} />
+      {/* window with sunrise */}
+      <g transform="translate(470,80)">
+        <clipPath id="ws-bedwin"><rect width="230" height="170" /></clipPath>
+        <g clipPath="url(#ws-bedwin)">
+          <rect width="230" height="170" fill={mix('#0f1a33', '#fbbf24', dawn)} />
+          <circle cx="115" cy={200 - dawn * 110} r="30" fill="#fde047" opacity={dawn} />
+          {dawn < 0.6 && [[30, 30], [90, 50], [170, 24], [200, 70]].map(([a, b]) => <circle key={a} cx={a} cy={b} r="1.8" fill="#fff" opacity={1 - dawn} />)}
+        </g>
+        <rect width="230" height="170" fill="none" stroke="#f8fafc" strokeWidth="10" />
+        <line x1="115" y1="0" x2="115" y2="170" stroke="#f8fafc" strokeWidth="6" />
+      </g>
+      <rect x="-400" y={y} width={W + 800} height={H - y + 400} fill="#7c2d12" />
+      {/* bed */}
+      <rect x="90" y="300" width="330" height="70" rx="10" fill="#1d4ed8" />
+      <rect x="70" y="250" width="26" height="150" rx="6" fill="#78350f" />
+      <rect x="414" y="300" width="20" height="100" rx="6" fill="#78350f" />
+      <rect x="100" y="370" width="10" height="30" fill="#78350f" />
+      <rect x="96" y="286" width="70" height="26" rx="12" fill="#f8fafc" />
+      {/* sleeper: lies down, then sits up as they wake */}
+      <g transform={`translate(140,${300 - up * 40}) rotate(${-90 + up * 90})`}>
+        <circle cx="0" cy="-40" r="22" fill="#f2c9a0" />
+        <path d="M-22,-48 a22,22 0 0 1 44,0 Z" fill="#3b2a1e" />
+        {up > 0.5 ? (
+          <><circle cx="-8" cy="-40" r="3" fill="#0f172a" /><circle cx="8" cy="-40" r="3" fill="#0f172a" /><ellipse cx="0" cy="-30" rx="5" ry={ring ? 4 : 2} fill="#7f1d1d" /></>
+        ) : (
+          <><path d="M-12,-40 h8 M4,-40 h8" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" /></>
+        )}
+      </g>
+      <rect x="160" y={292 - up * 6} width="250" height="40" rx="14" fill="#60a5fa" />
+      {up < 0.5 && !reduced && (
+        <g className="ws-zzz">
+          <text x="190" y="230" className="ws-tag">z</text>
+          <text x="210" y="205" className="ws-tag">Z</text>
+          <text x="234" y="176" className="ws-tag">Z</text>
+        </g>
+      )}
+      {up >= 0.5 && <text x="170" y="200" className="ws-tag">{ring ? 'I’m up, I’m up!' : 'Morning!'}</text>}
+      {/* bedside table and clock */}
+      <rect x="470" y="320" width="110" height="80" rx="6" fill="#92400e" />
+      <g transform={`translate(${525 + shake},284)`}>
+        {ring && <path d="M-60,-30 a50,50 0 0 0 0,50 M60,-30 a50,50 0 0 1 0,50" fill="none" stroke="#ef4444" strokeWidth="4" />}
+        <rect x="-46" y="-30" width="92" height="56" rx="12" fill="#0f172a" />
+        <text y="7" textAnchor="middle" className="ws-clock" style={{ fill: ring ? '#f87171' : '#4ade80' }}>{time}</text>
+        {uses('snooze') && <rect x="-24" y="-40" width="48" height="10" rx="4" fill={cond.snooze ? '#f59e0b' : '#64748b'} />}
+        <text y="44" textAnchor="middle" className="sp-label">alarm set for 7:00{cond.snooze ? ' · snoozing' : ''}</text>
+      </g>
+      {hideOutputs && <Hidden x={525} y={250} />}
+    </Svg>
+  );
+}
+const clampN = (v: number) => Math.max(0, Math.min(1, v));
+
 export const SCENES: Record<EnvId, (p: SceneProps<any>) => JSX.Element> = {
   bench: Home,
   streetlight: Street,
@@ -935,4 +1166,7 @@ export const SCENES: Record<EnvId, (p: SceneProps<any>) => JSX.Element> = {
   greenhouse: Greenhouse,
   classroom: Classroom,
   vending: Vending,
+  restaurant: Restaurant,
+  firealarm: FireRoom,
+  bedroom: Bedroom,
 };

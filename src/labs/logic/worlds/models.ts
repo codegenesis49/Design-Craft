@@ -155,6 +155,135 @@ export const doorWorld: WorldDef<ShopState & { flags: Record<string, boolean> }>
 };
 
 // ---------------------------------------------------------------------------
+// Restaurant: diners walk up to the door. If it stays shut while the
+// restaurant is closed they read the sign and go home.
+
+export type DinerState = ShopState & { open: boolean; turned: number };
+
+export const restaurantWorld: WorldDef<DinerState> = {
+  initial: () => ({ ...shop.initial(), open: true, turned: 0 }),
+  step(s, out, dt) {
+    const next = shop.step(s, !!out.doors, dt);
+    let turned = s.turned;
+    const customers = next.customers.map((c) => {
+      if (c.from === 'outside' && c.waiting > 1.6) {
+        if (!s.open) turned += 1;
+        // Turn round and walk away (an 'inside' walker moves left).
+        return { ...c, from: 'inside' as const, waiting: 0, x: c.x - 1 };
+      }
+      return c;
+    });
+    return { ...s, ...next, customers, turned };
+  },
+  sense: (s) => ({ open: s.open, motion: s.customers.some((c) => Math.abs(c.x - (DOORWAY.from + DOORWAY.to) / 2) < 170) }),
+  set(s, id, value) {
+    if (id === 'open') return { ...s, open: value };
+    if (id === 'motion') return value ? { ...s, customers: [...s.customers, { id: s.next, from: 'outside' as const, x: DOORWAY.from - 60, waiting: 0 }], next: s.next + 1 } : { ...s, customers: [] };
+    return s;
+  },
+  controls: (s) => [
+    { id: 'arrive', label: 'Diners arrive', uses: ['motion'], apply: (x) => ({ ...x, ...shop.add(x, 'outside') }) },
+    { id: 'leave', label: 'Diner leaves', uses: ['motion'], apply: (x) => ({ ...x, ...shop.add(x, 'inside') }) },
+    { id: 'open', label: s.open ? 'Close the restaurant' : 'Open the restaurant', uses: ['open'], pressed: s.open, apply: (x) => ({ ...x, open: !x.open }) },
+  ],
+  notice(s, out) {
+    if (out.doors && !s.open) return 'The door opened while the restaurant is closed.';
+    if (s.customers.some((c) => c.from === 'outside' && c.waiting > 0.6) && s.open) return 'Hungry diners are waiting at a closed door.';
+    if (s.turned && !s.open) return 'The diners read the CLOSED sign and went home.';
+    return null;
+  },
+  busy: (s) => s.customers.length > 0 || (s.door > 0 && s.door < 1),
+};
+
+// ---------------------------------------------------------------------------
+// Fire alarm: burnt toast makes smoke; a pan fire makes smoke and heat. When
+// the bell rings, everyone walks out of the fire exit.
+
+export type FireState = { t: number; smoke: number; temp: number; source: 'toast' | 'pan' | null; test: boolean; pupils: number[]; out: number; silent: number; falseAlarm: number; ringing: boolean };
+export const FIRE = { exit: 740, desks: [180, 300, 420], threshold: 0.35 };
+
+export const fireWorld: WorldDef<FireState> = {
+  initial: () => ({ t: 0, smoke: 0, temp: 21, source: null, test: false, pupils: [...FIRE.desks], out: 0, silent: 0, falseAlarm: 0, ringing: false }),
+  step(s, o, dt) {
+    const making = s.source === 'toast' ? 0.25 : s.source === 'pan' ? 0.4 : -0.12;
+    const smoke = clamp(s.smoke + making * dt);
+    const temp = clamp(s.temp + (s.source === 'pan' ? 9 : -(s.temp - 21) * 0.4) * dt, 15, 60);
+    const ringing = !!o.bell;
+    let pupils = s.pupils;
+    let out = s.out;
+    if (ringing) {
+      pupils = [];
+      for (const x of s.pupils) {
+        const nx = x + 150 * dt;
+        if (nx >= FIRE.exit) out++;
+        else pupils.push(nx);
+      }
+    }
+    const fire = smoke > FIRE.threshold || temp > 25;
+    return { ...s, t: s.t + dt, smoke, temp, pupils, out, ringing, silent: fire && !ringing ? s.silent + dt : 0, falseAlarm: ringing && !fire && !s.test ? s.falseAlarm + dt : 0 };
+  },
+  sense: (s) => ({ smoke: s.smoke > FIRE.threshold, hot: s.temp, test: s.test }),
+  set(s, id, value) {
+    if (id === 'smoke') return { ...s, smoke: value ? 0.6 : 0, source: value ? s.source ?? 'toast' : s.source === 'toast' ? null : s.source };
+    if (id === 'hot') return { ...s, temp: value ? 45 : 21, source: value ? 'pan' : s.source === 'pan' ? null : s.source };
+    if (id === 'test') return { ...s, test: value };
+    return s;
+  },
+  controls: (s) => [
+    { id: 'toast', label: 'Burn the toast', uses: ['smoke'], pressed: s.source === 'toast', apply: (x) => ({ ...x, source: 'toast' }) },
+    { id: 'pan', label: 'Pan catches fire', uses: ['hot'], pressed: s.source === 'pan', apply: (x) => ({ ...x, source: 'pan' }) },
+    { id: 'out', label: 'Put it out', uses: ['smoke', 'hot'], apply: (x) => ({ ...x, source: null }) },
+    { id: 'test', label: 'Press the test button', uses: ['test'], pressed: s.test, apply: (x) => ({ ...x, test: !x.test }) },
+    { id: 'back', label: 'Pupils back inside', uses: ['smoke', 'hot'], apply: (x) => ({ ...x, pupils: [...FIRE.desks], out: 0 }) },
+  ],
+  notice(s) {
+    if (s.silent > 1) return s.temp > 25 && s.smoke <= FIRE.threshold ? 'The room is dangerously hot but the bell is silent!' : 'There is smoke in the room but the bell is silent!';
+    if (s.falseAlarm > 1) return 'False alarm: the bell is ringing with no smoke or heat.';
+    if (s.out && !s.pupils.length) return 'Everyone is safely outside at the assembly point.';
+    return null;
+  },
+  busy: (s) => s.source !== null || s.test || (s.ringing && s.pupils.length > 0) || s.falseAlarm > 0 || s.silent > 0 || s.smoke > 0 || s.temp > 21.05 || s.pupils.some((x) => !FIRE.desks.includes(x)),
+};
+
+// ---------------------------------------------------------------------------
+// Alarm clock: the clock runs one minute per second from 6:55. At 7:00 the
+// alarm should ring; the sleeper wakes after it has rung for a moment.
+// Snooze silences it for five minutes.
+
+export type BedState = { t: number; clock: number; snoozeUntil: number; ringing: number; awake: number; late: number; night: number };
+export const BED = { wake: 7 * 60, start: 6 * 60 + 55, snooze: 5 };
+
+export const bedWorld: WorldDef<BedState> = {
+  initial: () => ({ t: 0, clock: BED.start, snoozeUntil: 0, ringing: 0, awake: 0, late: 0, night: 0 }),
+  step(s, o, dt) {
+    const clock = Math.min(9 * 60, s.clock + dt);
+    const ringing = o.alarm ? s.ringing + dt : 0;
+    // Wakes after 1.5 s of ringing; drifts back to sleep slowly otherwise.
+    const awake = clamp(ringing > 1.5 ? s.awake + dt * 2 : s.awake - dt * (clock >= BED.wake ? 0.05 : 0.6));
+    const due = clock >= BED.wake && clock >= s.snoozeUntil;
+    return { ...s, t: s.t + dt, clock, ringing, awake, late: due && !o.alarm && awake < 0.5 ? s.late + dt : 0, night: o.alarm && clock < BED.wake ? s.night + dt : 0 };
+  },
+  sense: (s) => ({ time: s.clock >= BED.wake, snooze: s.clock < s.snoozeUntil }),
+  set(s, id, value) {
+    if (id === 'time') return { ...s, clock: value ? BED.wake + 1 : BED.start, snoozeUntil: value ? s.snoozeUntil : 0 };
+    if (id === 'snooze') return { ...s, snoozeUntil: value ? s.clock + BED.snooze : 0 };
+    return s;
+  },
+  controls: (s) => [
+    { id: 'skip', label: 'Skip to 6:59', uses: ['time'], apply: (x) => ({ ...x, clock: Math.max(x.clock, BED.wake - 1) }) },
+    { id: 'snooze', label: 'Press snooze', uses: ['snooze'], pressed: s.clock < s.snoozeUntil, apply: (x) => ({ ...x, snoozeUntil: x.clock + BED.snooze, awake: 0 }) },
+    { id: 'bed', label: 'Back to bedtime', uses: ['time'], apply: () => bedWorld.initial() },
+  ],
+  notice(s) {
+    if (s.night > 0.6) return 'The alarm went off before 7:00 and woke everyone up!';
+    if (s.late > 2) return 'It is past 7:00 and the alarm is silent. They will be late for school!';
+    if (s.awake >= 1) return 'Good morning! Time to get up.';
+    return null;
+  },
+  busy: (s) => s.clock < 9 * 60,
+};
+
+// ---------------------------------------------------------------------------
 // Burglar alarm: a burglar tries a window or the door; the homeowner returns.
 
 export type Character = { x: number; goal: number; phase: 'idle' | 'walking' | 'at' | 'fleeing' | 'inside'; target: 'door' | 'window' | null };
@@ -655,6 +784,9 @@ export const WORLDS: Record<EnvId, WorldDef<any>> = {
   stadium: stadiumWorld,
   smartroom: roomWorld,
   crossing: crossWorld,
+  restaurant: restaurantWorld,
+  firealarm: fireWorld,
+  bedroom: bedWorld,
   themepark: coasterWorld,
   car: cabinWorld,
   greenhouse: greenWorld,
