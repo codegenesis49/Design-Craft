@@ -43,6 +43,8 @@ export function Canvas({
   readOnly = false,
   zoom,
   crop = false,
+  view,
+  onPan,
 }: {
   circuit: Circuit;
   onChange: (c: Circuit, group?: string) => void;
@@ -71,11 +73,16 @@ export function Canvas({
   zoom?: number;
   /** Show only the area the circuit uses (small read-only views). */
   crop?: boolean;
+  /** The visible window in canvas units; the svg then fills its box exactly (no scrollbars). */
+  view?: { x: number; y: number; w: number; h: number };
+  /** Drag on empty canvas to pan the view (canvas units). */
+  onPan?: (dx: number, dy: number) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [hoverPort, setHoverPort] = useState<string | null>(null);
   const drag = useRef<{ id: string; dx: number; dy: number; moved: boolean; sx: number; sy: number; group: string } | null>(null);
+  const pan = useRef<{ x: number; y: number } | null>(null);
   const routes = routeAll(circuit);
   const byId = new Map(circuit.nodes.map((n) => [n.id, n]));
   const errorWires = new Set(issues.filter((i) => i.level === 'error').flatMap((i) => i.wires));
@@ -114,6 +121,12 @@ export function Canvas({
     if (n.type === 'button') onToggle(n, true);
   };
   const onMove = (e: RPointerEvent) => {
+    if (pan.current && view && onPan && svg.current) {
+      const k = view.w / Math.max(1, svg.current.clientWidth);
+      onPan(-(e.clientX - pan.current.x) * k, -(e.clientY - pan.current.y) * k);
+      pan.current = { x: e.clientX, y: e.clientY };
+      return;
+    }
     const p = point(e);
     if (pending) setPending({ ...pending, x: p.x, y: p.y });
     const d = drag.current;
@@ -126,6 +139,7 @@ export function Canvas({
     );
   };
   const onUp = (e: RPointerEvent) => {
+    pan.current = null;
     const d = drag.current;
     drag.current = null;
     if (d) {
@@ -162,16 +176,30 @@ export function Canvas({
     <svg
       ref={svg}
       className={`lg-canvas${reduced ? ' still' : ''}${pending ? ' wiring' : ''}`}
-      viewBox={crop ? cropBox(circuit) : `0 0 ${CANVAS.w} ${CANVAS.h}`}
-      width={zoom ? CANVAS.w * zoom : undefined}
-      height={zoom ? CANVAS.h * zoom : undefined}
-      preserveAspectRatio="xMidYMid meet"
+      viewBox={view ? `${view.x} ${view.y} ${view.w} ${view.h}` : crop ? cropBox(circuit) : `0 0 ${CANVAS.w} ${CANVAS.h}`}
+      width={view ? '100%' : zoom ? CANVAS.w * zoom : undefined}
+      height={view ? '100%' : zoom ? CANVAS.h * zoom : undefined}
+      preserveAspectRatio={view ? 'xMinYMin meet' : 'xMidYMid meet'}
       role="application"
       aria-label={label}
       tabIndex={0}
       onPointerMove={onMove}
       onPointerUp={onUp}
-      onPointerDown={() => onSelect(null)}
+      onPointerDown={(e) => {
+        onSelect(null);
+        if (onPan && view && !pending) {
+          pan.current = { x: e.clientX, y: e.clientY };
+          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+        }
+      }}
+      onWheel={
+        onPan && view
+          ? (e) => {
+              const k = view.w / Math.max(1, svg.current?.clientWidth ?? 1);
+              onPan((e.shiftKey ? e.deltaY : e.deltaX) * k, (e.shiftKey ? 0 : e.deltaY) * k);
+            }
+          : undefined
+      }
       onKeyDown={(e) => {
         if (e.key === 'Escape') setPending(null);
       }}
@@ -186,7 +214,7 @@ export function Canvas({
         <pattern id="lg-grid" width="20" height="20" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="1.2" className="lg-dot" />
         </pattern>
-        <filter id="lg-glow" filterUnits="userSpaceOnUse" x="0" y="0" width={CANVAS.w} height={CANVAS.h}>
+        <filter id="lg-glow" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width={CANVAS.w + 4000} height={CANVAS.h + 4000}>
           <feGaussianBlur stdDeviation="3.5" result="b" />
           <feMerge>
             <feMergeNode in="b" />
@@ -194,11 +222,10 @@ export function Canvas({
           </feMerge>
         </filter>
       </defs>
-      <rect width={CANVAS.w} height={CANVAS.h} fill="url(#lg-grid)" />
-      {circuit.nodes.length === 0 && (
-        <text x={CANVAS.w / 2} y={CANVAS.h / 2} textAnchor="middle" className="lg-empty">
-          Drag components here from the library, or click them to add
-        </text>
+      {view ? (
+        <rect x={view.x} y={view.y} width={view.w} height={view.h} fill="url(#lg-grid)" />
+      ) : (
+        <rect width={CANVAS.w} height={CANVAS.h} fill="url(#lg-grid)" />
       )}
       {circuit.wires.map((w) => {
         const r = routes.get(w.id);
@@ -283,9 +310,15 @@ export function Canvas({
                 <>
                   <rect width={w} height={h} rx={12} className="lg-card" />
                   {t.kind === 'output' && lit && !hidden && <circle cx={28} cy={h / 2} r={22} className="lg-halo" />}
-                  <foreignObject x={8} y={(h - 36) / 2} width={40} height={36}>
-                    <AssetTile type={n.type} size={36} />
-                  </foreignObject>
+                  {n.type === 'switch' ? (
+                    <ToggleSwitch on={outOn} h={h} />
+                  ) : n.type === 'button' ? (
+                    <PushButton on={outOn} h={h} />
+                  ) : (
+                    <foreignObject x={8} y={(h - 36) / 2} width={40} height={36}>
+                      <AssetTile type={n.type} size={36} />
+                    </foreignObject>
+                  )}
                 </>
               )}
             </g>
@@ -388,6 +421,31 @@ export function Canvas({
         );
       })}
     </svg>
+  );
+}
+
+/** A real-looking toggle switch: the lever flips up and an orange light shows when it is on. */
+function ToggleSwitch({ on, h }: { on: boolean; h: number }) {
+  return (
+    <g transform={`translate(10,${(h - 40) / 2})`} className={`lg-toggle${on ? ' on' : ''}`} aria-hidden>
+      <rect width="34" height="40" rx="6" className="lg-toggle-plate" />
+      <rect x="10" y="6" width="14" height="28" rx="3" className="lg-toggle-well" />
+      <rect x="11" y={on ? 7 : 19} width="12" height="14" rx="2.5" className="lg-toggle-rocker" />
+      <circle cx="29" cy="6" r="2.6" className="lg-toggle-light" />
+      <text x="17" y="-1" textAnchor="middle" className="lg-toggle-word">{on ? 'ON' : 'OFF'}</text>
+    </g>
+  );
+}
+
+/** A push button: the cap sinks while it is held down. */
+function PushButton({ on, h }: { on: boolean; h: number }) {
+  return (
+    <g transform={`translate(10,${(h - 40) / 2})`} className={`lg-push${on ? ' on' : ''}`} aria-hidden>
+      <rect width="34" height="40" rx="6" className="lg-toggle-plate" />
+      <ellipse cx="17" cy="26" rx="12" ry="6" className="lg-push-base" />
+      <ellipse cx="17" cy={on ? 24 : 19} rx="10" ry="6" className="lg-push-cap" />
+      {!on && <rect x="7" y="19" width="20" height="5" className="lg-push-cap" />}
+    </g>
   );
 }
 

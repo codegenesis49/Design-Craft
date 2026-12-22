@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowLeft, Moon, Pause, Play, Sun } from 'lucide-react';
 import './labs.css';
 
@@ -37,14 +37,18 @@ export function LabShell({
   accent,
   children,
   back = '/labs',
+  nav,
 }: {
   title: string;
   subtitle?: string;
   accent: string;
   children: ReactNode;
   back?: string;
+  /** A lab's own navigation, replacing the cross-lab links (the main site keeps those). */
+  nav?: readonly (readonly [string, string, ...string[]])[];
 }) {
   const [prefs, setPrefs] = useState(load);
+  const { pathname } = useLocation();
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(prefs));
@@ -71,9 +75,9 @@ export function LabShell({
             <strong>{title}</strong>
             {subtitle && <span>{subtitle}</span>}
           </div>
-          <nav className="lx-nav" aria-label="Labs">
-            {NAV.map(([to, label]) => (
-              <NavLink key={to} to={to} end={to === '/systemscraft'}>
+          <nav className="lx-nav" aria-label={nav ? title : 'Labs'}>
+            {(nav ?? NAV).map(([to, label, ...also]) => (
+              <NavLink key={to} to={to} end={to === '/systemscraft'} className={({ isActive }) => (isActive || also.some((a) => pathname.startsWith(a)) ? 'active' : '')}>
                 {label}
               </NavLink>
             ))}

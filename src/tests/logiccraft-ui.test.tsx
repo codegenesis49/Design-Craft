@@ -18,7 +18,7 @@ describe('LogicCraft studio', () => {
     render(<Harness mode={'guided' as never} teacher={false} />);
     expect(document.querySelectorAll('[data-node]').length).toBeGreaterThanOrEqual(4);
     expect(screen.getByText('Smart streetlight')).toBeTruthy();
-    expect(screen.getAllByText(/Check my circuit/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Check circuit/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('region', { name: /Teacher demonstration controls/ })).toBeNull();
   });
 

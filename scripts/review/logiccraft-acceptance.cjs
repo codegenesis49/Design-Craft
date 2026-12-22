@@ -8,7 +8,8 @@
 const { chromium } = require('playwright-core');
 
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium', args: ['--no-sandbox'] });
+  // Real scrollbars (headless Chrome hides them by default): the old flicker needed them.
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium', args: ['--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
   const p = await b.newPage({ viewport: { width: 1440, height: 960 } });
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -45,9 +46,9 @@ const { chromium } = require('playwright-core');
     await p.mouse.move(z.x, z.y, { steps: 6 });
     await p.mouse.up();
   };
-  const scene = (label) => p.locator('.lg-scene-controls .lg-ctl', { hasText: label }).first().click();
+  const scene = (label) => p.locator('.lg-sim-controls .lg-ctl').getByText(label, { exact: true }).first().click();
   const lightOn = async () => (await p.locator('[data-node][data-type="streetlight"]').first().getAttribute('class')).includes(' lit');
-  const reading = async (label) => (await p.locator('.lg-readings li', { hasText: label }).first().getAttribute('class')) === 'on';
+  const reading = async (label) => (await p.locator('.lg-io li', { hasText: label }).first().getAttribute('class')) === 'on';
   const waitFor = async (fn, ms = 8000) => {
     const end = Date.now() + ms;
     while (Date.now() < end) {
@@ -56,7 +57,17 @@ const { chromium } = require('playwright-core');
     }
     return false;
   };
-  const tab = (name) => p.locator('.lg-tabs button', { hasText: name }).first().click();
+  const tab = (name) => p.locator(`.lg-toolbar button[title="${name}"]`).first().click();
+  const check = () => p.getByRole('button', { name: 'Check circuit' }).click();
+  /** Counts changes of the canvas window over a second: it must stay still. */
+  const still = () =>
+    p.evaluate(() => new Promise((res) => {
+      const svg = document.querySelector('.lg-canvas-box > svg');
+      let n = 0;
+      let last = svg.getAttribute('viewBox');
+      const t = setInterval(() => { const v = svg.getAttribute('viewBox'); if (v !== last) { n++; last = v; } }, 8);
+      setTimeout(() => { clearInterval(t); res(n); }, 1000);
+    }));
 
   // 1. Place the components.
   await add('Darkness sensor');
@@ -78,17 +89,20 @@ const { chromium } = require('playwright-core');
 
   // 3. Night, release the cat.
   ok(!(await lightOn()), 'daytime: streetlight off');
-  await scene('Change to night');
+  await scene('Night');
   ok(await waitFor(() => reading('Darkness sensor')), 'night: darkness sensor reads 1');
   ok(!(await lightOn()), 'night with no movement: streetlight still off');
   await shot('lc-02-night');
   await scene('Release cat');
-  ok(await waitFor(() => reading('Motion sensor')), 'the cat walks into the beam: motion sensor reads 1');
+  ok(await waitFor(() => reading('Motion sensor')), 'the cat walks into the sensor zone: motion sensor reads 1');
+  const catX = await p.evaluate(() => { const g = document.querySelector('.sp-cat'); return g ? Number(/translate\(([-\d.]+)/.exec(g.getAttribute('transform'))[1]) : null; });
+  ok(catX !== null && catX < 470, `the sensor detects the cat before it reaches the lamp (cat at x=${Math.round(catX)})`);
+  ok((await still()) === 0, 'the circuit editor stays still while the scene animates (no flicker)');
   await wait(250);
   await shot('lc-03-signal-travelling');
   ok(await waitFor(lightOn), 'the signal reaches the streetlight and it lights');
   await shot('lc-04-cat-light-on');
-  ok(await waitFor(async () => !(await reading('Motion sensor')), 15000), 'the cat leaves the beam');
+  ok(await waitFor(async () => !(await reading('Motion sensor')), 15000), 'the cat leaves the sensor zone');
   ok(await waitFor(async () => !(await lightOn())), 'the streetlight switches off after the cat leaves');
   await shot('lc-05-cat-gone');
 
@@ -100,9 +114,10 @@ const { chromium } = require('playwright-core');
   await wire(dark, `${gate}:a:in`);
   await wire(motion, `${gate}:b:in`);
   await wire(gate, `${lamp}:in:in`);
-  await scene('Change to day');
-  await waitFor(async () => !(await reading('Darkness sensor')));
-  await scene('Trigger motion');
+  await scene('Day');
+  await waitFor(async () => !(await reading('Darkness sensor')), 10000);
+  await scene('Pedestrian');
+  await waitFor(() => reading('Motion sensor'), 10000);
   ok(await waitFor(lightOn), 'with OR, the streetlight wrongly lights in daylight when there is movement');
   await shot('lc-06-or-wrong');
 
@@ -110,11 +125,12 @@ const { chromium } = require('playwright-core');
   await tab('Truth table');
   await wait(300);
   await shot('lc-07-truth-table');
-  await tab('Challenge');
-  await p.locator('.lg-tabpanel .lg-check', { hasText: 'Check my circuit' }).first().click();
+  await check();
   await wait(500);
-  const wrongText = await p.locator('.lg-sidebar').innerText();
+  const wrongText = await p.locator('.lg-drawer').innerText();
   ok(/daylight/i.test(wrongText) && /should stay off/i.test(wrongText), 'feedback names the daylight + movement case');
+  ok(/both of its inputs are 1\?/.test(wrongText), 'feedback asks a question instead of giving the answer');
+  await p.getByRole('button', { name: 'Close panel' }).click();
   await shot('lc-08-feedback-wrong');
 
   // 6. Repair: OR back to AND.
@@ -126,26 +142,31 @@ const { chromium } = require('playwright-core');
   await wire(motion, `${gate}:b:in`);
   await wire(gate, `${lamp}:in:in`);
   // Try every combination in the simulation: day+motion, night+motion, night alone, day alone.
-  await wait(1200);
+  await scene('Pedestrian');
+  await waitFor(() => reading('Motion sensor'), 10000);
+  await wait(800);
   ok(!(await lightOn()), 'repaired: no light in daylight with movement');
-  await scene('Change to night');
-  await waitFor(() => reading('Darkness sensor'));
-  ok(await waitFor(lightOn), 'repaired: light at night with movement');
-  await scene('Remove movement');
-  ok(await waitFor(async () => !(await lightOn())), 'repaired: no light at night without movement');
-  await scene('Change to day');
-  await waitFor(async () => !(await reading('Darkness sensor')));
+  await scene('Night');
+  await waitFor(() => reading('Darkness sensor'), 10000);
+  await scene('Cyclist');
+  ok(await waitFor(lightOn, 10000), 'repaired: light at night with movement');
+  ok(await waitFor(async () => !(await reading('Motion sensor')), 15000) && (await waitFor(async () => !(await lightOn()))), 'repaired: no light at night without movement');
+  await scene('Day');
+  await waitFor(async () => !(await reading('Darkness sensor')), 10000);
   await wait(1200);
-  await tab('Challenge');
-  await p.locator('.lg-tabpanel .lg-check', { hasText: 'Check my circuit' }).first().click();
+  await check();
   await wait(600);
-  const rightText = await p.locator('.lg-sidebar').innerText();
+  const rightText = await p.locator('.lg-drawer').innerText();
   const m = rightText.match(/(\d+)\s*(?:\/|out of)\s*(\d+)/);
   ok(m && m[1] === m[2], `automatic marks: ${m ? `${m[1]}/${m[2]}` : 'none found'}`);
   await shot('lc-09-full-marks');
+  const quick = p.locator('.lg-exit');
+  ok(await quick.isVisible(), 'a quick exit question appears after solving');
+  await quick.locator('.lg-option').first().click();
+  ok(/Correct|Not quite/.test(await quick.innerText()), 'the exit question explains its answer at once');
 
   // 7. Save and reopen.
-  await p.locator('.lg-toolbar button', { hasText: 'Save' }).first().click();
+  await p.locator('.lg-toolbar button[aria-label="Save"]').first().click();
   await wait(300);
   await p.goto(base + '#/systemscraft/logic/projects');
   await p.waitForSelector('.lg-projects a');

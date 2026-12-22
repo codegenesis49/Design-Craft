@@ -1,0 +1,206 @@
+/* LogicCraft animated environments (ws-*) and shared characters (sp-*). */
+.ws-svg { width: 100%; height: 100%; display: block; border-radius: 12px; }
+.ws-fade { transition: opacity 0.6s ease, fill 0.8s ease; }
+.ws-hidden { font: 800 34px Inter, system-ui, sans-serif; fill: #7c3aed; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.ws-tag { font: 700 18px Inter, system-ui, sans-serif; fill: #1e293b; paint-order: stroke; stroke: rgba(255, 255, 255, 0.9); stroke-width: 4px; }
+.ws-tag.light { fill: #f8fafc; stroke: rgba(15, 23, 42, 0.7); }
+.ws-zzz { font: 700 16px Inter, system-ui, sans-serif; fill: #64748b; }
+.ws-chip rect { fill: #fef9c3; stroke: #ca8a04; }
+.ws-chip text { font: 800 12px Inter, system-ui, sans-serif; fill: #854d0e; }
+.ws-chip.warn rect { fill: #fee2e2; stroke: #dc2626; }
+.ws-chip.warn text { fill: #b91c1c; }
+
+.sp-label { font: 700 13px Inter, system-ui, sans-serif; fill: #334155; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3px; }
+.sp-label.light { fill: #f8fafc; stroke: rgba(15, 23, 42, 0.6); }
+.sp-eye { fill: #1e293b; }
+.sp-cloud { fill: #ffffff; }
+.sp-rain line { stroke: rgba(219, 234, 254, 0.85); stroke-width: 2; stroke-linecap: round; }
+
+/* walking: legs swing from the hip */
+.sp-leg { transform-box: fill-box; transform-origin: top center; }
+.sp-person.walking .sp-leg.a, .sp-cat.walking .sp-leg.a, .sp-dog.walking .sp-leg.a { animation: sp-stride 0.45s ease-in-out infinite alternate; }
+.sp-person.walking .sp-leg.b, .sp-cat.walking .sp-leg.b, .sp-dog.walking .sp-leg.b { animation: sp-stride 0.45s ease-in-out infinite alternate-reverse; }
+@keyframes sp-stride { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+.sp-cat-body, .sp-cat .sp-leg rect { fill: #f97316; }
+.sp-stripe { fill: none; stroke: #c2410c; stroke-width: 2.5; stroke-linecap: round; }
+.sp-cat-tail { fill: none; stroke: #f97316; stroke-width: 6; stroke-linecap: round; transform-box: fill-box; transform-origin: right bottom; }
+.sp-cat.walking .sp-cat-tail { animation: sp-tail 0.9s ease-in-out infinite alternate; }
+@keyframes sp-tail { from { transform: rotate(10deg); } to { transform: rotate(-16deg); } }
+.sp-dog-body, .sp-dog .sp-leg rect { fill: #b45309; }
+.sp-dog-snout { fill: #fcd34d; }
+.sp-dog-ear { fill: #78350f; }
+.sp-dog-tail { fill: none; stroke: #b45309; stroke-width: 7; stroke-linecap: round; transform-box: fill-box; transform-origin: right bottom; }
+.sp-dog.wag .sp-dog-tail { animation: sp-wag 0.25s ease-in-out infinite alternate; }
+@keyframes sp-wag { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+.sp-dog-head { transform-box: fill-box; transform-origin: left center; }
+.sp-dog.eating .sp-dog-head { animation: sp-eat 0.4s ease-in-out infinite alternate; }
+@keyframes sp-eat { to { transform: rotate(22deg); } }
+.sp-wheel circle { fill: none; stroke: #1e293b; stroke-width: 3.5; }
+.sp-wheel line { stroke: #64748b; stroke-width: 1.5; }
+.sp-frame { fill: none; stroke: #0d9488; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.sp-glass { fill: #bae6fd; }
+.sp-tyre { fill: #111827; stroke: #64748b; stroke-width: 3; }
+.sp-headbeam, .ws-headbeam { fill: rgba(254, 240, 138, 0.35); }
+
+/* wall switch */
+.sp-plate { fill: #fafaf9; stroke: #a8a29e; stroke-width: 2; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.15)); }
+.sp-rocker-well { fill: #e7e5e4; }
+.sp-rocker { fill: #ffffff; stroke: #a8a29e; stroke-width: 1.5; transition: y 0.15s; }
+.sp-wallswitch.on .sp-rocker { fill: #f5f5f4; }
+.sp-indicator { fill: #d6d3d1; }
+.sp-wallswitch.on .sp-indicator { fill: #f97316; }
+.sp-wallswitch.pressed .sp-plate { stroke: #7c3aed; stroke-width: 3; }
+
+/* sensors: a red LED lights when the sensor reads 1 */
+.sp-sensor-box { fill: #f8fafc; stroke: #475569; stroke-width: 2; }
+.sp-dome { fill: #cbd5e1; }
+.sp-sensor.ldr .sp-dome { fill: #f59e0b; }
+.sp-sensor.rain .sp-dome { fill: #38bdf8; }
+.sp-sensor.soil .sp-dome { fill: #a16207; }
+.sp-sensor.beam .sp-dome { fill: #a78bfa; }
+.sp-sensor-led { fill: #64748b; transition: fill 0.15s; }
+.sp-sensor.hit .sp-sensor-led { fill: #ef4444; filter: drop-shadow(0 0 4px #ef4444); }
+.sp-sensor.hit .sp-sensor-box { stroke: #dc2626; }
+
+.ws-zone { fill: rgba(239, 68, 68, 0.06); stroke: rgba(239, 68, 68, 0.4); stroke-dasharray: 6 6; transition: fill 0.2s; }
+.ws-zone.hit { fill: rgba(239, 68, 68, 0.2); }
+.ws-sound { fill: none; stroke: #7c3aed; stroke-width: 3; stroke-linecap: round; animation: ws-pulse 0.8s ease-out infinite; }
+@keyframes ws-pulse { 0% { opacity: 1; } 100% { opacity: 0.2; } }
+
+/* home */
+.ws-bulb { fill: #e7e5e4; transition: fill 0.3s; }
+.ws-bulb.on { fill: #fde047; filter: drop-shadow(0 0 16px rgba(253, 224, 71, 0.95)); }
+.ws-lightcone { fill: rgba(254, 240, 138, 0.28); transition: opacity 0.4s; }
+.ws-led { fill: #64748b; transition: fill 0.2s; }
+.ws-led.on { fill: #22c55e; filter: drop-shadow(0 0 6px #22c55e); }
+.ws-ledglow { fill: rgba(34, 197, 94, 0.25); }
+.ws-mat { fill: #a8a29e; }
+.ws-mat.on { fill: #f59e0b; }
+
+/* street */
+.ws-house { fill: #e2d9cf; stroke: #a8a29e; }
+.ws-roof { fill: #9f4f3a; }
+.ws-chimney { fill: #7c2d12; }
+.ws-win { fill: #94a3b8; transition: fill 1s; }
+.ws-win.lit { fill: #fde68a; }
+.ws-door { fill: #7c2d12; }
+.ws-pavement { fill: #cbd5e1; }
+.ws-road { fill: #334155; }
+.ws-lane { fill: #f8fafc; }
+.ws-post { fill: none; stroke: #475569; stroke-width: 8; stroke-linecap: round; }
+.ws-lamp { fill: #94a3b8; transition: fill 0.4s, filter 0.4s; }
+.ws-lamp.on { fill: #fde047; filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.95)); }
+.ws-streetcone { fill: rgba(254, 240, 138, 0.3); }
+.ws-pool { fill: rgba(254, 240, 138, 0.55); }
+
+/* shop */
+.ws-shopfront { fill: #f1f5f9; stroke: #94a3b8; }
+.ws-sign { fill: #0f766e; }
+.ws-signtext { font: 800 20px Inter, sans-serif; fill: #fff; letter-spacing: 0.1em; }
+.ws-signtext.dark { fill: #7f1d1d; font-size: 16px; }
+.ws-open { font: 800 18px Inter, sans-serif; fill: #94a3b8; }
+.ws-open.on { fill: #16a34a; }
+.ws-doorframe { fill: none; stroke: #475569; stroke-width: 6; }
+.ws-glass { fill: rgba(186, 230, 253, 0.75); stroke: #0369a1; stroke-width: 2; }
+
+/* alarm */
+.ws-room { fill: #fef3c7; }
+.ws-window { fill: #bae6fd; stroke: #475569; stroke-width: 4; transition: transform 0.4s; transform-box: fill-box; transform-origin: top center; }
+.ws-window.open { transform: scaleY(0.25); }
+.ws-frontdoor { fill: #78350f; transition: transform 0.4s; transform-box: fill-box; transform-origin: left center; }
+.ws-frontdoor.open { transform: scaleX(0.3); }
+.ws-keypad { fill: #475569; }
+.ws-keypad.on { fill: #16a34a; }
+.ws-siren rect { fill: #64748b; }
+.ws-siren text { font: 800 10px Inter, sans-serif; fill: #fff; }
+.ws-siren.on rect { fill: #ef4444; animation: ws-flash 0.5s steps(2) infinite; }
+.ws-siren.steady rect { fill: #ef4444; }
+@keyframes ws-flash { 50% { fill: #2563eb; } }
+.ws-sirenwaves path { stroke: #fca5a5; stroke-width: 4; stroke-linecap: round; animation: ws-pulse 0.5s infinite; }
+.ws-flash { fill: rgba(239, 68, 68, 0.12); animation: ws-redflash 1s steps(2) infinite; }
+@keyframes ws-redflash { 50% { fill: rgba(37, 99, 235, 0.1); } }
+.ws-smoke circle { fill: rgba(100, 116, 139, 0.55); }
+
+/* garden, greenhouse */
+.ws-sprinklerhead { fill: #64748b; }
+.ws-sprinklerhead.on { fill: #0ea5e9; }
+.ws-spray path { fill: none; stroke: rgba(56, 189, 248, 0.7); stroke-width: 3; stroke-dasharray: 4 8; animation: ws-drip 0.5s linear infinite; }
+@keyframes ws-drip { to { stroke-dashoffset: -24; } }
+.ws-glasshouse { fill: rgba(220, 252, 231, 0.55); stroke: #15803d; stroke-width: 3; }
+.ws-glassroof { fill: rgba(220, 252, 231, 0.7); stroke: #15803d; stroke-width: 3; }
+.ws-vent { fill: #15803d; transition: transform 0.4s; }
+
+/* pet feeder */
+.ws-feeder { fill: #f8fafc; stroke: #475569; stroke-width: 3; }
+.ws-flap { fill: #475569; }
+.ws-flap.on { fill: #16a34a; }
+.ws-bowl { fill: #2563eb; }
+
+/* railway */
+.ws-rail { stroke: #475569; stroke-width: 4; }
+.ws-barrier { fill: #f8fafc; stroke: #dc2626; stroke-width: 2; stroke-dasharray: 12 12; }
+.ws-xlights circle { fill: #450a0a; }
+.ws-xlights.on .a { animation: ws-alt 0.8s steps(1) infinite; }
+.ws-xlights.on .b { animation: ws-alt 0.8s steps(1) infinite -0.4s; }
+.ws-xlights.steady circle { fill: #ef4444; }
+@keyframes ws-alt { 0% { fill: #ef4444; } 50% { fill: #450a0a; } }
+.ws-engine { fill: #b91c1c; stroke: #450a0a; stroke-width: 2; }
+.ws-carriage { fill: #fbbf24; stroke: #92400e; stroke-width: 2; }
+
+/* stadium */
+.ws-flood { fill: #64748b; }
+.ws-flood.on { fill: #fefce8; filter: drop-shadow(0 0 12px #fef08a); }
+.ws-floodbeam { fill: rgba(254, 249, 195, 0.2); }
+.ws-score { font: 800 14px ui-monospace, Menlo, monospace; fill: #fde047; }
+
+/* smart window */
+.ws-pane { fill: rgba(224, 242, 254, 0.45); stroke: #94a3b8; stroke-width: 2; transition: y 0.3s; }
+.ws-motor { fill: #64748b; }
+.ws-motor.on { fill: #16a34a; }
+.ws-temp { font: 800 22px Inter, sans-serif; fill: #0f172a; }
+
+/* crossing */
+.ws-tl { fill: #1f2937; }
+.ws-tl.red.on { fill: #ef4444; }
+.ws-tl.amber.on { fill: #f59e0b; }
+.ws-tl.green.on { fill: #22c55e; }
+.ws-figure { opacity: 0.18; }
+.ws-figure.on { opacity: 1; }
+.ws-figure.red rect, .ws-figure.red circle, .ws-figure.red path { fill: #ef4444; }
+.ws-figure.green rect, .ws-figure.green circle, .ws-figure.green path { fill: #22c55e; }
+.ws-wait { fill: #78350f; }
+.ws-wait.on { fill: #ef4444; }
+
+/* rollercoaster */
+.ws-track { fill: none; stroke: #7c2d12; stroke-width: 7; stroke-linejoin: round; }
+.ws-strut { stroke: #a16207; stroke-width: 4; }
+.ws-restraint { stroke: #64748b; stroke-width: 6; stroke-linecap: round; transition: d 0.3s; }
+.ws-restraint.on { stroke: #16a34a; }
+.ws-gate { transition: y 0.3s; }
+.ws-start { fill: #14532d; }
+.ws-start.on { fill: #22c55e; }
+.ws-estop { fill: #7f1d1d; stroke: #facc15; stroke-width: 4; }
+.ws-estop.on { fill: #ef4444; }
+.ws-warnbar { fill: #f59e0b; animation: ws-pulse 0.6s infinite alternate; }
+.ws-shake { animation: none; }
+
+/* car */
+.ws-dash { font: 800 22px ui-monospace, Menlo, monospace; fill: #e2e8f0; }
+.ws-dashsmall { font: 700 11px Inter, sans-serif; fill: #94a3b8; }
+.ws-beltlight circle { fill: #1f2937; }
+.ws-beltlight path { fill: none; stroke: #4b5563; stroke-width: 2.5; stroke-linecap: round; }
+.ws-beltlight.on circle, .ws-beltlight.steady circle { fill: #7f1d1d; }
+.ws-beltlight.on path, .ws-beltlight.steady path { stroke: #f87171; }
+.ws-beltlight.on { animation: ws-pulse 0.7s infinite alternate; }
+.ws-belt { stroke: #111827; stroke-width: 10; stroke-linecap: round; }
+.ws-wiper { stroke: #111827; stroke-width: 4; stroke-linecap: round; }
+
+/* classroom, vending */
+.ws-ceiling { fill: #cbd5e1; }
+.ws-ceiling.on { fill: #fef9c3; filter: drop-shadow(0 0 10px #fde047); }
+.ws-spin { animation: ws-rotate 0.8s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ws-rotate { to { transform: rotate(360deg); } }
+.ws-fall { animation: ws-drop 0.8s ease-in forwards; }
+@keyframes ws-drop { to { transform: translateY(120px); } }
+
+[data-reduced='true'] .ws-svg *, .lg-reduced .ws-svg * { animation: none !important; transition: none !important; }

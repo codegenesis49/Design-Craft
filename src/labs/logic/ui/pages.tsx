@@ -12,6 +12,7 @@ import { useLearning, teacher as isTeacher } from '../../../learning/session';
 import {
   CHALLENGES, challengeActivity, challengeById, expectedAst, expectedText, letters, markChallenge, outputDef, startCircuit, varDefs, type Challenge,
   type ChallengeResult, type ChallengeWork, type Tier,
+  nextChallenge,
 } from '../challenges';
 import { ENVIRONMENTS, type EnvId } from '../environments';
 import { useMastery, topicsFor, statusOf, streak, STATUSES, TOPIC_LABEL, CORE_TOPICS, topicState } from '../mastery';
@@ -22,6 +23,10 @@ import { uid } from './Canvas';
 import '../logiccraft.css';
 
 export const ACCENT = '#7c3aed';
+export const LOGIC_NAV = [
+  ['/systemscraft/logic/builder', 'Circuit Editor', '/systemscraft/logic/projects'],
+  ['/systemscraft/logic/challenges', 'Challenges', '/systemscraft/logic/challenge/'],
+] as const;
 
 const TIERS: [Tier, string][] = [
   ['beginner', 'Beginner'],
@@ -57,7 +62,7 @@ export function Hub() {
   const done = CHALLENGES.filter((c) => progress[c.id]?.passed).length;
   const next = CHALLENGES.find((c) => !progress[c.id]?.passed);
   return (
-    <LabShell title="LogicCraft" subtitle="Boolean logic and automation studio" accent={ACCENT} back="/labs">
+    <LabShell title="LogicCraft" subtitle="Boolean logic and automation studio" accent={ACCENT} nav={LOGIC_NAV} back="/labs">
       <div className="lg-hub">
         <section className="lg-hero">
           <div>
@@ -124,12 +129,12 @@ export function ChallengeList() {
   const list = CHALLENGES.filter((c) => (f === 'real-world' ? c.env !== 'bench' && c.kind !== 'expression' : f === 'debug' ? c.kind === 'debug' || c.kind === 'optimise' : true));
   const title = f === 'real-world' ? 'Real-world Challenges' : f === 'debug' ? 'Debugging Lab' : 'Challenges';
   return (
-    <LabShell title="LogicCraft" subtitle={title} accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle={title} accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-page">
         <header className="lg-page-head">
           <h1>{title}</h1>
           <div className="lg-seg" role="group" aria-label="Filter">
-            {[['all', 'All 40'], ['real-world', 'Real-world'], ['debug', 'Debugging']].map(([k, l]) => (
+            {[['all', `All ${CHALLENGES.length}`], ['real-world', 'Real-world'], ['debug', 'Debugging']].map(([k, l]) => (
               <button key={k} className={f === k ? 'on' : ''} aria-pressed={f === k} onClick={() => setParams(k === 'all' ? {} : { f: k })}>{l}</button>
             ))}
           </div>
@@ -193,44 +198,47 @@ function ChallengePlayer({ c }: { c: Challenge }) {
   const projects = useProjects();
   const [toast, setToast] = useState<{ text: string; big?: boolean } | null>(null);
   const navigate = useNavigate();
-  const next = CHALLENGES.find((x) => x.n === c.n + 1);
+  const next = nextChallenge(c);
 
   const onCheck = (r: ChallengeResult) => {
     recordProgress(c.id, r);
     const correct = r.score === r.max;
+    const works = r.criteria.filter((x) => x.id !== 'tested').every((x) => x.met);
     const out = mastery.attempt({ activity: c.id, context: `${c.env}:${c.kind}`, topics: topicsFor(c.expected, c.kind, c.env, c.tier), correct, hints: work.hintsUsed ?? 0, tier: c.tier });
     setToast(
       out.newStatus
         ? { text: `New status: ${out.newStatus}!`, big: true }
         : correct
-          ? { text: `+${out.xp} XP · ${'★'.repeat(out.stars)}${'☆'.repeat(3 - out.stars)}`, big: true }
-          : { text: `+${out.xp} XP for trying. Read the feedback and try again.` },
+          ? { text: `+${out.xp} XP. Your circuit works! Answer the quick check for your last star.`, big: true }
+          : works
+            ? { text: `+${out.xp} XP. Your circuit works! Try every combination in the simulation for the next star.`, big: true }
+            : { text: `+${out.xp} XP for trying. Read the feedback and try again.` },
     );
     setTimeout(() => setToast(null), 4000);
   };
 
-  const modeBar = (
-    <div className="lg-modebar">
-      <label>
-        Mode{' '}
-        <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
-          <option value="guided">Guided practice</option>
-          <option value="independent">Independent practice</option>
-          <option value="exam">Exam conditions</option>
-          {teacher && <option value="demonstration">Teacher demonstration</option>}
-        </select>
-      </label>
-      <button className="lg-btn" onClick={() => { reset(); setVersion((v) => v + 1); }}>Restart challenge</button>
-      {next && <Link className="lg-btn" to={`/systemscraft/logic/challenge/${next.n}`}>Next: {next.title}</Link>}
-      <Link className="lg-btn" to="/systemscraft/logic/challenges">All challenges</Link>
-      {toast && <span className={`lg-toast${toast.big ? ' big' : ''}`} role="status">{toast.text}</span>}
-    </div>
-  );
+  const restart = () => {
+    reset();
+    setVersion((v) => v + 1);
+  };
 
   if (c.kind === 'table' || c.kind === 'expression' || c.kind === 'equivalence')
     return (
-      <LabShell title="LogicCraft" subtitle={`${c.n}. ${c.title}`} accent={ACCENT} back="/systemscraft/logic/challenges">
-        {modeBar}
+      <LabShell title="LogicCraft" subtitle={`${c.n}. ${c.title}`} accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic/challenges">
+        <div className="lg-modebar">
+          <label>
+            Mode{' '}
+            <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+              <option value="guided">Guided practice</option>
+              <option value="independent">Independent practice</option>
+              <option value="exam">Exam conditions</option>
+              {teacher && <option value="demonstration">Teacher demonstration</option>}
+            </select>
+          </label>
+          <button className="lg-btn" onClick={restart}>Restart challenge</button>
+          {next && <Link className="lg-btn" to={`/systemscraft/logic/challenge/${next.n}`}>Next: {next.title}</Link>}
+          {toast && <span className={`lg-toast${toast.big ? ' big' : ''}`} role="status">{toast.text}</span>}
+        </div>
         <div className="lg-page narrow">
           <QuestionChallenge c={c} work={work} setWork={setWork} mode={mode} onCheck={onCheck} />
         </div>
@@ -238,15 +246,18 @@ function ChallengePlayer({ c }: { c: Challenge }) {
     );
 
   return (
-    <LabShell title="LogicCraft" subtitle={`${c.n}. ${c.title}`} accent={ACCENT} back="/systemscraft/logic/challenges">
-      {modeBar}
+    <LabShell title="LogicCraft" subtitle={`${c.n}. ${c.title}`} accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic/challenges">
       <Studio
         key={version}
         challenge={c}
         work={work}
         onWork={setWork}
         mode={mode}
+        setMode={setMode}
         onCheck={onCheck}
+        onRestart={restart}
+        next={next ? { to: `/systemscraft/logic/challenge/${next.n}`, title: next.title } : null}
+        toast={toast}
         teacher={teacher}
         onSaveProject={(w) => {
           const p = projects.save({ id: uid('p'), name: w.name ?? c.title, circuit: w.circuit, env: c.env, challenge: c.id, tested: w.tested });
@@ -383,17 +394,7 @@ export function Builder() {
   if (id && !existing) return <p className="lx-pad">Project not found. <Link to="/systemscraft/logic/projects">My Projects</Link></p>;
   const env = work.env ?? 'bench';
   return (
-    <LabShell title="LogicCraft" subtitle={existing ? existing.name : 'Circuit Builder'} accent={ACCENT} back="/systemscraft/logic">
-      <div className="lg-modebar">
-        <label>
-          Environment{' '}
-          <select value={env} onChange={(e) => (id ? setWork({ ...work, env: e.target.value as EnvId }) : navigate(`/systemscraft/logic/builder?env=${e.target.value}`))}>
-            {Object.values(ENVIRONMENTS).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-          </select>
-        </label>
-        <span className="lg-note">{ENVIRONMENTS[env].blurb}</span>
-        {note && <span className="lg-toast" role="status">{note}</span>}
-      </div>
+    <LabShell title="LogicCraft" subtitle={existing ? existing.name : 'Circuit Builder'} accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <Studio
         key={`${key}:${env}`}
         work={{ ...work, env }}
@@ -401,6 +402,18 @@ export function Builder() {
         mode="guided"
         teacher={teacher}
         title={existing?.name ?? 'Untitled circuit'}
+        header={
+          <>
+            <label className="lg-envpick">
+              Scene{' '}
+              <select value={env} onChange={(e) => (id ? setWork({ ...work, env: e.target.value as EnvId }) : navigate(`/systemscraft/logic/builder?env=${e.target.value}`))}>
+                {Object.values(ENVIRONMENTS).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+              </select>
+            </label>
+            <span className="lg-task-brief">{ENVIRONMENTS[env].blurb}</span>
+            {note && <span className="lg-toast" role="status">{note}</span>}
+          </>
+        }
         onSaveProject={(w) => {
           const p = projects.save({ id: id ?? uid('p'), name: w.name?.trim() || 'Untitled circuit', circuit: w.circuit, env, tested: w.tested });
           setNote(`Saved “${p.name}”.`);
@@ -423,7 +436,7 @@ export function Projects() {
     URL.revokeObjectURL(a.href);
   };
   return (
-    <LabShell title="LogicCraft" subtitle="My Projects" accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle="My Projects" accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-page">
         <header className="lg-page-head">
           <h1>My Projects</h1>
@@ -484,7 +497,7 @@ export function ProgressPage() {
   const [alias, setAlias] = useState(record.alias ?? '');
   const total = useMemo(() => record.attempts.length, [record]);
   return (
-    <LabShell title="LogicCraft" subtitle="My progress" accent={ACCENT} back="/systemscraft/logic">
+    <LabShell title="LogicCraft" subtitle="My progress" accent={ACCENT} nav={LOGIC_NAV} back="/systemscraft/logic">
       <div className="lg-page">
         <h1>My progress</h1>
         <section className="lg-stats">

@@ -9,7 +9,7 @@ import { COMPONENTS } from '../model';
 import { ENVIRONMENTS } from '../environments';
 import { expectedAst, outputDef, type Challenge } from '../challenges';
 import { evalAst } from '../expr';
-import type { World } from './worlds';
+import type { World } from '../worlds/store';
 import { uid } from './Canvas';
 import { useLearning } from '../../../learning/session';
 import { wb, type SessionSummary } from '../../../whiteboard/api';
