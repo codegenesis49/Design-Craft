@@ -179,19 +179,23 @@ export default function PrivacyNotice() {
         </p>
         <ul>
           <li>
-            <strong>Supabase</strong> provides account sign-in, account
-            emails and our database. Our database is hosted in the European
-            Union (Ireland).
+            <strong>Hosting and database providers</strong> run the website,
+            account sign-in and the database that stores the information
+            described above. Our database is hosted in the European Union
+            (Ireland).
           </li>
           <li>
-            <strong>Netlify</strong> hosts the website and delivers its pages.
+            <strong>Email delivery</strong> is used to send account emails,
+            such as address confirmation and password resets.
           </li>
         </ul>
         <p>
           Where a provider processes information outside the UK, it does so
           under data protection terms that include safeguards recognised under
           UK law. We do not share personal information with anyone else unless
-          the law requires us to.
+          the law requires us to. You can ask us for the names of the
+          providers we use at{' '}
+          <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>.
         </p>
       </section>
 
