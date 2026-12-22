@@ -7,18 +7,29 @@ import { items as rawItems } from './r050-items';
 import { LEGACY_META, R050_SPEC, OCR_FORMATS } from './structure';
 import type { OcrFormatId, Section } from './structure';
 import {
-  qualifications,
-  topics,
+  qualifications as baseQualifications,
+  topics as baseTopics,
   contexts as baseContexts,
 } from './r050-topics';
 import { bookletItems, bookletContexts } from './r050-booklets';
 import { originalItems } from './r050-originals';
 import { round3Items, round3Contexts } from './r050-round3';
-import { papers } from './papers';
+import { hciPractice } from './r050-hci-practice';
+import { papers as basePapers } from './papers';
 import { plainModel } from '../marking';
+import { csTopics } from './j277-topics';
+import type { SpecCode } from './structure';
+import type { Context, Paper, Qualification, TopicArea } from '../types';
 
-const contexts = { ...baseContexts, ...bookletContexts, ...round3Contexts };
-export { qualifications, topics, contexts, papers, R050_SPEC, OCR_FORMATS };
+/** A full set of ExamPrep content for the app. */
+export type BankData = {
+  items: Item[]; // courses with topic practice (everything except J277)
+  papers: Paper[];
+  contexts: Record<string, Context>;
+  qualifications: Qualification[];
+  topics: TopicArea[];
+  specs: (SpecCode & { course: string })[];
+};
 
 /** Every item carries its structure tags (spec code, OCR format, section). */
 const items: Item[] = [
@@ -26,6 +37,7 @@ const items: Item[] = [
   ...bookletItems,
   ...originalItems,
   ...round3Items,
+  ...hciPractice,
 ].map((i) => {
   const meta = LEGACY_META[i.id];
   return {
@@ -37,10 +49,48 @@ const items: Item[] = [
   } as Item;
 });
 
-const byId = new Map(items.map((i) => [i.id, i]));
-export const allItems = items;
+/**
+ * The content that ships with the app: version 1 of every question and
+ * paper. It is the fallback when the database cannot be reached, and it is
+ * how attempts saved before the database existed are read back.
+ */
+export const bundled: BankData = {
+  items,
+  papers: basePapers,
+  contexts: { ...baseContexts, ...bookletContexts, ...round3Contexts },
+  qualifications: baseQualifications,
+  topics: baseTopics,
+  specs: R050_SPEC.map((s) => ({ ...s, course: 'j836-r050' })),
+};
+
+// The active bank. Pages read these when they render; content/remote.ts
+// swaps in the published database content before any page is shown.
+export let allItems = bundled.items;
+export let papers = bundled.papers;
+export let contexts = bundled.contexts;
+export let qualifications = bundled.qualifications;
+export let topics = bundled.topics;
+export let specs = bundled.specs;
+let byId = new Map(allItems.map((i) => [i.id, i]));
+
+/** `extra` holds items reachable by id only, such as J277 paper questions. */
+export function setBank(data: BankData, extra: Item[] = []) {
+  allItems = data.items;
+  papers = data.papers;
+  contexts = data.contexts;
+  qualifications = data.qualifications;
+  topics = data.topics;
+  specs = data.specs;
+  byId = new Map([...extra, ...allItems].map((i) => [i.id, i]));
+}
+export const resetBank = () => setBank(bundled);
+export const specPoints = (course: string) =>
+  specs.filter((s) => s.course === course);
+export { R050_SPEC, OCR_FORMATS };
+
 export const getItem = (id: string) => byId.get(id);
-export const getTopic = (id: string) => topics.find((t) => t.id === id);
+export const getTopic = (id: string) =>
+  topics.find((t) => t.id === id) ?? csTopics.find((t) => t.id === id);
 export const getPaper = (id: string) => papers.find((p) => p.id === id);
 export const subtopicOf = (item: Item) =>
   getTopic(item.topic)?.subtopics.find((s) => s.id === item.subtopic);
@@ -61,7 +111,7 @@ const has = <T>(want: T | T[] | undefined, v: T) =>
   want === undefined || (Array.isArray(want) ? want.includes(v) : want === v);
 
 export function findItems(f: Filter = {}): Item[] {
-  return items.filter(
+  return allItems.filter(
     (i) =>
       has(f.qualification, i.qualification) &&
       has(f.topic, i.topic) &&

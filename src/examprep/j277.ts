@@ -1,3 +1,4 @@
+import type { Item } from './types';
 // Original formative practice. Each row is one diagnostic, a second check and an applied response.
 export type Check = [prompt:string, options:string[], correct:number, explanation:string];
 export type CSUnit = {
@@ -99,11 +100,54 @@ export function correctRecall(input:string,accepted:string[]) {
   const normal = (value:string)=>value.trim().toLowerCase().replace(/;$/,'').replace(/\s+/g,' ').replace(/\s*([,<>])\s*/g,'$1');
   return accepted.some(a=>normal(a)===normal(input));
 }
-export type CSItem={id:string;unit:CSUnit;check?:Check;recall?:Recall};
-export const csQuestions:CSItem[]=units.flatMap(u=>[
- ...u.checks.map((check,i)=>({id:u.code+'-'+i,unit:u,check})),
- ...recall[u.code].map((recall,i)=>({id:u.code+'-short-'+i,unit:u,recall})),
- {id:u.code+'-ex',unit:u}]);
+
+/** Official sub-topic for each question; only the exceptions to the default are listed. */
+const SPEC:Record<string,[string,Record<string,string>?]>={
+ '1.1':['1.1.1',{'1.1-1':'1.1.2','1.1-ex':'1.1.3'}],
+ '1.2':['1.2.4',{'1.2-short-1':'1.2.3','1.2-ex':'1.2.1'}],
+ '1.3':['1.3.2',{'1.3-short-0':'1.3.1','1.3-ex':'1.3.1'}],
+ '1.4':['1.4.2',{'1.4-0':'1.4.1','1.4-short-0':'1.4.1'}],
+ '1.5':['1.5.2',{'1.5-0':'1.5.1','1.5-1':'1.5.1'}],
+ '1.6':['1.6.1'],
+ '2.1':['2.1.3',{'2.1-short-0':'2.1.2','2.1-ex':'2.1.1'}],
+ '2.2':['2.2.3',{'2.2-0':'2.2.1','2.2-short-4':'2.2.1'}],
+ '2.3':['2.3.2',{'2.3-ex':'2.3.1'}],
+ '2.4':['2.4.1'],
+ '2.5':['2.5.1',{'2.5-0':'2.5.2','2.5-short-1':'2.5.2','2.5-ex':'2.5.2'}],
+};
+const base=(id:string,u:CSUnit)=>{
+ const spec=SPEC[u.code][1]?.[id]??SPEC[u.code][0];
+ return {id,qualification:'j277',topic:u.code,subtopic:spec,spec,source:'ITCraft Lab original'};
+};
+/** The J277 questions as bank items, with the ids pupils' progress already uses. */
+export const bundledCsItems:Item[]=units.flatMap((u):Item[]=>[
+ ...u.checks.map(([prompt,options,answer,why],i):Item=>({...base(u.code+'-'+i,u),kind:'choice',style:'knowledge',marks:1,difficulty:1,prompt,options,answer,why})),
+ ...recall[u.code].map(([prompt,accepted,why],i):Item=>({...base(u.code+'-short-'+i,u),kind:'short',style:'independent',marks:1,difficulty:2,prompt,answers:1,accept:[accepted],strict:true,why})),
+ {...base(u.code+'-ex',u),kind:'written',style:'exam',command:'explain',marks:2,difficulty:2,lines:5,prompt:u.explain,
+  points:u.points.map((text,i)=>({id:'p'+(i+1),text})),model:u.points.join(' ')},
+]);
+
+/**
+ * One J277 question. `check` and `recall` are the two quick formats the page
+ * draws itself, `explain` is self-marked against its points, and any other
+ * question type is shown with the shared ExamPrep components.
+ */
+export type CSItem={id:string;unit:CSUnit;marks:number;item:Item;check?:Check;recall?:Recall;explain?:{prompt:string;points:string[]}};
+export function toCsItem(item:Item):CSItem|null{
+ const unit=units.find(u=>u.code===item.topic);
+ if(!unit) return null;
+ const q:CSItem={id:item.id,unit,marks:item.marks,item};
+ const plain=!item.figure&&!item.images&&!item.context;
+ if(plain&&item.kind==='choice'&&item.marks===1) q.check=[item.prompt,item.options,item.answer,item.why];
+ else if(plain&&item.kind==='short'&&item.marks===1&&item.answers===1&&item.accept.length===1) q.recall=[item.prompt,item.accept[0],item.why];
+ else if(plain&&item.kind==='written'&&!item.parts&&!item.levels&&item.points?.length===item.marks) q.explain={prompt:item.prompt,points:item.points.map(p=>p.text)};
+ return q;
+}
+const build=(items:Item[])=>items.map(toCsItem).filter((q):q is CSItem=>!!q)
+ .sort((a,b)=>units.indexOf(a.unit)-units.indexOf(b.unit));
+export let csQuestions:CSItem[]=build(bundledCsItems);
+/** Swap in the published database questions, or the bundled ones. */
+export function setCsItems(items:Item[]=bundledCsItems){csQuestions=build(items)}
 export type CSHistory = Record<string,{score:number; max:number; at:string; attempts:number}>;
 export function csStats(history:CSHistory,code='') {
   const questions=csQuestions.filter(q=>q.unit.code.startsWith(code));

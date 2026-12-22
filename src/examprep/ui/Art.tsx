@@ -1,6 +1,7 @@
 // Original illustrations for ExamPrep. Each is a small, purposeful scene
 // drawn with the topic colour; all are decorative (aria-hidden).
 import type { IllustrationName, FigureName } from '../types';
+import { StarlightFlowchart, StarlightTools } from './StarlightFigures';
 
 export function TopicArt({
   name,
@@ -932,12 +933,16 @@ export function Figure({ name }: { name: FigureName }) {
           <figcaption>Fig. 6</figcaption>
         </figure>
       );
+    case 'starlight-tools':
+      return <StarlightTools />;
+    case 'starlight-flowchart':
+      return <StarlightFlowchart />;
     case 'community-centre':
       return null;
   }
 }
 
-function Badge({ x, y, id }: { x: number; y: number; id: string }) {
+export function Badge({ x, y, id }: { x: number; y: number; id: string }) {
   return (
     <g className="ep-fig-badge">
       <circle cx={x} cy={y} r="11" fill="var(--ep-ink)" stroke="none" />

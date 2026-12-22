@@ -16,14 +16,16 @@ import {
   Clock,
   FileText,
   Lock,
+  Zap,
 } from 'lucide-react';
+import { marksItself } from '../marking';
 import {
   findItems,
   getTopic,
   OCR_FORMATS,
   papers,
   qualifications,
-  R050_SPEC,
+  specPoints,
   topics,
 } from '../bank';
 import type { ExamState, Store } from '../store';
@@ -146,10 +148,14 @@ export function SpecHome({ store }: { store: Store }) {
         <h1>
           {q.unit} {q.unitTitle}
         </h1>
-        <p>
-          The exam is {q.examMinutes} minutes and {q.examMarks} marks. Section A
-          is short questions. Section B is questions about a scenario.
-        </p>
+        {q.id === 'j836-r050' ? (
+          <p>
+            The exam is {q.examMinutes} minutes and {q.examMarks} marks. Section
+            A is short questions. Section B is questions about a scenario.
+          </p>
+        ) : (
+          q.note && <p>{q.note}</p>
+        )}
       </header>
       <div className="ep-p-switch" role="tablist" aria-label="Practise by">
         <button
@@ -167,6 +173,7 @@ export function SpecHome({ store }: { store: Store }) {
           <FileText size={20} aria-hidden="true" /> Full papers
         </button>
       </div>
+      {view === 'topics' && <QuickMarks course={q.id} />}
       {view === 'topics' ? (
         <ul className="ep-p-list" aria-label="Topic areas" role="tabpanel">
           {qTopics.map((t) => {
@@ -215,7 +222,7 @@ export function SpecTopic({ store }: { store: Store }) {
     );
   const s = store.state;
   const all = findItems({ topic: t.id });
-  const points = R050_SPEC.filter((p) => p.topic === t.code);
+  const points = specPoints(t.qualification).filter((p) => p.topic === t.code);
   return (
     <section
       className="ep-p-page"
@@ -241,13 +248,21 @@ export function SpecTopic({ store }: { store: Store }) {
           <Link className="ep-btn" to={`/examprep/topics/${t.id}`}>
             <BookOpen size={18} aria-hidden="true" /> Notes and learning steps
           </Link>
+          {all.some(marksItself) && (
+            <Link
+              className="ep-btn"
+              to={`/examprep/practice?set=quick&topic=${t.id}`}
+            >
+              <Zap size={18} aria-hidden="true" /> Quick Marks
+            </Link>
+          )}
         </div>
       </header>
       <SupportPicker store={store} />
       <h2 className="ep-p-h2">Specification points</h2>
       <ul className="ep-p-list">
         {points.map((p) => {
-          const list = findItems({ spec: p.code });
+          const list = findItems({ qualification: t.qualification, spec: p.code });
           const formats = formatsOf(list);
           return (
             <li key={p.code}>
@@ -269,7 +284,7 @@ export function SpecTopic({ store }: { store: Store }) {
                 {list.length > 0 ? (
                   <Link
                     className="ep-btn"
-                    to={`/examprep/practice?spec=${p.code}`}
+                    to={`/examprep/practice?spec=${p.code}${t.qualification === 'j836-r050' ? '' : '&course=' + t.qualification}`}
                     aria-label={`Practise ${p.code} ${p.title}, ${list.length} questions`}
                   >
                     Practise <span className="ep-p-count">{list.length}</span>
@@ -283,6 +298,29 @@ export function SpecTopic({ store }: { store: Store }) {
         })}
       </ul>
     </section>
+  );
+}
+
+/** A short mixed session in which every question marks itself. */
+function QuickMarks({ course }: { course: string }) {
+  const n = findItems({ qualification: course }).filter(marksItself).length;
+  if (!n) return null;
+  return (
+    <Link
+      className="ep-p-row ep-quick"
+      to={`/examprep/practice?set=quick&course=${course}`}
+    >
+      <span className="ep-p-code">
+        <Zap size={22} aria-hidden="true" />
+      </span>
+      <span className="ep-p-main">
+        <strong>Quick Marks</strong>
+        <span className="ep-p-meta">
+          20 mixed questions, marked as soon as you answer. {n} to draw from.
+        </span>
+      </span>
+      <ArrowRight className="ep-p-go" size={22} aria-hidden="true" />
+    </Link>
   );
 }
 

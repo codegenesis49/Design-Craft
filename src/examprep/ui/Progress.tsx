@@ -9,6 +9,7 @@ import {
   Target,
 } from 'lucide-react';
 import {
+  bundled,
   findItems,
   getItem,
   getPaper,
@@ -229,7 +230,7 @@ export function Progress({ store }: { store: Store }) {
                 .map((m, i) => (
                   <li key={i}>
                     <span>
-                      {getPaper(m.paper)?.title ?? m.paper}{' '}
+                      {(getPaper(m.paper) ?? bundled.papers.find((x) => x.id === m.paper))?.title ?? s.mocks[m.paper]?.snapshot?.paper.title ?? m.paper}{' '}
                       <small>
                         ({m.mode === 'exam' ? 'exam mode' : 'practice mode'})
                       </small>

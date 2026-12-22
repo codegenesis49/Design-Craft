@@ -149,7 +149,7 @@ export function applySupport(
   opts: { examples?: boolean } = {},
 ): Item {
   if (level === 'full') {
-    if (item.kind === 'short' && !item.bank)
+    if (item.kind === 'short' && !item.bank && !item.auto)
       return { ...item, bank: shortBank(item) };
     if (item.kind === 'written' && !item.starters)
       return { ...item, starters: startersFor(item) };
@@ -170,8 +170,8 @@ export function applySupport(
     return { ...item, hint: item.hint };
   }
   // Exam conditions: practice-only word banks go; recall is typed.
-  const { hint: _hint, ...rest } = item;
-  void _hint;
+  const { hint: _hint, hints: _hints, ...rest } = item;
+  void [_hint, _hints];
   const bare = rest as Item;
   if (
     bare.kind === 'table' &&
@@ -196,6 +196,7 @@ export const SERIES_LABEL: Record<Paper['series'], string> = {
   independent: 'Independent Practice Paper',
   mock: 'Mock Examination',
   mastery: 'Mastery Challenge',
+  special: 'Specials',
 };
 export const SERIES_ORDER: Paper['series'][] = [
   'guided',
@@ -203,6 +204,7 @@ export const SERIES_ORDER: Paper['series'][] = [
   'independent',
   'mock',
   'mastery',
+  'special',
 ];
 export const DIFFICULTY_LABEL: Record<Paper['difficulty'], string> = {
   foundation: 'Foundation',

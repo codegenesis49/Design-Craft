@@ -14,8 +14,8 @@ import {
   PanelLeftOpen,
   X,
 } from 'lucide-react';
-import type { Item, Outcome } from '../types';
-import { contexts, getItem, getTopic, OCR_FORMATS } from '../bank';
+import type { Context, Item, Outcome } from '../types';
+import { contexts as bankContexts, getItem, getTopic, OCR_FORMATS } from '../bank';
 import { applySupport, type SupportLevel } from '../support';
 import { ReadAloud, speakable } from './Reading';
 import { answered, mark } from '../marking';
@@ -23,11 +23,18 @@ import { ResponseFor } from './Responses';
 import { Feedback } from './Feedback';
 import { Figure } from './Art';
 
-export type Slot = { value: unknown; checked?: boolean };
+export type Slot = {
+  value: unknown;
+  checked?: boolean;
+  v?: number; // question version answered; absent: version 1
+};
 
 export type PlayerProps = {
   title: string;
   ids: string[];
+  /** Fixed copies of the questions and scenarios (papers, previews). */
+  items?: Item[];
+  contexts?: Record<string, Context>;
   mode: 'practice' | 'exam';
   labels?: Record<string, string>; // question numbers, e.g. "10(a)"
   get: (id: string) => Slot | undefined;
@@ -52,20 +59,20 @@ export function Player(p: PlayerProps) {
   const items = useMemo(
     () =>
       p.ids
-        .map(getItem)
+        .map((id) => (p.items ? p.items.find((i) => i.id === id) : getItem(id)))
         .filter((i): i is Item => !!i)
         .map((i) =>
           p.support
             ? applySupport(i, p.support, { examples: !!p.examples })
             : i,
         ),
-    [p.ids, p.support, p.examples],
+    [p.ids, p.items, p.support, p.examples],
   );
   const [index, setIndex] = useState(() =>
     Math.min(p.start ?? 0, items.length - 1),
   );
   const [nav, setNav] = useState(() => window.innerWidth >= 1100);
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState(0); // how many hints are open
   const [scenarioOpen, setScenarioOpen] = useState(true);
   const main = useRef<HTMLElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -92,7 +99,7 @@ export function Player(p: PlayerProps) {
   const showFeedback = exam ? !!p.submitted : !!slot?.checked;
   const outcome = item && showFeedback ? mark(item, value) : null;
   useEffect(() => {
-    setHint(false);
+    setHint(0);
     main.current?.scrollTo?.({ top: 0 });
     main.current
       ?.querySelector<HTMLElement>('.ep-q-prompt')
@@ -101,7 +108,9 @@ export function Player(p: PlayerProps) {
   if (!item) return <p role="status">No questions found.</p>;
   const topic = getTopic(item.topic);
   const format = OCR_FORMATS.find((f) => f.id === item.format);
+  const contexts = p.contexts ?? bankContexts;
   const ctx = item.context ? contexts[item.context] : undefined;
+  const hints = item.hints ?? (item.hint ? [item.hint] : []);
   const prevCtx = index > 0 ? items[index - 1].context : undefined;
   const number = label(item, index);
   const status = (it: Item) => {
@@ -327,17 +336,30 @@ export function Player(p: PlayerProps) {
                 <Figure name={item.figure} />
               </div>
             )}
-            {(!exam || p.support === 'full') && item.hint && !showFeedback && (
+            {item.images?.map((img) => (
+              <div className="ep-figure-box" key={img.src}>
+                <img className="ep-q-image" src={img.src} alt={img.alt} />
+              </div>
+            ))}
+            {(!exam || p.support === 'full') && hints.length > 0 && !showFeedback && (
               <div className="ep-hint">
                 <button
                   className="ep-btn ghost small"
-                  onClick={() => setHint(!hint)}
-                  aria-expanded={hint}
+                  onClick={() => setHint(hint >= hints.length ? 0 : hint + 1)}
+                  aria-expanded={hint > 0}
                 >
                   <Lightbulb size={16} aria-hidden="true" />{' '}
-                  {hint ? 'Hide hint' : 'Show a hint'}
+                  {hint >= hints.length
+                    ? hints.length > 1
+                      ? 'Hide hints'
+                      : 'Hide hint'
+                    : hint
+                      ? 'Show the next hint'
+                      : 'Show a hint'}
                 </button>
-                {hint && <p>{item.hint}</p>}
+                {hints.slice(0, hint).map((h) => (
+                  <p key={h}>{h}</p>
+                ))}
               </div>
             )}
             <ResponseFor

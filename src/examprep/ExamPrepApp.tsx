@@ -19,8 +19,11 @@ import { Progress, Revision } from './ui/Progress';
 import { FlashHome, FlashStudy } from './ui/Flashcards';
 import { ComputerScience } from './ui/ComputerScience';
 import { useEffect } from 'react';
+import { getPaper } from './bank';
 import { useLearning } from '../learning/session';
 import { useFlashcardCatalogue } from './catalogue';
+import { useQuestionBank } from './content/remote';
+import { SecurePaper } from './ui/Secure';
 
 // Full-screen pages: the question player hides the top bar so learners focus.
 const FOCUS = [
@@ -28,6 +31,7 @@ const FOCUS = [
   /^\/examprep\/practice\/?$/,
   /^\/examprep\/mocks\/[^/]+\/sit\/?$/,
   /^\/examprep\/flashcards\/study\/?$/,
+  /^\/examprep\/secure\/[^/]+\/?$/,
 ];
 
 function NotFound() {
@@ -96,6 +100,7 @@ function Pages({ store }: { store: Store }) {
         path="/examprep/mocks/:paper/results"
         element={<MockResults store={store} />}
       />
+      <Route path="/examprep/secure/:paper" element={<SecurePaper store={store} />} />
       <Route
         path="/examprep/flashcards"
         element={<FlashHome store={store} />}
@@ -118,17 +123,23 @@ export default function ExamPrepApp() {
   const csDeck = /^\/examprep\/spec\/j277\/(?:paper1\/)?flashcards/.test(pathname);
   const cs = csDeck || pathname.replace(/\/$/, '') === '/examprep/spec/j277';
   const needsDeck = csDeck || !cs && !['/examprep','/examprep/'].includes(pathname);
+  const bank = useQuestionBank(client);
   const catalogue = useFlashcardCatalogue(needsDeck ? client : null, csDeck ? 'j277' : 'j836-r050');
   const { update } = store;
   useEffect(() => {
     if (pathname === '/examprep' || pathname === '/examprep/') return;
-    const qualification = cs ? 'j277' : 'j836-r050';
+    // A course page belongs to its own course; other pages keep the choice.
+    const course = /^\/examprep\/spec\/([^/]+)/.exec(pathname)?.[1];
+    if (course && course !== 'j277' && course !== 'j836-r050') return;
+    if (bank === 'loading') return;
+    const paper = /^\/examprep\/(?:mocks|secure)\/([^/]+)/.exec(pathname)?.[1];
+    const qualification = cs ? 'j277' : (paper && getPaper(paper)?.qualification) || 'j836-r050';
     if (store.state.qualification !== qualification) update(s => ({ ...s, qualification }));
-  }, [cs, pathname, store.state.qualification, update]);
+  }, [bank, cs, pathname, store.state.qualification, update]);
   const focus = FOCUS.some((r) => r.test(pathname));
   return (
     <Shell store={store} focus={focus}>
-      {needsDeck && catalogue === 'loading' ? (
+      {bank === 'loading' || (needsDeck && catalogue === 'loading') ? (
         <div className="ep-empty" role="status">Loading revision content…</div>
       ) : (
         <>

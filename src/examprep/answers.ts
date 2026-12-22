@@ -257,3 +257,44 @@ export function matchAccepted(
 /** Same answer in different words, e.g. "NAS" and "network attached storage". */
 export const sameAnswer = (a: string, b: string) =>
   canon(a) !== '' && canon(a) === canon(b);
+
+/** Fewest single-letter changes (add, remove, replace or swap neighbours). */
+function edits(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [
+    i,
+    ...Array<number>(b.length).fill(0),
+  ]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(
+        d[i - 1][j] + 1,
+        d[i][j - 1] + 1,
+        d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
+/**
+ * The group a misspelt answer clearly belongs to, or -1. Only for questions
+ * that mark themselves. Short words must be exact, longer ones may have one
+ * mistake (two from ten letters), and an answer that is close to two
+ * different groups is not credited.
+ */
+export function closeGroup(answer: string, groups: string[][]): number {
+  const a = canon(answer);
+  const near = (s: string) => {
+    const t = canon(s);
+    const allowed = t.length >= 10 ? 2 : t.length >= 6 ? 1 : 0;
+    return (
+      allowed > 0 &&
+      Math.abs(a.length - t.length) <= allowed &&
+      edits(a, t) <= allowed
+    );
+  };
+  const hits = groups.flatMap((g, i) => (g.some(near) ? [i] : []));
+  return hits.length === 1 ? hits[0] : -1;
+}

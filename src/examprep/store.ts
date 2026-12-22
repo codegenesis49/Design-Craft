@@ -19,8 +19,23 @@ export type Attempt = {
   source?: Outcome['source'];
 };
 
+/** The paper as it was when the learner started it. */
+export type PaperSnapshot = {
+  paper: import('./types').Paper;
+  items: import('./types').Item[];
+  contexts: Record<string, import('./types').Context>;
+};
+
 export type MockSession = {
   paper: string;
+  /**
+   * Frozen at the start, so editing or unpublishing a question or paper never
+   * changes an attempt. Absent on attempts made before the question bank
+   * moved to the database: those are read against the bundled version 1.
+   */
+  snapshot?: PaperSnapshot;
+  /** Server attempt this came from (protected papers). */
+  attempt?: string;
   mode: 'exam' | 'practice';
   startedAt: string;
   minutes: number | null; // null: no timer

@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { findItems, getItem, getTopic, R050_SPEC } from '../bank';
+import { findItems, getItem, getTopic, specs } from '../bank';
+import { marksItself } from '../marking';
+import { shuffle } from '../support';
 import { rules } from '../insights';
 import { recordAttempt, toggle, type Store } from '../store';
 import type { Item, TopicStyle } from '../types';
@@ -40,6 +42,9 @@ const sortPaper = (list: Item[]) =>
       a.difficulty - b.difficulty,
   );
 
+/** Questions in one Quick Marks session. */
+const QUICK = 20;
+
 export function Practice({ store }: { store: Store }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -51,12 +56,20 @@ export function Practice({ store }: { store: Store }) {
   const set = params.get('set');
   const kind = params.get('kind') ?? undefined;
   const spec = params.get('spec') ?? undefined;
-  const support =
+  // Older links have no course; every topic knows its own.
+  const course =
+    params.get('course') ??
+    (topic ? getTopic(topic)?.qualification : undefined) ??
+    'j836-r050';
+  const quick = set === 'quick';
+  const wanted =
     (['full', 'reduced', 'none'] as const).find(
       (l) => l === params.get('support'),
     ) ??
     s.settings.practiceSupport ??
     'reduced';
+  // Quick Marks keeps the word banks a question needs to mark itself fairly.
+  const support = quick && wanted === 'none' ? 'reduced' : wanted;
   const ids = useMemo(() => {
     if (params.get('ids'))
       return params
@@ -68,7 +81,7 @@ export function Practice({ store }: { store: Store }) {
     let list = rule
       ? findItems({ ...rule.practice.filter, qualification: 'j836-r050' })
       : findItems({
-          qualification: 'j836-r050',
+          qualification: course,
           topic,
           subtopic: sub,
           style,
@@ -85,6 +98,17 @@ export function Practice({ store }: { store: Store }) {
           s.flags.includes(i.id)
         );
       });
+    if (quick) {
+      // New questions first, then the ones with marks still to win.
+      const rank = (i: Item) => {
+        const last = s.attempts[i.id]?.slice(-1)[0];
+        return !last ? 0 : last.score < last.max ? 1 : 2;
+      };
+      return shuffle(list.filter(marksItself), new Date().toISOString())
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, QUICK)
+        .map((i) => i.id);
+    }
     // A spec-point session runs like a paper: Section A recall first, then
     // the scenario questions with their parts kept together.
     if (spec) return sortPaper(list).map((i) => i.id);
@@ -93,8 +117,10 @@ export function Practice({ store }: { store: Store }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
   const t = topic ? getTopic(topic) : undefined;
-  const specPoint = spec ? R050_SPEC.find((x) => x.code === spec) : undefined;
-  const title = specPoint
+  const specPoint = spec ? specs.find((x) => x.course === course && x.code === spec) : undefined;
+  const title = quick
+    ? `Quick Marks${t ? ' · ' + t.code : ''}`
+    : specPoint
     ? `${specPoint.code} ${specPoint.title}`
     : tag
       ? (rules.find((r) => r.tag === tag)?.title ?? 'Targeted practice')
@@ -104,11 +130,13 @@ export function Practice({ store }: { store: Store }) {
           ? 'Practical questions'
           : 'Practice';
   const back = specPoint
-    ? `/examprep/spec/j836-r050/${'r050-' + specPoint.topic.toLowerCase()}`
+    ? `/examprep/spec/${course}/${getItem(ids[0])?.topic ?? ''}`
     : topic
-      ? `/examprep/spec/j836-r050/${topic}`
+      ? `/examprep/spec/${course}/${topic}`
       : tag
         ? '/examprep/revision'
+        : quick
+          ? `/examprep/spec/${course}`
         : '/examprep';
   if (!ids.length)
     return (
@@ -124,9 +152,16 @@ export function Practice({ store }: { store: Store }) {
         </Link>
       </div>
     );
+  // An answer to an earlier version of a question is kept until the learner
+  // answers again, but never shown or marked against the new wording.
+  const versionOf = (id: string) => getItem(id)?.version ?? 1;
+  const saved = (id: string) => {
+    const slot = s.responses[id] as Slot | undefined;
+    return slot && (slot.v ?? 1) === versionOf(id) ? slot : undefined;
+  };
   const firstOpen = Math.max(
     0,
-    ids.findIndex((id) => !(s.responses[id] as Slot | undefined)?.checked),
+    ids.findIndex((id) => !saved(id)?.checked),
   );
   return (
     <Player
@@ -137,11 +172,14 @@ export function Practice({ store }: { store: Store }) {
       support={support}
       examples
       start={firstOpen}
-      get={(id) => s.responses[id] as Slot | undefined}
+      get={saved}
       set={(id, slot) =>
         store.update((st) => ({
           ...st,
-          responses: { ...st.responses, [id]: slot },
+          responses: {
+            ...st.responses,
+            [id]: versionOf(id) > 1 ? { ...slot, v: versionOf(id) } : slot,
+          },
         }))
       }
       onChecked={(id, o) =>

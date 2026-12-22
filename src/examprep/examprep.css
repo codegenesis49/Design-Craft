@@ -1504,6 +1504,14 @@ button.ep-step:hover {
   margin: 0 auto;
   color: var(--ep-ink);
 }
+.ep-quick {
+  margin-bottom: 1em;
+}
+.ep-cell-select {
+  width: 100%;
+  min-width: 13em;
+  min-height: 44px;
+}
 .ep-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
@@ -3956,4 +3964,11 @@ div.ep-fc-inner {
 }
 .ep-fc-opt .ep-seg button {
   white-space: nowrap;
+}
+
+.ep-q-image {
+  display: block;
+  max-width: 100%;
+  max-height: 26em;
+  margin: 0 auto;
 }

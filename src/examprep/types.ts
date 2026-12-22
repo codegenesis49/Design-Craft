@@ -97,6 +97,12 @@ type ItemBase = {
   format?: OcrFormatId;
   section?: Section;
   status?: ItemStatus;
+  // Set on questions that come from the database (content/map.ts).
+  unit?: string; // unit or paper, e.g. j277-p1
+  version?: number; // absent: version 1, as bundled with the app
+  hints?: string[]; // several guided hints, shown one at a time
+  images?: { src: string; alt: string }[];
+  visibility?: 'protected'; // exam use only; never in topic practice
 };
 
 export type CommandWord =
@@ -119,7 +125,9 @@ export type FigureName =
   | 'community-centre'
   | 'wireframe-symbols'
   | 'library-poster'
-  | 'kiosk-flowchart';
+  | 'kiosk-flowchart'
+  | 'starlight-tools'
+  | 'starlight-flowchart';
 
 export type ChoiceItem = ItemBase & {
   kind: 'choice';
@@ -158,6 +166,8 @@ export type ShortItem = ItemBase & {
   reject?: string[];
   /** Only exact (normalised) answers; no filler words around them. */
   strict?: boolean;
+  /** Every correct answer is listed, so anything else is wrong: no self-review. */
+  auto?: boolean;
   /** Guided support: a word bank of answers and distractors. */
   bank?: string[];
   why: string;
@@ -176,6 +186,12 @@ export type TableItem = ItemBase & {
   rows: Cell[][];
   bank?: string[]; // word bank (may include distractors)
   reuse?: boolean; // tokens can be used more than once
+  /**
+   * Columns answered from a drop-down list, by column number. Used for
+   * justifications that mark themselves: the choice earns its mark only when
+   * the word-bank answers before it in the row are right.
+   */
+  choices?: Record<number, string[]>;
   traps?: Record<string, string>; // token -> misconception tag
   example?: boolean; // guided support: first row completed as an example
   recall?: boolean; // exam conditions: no word bank, answers are typed
@@ -260,7 +276,8 @@ export type PaperSeries =
   | 'intermediate'
   | 'independent'
   | 'mock'
-  | 'mastery';
+  | 'mastery'
+  | 'special';
 
 export type Paper = {
   id: string;
@@ -283,6 +300,13 @@ export type Paper = {
     items: string[];
   }[];
   source: string;
+  version?: number;
+  /** Question numbers set in the paper builder, e.g. { id: '4(a)' }. */
+  numbering?: Record<string, string>;
+  /** Protected papers are sat on the server; sections stay empty here. */
+  visibility?: 'protected';
+  feedback?: 'after_submission' | 'on_release';
+  count?: number;
 };
 
 // ---------------------------------------------------------------- responses

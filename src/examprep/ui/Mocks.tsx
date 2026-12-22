@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -12,13 +12,20 @@ import {
   PenSquare,
   Send,
 } from 'lucide-react';
-import { getItem, getPaper, papers, contexts } from '../bank';
+import { bundled, contexts, getItem, getPaper } from '../bank';
 import { answered, mark } from '../marking';
-import { recordAttempt, toggle, type MockSession, type Store } from '../store';
+import {
+  recordAttempt,
+  toggle,
+  type MockSession,
+  type PaperSnapshot,
+  type Store,
+} from '../store';
 import type { Item, Paper } from '../types';
 import { Player, type Slot } from './Player';
 import { PaperLevels, paperMarks } from './Papers';
 import {
+  applySupport,
   SUPPORT_DETAIL,
   SUPPORT_LABEL,
   paperItem,
@@ -27,12 +34,52 @@ import {
 import { Countdown } from './Timer';
 
 const paperIds = (p: Paper) => p.sections.flatMap((s) => s.items);
-function labels(p: Paper) {
+
+/** Copies everything a paper needs, so an attempt never changes later. */
+export function snapshotPaper(p: Paper): PaperSnapshot {
+  const items = paperIds(p).flatMap((id) => paperItem(p, id) ?? []);
+  const used = new Set([
+    ...items.map((i) => i.context),
+    ...p.sections.map((s) => s.context),
+  ]);
+  return {
+    paper: p,
+    items,
+    contexts: Object.fromEntries(
+      Object.entries(contexts).filter(([id]) => used.has(id)),
+    ),
+  };
+}
+
+/** The paper an attempt was started on (see MockSession.snapshot). */
+export function attemptPaper(
+  id: string,
+  session?: MockSession,
+): PaperSnapshot | null {
+  if (session?.snapshot) return session.snapshot;
+  const p = bundled.papers.find((x) => x.id === id);
+  if (!p) return null;
+  return {
+    paper: p,
+    items: paperIds(p).map((x) =>
+      applySupport(bundled.items.find((i) => i.id === x)!, p.support, {
+        examples: false,
+      }),
+    ),
+    contexts: bundled.contexts,
+  };
+}
+
+/** Question numbers: set in the paper builder, or from the question groups. */
+export function labels(p: Paper, items: Item[]) {
+  if (p.numbering && paperIds(p).every((id) => p.numbering![id]))
+    return p.numbering;
+  const get = (id: string) => items.find((i) => i.id === id);
   const out: Record<string, string> = {};
   let n = 0;
   let last = '';
   for (const id of paperIds(p)) {
-    const it = paperItem(p, id)!;
+    const it = get(id)!;
     if (it.group) {
       out[id] = it.group + (it.part ?? '');
     } else {
@@ -43,9 +90,9 @@ function labels(p: Paper) {
     last = it.group ?? '';
   }
   // Papers without groups (the tool library) are numbered 1..30.
-  if (!paperIds(p).some((id) => getItem(id)?.group))
+  if (!paperIds(p).some((id) => get(id)?.group))
     paperIds(p).forEach((id, i) => (out[id] = String(i + 1)));
-  return out;
+  return { ...out, ...p.numbering };
 }
 
 export function MockList({ store }: { store: Store }) {
@@ -56,8 +103,8 @@ export function MockList({ store }: { store: Store }) {
         <p className="ep-overline">Full papers</p>
         <h1>Full practice papers</h1>
         <p>
-          Each paper is 70 marks with a suggested time of 1 hour 30 minutes,
-          like the real R050 exam. Work up through the levels.
+          The R050 papers are 70 marks with a suggested time of 1 hour 30
+          minutes, like the real exam. Work up through the levels.
         </p>
       </div>
       <PaperLevels store={store} />
@@ -70,8 +117,11 @@ export function MockStart({ store }: { store: Store }) {
   const p = getPaper(paper);
   const navigate = useNavigate();
   const [mode, setMode] = useState<'exam' | 'practice'>('exam');
-  const [minutes, setMinutes] = useState<number | null>(90);
+  const time = p?.minutes ?? 90;
+  const [minutes, setMinutes] = useState<number | null>(time);
   if (!p) return <p>Paper not found.</p>;
+  if (p.visibility === 'protected')
+    return <Navigate replace to={`/examprep/secure/${p.id}`} />;
   // Mock and Mastery papers keep answers back until the paper is finished.
   const examOnly = p.series === 'mock' || p.series === 'mastery';
   const marks = paperMarks(p);
@@ -87,6 +137,7 @@ export function MockStart({ store }: { store: Store }) {
       return;
     const session: MockSession = {
       paper: p.id,
+      snapshot: snapshotPaper(p),
       mode: examOnly ? 'exam' : mode,
       startedAt: new Date().toISOString(),
       minutes,
@@ -165,9 +216,9 @@ export function MockStart({ store }: { store: Store }) {
         <legend>Timer</legend>
         <div className="ep-seg wide">
           {[
-            [90, 'Standard · 90 min'],
-            [113, '25% extra · 113 min'],
-            [135, '50% extra · 135 min'],
+            [time, `Standard · ${time} min`],
+            [Math.ceil(time * 1.25), `25% extra · ${Math.ceil(time * 1.25)} min`],
+            [Math.ceil(time * 1.5), `50% extra · ${Math.ceil(time * 1.5)} min`],
             [null, 'No timer'],
           ].map(([m, l]) => (
             <button
@@ -193,17 +244,23 @@ export function MockStart({ store }: { store: Store }) {
 
 export function MockSit({ store }: { store: Store }) {
   const { paper = '' } = useParams();
-  const p = getPaper(paper);
   const navigate = useNavigate();
   const session = store.state.mocks[paper];
+  const snap = useMemo(
+    () => (session ? attemptPaper(paper, session) : null),
+    // The questions are fixed for the whole sitting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paper, session?.startedAt],
+  );
+  const p = snap?.paper;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const ids = useMemo(() => (p ? paperIds(p) : []), [p]);
-  const lbl = useMemo(() => (p ? labels(p) : {}), [p]);
+  const lbl = useMemo(() => (snap ? labels(snap.paper, snap.items) : {}), [snap]);
   useEffect(() => {
     if (!session) navigate(`/examprep/mocks/${paper}`, { replace: true });
   }, [session, paper, navigate]);
-  if (!p || !session) return null;
-  const items = ids.map((id) => paperItem(p!, id)) as Item[];
+  if (!p || !session || !snap) return null;
+  const items = snap.items;
   const exam = session.mode === 'exam';
   const submitted = !!session.submittedAt;
   const unanswered = items.filter(
@@ -266,6 +323,8 @@ export function MockSit({ store }: { store: Store }) {
       <Player
         title={`${paperName(p)} · ${p.title}${exam ? '' : ' · practice mode'}`}
         ids={ids}
+        items={items}
+        contexts={snap.contexts}
         support={p.support}
         mode={exam ? 'exam' : 'practice'}
         labels={lbl}
@@ -315,7 +374,7 @@ export function MockSit({ store }: { store: Store }) {
   );
 }
 
-function ConfirmSubmit({
+export function ConfirmSubmit({
   unanswered,
   flagged,
   onCancel,
@@ -373,20 +432,25 @@ function ConfirmSubmit({
 
 export function MockResults({ store }: { store: Store }) {
   const { paper = '' } = useParams();
-  const p = getPaper(paper);
   const navigate = useNavigate();
   const session = store.state.mocks[paper];
+  const snap = useMemo(
+    () => (session ? attemptPaper(paper, session) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paper, session?.startedAt],
+  );
+  const p = snap?.paper;
   const [review, setReview] = useState<number | null>(null);
-  if (!p || !session?.submittedAt)
+  if (!p || !snap || !session?.submittedAt)
     return (
       <p>
         No submitted paper. <Link to="/examprep/mocks">Back to papers</Link>
       </p>
     );
   const ids = paperIds(p);
-  const lbl = labels(p);
+  const lbl = labels(p, snap.items);
   const rows = ids.map((id) => {
-    const it = paperItem(p, id)!;
+    const it = snap.items.find((i) => i.id === id)!;
     return {
       it,
       o: mark(it, (session.responses[id] as Slot | undefined)?.value),
@@ -405,6 +469,8 @@ export function MockResults({ store }: { store: Store }) {
         title={`${paperName(p)} · review`}
         support={p.support}
         ids={ids}
+        items={snap.items}
+        contexts={snap.contexts}
         mode="exam"
         labels={lbl}
         start={review}
@@ -471,7 +537,7 @@ export function MockResults({ store }: { store: Store }) {
               {sec.context && (
                 <span className="ep-muted small">
                   {' '}
-                  · {contexts[sec.context]?.title}
+                  · {snap.contexts[sec.context]?.title}
                 </span>
               )}
               <span className="ep-right">
@@ -511,12 +577,14 @@ export function MockResults({ store }: { store: Store }) {
         );
       })}
       <div className="ep-row">
-        <button
-          className="ep-btn"
-          onClick={() => navigate(`/examprep/mocks/${p.id}`)}
-        >
-          Try this paper again
-        </button>
+        {getPaper(p.id) && (
+          <button
+            className="ep-btn"
+            onClick={() => navigate(`/examprep/mocks/${p.id}`)}
+          >
+            Try this paper again
+          </button>
+        )}
         <Link className="ep-btn" to="/examprep/revision">
           See targeted revision
         </Link>
