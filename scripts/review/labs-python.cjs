@@ -30,15 +30,15 @@ const { chromium } = require('playwright-core');
   await p.goto(base + '#/codecraft');
   await p.evaluate(() => localStorage.clear());
   await p.reload();
-  await p.getByRole('heading', { name: 'Python challenges' }).waitFor();
+  await p.getByRole('link', { name: 'Start the first lesson' }).waitFor();
   await p.screenshot({ path: `${shots}/py-01-hub.png` });
 
   await p.goto(base + '#/codecraft/challenge/pass-or-fail');
-  await p.getByRole('button', { name: 'Show a hint' }).click();
+  await p.getByRole('button', { name: 'Hint' }).click();
   await type('mark = int(input("Enter the mark: "))\nif mark >= 50:\n    print("Pass")\nelse:\n    print("Fail")\n');
   await p.getByRole('button', { name: 'Run', exact: true }).click();
   // input() waits: the console asks, we answer.
-  const box = p.locator('#cx-in');
+  const box = p.locator('.cx-input input');
   await box.waitFor({ timeout: 60000 });
   await box.fill('64');
   await p.keyboard.press('Enter');
@@ -52,25 +52,25 @@ const { chromium } = require('playwright-core');
   const vars = await p.locator('.cx-vars').innerText();
   if (!vars.includes('64')) fail('step-through variables: ' + vars);
   await p.screenshot({ path: `${shots}/py-02-challenge-run.png` });
-  await p.getByRole('button', { name: 'Test my code' }).click();
-  await p.locator('.lx-score').waitFor({ timeout: 30000 });
-  const score = await p.locator('.lx-score').innerText();
+  await p.getByRole('button', { name: 'Check my code' }).click();
+  await p.locator('.cx-results h2 small').waitFor({ timeout: 30000 });
+  const score = await p.locator('.cx-results h2 small').innerText();
   if (!score.includes('4 / 4')) fail('score ' + score);
   await p.screenshot({ path: `${shots}/py-03-challenge-tested.png` });
 
   // A wrong boundary shows which test failed and why.
   await type('mark = int(input("Enter the mark: "))\nif mark > 50:\n    print("Pass")\nelse:\n    print("Fail")\n');
-  await p.getByRole('button', { name: 'Test my code' }).click();
-  await p.waitForFunction(() => document.querySelector('.lx-score')?.textContent?.includes('3 / 4'), null, { timeout: 30000 });
-  if (!(await p.locator('.cx-tests li.fail').count())) fail('no failing test shown');
+  await p.getByRole('button', { name: 'Check my code' }).click();
+  await p.waitForFunction(() => document.querySelector('.cx-results h2 small')?.textContent?.includes('3 / 4'), null, { timeout: 30000 });
+  if (!(await p.locator('.cx-results li.fail').count())) fail('no failing test shown');
   await p.screenshot({ path: `${shots}/py-04-boundary-feedback.png` });
 
   // Free editor with a friendly error.
   await p.goto(base + '#/codecraft/python');
   await type('age = input("Age? ")\nprint(age + 1)\n');
   await p.getByRole('button', { name: 'Run', exact: true }).click();
-  await p.locator('#cx-in').waitFor({ timeout: 60000 });
-  await p.locator('#cx-in').fill('13');
+  await p.locator('.cx-input input').waitFor({ timeout: 60000 });
+  await p.locator('.cx-input input').fill('13');
   await p.keyboard.press('Enter');
   await p.locator('.cx-error').waitFor({ timeout: 20000 });
   if (!(await p.locator('.cx-error').innerText()).includes('mixed text and a number')) fail('friendly error missing');

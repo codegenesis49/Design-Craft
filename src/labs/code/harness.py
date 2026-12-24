@@ -68,7 +68,14 @@ def _print(*args, sep=' ', end='\n', **_kw):
     S.out += 1
     if S.out > S.max_out:
         raise _Stop('Too much output: stopped after %d lines.' % S.max_out)
-    _emit('print', text=sep.join(str(a) for a in args) + ('' if end == '\n' else end))
+    sep = ' ' if sep is None else sep
+    end = '\n' if end is None else end
+    text = sep.join(str(a) for a in args)
+    # 'join' means the next print carries on along the same line.
+    if end.endswith('\n'):
+        _emit('print', text=text + end[:-1])
+    else:
+        _emit('print', text=text + end, join=True)
 
 def _input(prompt=''):
     if prompt:

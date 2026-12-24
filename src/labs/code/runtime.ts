@@ -31,6 +31,8 @@ export type PyEvent = {
   action?: string;
   /** A print event that is the prompt of input(). */
   prompt?: boolean;
+  /** print(..., end="") was used, so the next output carries on along this line. */
+  join?: boolean;
 };
 
 export type PyResult = {
@@ -69,6 +71,9 @@ export type RunConfig = {
 
 let worker: Worker | null = null;
 let ready: Promise<void> | null = null;
+let started = false;
+/** True once Python has loaded, so the first run can say it is starting. */
+export const pythonReady = () => started;
 let seq = 0;
 const pending = new Map<number, (r: PyResult) => void>();
 
@@ -79,7 +84,10 @@ function boot() {
   ready = new Promise<void>((resolve, reject) => {
     w.onmessage = (e) => {
       const m = e.data;
-      if (m.type === 'ready') resolve();
+      if (m.type === 'ready') {
+        started = true;
+        resolve();
+      }
       else if (m.type === 'failed') reject(new Error(m.message));
       else if (m.type === 'result') {
         pending.get(m.id)?.(m.result);
@@ -101,12 +109,23 @@ function restart() {
   worker?.terminate();
   worker = null;
   ready = null;
+  started = false;
   for (const [, done] of pending) done({ events: [], error: { type: 'Timeout', message: 'Stopped', line: null }, stopped: null, features: null, time: 0 });
   pending.clear();
 }
 
 export async function runPython(code: string, cfg: RunConfig = {}, timeoutMs = 6000): Promise<PyResult> {
-  await boot();
+  try {
+    await boot();
+  } catch {
+    return {
+      events: [],
+      error: { type: 'Python did not load', message: 'Check your internet connection, then press Run again.', line: null },
+      stopped: null,
+      features: null,
+      time: 0,
+    };
+  }
   const id = ++seq;
   return new Promise<PyResult>((resolve) => {
     const timer = setTimeout(() => {
