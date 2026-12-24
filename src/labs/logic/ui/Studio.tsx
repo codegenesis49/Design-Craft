@@ -256,7 +256,9 @@ export function Studio({
     if (!t) return;
     const { w, h } = size(item.type);
     const colX = t.kind === 'gate' ? 252 : t.kind === 'output' ? 480 : 24;
-    const same = circuit.nodes.filter((n) => COMPONENTS[n.type]?.kind === t.kind).length;
+    // Switches and sensors share the left column, so count them together.
+    const column = (kind?: string) => (kind === 'gate' || kind === 'output' ? kind : 'source');
+    const same = circuit.nodes.filter((n) => column(COMPONENTS[n.type]?.kind) === column(t.kind)).length;
     const base: GraphNode = { id: uid(item.type.slice(0, 2)), type: item.type, x: 0, y: 0, label: item.label };
     const pos = at ? { x: at.x - w / 2, y: at.y - h / 2 } : { x: colX + (t.kind === 'gate' ? (same % 2) * 110 : 0), y: 40 + ((same * 90) % 400) };
     const props: GraphNode['props'] = {};

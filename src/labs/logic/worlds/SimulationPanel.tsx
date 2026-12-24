@@ -67,7 +67,7 @@ export const SimulationPanel = memo(function SimulationPanel({
       <div className="lg-sim-scene">
         <Scene state={frame.state} outputs={frame.outputs} cond={readings.conditions} uses={uses} hideOutputs={hideOutputs} reduced={reduced} />
         {notice && (
-          <p className="lg-sim-notice" role="status">
+          <p className={`lg-sim-notice${store.def.noticeAt === 'top' ? ' top' : ''}`} role="status">
             {notice}
           </p>
         )}

@@ -215,3 +215,30 @@
 .ws-zzz text:nth-child(3) { animation-delay: 0.8s; }
 @keyframes ws-zzz { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ws-zzz text { animation: none; } }
+
+/* story scenes: traffic light, zebra crossing, train barrier, castle door */
+.ws-bigtl { fill: #374151; transition: fill 0.12s; }
+.ws-bigtl.red.on { fill: #ff3b30; filter: drop-shadow(0 0 12px #ff3b30); }
+.ws-bigtl.amber.on { fill: #ffb020; filter: drop-shadow(0 0 12px #ffb020); }
+.ws-bigtl.green.on { fill: #22e06a; filter: drop-shadow(0 0 12px #22e06a); }
+.ws-carpad { fill: rgba(148, 163, 184, 0.25); stroke: #cbd5e1; stroke-width: 3; stroke-dasharray: 9 7; transition: fill 0.2s; }
+.ws-carpad.on { fill: rgba(245, 158, 11, 0.45); stroke: #f59e0b; }
+.ws-boxtitle { font: 800 15px Inter, system-ui, sans-serif; fill: #f8fafc; }
+.ws-boxnote { font: 700 14px Inter, system-ui, sans-serif; fill: #fde68a; }
+.ws-step { fill: #334155; }
+.ws-step.on { fill: #7c3aed; stroke: #ddd6fe; stroke-width: 3; }
+.ws-steptext { font: 800 14px Inter, system-ui, sans-serif; fill: #f8fafc; }
+.ws-pad { fill: #94a3b8; stroke: #475569; stroke-width: 2.5; transition: fill 0.2s; }
+.ws-pad.on { fill: #f59e0b; stroke: #b45309; }
+.ws-beacon { fill: #fcd9a0; stroke: #b45309; stroke-width: 3; }
+.ws-beacon.on { fill: #ff9f0a; }
+.ws-beaconglow { fill: rgba(255, 190, 60, 0.45); }
+.ws-stud { fill: #64748b; }
+.ws-stud.on { fill: #ffb020; filter: drop-shadow(0 0 6px #ffb020); }
+.ws-ambulance { font: 800 11px Inter, system-ui, sans-serif; fill: #b91c1c; }
+.ws-warnlamp { fill: #450a0a; }
+.ws-warnlamp.on { fill: #ff3b30; filter: drop-shadow(0 0 8px #ff3b30); }
+.ws-stone { fill: #d6d3d1; stroke: #57534e; stroke-width: 2.5; }
+.ws-stone.on { fill: #fde047; stroke: #ca8a04; }
+.ws-stoneglow { fill: rgba(253, 224, 71, 0.45); }
+.ws-stoneletter { font: 800 24px Inter, system-ui, sans-serif; fill: #ffffff; paint-order: stroke; stroke: #3b3355; stroke-width: 5px; }
