@@ -1,15 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   ArrowLeft,
-  Clock,
   Copy,
   Download,
   Lock,
   LockOpen,
   Maximize2,
   Minimize2,
+  Music,
   Pause,
   Play,
   SkipForward,
@@ -27,10 +27,121 @@ import {
   usePoll,
 } from './api';
 import { AnswerTiles } from './Tiles';
+import { AnswerBars, Board, Podium, TimerRing } from './Stage';
+import { Critter } from './Critter';
+import Confetti from '../celebrate/Confetti';
+import { FlameIcon } from '../celebrate/StreakFlame';
+import { SoundButton, useSound } from '../celebrate/useSound';
+import { startTune } from '../celebrate/sound';
+import { classRuns } from '../celebrate/streak';
 import './live.css';
 
 export function joinLink(pin: string) {
   return `${window.location.origin}${window.location.pathname}#/join-game?pin=${pin}`;
+}
+
+type Runs = ReturnType<typeof classRuns>;
+
+/** Works out streaks from the answers the server has already marked. */
+function useRuns(client: SupabaseClient | null, id: string, data?: HostState) {
+  const [found, setFound] = useState<{ index: number; runs: Runs } | null>(null);
+  const index = data?.index ?? -1;
+  const marked =
+    data?.state === 'answer_revealed' || data?.state === 'leaderboard';
+  useEffect(() => {
+    if (!marked) return;
+    let active = true;
+    live<Report>(client, 'report', { game_id: id })
+      .then((r) => {
+        if (active)
+          setFound({ index, runs: classRuns(r.responses_by_player, index) });
+      })
+      // Streaks are an extra: the game carries on without them.
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [client, id, index, marked]);
+  return marked && found?.index === index ? found.runs : null;
+}
+
+/** Plays the right sound as the game moves on, and the tune behind it. */
+function useGameSound(
+  data: HostState | undefined,
+  seconds: number | null,
+  sound: ReturnType<typeof useSound>,
+  music: boolean,
+) {
+  const { play, on } = sound;
+  const seen = useRef<{ moment: string; players: number } | null>(null);
+  const moment = data ? `${data.state} ${data.index}` : '';
+  const players = data?.players.length ?? 0;
+  const everyone =
+    data?.state === 'question_open' && players > 0 && data.answers >= players;
+  useEffect(() => {
+    if (!moment) return;
+    const before = seen.current;
+    seen.current = { moment, players };
+    // Nothing for what was already on screen when the page opened.
+    if (!before) return;
+    if (before.moment !== moment) {
+      if (moment.startsWith('question_open')) play('go');
+      if (moment.startsWith('answer_revealed')) play('reveal');
+      if (moment.startsWith('leaderboard')) play('whoosh');
+    } else if (moment.startsWith('lobby') && players > before.players)
+      play('pop', players);
+  }, [moment, players, play]);
+  useEffect(() => {
+    if (everyone) play('allin');
+  }, [everyone, play]);
+  const closing =
+    data?.state === 'question_open' &&
+    seconds !== null &&
+    seconds > 0 &&
+    seconds <= 5
+      ? seconds
+      : 0;
+  useEffect(() => {
+    if (closing) play('tick');
+  }, [closing, play]);
+
+  const tune =
+    data?.state === 'lobby'
+      ? 'lobby'
+      : data?.state === 'question_open'
+        ? 'question'
+        : null;
+  const playing = useRef<ReturnType<typeof startTune> | null>(null);
+  useEffect(() => {
+    if (!tune || !on || !music) return;
+    const t = startTune(tune);
+    playing.current = t;
+    return () => {
+      t.stop();
+      playing.current = null;
+    };
+  }, [tune, on, music, data?.index]);
+  useEffect(() => playing.current?.hurry(closing > 0), [closing]);
+}
+
+function useMusic() {
+  const key = 'itcraft.music.host';
+  const [music, setMusic] = useState(() => {
+    try {
+      return localStorage.getItem(key) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  function toggle() {
+    setMusic(!music);
+    try {
+      localStorage.setItem(key, music ? 'off' : 'on');
+    } catch {
+      /* The choice still holds until the page closes. */
+    }
+  }
+  return [music, toggle] as const;
 }
 
 export function HostGame({
@@ -45,6 +156,12 @@ export function HostGame({
     1500,
   );
   const [present, setPresent] = useState(false);
+  useEffect(() => {
+    // Escape leaves the browser's full screen, so leave ours with it.
+    const change = () => !document.fullscreenElement && setPresent(false);
+    document.addEventListener('fullscreenchange', change);
+    return () => document.removeEventListener('fullscreenchange', change);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
@@ -54,6 +171,24 @@ export function HostGame({
       : null,
     data?.paused,
   );
+  const sound = useSound('host');
+  const [music, toggleMusic] = useMusic();
+  const runs = useRuns(client, id, data);
+  useGameSound(data, seconds, sound, music);
+  // 3, 2, 1 before the first question. The server's clock for that question
+  // starts only when the count ends, so nobody loses answering time.
+  const [count, setCount] = useState(0);
+  const { play } = sound;
+  useEffect(() => {
+    if (!count) return;
+    play('count');
+    const t = window.setTimeout(() => {
+      if (count === 1) void act('next').finally(() => setCount(0));
+      else setCount(count - 1);
+    }, 800);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count, play]);
   async function act(action: string, extra: object = {}) {
     setBusy(true);
     setProblem('');
@@ -99,8 +234,8 @@ export function HostGame({
           <button
             type="button"
             className="primary"
-            disabled={busy || !data.players.length}
-            onClick={() => void act('next')}
+            disabled={busy || count > 0 || !data.players.length}
+            onClick={() => setCount(3)}
           >
             <Play size={16} /> Start game
           </button>
@@ -205,22 +340,29 @@ export function HostGame({
             Question {data.index + 1} of {data.total}
           </span>
         )}
-        {seconds !== null && (
-          <span className="host-timer" aria-label={`${seconds} seconds left`}>
-            <Clock size={18} /> {seconds}s
-          </span>
-        )}
-        {data.state !== 'lobby' && data.state !== 'completed' && (
-          <span>
-            {data.answers} of {data.players.length} answered
-          </span>
-        )}
         <span className="pin-small">PIN {data.pin}</span>
+        <SoundButton sound={sound} className="host-chip" />
+        <button
+          type="button"
+          className="host-chip"
+          aria-pressed={music}
+          disabled={!sound.on}
+          onClick={toggleMusic}
+        >
+          <Music size={18} aria-hidden="true" /> Music {music ? 'on' : 'off'}
+        </button>
         <button
           type="button"
           className="icon-btn"
           aria-label={present ? 'Exit full screen' : 'Full screen'}
-          onClick={() => setPresent(!present)}
+          onClick={() => {
+            setPresent(!present);
+            // The stage fills the window even where this is not allowed.
+            if (!present)
+              void document.documentElement.requestFullscreen?.().catch(() => undefined);
+            else if (document.fullscreenElement)
+              void document.exitFullscreen().catch(() => undefined);
+          }}
         >
           {present ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
         </button>
@@ -231,8 +373,14 @@ export function HostGame({
         </p>
       )}
       {problem && <p role="alert">{problem}</p>}
+      {count > 0 && (
+        <div className="host-count" role="status" aria-label={`Starting in ${count}`}>
+          <p>Get ready!</p>
+          <b key={count}>{count}</b>
+        </div>
+      )}
       {data.state === 'lobby' ? (
-        <div className="host-lobby">
+        <div className="host-lobby" hidden={count > 0}>
           <div className="join-box">
             <p>
               Go to <b>{window.location.host || 'itcraftlab.uk'}/#/join-game</b>{' '}
@@ -260,6 +408,7 @@ export function HostGame({
             <ul className="player-cards">
               {data.players.map((p) => (
                 <li key={p.id} data-offline={!p.connected || undefined}>
+                  <Critter name={p.nickname} size={44} />
                   {p.nickname}
                   <button
                     type="button"
@@ -280,7 +429,8 @@ export function HostGame({
       ) : data.state === 'completed' ? (
         <div className="host-final">
           <h1>Game complete</h1>
-          <Podium standings={data.leaderboard} />
+          <Podium standings={data.leaderboard} play={play} />
+          {data.leaderboard.length > 0 && <Confetti pieces={160} delay={2100} />}
           <Link
             className="action primary"
             to={'/teacher/itcraft-live/report/' + id}
@@ -291,7 +441,11 @@ export function HostGame({
       ) : data.state === 'leaderboard' ? (
         <div className="host-board">
           <h1>Leaderboard</h1>
-          <Standings rows={data.leaderboard} />
+          <Board
+            key={`${data.index} ${!!runs}`}
+            rows={data.leaderboard}
+            runs={runs}
+          />
           <label className="checkline">
             <input
               type="checkbox"
@@ -305,19 +459,42 @@ export function HostGame({
         </div>
       ) : (
         q && (
-          <div className="host-question">
-            <h1>{q.text}</h1>
+          <div className="host-question" key={data.index}>
+            <div className="host-ask">
+              <TimerRing
+                seconds={seconds}
+                limit={data.settings.time_limit}
+                paused={data.paused}
+              />
+              <h1>{q.text}</h1>
+              <span
+                className="host-answered"
+                data-all={
+                  (data.players.length > 0 &&
+                    data.answers >= data.players.length) ||
+                  undefined
+                }
+              >
+                <b key={data.answers}>{data.answers}</b>
+                <span>
+                  {data.answers} of {data.players.length} answered
+                </span>
+              </span>
+            </div>
             {q.code && <pre className="live-code">{q.code}</pre>}
+            {data.state === 'answer_revealed' && (
+              <AnswerBars counts={data.distribution} correct={q.correct} />
+            )}
             <AnswerTiles
               options={q.options}
               correct={data.state === 'answer_revealed' ? q.correct : undefined}
-              counts={
-                data.state === 'answer_revealed' ? data.distribution : undefined
-              }
             />
             {data.state === 'answer_revealed' && q.explanation && (
               <p className="live-explain">{q.explanation}</p>
             )}
+            {data.state === 'answer_revealed' &&
+              data.settings.leaderboard &&
+              runs && <OnFire runs={runs} />}
             {data.paused && (
               <p className="live-note">
                 Paused. Students cannot answer until you resume.
@@ -326,7 +503,7 @@ export function HostGame({
           </div>
         )
       )}
-      {controls}
+      {count === 0 && controls}
       {data.state !== 'lobby' && data.state !== 'completed' && (
         <details className="host-private">
           <summary>
@@ -380,18 +557,25 @@ function Standings({
   );
 }
 
-function Podium({ standings }: { standings: HostState['leaderboard'] }) {
-  if (!standings.length) return <p>No players joined this game.</p>;
+/** Names up to three players with three or more correct answers in a row. */
+function OnFire({ runs }: { runs: Runs }) {
+  const hot = [...runs]
+    .filter(([, r]) => r.streak >= 3)
+    .sort((a, b) => b[1].streak - a[1].streak)
+    .slice(0, 3);
+  if (!hot.length) return null;
   return (
-    <ol className="podium">
-      {standings.slice(0, 3).map((s, i) => (
-        <li key={s.id ?? s.nickname} data-place={i + 1}>
-          <Trophy size={28} />
-          <strong>{s.nickname}</strong>
-          <span>{s.points} points</span>
-        </li>
+    <p className="on-fire">
+      <strong>On fire</strong>
+      {hot.map(([name, r]) => (
+        <span key={name}>
+          <Critter name={name} size={34} /> {name}
+          <b>
+            <FlameIcon size={18} /> {r.streak} in a row
+          </b>
+        </span>
       ))}
-    </ol>
+    </p>
   );
 }
 

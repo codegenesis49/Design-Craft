@@ -39,6 +39,7 @@ import { databases } from './databases';
 import { lessons, glossary } from './lessons';
 import { ColourMenu } from '../reading/colour';
 import { usePreference, validActivity, type Activity } from './preferences';
+import { StreakBar, StreakParty, useSqlStreak } from './Streaks';
 import './learning.css';
 
 const Workspace = lazyPage(() => import('./Workspace'));
@@ -66,6 +67,7 @@ function ChallengePage({
 }) {
   const { id } = useParams();
   const context = useLearning();
+  const streak = useSqlStreak();
   const position = pathway.findIndex((item) => String(item.id) === id);
   const task = pathway[position];
   if (!task) return <Navigate to={root + '/challenges'} replace />;
@@ -85,6 +87,7 @@ function ChallengePage({
           {activity[task.id]?.complete ? 'Completed' : 'In progress'}
         </span>
         <div className="sql-tools">
+          <StreakBar streak={streak} />
           {previous && (
             <Link to={challengePath(previous.id)}>Previous challenge</Link>
           )}
@@ -100,6 +103,7 @@ function ChallengePage({
         previouslyAttempted={!!activity[task.id]?.attempts}
         onHint={() => update(task.id, 'hint')}
         onAttempt={(complete, answer, feedback, hints) => {
+          streak.attempt(complete, !!activity[task.id]?.complete);
           update(task.id, complete);
           void recordTask(context, 'sql', String(task.id), {
             complete,
@@ -110,6 +114,7 @@ function ChallengePage({
           });
         }}
       />
+      <StreakParty streak={streak} next={next && challengePath(next.id)} />
     </>
   );
 }
@@ -124,6 +129,7 @@ function Pathway({
   const [filter, setFilter] = useState('All Challenges'),
     [levelFilter, levelSet] = useState('All');
   const [scores] = useScores();
+  const streak = useSqlStreak();
   const total = Object.values(scores).reduce((a, b) => a + b, 0);
   const completed = challenges.filter((task) => activity[task.id]?.complete);
   const attempts = Object.values(activity).reduce(
@@ -141,7 +147,10 @@ function Pathway({
     pathway.find((task) => !activity[task.id]?.complete)?.level ?? 'Advanced';
   return (
     <section className="sql-content">
-      <h1>{progress ? 'Your progress' : 'SQL Challenges'}</h1>
+      <div className="sql-row">
+        <h1>{progress ? 'Your progress' : 'SQL Challenges'}</h1>
+        <StreakBar streak={streak} best={progress} />
+      </div>
       {progress && (
         <>
           <p>

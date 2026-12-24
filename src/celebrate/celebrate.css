@@ -1,0 +1,184 @@
+/* Streak character, confetti and the celebration card. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 300;
+  pointer-events: none;
+}
+.streak-flame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 340px;
+  max-width: 100%;
+  height: 210px;
+}
+.streak-flame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.streak-flame canvas[hidden] {
+  display: none;
+}
+.streak-flame b {
+  font-size: 96px;
+  line-height: 1;
+  font-weight: 800;
+}
+.streak-flame[data-tier='warm'] {
+  color: #ff8a1f;
+}
+.streak-flame[data-tier='blue'] {
+  color: #4cb8ff;
+}
+.streak-flame[data-tier='cosmic'] {
+  color: #d774ff;
+}
+.flame-icon {
+  flex: none;
+}
+
+/* Full-screen celebration, always dark so the flame glows. */
+.celebration {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+  color: #fff;
+  background: radial-gradient(circle at 50% 38%, #44308f 0, #251c5c 45%, #151b3d 100%);
+  font: 500 18px/1.5 Lexend, Inter, system-ui, sans-serif;
+}
+.celebration::backdrop {
+  background: #151b3d;
+}
+.celebration-body {
+  position: relative;
+  z-index: 301;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+}
+.celebration .streak-flame {
+  width: min(92vw, 460px);
+  height: min(46vh, 380px);
+}
+.celebration h2 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.2;
+  color: #fff;
+}
+.celebration p {
+  margin: 0;
+  color: #dcd6ff;
+}
+.celebration-week {
+  list-style: none;
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 10%);
+}
+.celebration-week li {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  font-size: 13px;
+  color: #dcd6ff;
+}
+.celebration-week span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+.celebration-week li[data-done] span {
+  background: #e8590c;
+}
+.celebration-week li[data-today] {
+  color: #fff;
+  font-weight: 700;
+}
+.celebration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.celebration-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  background: #ffd43b;
+  color: #2a1a3d;
+  box-shadow: 0 5px 0 #b88700;
+}
+.celebration-actions .quiet {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 45%);
+}
+.celebration-actions :is(a, button):active {
+  transform: translateY(3px);
+}
+.celebration-actions :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flame-icon {
+    animation: flicker 0.9s infinite ease-in-out;
+    transform-origin: 50% 90%;
+  }
+  .celebration-body > :not(.streak-flame) {
+    animation: rise-in 0.45s 0.9s both cubic-bezier(0.2, 1.3, 0.5, 1);
+  }
+  .celebration-week li[data-today][data-done] span {
+    animation: stamp 0.5s 1.6s both cubic-bezier(0.2, 1.6, 0.5, 1);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(-25deg);
+  }
+}
+@keyframes flicker {
+  50% {
+    transform: scale(1.12, 1.2) rotate(-5deg);
+  }
+}

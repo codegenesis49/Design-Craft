@@ -5,6 +5,7 @@ import { identify, workbook, marks, workbookTitle } from './year11';
 import Workspace from './Workspace';
 import { useLearning } from '../learning/session';
 import { recordTask } from '../learning/record';
+import { StreakBar, StreakParty, useSqlStreak } from './Streaks';
 export type Scores = Record<number, number>;
 export function useScores() {
   return usePreference<Scores>(
@@ -18,7 +19,8 @@ export default function Workbook() {
   const n = Number(useParams().number || 1) - 1;
   const task = workbook[n];
   const [scores, set] = useScores(),
-    session = useLearning();
+    session = useLearning(),
+    streak = useSqlStreak();
   const [answers, change] = usePreference<string[]>(
     'j277.answers',
     [],
@@ -49,6 +51,8 @@ export default function Workbook() {
         ' marks awarded by SQLite.' +
         (n === 7 ? ' Two explanation marks require teacher assessment.' : ''),
     );
+    const full = n === 7 ? 2 : marks[n];
+    streak.attempt(points === full, scores[n] === full);
     set((p) => ({ ...p, [n]: Math.max(p[n] || 0, points) }));
     void recordTask(session, 'j277', String(n + 1), {
       answer: sql,
@@ -69,8 +73,13 @@ export default function Workbook() {
         </span>
         <progress value={score} max={24} />
         <strong>{score}/24 · 2 teacher assessed</strong>
+        <StreakBar streak={streak} />
         <Link to="/sqlcraft/challenges">Exit challenge</Link>
       </div>
+      <StreakParty
+        streak={streak}
+        next={n < 7 ? '/sqlcraft/j277/' + (n + 2) : undefined}
+      />
       <div className="sql-tools numbers">
         {n > 0 && (
           <Link to={'/sqlcraft/j277/' + n} relative="path">
