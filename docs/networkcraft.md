@@ -99,6 +99,12 @@ The simulated policy matches destination ports on forwarded packets. A stopped s
 - Use Teaching → Hide Network Intelligence in the device library, or Copy assessment link in the challenge panel. The link adds `?assessment=1` inside the hash route. This hides the panel and disables its toggle for that link. It is a presentation aid and does not enforce exam security.
 - Challenges 22–40 copy compatible submissions. Direct starts and incompatible layouts use a ready-made starter. The original submission remains available. Three quiz questions per new challenge score separately from practical checks. Progress remains in the current browser workspace.
 
+## CyberCraft lesson simulators
+
+`public/cybercraft/dos.html` (mission 007, DoS and DDoS) and `public/cybercraft/malware.html` (mission 008: `#virus`, `#worm`, `#trojan`, `#ransomware`) are the simulators Akpan taught with, kept as they were. Each is one self-contained file. The only changes are a link back to the missions, fonts loaded from this site, a label that was cut off on phones, and Reset now stops a half-finished animation.
+
+Both are classroom models that send nothing over a network. `src/tests/cybercraft-simulators.test.ts` fails if network code is added. Browser check: `scripts/review/cybercraft-simulators.cjs`.
+
 ## Verification
 
 Run `npm test` and `npm run build`. The pathway suite checks all 40 starters and solutions. The advanced tests cover continuity, return routes, frame changes, loss, masked payloads, policy enforcement and incident evidence. With Chromium and the review dependencies installed, serve the build at localhost port 4260 and run `node scripts/review/networkcraft-advanced.cjs` to exercise all twenty new challenges. Set URL to override the server and SHOTS to an existing directory for screenshots.
