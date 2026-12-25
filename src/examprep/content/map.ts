@@ -132,8 +132,8 @@ const SHARED = new Set([
 
 /** Kind-specific fields that give an answer away. */
 const SECRET: Record<string, string[]> = {
-  choice: ['answer', 'why', 'traps'],
-  multi: ['answers', 'why', 'traps'],
+  choice: ['answer', 'why', 'whys', 'traps'],
+  multi: ['answers', 'why', 'whys', 'traps'],
   match: ['pairs', 'why', 'whys'],
   short: ['why', 'reject', 'strict', 'bank'],
   table: ['rows', 'traps'],

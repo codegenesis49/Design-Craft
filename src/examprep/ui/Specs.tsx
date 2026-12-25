@@ -4,6 +4,8 @@ import { PaperLevels } from './Papers';
 import { SUPPORT_DETAIL } from '../support';
 import { formatLabel } from '../format';
 import { useEffect } from 'react';
+import { useLearning } from '../../learning/session';
+import { lessonPath, libraryRoot } from '../../lessons/pages';
 import {
   Link,
   useNavigate,
@@ -212,6 +214,7 @@ export function SpecHome({ store }: { store: Store }) {
 
 export function SpecTopic({ store }: { store: Store }) {
   const { qid = '', topicId = '' } = useParams();
+  const { user } = useLearning();
   const t = getTopic(topicId);
   if (!t)
     return (
@@ -283,6 +286,13 @@ export function SpecTopic({ store }: { store: Store }) {
                   </span>
                   <Progress n={done(s, list)} of={list.length} />
                 </span>
+                <Link
+                  className="ep-btn ghost"
+                  to={lessonPath({ unit: t.qualification, spec: p.code }, libraryRoot(user))}
+                  aria-label={`Read and Learn ${p.code} ${p.title}`}
+                >
+                  <BookOpen size={18} aria-hidden="true" /> Read
+                </Link>
                 {list.length > 0 ? (
                   <Link
                     className="ep-btn"

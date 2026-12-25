@@ -4,7 +4,7 @@
 // questions themselves are fetched when they are opened (./load.ts).
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { bundled, bundledCsItems, setBank, type BankData } from '../bank';
+import { bundled, bundledCsItems, setBank, setOpen, type BankData } from '../bank';
 import { setCsItems } from '../j277';
 import type { Context, Item, Qualification, TopicArea } from '../types';
 import {
@@ -41,6 +41,8 @@ export type Hierarchy = {
 };
 export type Catalogue = Hierarchy & {
   stamp: string;
+  /** Visitors may open everything without an account. */
+  open?: boolean;
   questions: StubRow[];
   scenarios: Pick<ScenarioRow, 'id' | 'course' | 'title'>[];
   papers: PaperRow[];
@@ -116,6 +118,7 @@ export async function loadBank(client: SupabaseClient | null, timeout = 5000): P
       const { bank, cs } = parseCatalogue(data as Catalogue);
       setBank(bank, cs);
       setCsItems(cs);
+      setOpen(!!(data as Catalogue).open);
     }
     last = { client, stamp: (data as Catalogue).stamp, at: Date.now() };
     return 'database';

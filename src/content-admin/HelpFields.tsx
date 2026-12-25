@@ -26,9 +26,9 @@ export function HelpFields({ item, set }: { item: Item; set: (p: Partial<Item>) 
   };
   const spec = x.lesson?.spec || item.spec;
   const page = pages.find((p) => p.spec === spec);
-  const sections = page?.page?.sections ?? [];
+  const places = page?.page?.places ?? (page?.page?.sections ?? []).map((s): [string, string] => [s, s]);
   const section = x.lesson?.section;
-  const unknown = (x.terms ?? []).filter((t) => terms.length && !terms.some((y) => y.id === t));
+  const unknown = [...(x.terms ?? []), ...(x.define ?? [])].filter((t) => terms.length && !terms.some((y) => y.id === t));
   return (
     <section className="ca-panel ca-grid" aria-label="Help for students">
       <h3>Help for students</h3>
@@ -43,7 +43,7 @@ export function HelpFields({ item, set }: { item: Item; set: (p: Partial<Item>) 
         label="Section that opens"
         none="Best match"
         value={section ?? ''}
-        options={[...new Set([...sections, ...(section ? [section] : [])])].map((s) => [s, s])}
+        options={section && !places.some((s) => s[0] === section) ? [...places, [section, section]] : places}
         onChange={(s) => put({ lesson: { ...x.lesson, section: s || undefined } })}
       />
       {page && !page.page && <p className="ca-note">There is no lesson page for {spec} yet. Add one in Lesson pages.</p>}
@@ -55,6 +55,14 @@ export function HelpFields({ item, set }: { item: Item; set: (p: Partial<Item>) 
         {...plain}
         value={x.terms ?? []}
         onChange={(t) => put({ terms: t })}
+      />
+      <Lines
+        label="Definitions shown with the feedback"
+        hint="One term ID per line. The wording comes from Terminology."
+        rows={2}
+        {...plain}
+        value={x.define ?? []}
+        onChange={(t) => put({ define: t })}
       />
       {!!unknown.length && <p className="ca-note">Not in Terminology: {unknown.join(', ')}</p>}
       <Lines label="Flashcards to revise" hint="One card ID per line. Left empty, cards on the same point are used." rows={2} {...plain} value={x.cards ?? []} onChange={(c) => put({ cards: c })} />

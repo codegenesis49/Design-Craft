@@ -165,13 +165,13 @@ export const R050_SPEC: SpecCode[] = [
     code: '6.1',
     topic: 'TA6',
     title: 'Use of IoE',
-    elements: ['What the IoE is', 'Four pillars: people, process, data and things', 'Device to device (D2D)', 'Human to device (H2D)', 'Tailoring devices to the user'],
+    elements: ['What is the Internet of Everything?', 'The four pillars of IoE', 'Interactivity between the four pillars', 'Device-to-device interaction', 'Human-to-device interaction', 'Tailoring digital devices to meet users’ needs', 'How the internet and World Wide Web support IoE'],
   },
   {
     code: '6.2',
     topic: 'TA6',
-    title: 'Application areas of IoE',
-    elements: ['Energy management', 'Health', 'Manufacturing', 'Military and emergency services', 'Smart devices: business', 'Smart devices: home', 'Smart devices: personal', 'Transport'],
+    title: 'Application areas in everyday life',
+    elements: ['Energy management', 'Health', 'Manufacturing', 'Military / Emergency Services', 'Smart devices: business, home and personal', 'Transport'],
   },
 ];
 

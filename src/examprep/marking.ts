@@ -73,6 +73,7 @@ export function markChoice(item: ChoiceItem, value: unknown): Outcome {
             ? 'Not answered'
             : `You chose “${item.options[pick]}”`,
         detail:
+          (ok || pick === null || !item.whys?.[pick] ? '' : item.whys[pick] + ' ') +
           (ok ? '' : `The answer is “${item.options[item.answer]}”. `) +
           item.why,
       },
@@ -104,6 +105,7 @@ export function markMulti(item: MultiItem, value: unknown): Outcome {
             ? `You ticked ${picks.length} boxes`
             : `${right} of ${item.answers.length} correct`,
         detail:
+          picks.filter((p) => !want.has(p) && item.whys?.[p]).map((p) => `“${item.options[p]}”: ${item.whys![p]} `).join('') +
           (tooMany
             ? `Tick only ${item.answers.length}. Extra ticks lose the marks. `
             : '') +

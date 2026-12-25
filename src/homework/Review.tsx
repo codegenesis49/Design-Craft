@@ -1,6 +1,7 @@
 // One answered question: shown to the pupil once results are out, and to the
 // teacher while marking.
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { BookOpen } from 'lucide-react';
 import '@fontsource/lexend/400.css';
 import '@fontsource/lexend/600.css';
 import '../examprep/examprep.css';
@@ -11,6 +12,8 @@ import { ResponseFor } from '../examprep/ui/Responses';
 import { useTheme } from '../examprep/ui/Shell';
 import { autoMark, awarded, strip } from './marks';
 import type { Saved } from './api';
+
+const LessonDrawer = lazy(() => import('../examprep/ui/Help').then((m) => ({ default: m.LessonDrawer })));
 
 /** Gives ExamPrep's question styles to a page outside ExamPrep. */
 export function QuestionArea({ children, full = false }: { children: ReactNode; full?: boolean }) {
@@ -27,14 +30,18 @@ export function AnswerReview({
   number,
   saved,
   context,
+  revise,
   children,
 }: {
   item: Item;
   number: string;
   saved?: Saved;
   context?: Context;
+  /** The work is over: offer the part of the lesson the question was about. */
+  revise?: boolean;
   children?: ReactNode;
 }) {
+  const [reading, setReading] = useState(false);
   const value = strip(saved?.response?.value);
   const { marks, outcome } = autoMark(item, value);
   const given = awarded(saved) ?? (saved?.response ? null : 0);
@@ -76,6 +83,8 @@ export function AnswerReview({
       ) : (
         <Scheme item={item} />
       )}
+      {revise && <p><button type="button" className="ep-btn small" onClick={() => setReading(true)}><BookOpen size={16} aria-hidden="true" /> Read the lesson</button></p>}
+      {reading && <Suspense fallback={null}><LessonDrawer item={item} back="Back to my results" onClose={() => setReading(false)} /></Suspense>}
       {children}
     </article>
   );

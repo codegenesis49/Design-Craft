@@ -1,8 +1,9 @@
 // Help beside a question. Everything opens in a drawer over the question, so
 // the answer and the place in the test are exactly as they were on return.
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, BookOpen, CircleHelp, Layers, Lightbulb, SpellCheck, Sprout, X } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { ArrowRight, BookOpen, CircleHelp, Layers, Lightbulb, SpellCheck, Sprout } from 'lucide-react';
 import { useLearning } from '../../learning/session';
+import type { Where } from '../../lessons/pages';
 import { allItems, contexts, getItem } from '../bank';
 import { LoadMessage, useMember, useQuestions } from '../content/load';
 import { answersOf, safeTerms, termsIn, useLibrary, type Term } from '../content/learning';
@@ -13,53 +14,17 @@ import type { HelpKind } from '../quick/session';
 import { applySupport } from '../support';
 import type { Item } from '../types';
 import { Figure } from './Art';
+import { Drawer } from './Drawer';
 import { CardArt } from './Flashcards';
 import { ResponseFor } from './Responses';
 import { TermText } from './Terms';
-import './help.css';
 
 const LessonView = lazy(() => import('./LessonView'));
 
-/** A panel at the side of the page. Focus goes back to where it was on closing. */
-export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const head = useId();
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    const d = ref.current!;
-    const before = document.activeElement as HTMLElement | null;
-    if (d.showModal) d.showModal();
-    else d.setAttribute('open', '');
-    return () => {
-      d.close?.();
-      before?.focus?.({ preventScroll: true });
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className="ep-drawer"
-      aria-labelledby={head}
-      onCancel={(e) => {
-        e.preventDefault();
-        close.current();
-      }}
-      onClick={(e) => e.target === e.currentTarget && close.current()}
-    >
-      <header>
-        <h2 id={head}>{title}</h2>
-        <button type="button" className="ep-btn small" onClick={() => close.current()}>
-          <X size={18} aria-hidden="true" /> Back to the question
-        </button>
-      </header>
-      <div className="ep-drawer-body" tabIndex={0} role="region" aria-label={title}>{children}</div>
-    </dialog>
-  );
-}
-export const LessonDrawer = ({ item, onClose, title = 'Read the lesson' }: { item: Item; onClose: () => void; title?: string }) => (
-  <Drawer title={title} onClose={onClose}>
-    <Suspense fallback={<p role="status">Opening the lesson…</p>}><LessonView item={item} /></Suspense>
+export { Drawer };
+export const LessonDrawer = ({ item, at, onClose, title = 'Read the lesson', back }: { item?: Item; at?: Where; onClose: () => void; title?: string; back?: string }) => (
+  <Drawer title={title} onClose={onClose} back={back}>
+    <Suspense fallback={<p role="status">Opening the lesson…</p>}><LessonView item={item} at={at} /></Suspense>
   </Drawer>
 );
 

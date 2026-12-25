@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useLearning } from '../../learning/session';
+import { useLibrary } from '../content/learning';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -38,6 +40,20 @@ export function ModelAnswer({ model }: { model: string }) {
         ),
       )}
     </p>
+  );
+}
+
+/** The meaning kept in Terminology, so feedback, lessons and cards agree. */
+function Definitions({ ids }: { ids: string[] }) {
+  const { client } = useLearning();
+  const { terms } = useLibrary(client);
+  const list = ids.flatMap((id) => terms.find((t) => t.id === id) ?? []);
+  if (!list.length) return null;
+  return (
+    <div className="ep-panel">
+      <h4>Definition to learn</h4>
+      {list.map((t) => <p key={t.id}><strong>{t.term}:</strong> {t.definition}</p>)}
+    </div>
   );
 }
 
@@ -143,6 +159,7 @@ export function Feedback({
           <Levels item={item} />
         </details>
       )}
+      {!!item.extras?.define?.length && <Definitions ids={item.extras.define} />}
       {(item.misconceptions?.length ?? 0) > 0 && (
         <div className="ep-panel warn">
           <h4>

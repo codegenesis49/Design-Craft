@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { tintValue } from '../reading/colour';
 import { CheckResult, ModuleId } from '../types';
+import { ReadLesson } from './DesignLesson';
 
 async function exportImage(format: 'png' | 'svg', flowEl: HTMLElement, nodes: any[], filename: string) {
   const viewport = flowEl.querySelector('.react-flow__viewport') as HTMLElement | null;
@@ -47,6 +48,8 @@ export interface ToolbarProps {
   nodes: any[];
   helpText: string;
   extra?: ReactNode;
+  /** false: the curriculum has no lesson on this tool. */
+  lesson?: false;
   saveState: 'saved' | 'saving' | 'idle';
 }
 
@@ -81,6 +84,7 @@ export function BuilderToolbar(p: ToolbarProps) {
       <button className="icon-btn" data-tip="Start again" aria-label="Start this design again" onClick={p.onReset}><RotateCcw size={17} /></button>
       <span className="icon-btn" tabIndex={0} data-tip={p.helpText} aria-label="Help"><HelpCircle size={17} /></span>
       {p.extra}
+      {p.lesson !== false && <ReadLesson tool={p.moduleId} />}
       <span className="small muted" style={{ marginLeft: 'auto' }} role="status" aria-live="polite">
         {projectWarning || (!isProject && storageWarning) ? 'Not saved — see warning above' : p.saveState === 'saving' ? 'Saving…' : p.saveState === 'saved' ? 'All changes saved' : 'Progress saves automatically'}
       </span>

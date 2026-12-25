@@ -1,10 +1,10 @@
 import { FormLab } from './learning/Forms';
 import { Guided } from './learning/Project';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Suspense } from 'react';
 import { lazyPage } from './shared/updates';
 import { PenTool } from 'lucide-react';
-import Dashboard from './components/Dashboard';
+import { Challenges, EditorHome, NewDesign, Templates } from './components/DesignHome';
 import Journey from './components/Journey';
 import Evidence from './components/Evidence';
 import Projects, { ProjectEditor } from './components/Projects';
@@ -88,7 +88,7 @@ export default function App() {
         <Link
           to="/designcraft"
           className="brand"
-          aria-label="DesignCraft dashboard"
+          aria-label="DesignCraft editor"
         >
           <span className="brand-mark" aria-hidden="true">
             <PenTool size={16} />
@@ -96,46 +96,22 @@ export default function App() {
           <span className="brand-name">DesignCraft</span>
         </Link>
         <span className="brand-suite">
-          Design Lab · OCR J836 · R050 Topic Area 1
+          <Link to="/labs">ITCraft Lab</Link>
         </span>
         <nav className="topbar-nav" aria-label="Main navigation">
-          <Link className="btn btn-ghost btn-sm" to="/designcraft">
-            Dashboard
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/designcraft/projects">
-            My Projects
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/sqlcraft">
-            SQLCraft
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/resources">
-            Examples
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/glossary">
-            Word bank
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/assessment">
-            Final assessment
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/lab/mindmap">
-            Mind Maps
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/lab/flowchart">
-            Flowcharts
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/lab/visualisation">
-            Visualisation
-          </Link>
-          <Link className="btn btn-ghost btn-sm" to="/lab/wireframe">
-            Wireframes
-          </Link>
+          {[['/designcraft', 'Editor'], ['/designcraft/challenges', 'Challenges'], ['/designcraft/templates', 'Templates'], ['/designcraft/projects', 'My Projects']].map(([to, name]) => (
+            <NavLink key={to} className="btn btn-ghost btn-sm" to={to} end>{name}</NavLink>
+          ))}
           <ColourMenu />
         </nav>
       </header>
       <main className="main">
         <StorageNotice />
         <Routes>
-          <Route path="/designcraft" element={<Dashboard />} />
+          <Route path="/designcraft" element={<EditorHome />} />
+          <Route path="/designcraft/challenges" element={<Challenges />} />
+          <Route path="/designcraft/templates" element={<Templates />} />
+          <Route path="/designcraft/new" element={<NewDesign key={loc.search} />} />
           <Route
             path="/lab/mindmap"
             element={<Journey key="mindmap" moduleId="mindmap" />}

@@ -1,5 +1,5 @@
 import { useWorkspace } from '../../data/workspace';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { StepProps } from '../Journey';
 import { mindmapLearnTabs, LearnTab } from '../../content/mindmap';
@@ -11,8 +11,28 @@ import { Picture } from '../../examprep/ui/Art';
 import { LearningResources } from '../LearningResources';
 import { GlossaryContent } from '../Glossary';
 import { ExamPractice } from '../ExamPractice';
+import { lessonOf, useCentralLesson } from '../DesignLesson';
 
-export default function LearnStep({ moduleId, setCanContinue }: StepProps) {
+const LessonView = lazy(() => import('../../examprep/ui/LessonView'));
+const QuestionArea = lazy(() => import('../../homework/Review').then((m) => ({ default: m.QuestionArea })));
+
+/** The curriculum library's lesson once it is published; until then, the notes that were always here. */
+export default function LearnStep(props: StepProps) {
+  const { moduleId, setCanContinue } = props;
+  const central = useCentralLesson(moduleId);
+  useEffect(() => { setCanContinue(true); }, [setCanContinue]);
+  if (central === undefined) return <div className="card card-pad"><p role="status">Opening the lesson…</p></div>;
+  if (!central) return <EarlierNotes {...props} />;
+  return (
+    <div className="card card-pad">
+      <div className="eyebrow"><BookOpen size={12} style={{ verticalAlign: '-1px' }} /> Read and Learn</div>
+      <Suspense fallback={<p role="status">Opening the lesson…</p>}><QuestionArea><LessonView at={lessonOf(moduleId)} /></QuestionArea></Suspense>
+      <details className="read-more"><summary>Check this topic: five R050-style MCQs</summary><ExamPractice key={moduleId} tool={moduleId} /></details>
+    </div>
+  );
+}
+
+function EarlierNotes({ moduleId }: StepProps) {
   const { storage: localStorage } = useWorkspace();
   const tabs: LearnTab[] =
     moduleId === 'mindmap' ? mindmapLearnTabs :
@@ -21,8 +41,6 @@ export default function LearnStep({ moduleId, setCanContinue }: StepProps) {
   const [active, setActive] = useState(tabs[0].id);
   const [visited, setVisited] = useState<Set<string>>(() => {try {const saved=JSON.parse(localStorage.getItem(`designcraft.read.v1.${moduleId}`)||'[]');return new Set([tabs[0].id,...(Array.isArray(saved)?saved.filter(x=>typeof x==='string'):[])]);}catch{return new Set([tabs[0].id]);}});
   const [readError,setReadError] = useState(false);
-
-  useEffect(() => { setCanContinue(true); }, [setCanContinue]);
 
   const tab = tabs.find((t) => t.id === active)!;
   return (

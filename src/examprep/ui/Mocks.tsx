@@ -12,7 +12,7 @@ import {
   PenSquare,
   Send,
 } from 'lucide-react';
-import { bundled, getPaper } from '../bank';
+import { bundled, getPaper, openAccess } from '../bank';
 import { fetchQuestions, LIMITED, OFFLINE, SignInPrompt, useMember, type Loaded } from '../content/load';
 import { useLearning } from '../../learning/session';
 import { answered, mark } from '../marking';
@@ -263,7 +263,8 @@ export function MockStart({ store }: { store: Store }) {
         </p>
       </fieldset>
       {problem && <p className="ep-empty" role="alert">{problem}</p>}
-      {member ? (
+      {!member && openAccess && <p className="ep-note">You do not need an account. Your answers are cleared when you close the browser. <Link to="/login">Sign in</Link> to keep your results.</p>}
+      {member || openAccess ? (
         <button className="ep-btn primary big" onClick={() => void begin()} disabled={busy}>
           {busy ? 'Getting your paper…' : 'Start the paper'} <ArrowRight size={18} aria-hidden="true" />
         </button>

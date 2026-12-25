@@ -92,6 +92,7 @@ function Options({ item, set }: Props<ChoiceItem> | Props<MultiItem>) {
     change({
       options: without(item.options, i),
       ...(traps ? { traps } : {}),
+      ...(item.whys ? { whys: without(item.options.map((_, n) => item.whys![n] ?? ''), i) } : {}),
       ...(multi
         ? { answers: right.filter((x) => x !== i).map(shift) }
         : { answer: right[0] === i ? -1 : shift(right[0]) }),
@@ -137,6 +138,22 @@ function Options({ item, set }: Props<ChoiceItem> | Props<MultiItem>) {
         value={item.why}
         onChange={(why) => change({ why })}
       />
+      <details open={!!item.whys?.some(Boolean)}>
+        <summary>Feedback for each wrong answer (optional)</summary>
+        {item.options.map((o, i) => !right.includes(i) && (
+          <div className="ca-row" key={i}>
+            <input
+              aria-label={`Feedback for option ${i + 1}`}
+              placeholder={`If they choose “${o}”`}
+              value={item.whys?.[i] ?? ''}
+              onChange={(e) => {
+                const whys = item.options.map((_, n) => (n === i ? e.target.value : (item.whys?.[n] ?? '')));
+                change({ whys: whys.some(Boolean) ? whys : undefined });
+              }}
+            />
+          </div>
+        ))}
+      </details>
     </fieldset>
   );
 }
@@ -679,6 +696,7 @@ function Categorise({ item, set }: Props<CategoriseItem>) {
         value={item.categories}
         onChange={(categories) => set({ categories })}
       />
+      <Check label="Show as a table with one tick in each row" checked={!!item.grid} onChange={(grid) => set({ grid: grid || undefined })} />
       <fieldset className="ca-rows wide">
         <legend>Cards to sort</legend>
         {item.cards.map((c, i) => {

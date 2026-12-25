@@ -17,6 +17,8 @@ import { findItems, getTopic, topics } from '../bank';
 import { topicEvidence, type TopicEvidence } from '../insights';
 import type { ExamState, Store } from '../store';
 import type { Item, TopicArea, TopicStyle } from '../types';
+import { useLearning } from '../../learning/session';
+import { lessonPath, libraryRoot } from '../../lessons/pages';
 import { TopicArt } from './Art';
 
 export function MasteryBadge({ e }: { e: TopicEvidence }) {
@@ -345,6 +347,7 @@ function LearnSheet({
   only?: string;
   onClose: () => void;
 }) {
+  const { user } = useLearning();
   const list = only
     ? topic.subtopics.filter((s) => s.id === only)
     : topic.subtopics;
@@ -385,6 +388,13 @@ function LearnSheet({
                   <li key={n}>{n}</li>
                 ))}
               </ul>
+              <Link
+                className="ep-btn small primary"
+                to={lessonPath({ unit: topic.qualification, spec: st.code, group: st.code === '1.1' ? st.title : undefined }, libraryRoot(user))}
+                onClick={onClose}
+              >
+                <BookOpen size={14} aria-hidden="true" /> Read the full lesson
+              </Link>{' '}
               <Link
                 className="ep-btn small"
                 to={`/examprep/practice?topic=${topic.id}&sub=${st.id}&style=knowledge,guided`}

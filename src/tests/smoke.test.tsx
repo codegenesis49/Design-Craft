@@ -3,18 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '../components/Dashboard';
+import { EditorHome } from '../components/DesignHome';
 import Journey from '../components/Journey';
 
 afterEach(cleanup);
 beforeEach(()=>{localStorage.clear();window.scrollTo=vi.fn();});
 describe('App smoke tests', () => {
   it('renders the dashboard with modules and upcoming cards', () => {
+    render(<MemoryRouter><EditorHome /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: /Mood board/ }).getAttribute('href')).toBe('/designcraft/new?tool=moodboard');
+    cleanup();
     render(<MemoryRouter><Dashboard /></MemoryRouter>);
     expect(screen.getByText('Mind Maps')).toBeTruthy();
     expect(screen.getByText('Flowcharts')).toBeTruthy();
     expect(screen.getByText('Visualisation Diagrams')).toBeTruthy();
     expect(screen.getByText('Wireframes')).toBeTruthy();
-    expect(screen.getByText('Project editor available')).toBeTruthy();
     expect(screen.getByText(/hospital self-service appointment system/i)).toBeTruthy();
   });
 

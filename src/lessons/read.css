@@ -1,0 +1,130 @@
+/* Blocks in a Read and Learn page. Used in the curriculum library, in the
+   lesson drawer and on a projector, so the colours are named once here. */
+.ls-read { --l-ink: var(--ink); --l-soft: var(--ink-soft); --l-line: var(--border); --l-card: var(--paper); --l-tint: var(--active); --l-main: var(--primary); }
+.ep-reading { --l-ink: var(--ep-ink); --l-soft: var(--ep-muted); --l-line: var(--ep-line); --l-card: var(--ep-card); --l-tint: var(--ep-soft); --l-main: var(--ep-primary); }
+:is(.ls-read, .ep-reading) :is(figure, dl, blockquote) { margin: 0; }
+:is(.ls-read, .ep-reading) dd { margin: 0; }
+.ls-read :is(ul, ol) { margin: 0; padding-left: 1.3em; font-size: 17px; line-height: 1.65; }
+.ls-read li + li { margin-top: 0.3em; }
+.ls-read section { scroll-margin-top: 90px; }
+.ls-read section > *, .ls-part > * { min-width: 0; }
+.ls-read :is(h2, h3):focus { outline: none; }
+.ep-reading section > :is(dl, aside, blockquote, figure, .hw-scroll) { margin: 0.8em 0 1.1em; }
+
+.ls-define { padding: 16px 20px; border: 1px solid var(--l-line); border-left: 5px solid var(--l-main); border-radius: 12px; background: var(--l-tint); }
+.ls-define dt { font-weight: 700; color: var(--l-ink); }
+.ls-define dd { margin-top: 4px; font-size: 1.12em; line-height: 1.55; color: var(--l-ink); }
+.ls-why { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+.ls-why > div { display: grid; gap: 6px; align-content: start; padding: 14px 18px; border: 1px solid var(--l-line); border-radius: 12px; background: var(--l-card); }
+.ls-why dt { font-weight: 700; font-size: 1.05em; }
+.ls-why dd { line-height: 1.55; }
+.ls-story { padding: 14px 20px; border-left: 4px solid var(--l-line); color: var(--l-ink); }
+.ls-story p { margin: 0; }
+.ls-story p + p { margin-top: 0.7em; }
+.ls-worked, .ls-myth, .ls-sum { display: grid; gap: 8px; padding: 16px 20px; border: 1px solid var(--l-line); border-radius: 12px; background: var(--l-card); }
+.ls-myth { border-left: 5px solid #c2410c; }
+.ls-sum { background: var(--l-tint); }
+:is(.ls-worked, .ls-myth, .ls-sum) > :is(h2, h3, h4) { display: flex; align-items: center; gap: 8px; margin: 0 !important; font-size: 1.05em !important; }
+.ls-myth > :first-child svg { color: #c2410c; flex: none; }
+.ls-myth > p:first-of-type { font-weight: 600; }
+.ls-picture img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--l-line); background: #fff; }
+.ls-picture figcaption { margin-top: 6px; font-size: 0.92em; color: var(--l-soft); }
+.ls-read .ls-art :is(svg:not(button svg), img) { display: block; width: 100%; height: auto; }
+.ls-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px 22px; }
+.ls-notes > div { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+.ls-notes dt { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--l-main); color: #fff; font-weight: 700; font-size: 0.85em; }
+[data-theme='dark'] .ls-notes dt { color: #10142a; }
+.ls-notes dd { line-height: 1.55; padding-top: 1px; }
+.ls-golink { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-width: none !important; }
+.ls-golink span { color: var(--l-soft); font-size: 0.95em; }
+
+:is(.ls-read, .ep-reading) .hw-scroll { overflow-x: auto; }
+:is(.ls-read, .ep-reading) table { width: 100%; border-collapse: collapse; font-size: 0.98em; line-height: 1.5; color: var(--l-ink); }
+:is(.ls-read, .ep-reading) caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+:is(.ls-read, .ep-reading) :is(th, td) { padding: 10px 12px; border: 1px solid var(--l-line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+:is(.ls-read, .ep-reading) thead th { background: var(--l-tint); }
+
+/* Two halves side by side, one under the other on a phone or in the drawer. */
+.ls-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 26px 30px; align-items: start; }
+
+/* Hidden words for screen readers stay inside the page's own scrolling area. */
+.ls-curriculum { position: relative; }
+
+/* The contents stay beside the lesson. */
+.ls-lesson { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 26px; align-items: start; }
+.ls-lesson-main { display: grid; gap: 22px; min-width: 0; }
+.ls-lesson-main .ls-read { max-width: 980px; }
+.ls-part { display: grid; gap: 34px; scroll-margin-top: 90px; }
+.ls-part + .ls-part { padding-top: 34px; border-top: 1px solid var(--l-line); }
+.platform .ls-part h2:not(.sr-only) { font-size: 24px; }
+.platform .ls-part h3 { font-size: 20px; }
+.platform .ls-part h4 { margin: 0; font-size: 17px; }
+.ls-contents { position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow: auto; padding-right: 6px; }
+.ls-contents > b { display: block; padding: 0 12px 8px; }
+.ls-contents ul { list-style: none; margin: 0; padding: 0; }
+.platform .ls-contents button { justify-content: flex-start; width: 100%; min-height: 0; padding: 7px 12px; border: 0; border-left: 3px solid var(--border); border-radius: 0; background: none; color: var(--ink-soft); font-size: 15px; font-weight: 400; line-height: 1.4; text-align: left; cursor: pointer; }
+.platform .ls-contents .part button { font-weight: 700; color: var(--ink); }
+.platform .ls-contents li:not(.part) button { padding-left: 24px; }
+.platform .ls-contents button:hover { color: var(--ink); background: var(--active); }
+.platform .ls-contents button[aria-current] { border-left-color: var(--primary); color: var(--primary); }
+.ls-contents.small { display: none; position: static; max-height: none; border: 1px solid var(--border); border-radius: 12px; padding: 0; background: var(--surface); }
+.ls-contents.small summary { padding: 12px 16px; font-weight: 700; cursor: pointer; }
+.ls-contents.small nav { padding: 0 6px 10px; }
+.platform .ls-here { background: var(--active); border-color: var(--primary); color: var(--primary); font-weight: 700; }
+
+/* Questions inside the lesson */
+.ls-check { border: 1px solid var(--l-line); border-radius: 12px; background: var(--l-card); }
+.ls-check > summary { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; }
+.ls-check > summary::-webkit-details-marker { display: none; }
+.ls-check > summary > svg { flex: none; color: var(--l-main); }
+.ls-check > summary > span { flex: 1; display: grid; gap: 2px; }
+.ls-check > summary small { color: var(--l-soft); font-weight: 400; }
+.ls-check > summary::after { content: '+'; font-size: 1.5rem; line-height: 1; color: var(--l-main); }
+.ls-check[open] > summary::after { content: '−'; }
+.ls-check[open] > summary { border-bottom: 1px solid var(--l-line); }
+.ls-check > :not(summary) { padding: 18px; }
+.ls-read .ls-check .ep-app { display: grid; gap: 14px; background: none; min-height: 0; }
+.ls-read .ls-check .ep-app > * { min-width: 0; }
+.ls-check-ask { display: flex; gap: 16px; align-items: baseline; justify-content: space-between; }
+.ls-check-ask p { margin: 0; font-weight: 600; font-size: 1.05em; }
+.ls-check-ask strong { white-space: nowrap; }
+.ls-check-story { display: grid; gap: 8px; padding: 14px 18px; border-left: 4px solid var(--l-line); }
+.ls-check-story p { margin: 0; }
+/* A question can have the situation first, then the task. */
+.ls-check-ask p, .ep-q-prompt, .hw-answer h3, .ls-task-head h3, .ep-simpler-prompt { white-space: pre-line; }
+
+.ls-show { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--surface); color: var(--ink); font-size: clamp(20px, 1.7vw, 30px); }
+.ls-show[open] { display: flex; flex-direction: column; }
+.ls-show > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 18px; }
+.ls-show > .ls-read { flex: 1; overflow: auto; max-width: none; padding: 28px clamp(20px, 6vw, 110px) 60px; }
+.platform .ls-show .ls-read :is(p, ul, ol) { font-size: 1em; max-width: 60ch; }
+.platform .ls-show .ls-read h2 { font-size: 1.7em; }
+.ls-show .ls-read :is(.ls-art, .ls-picture) :is(svg:not(button svg), img) { max-height: 68vh; object-fit: contain; }
+
+@media (max-width: 1050px) {
+  .ls-lesson { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ls-contents { display: none; }
+  .ls-contents.small { display: block; }
+}
+@media (max-width: 640px) {
+  /* Each row becomes a small list, with the column's name before each cell. */
+  .ls-compare :is(table, tbody, tr, th, td) { display: block; }
+  .hw .hw-scroll.ls-compare table:not(.ep-app *), .ls-compare table { min-width: 0; }
+  .ls-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ls-compare tr { border: 1px solid var(--l-line); border-radius: 12px; overflow: hidden; }
+  .ls-compare tr + tr { margin-top: 12px; }
+  .ls-compare :is(th, td) { border: 0 !important; }
+  .ls-compare tbody th { background: var(--l-tint); font-size: 1.05em; }
+  .ls-compare td + td { border-top: 1px solid var(--l-line) !important; }
+  .ls-compare td::before { content: attr(data-label); display: block; font-weight: 700; font-size: 0.9em; }
+  .ls-check-ask { flex-direction: column; gap: 6px; }
+}
+@media print {
+  /* Dark mode prints as dark ink on white paper. */
+  .platform[data-theme='dark']:has(.ls-lesson) { color-scheme: light; --paper: #fff; --surface: #fff; --ink: #14181f; --ink-soft: #4b5563; --border: #c9ced6; --primary: #3445bf; --active: #eef2ff; }
+  .platform:has(.ls-lesson) :is(.site-header, footer), .ls-read figcaption button { display: none !important; }
+  .ls-lesson { display: block; }
+  .ls-check, .ls-golink { display: none; }
+  .ls-read :is(figure, table, aside, .ls-define, .ls-why > div) { break-inside: avoid; }
+  .ls-read :is(h2, h3) { break-after: avoid; }
+}

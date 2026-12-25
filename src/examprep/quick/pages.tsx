@@ -6,7 +6,7 @@ import {
   ListChecks, Play, RotateCcw, Shuffle, Sparkles, Target, XCircle, Zap,
 } from 'lucide-react';
 import { home, useLearning } from '../../learning/session';
-import { addLoaded, findItems, getItem, getTopic, qualifications, specPoints, topics as allTopics } from '../bank';
+import { addLoaded, findItems, getItem, getTopic, openAccess, qualifications, specPoints, topics as allTopics } from '../bank';
 import { fetchQuestions, LIMITED, OFFLINE, useMember } from '../content/load';
 import { formatLabel } from '../format';
 import { marksItself } from '../marking';
@@ -14,6 +14,7 @@ import { recordAttempt, type Store } from '../store';
 import type { Item, Outcome } from '../types';
 import './quick.css';
 import { LessonDrawer } from '../ui/Help';
+import { lessonPath, libraryRoot } from '../../lessons/pages';
 import { Player } from '../ui/Player';
 import { SupportPicker } from '../ui/Specs';
 import {
@@ -52,6 +53,7 @@ const CHOICES: { id: Source; name: string; about: string }[] = [
   { id: 'unseen', name: 'New to me', about: 'Ones I have not tried' },
 ];
 
+const unitOfPoint = (course: string, spec: string) => (course === 'j277' ? `j277-p${spec.slice(0, 1)}` : course);
 export function QuickSetup({ store, quick }: Props) {
   const [params] = useSearchParams();
   const begin = useBegin({ store, quick });
@@ -70,6 +72,8 @@ export function QuickSetup({ store, quick }: Props) {
   const attempts = store.state.attempts;
   const available = covered(pool, attempts, filters).length;
   const n = size === 'all' ? available : Math.min(size, available);
+  const { user } = useLearning();
+  const toRead = source === 'spec' ? spec : source === 'topic' ? points.find((p) => p.topic === topics.find((t) => t.id === topic)?.code)?.code : undefined;
   const open = quick.list.filter((s) => s.status === 'open' && s.course === course);
   const go = () => {
     const ids = choose({ pool, attempts, filters, seed: seed.current });
@@ -120,6 +124,7 @@ export function QuickSetup({ store, quick }: Props) {
               </select>
             </label>
           )}
+          {source !== 'mixed' && toRead && <p><Link to={lessonPath({ unit: unitOfPoint(course, toRead), spec: toRead }, libraryRoot(user))}><BookOpen size={16} aria-hidden="true" /> Read the lesson first</Link></p>}
         </fieldset>
         <fieldset className="ep-qm-pick">
           <legend>How many questions?</legend>
@@ -130,13 +135,13 @@ export function QuickSetup({ store, quick }: Props) {
             {available === 0
               ? source === 'incorrect' ? 'Nothing here yet. Questions you drop marks on collect here.' : source === 'unseen' ? 'You have tried every question here. Well done.' : 'There are no questions here yet.'
               : n < (size === 'all' ? available : size) ? `There are ${available} questions here, so your test will have ${n}.` : `${available} questions to choose from.`}
-            {n > 150 && ' You can open 150 different questions a day. A longer test can be finished another day.'}
+            {n > 150 && !openAccess && ' You can open 150 different questions a day. A longer test can be finished another day.'}
           </p>
         </fieldset>
         <SupportPicker store={store} />
         <button className="ep-btn primary big" disabled={!n}><Zap size={20} aria-hidden="true" /> Start {n > 0 && `${n} ${n === 1 ? 'question' : 'questions'}`}</button>
       </form>
-      {!member && <p className="ep-note">You are using the free sample. <Link to="/login">Sign in</Link> for every question, and to keep your results.</p>}
+      {!member && <p className="ep-note">{openAccess ? 'You do not need an account. Your results are cleared when you close the browser. ' : 'You are using the free sample. '}<Link to="/login">Sign in</Link> {openAccess ? 'to keep them.' : 'for every question, and to keep your results.'}</p>}
       <p><Link className="ep-btn ghost" to="/examprep/progress#quick"><History size={18} aria-hidden="true" /> Past tests and progress</Link></p>
     </section>
   );

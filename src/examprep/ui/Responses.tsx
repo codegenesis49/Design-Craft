@@ -530,7 +530,53 @@ function Label({
   );
 }
 
-function Categorise({
+/** One tick in each row. The answer has the same shape as a sorting task. */
+function TickTable({ item, value, onChange, locked, reveal }: ResponseProps<CategoriseItem>) {
+  const v = (value as Record<string, number>) ?? {};
+  return (
+    <div className="ep-table-wrap ep-ticks">
+      <table className="ep-table">
+        <thead>
+          <tr>
+            <th scope="col">Example</th>
+            {item.categories.map((c) => <th scope="col" key={c}>{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {item.cards.map((card, i) => (
+            <tr key={card.text}>
+              <th scope="row">{card.text}</th>
+              {item.categories.map((c, n) => {
+                const on = v[i] === n;
+                const state = !reveal ? '' : n === card.category ? ' good' : on ? ' bad' : '';
+                return (
+                  <td key={c}>
+                    <label className={'ep-tick' + (on ? ' on' : '') + state}>
+                      <input
+                        type="radio"
+                        name={`${item.id}-${i}`}
+                        checked={on}
+                        disabled={locked}
+                        onChange={() => onChange({ ...v, [i]: n })}
+                      />
+                      <span className="ep-sr">{c}{state === ' good' ? ', correct answer' : state === ' bad' ? ', your answer, incorrect' : ''}</span>
+                      <span aria-hidden="true">{state === ' good' ? '✓' : state === ' bad' ? '✗' : on ? '✓' : ''}</span>
+                    </label>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+function Categorise(p: ResponseProps<CategoriseItem>) {
+  return p.item.grid ? <TickTable {...p} /> : <Sorting {...p} />;
+}
+
+function Sorting({
   item,
   value,
   onChange,

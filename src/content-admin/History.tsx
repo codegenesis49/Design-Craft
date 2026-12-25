@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { rowToItem, usable } from '../examprep/content/map';
 import type { Item } from '../examprep/types';
+import { wordsOf, type TopicBody } from '../lessons/TopicBody';
 import { reason, useAdmin, when, type Revision } from './api';
 import { Modal } from './controls';
 import { Preview } from './Preview';
@@ -18,6 +19,7 @@ const SAVE: Record<Revision['entity'], [action: string, key: string]> = {
   term: ['save_term', 'term'],
   diagram: ['save_diagram', 'diagram'],
   page: ['save_page', 'page'],
+  practical: ['save_practical', 'activity'],
 };
 const NAME = {
   question: 'Question',
@@ -27,6 +29,7 @@ const NAME = {
   term: 'Term',
   diagram: 'Diagram',
   page: 'Lesson page',
+  practical: 'DesignCraft activity',
 };
 
 /** Fields that identify or date a version rather than describe it. */
@@ -50,6 +53,12 @@ export function changes(
   const out: { field: string; from: string; to: string }[] = [];
   const flat = (o: Record<string, unknown>) => ({
     ...o,
+    // A lesson page is compared section by section.
+    ...Object.fromEntries(((o.body as TopicBody | undefined)?.sections ?? []).map((s) => [
+      `Section: ${s.heading}`,
+      [wordsOf(s), s.blocks?.map((b) => ('id' in b ? b.id : 'src' in b ? b.src : 'name' in b ? b.name : b.type).replace(/_/g, ' ')).join(', ')].filter(Boolean).join('\n'),
+    ])),
+    ...(o.body ? { body: JSON.stringify({ ...(o.body as object), sections: undefined }) } : {}),
     ...((o.content as object) ?? {}),
     ...Object.fromEntries(
       Object.entries((o.answer as object) ?? {}).map(([k, v]) => [
