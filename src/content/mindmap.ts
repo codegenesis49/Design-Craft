@@ -5,7 +5,9 @@ export interface LearnBlock {
   text?: string;
   bullets?: string[];
   note?: string;
-  visual?: 'flowchart-symbols' | 'flowchart-sequence';
+  visual?: 'flowchart-symbols' | 'flowchart-sequence' | 'poster-example';
+  /** Which example poster to show. */
+  poster?: 'sports-day' | 'music-festival' | 'charity-bake' | 'cinema-film' | 'open-evening';
 }
 export interface LearnTab {
   id: string;

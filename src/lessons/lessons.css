@@ -301,7 +301,7 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-dialog > div { display: grid; gap: 16px; padding: 22px clamp(16px, 3vw, 28px); }
 .ls-dialog > div > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ls-dialog p { margin: 0; }
-.ls-sticky { position: sticky; bottom: -22px; margin-inline: -4px !important; padding: 14px 4px 20px; background: var(--surface); border-top: 1px solid var(--border); }
+.ls-sticky { position: sticky; bottom: 0; margin: 0 -4px -22px !important; padding: 12px 4px 14px; background: var(--surface); border-top: 1px solid var(--border); }
 .ls-fields { display: grid; gap: 14px; border: 0; padding: 0; min-width: 0; }
 .hw :is(fieldset) { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hw legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; padding: 0; }
@@ -501,7 +501,13 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-paper p { white-space: pre-wrap; margin: 0; }
 .ls-nameline { display: flex; gap: 24px; }
 .ls-nameline span { flex: 1; border-bottom: 1px solid #555; padding-bottom: 4px; }
-.ls-paper-block { display: grid; gap: 14px; margin-top: 28px; }
+.ls-paper-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 28px; }
+/* A fixed width, so a slide is the same size on screen and on paper. */
+.ls-paper-slide { width: 640px; max-width: 100%; border: 1px solid #bbb; break-inside: avoid; }
+.ls-paper-slide :is(p, li, td, th) { color: inherit; }
+.ls-sheets { display: grid; gap: 20px; justify-content: safe center; padding: 24px 12px; overflow-x: auto; }
+.ls-sheet { width: 960px; height: 540px; box-shadow: 0 1px 8px rgb(0 0 0 / 15%); background: #fff; }
+@page slide { size: 960px 540px; margin: 0; }
 .ls-paper-task { display: grid; gap: 10px; padding: 10px 0; break-inside: avoid; }
 .ls-paper-note { padding: 10px 14px; border: 1px dashed #555; border-radius: 8px; }
 .ls-lines { display: grid; }
@@ -521,6 +527,27 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 @media print {
   .no-print, .dash-header, .dash-sidebar, .desktop-sidebar { display: none !important; }
   .ls-paper { margin: 0; padding: 0; max-width: none; box-shadow: none; }
-  .platform:has(.ls-paper), .ls-app:has(.ls-paper) { background: #fff !important; }
-  .ls-paper * { print-color-adjust: exact; }
+  .platform:has(.ls-paper, .ls-sheets), .ls-app:has(.ls-paper, .ls-sheets) { background: #fff !important; }
+  /* Kept whole, or the printer would cut slides at their unscaled height. */
+  :is(.ls-paper, .ls-sheets) .sv { contain: size layout paint; }
+  .ls-paper-block { display: block; }
+  .ls-paper-block > * + * { margin-top: 14px; }
+  .platform .ls-paper :is(h2, h3) { break-after: avoid; }
+  .ls-paper *, .ls-sheets * { print-color-adjust: exact; }
+  .ls-sheets { display: block; padding: 0; overflow: visible; }
+  .ls-sheet { page: slide; break-after: page; box-shadow: none; overflow: hidden; }
+  .ls-sheet:last-child { break-after: auto; }
 }
+
+/* Curriculum: a topic opens to its specification sections and subtopics. */
+.platform .ls-topic > summary { margin: 0; display: flex; align-items: center; gap: 0.6rem; cursor: pointer; list-style: none; }
+.ls-topic > summary::-webkit-details-marker { display: none; }
+.ls-topic > summary::before { content: '›'; font-size: 1.5rem; line-height: 1; color: var(--ink-soft); transition: transform 0.15s; }
+.ls-topic[open] > summary::before { transform: rotate(90deg); }
+.ls-topic > summary h3 { margin: 0; flex: 1; }
+.ls-topic > summary small { color: var(--ink-soft); }
+.platform .ls-topic[open] > summary { margin-bottom: 0.6rem; }
+.ls-subtopics { margin: 0 0 0.6rem; padding: 0 0.8rem 0 4.6rem; columns: 2; column-gap: 2rem; color: var(--ink-soft); font-size: 0.92rem; }
+.ls-subtopics li { break-inside: avoid; padding: 0.15rem 0; }
+@media (max-width: 700px) { .ls-subtopics { columns: 1; padding-left: 2rem; } }
+@media (prefers-reduced-motion: reduce) { .ls-topic > summary::before { transition: none; } }

@@ -616,3 +616,60 @@ button.ca-open:hover strong {
 .ca-usage > p:last-child { margin-top: 16px; }
 .ca-usage h3 + .ca-table table { width: auto; }
 .ca-usage h3 + .ca-table th { padding-right: 32px; }
+
+/* Terminology, diagrams and lesson pages */
+.ca-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+}
+.ca-pick > input {
+  margin-top: 1.1em;
+  flex: none;
+}
+.ca-pick > .ca-open {
+  flex: 1;
+  min-width: 0;
+}
+.ca-open .ca-pill {
+  display: inline-block;
+}
+.ca-missing::before {
+  content: '! ';
+  font-weight: 700;
+}
+.ca-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
+  gap: 0.9em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ca-gallery button {
+  display: grid;
+  gap: 0.25em;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  padding: 0.7em;
+  border: 1.5px solid var(--ep-line);
+  border-radius: 12px;
+  background: var(--ep-card);
+  color: var(--ep-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ca-gallery img {
+  width: 100%;
+  height: 9em;
+  object-fit: contain;
+}
+.ca-gallery small {
+  color: var(--ep-muted);
+}
+.ca-section {
+  display: grid;
+  gap: 0.7em;
+}

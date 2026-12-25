@@ -355,6 +355,7 @@ export function MockSit({ store }: { store: Store }) {
         contexts={snap.contexts}
         support={p.support}
         mode={exam ? 'exam' : 'practice'}
+        help={!exam || p.allowHelp}
         labels={lbl}
         get={(id) => session.responses[id] as Slot | undefined}
         set={(id, slot) =>
@@ -500,6 +501,7 @@ export function MockResults({ store }: { store: Store }) {
         labels={lbl}
         start={review}
         submitted
+        help
         get={(id) => session.responses[id] as Slot | undefined}
         set={(id, slot) =>
           store.update((s) => ({

@@ -117,6 +117,12 @@ export function markMulti(item: MultiItem, value: unknown): Outcome {
   };
 }
 
+/** Where a wrongly linked option should have gone. */
+const belongs = (item: MatchItem, pick: number) => {
+  if (!item.whys) return '';
+  const to = item.pairs.indexOf(pick);
+  return to < 0 ? ', which is not used' : `, which goes with ${item.left[to]}`;
+};
 export function markMatch(item: MatchItem, value: unknown): Outcome {
   const v = (value as MatchValue) ?? {};
   let right = 0;
@@ -124,12 +130,13 @@ export function markMatch(item: MatchItem, value: unknown): Outcome {
     const pick = v[i];
     const ok = pick === item.pairs[i];
     if (ok) right++;
+    const why = item.whys?.[i] ? ' ' + item.whys[i] : '';
     return {
       ok,
       label: l,
       detail: ok
-        ? `Linked to “${item.right[pick]}”.`
-        : `${pick === undefined ? 'Not linked. ' : `Not “${item.right[pick]}”. `}Answer: “${item.right[item.pairs[i]]}”.`,
+        ? `Linked to “${item.right[pick]}”.${why}`
+        : `${pick === undefined ? 'Not linked. ' : `Not “${item.right[pick]}”${belongs(item, pick)}. `}Answer: “${item.right[item.pairs[i]]}”.${why}`,
     };
   });
   if (item.why) lines.push({ ok: null, label: 'Why', detail: item.why });

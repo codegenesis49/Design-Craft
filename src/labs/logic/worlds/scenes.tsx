@@ -9,7 +9,7 @@ import {
   type RailState, type RoomState, type StadiumState,
 } from './models';
 import { H, Hidden, Sky, Svg, W, type SceneProps } from './stage';
-import { Castle, LightSequence, TrafficLight, TrainBarrier, Zebra } from './storyScenes';
+import { Castle, Corridor, LightSequence, TrafficLight, TrainBarrier, Zebra } from './storyScenes';
 import { Car, CarTop, Cat, Cyclist, Dog, Person, Rain, Sensor, WallSwitch, mix } from './sprites';
 
 export type { SceneProps } from './stage';
@@ -1125,4 +1125,5 @@ export const SCENES: Record<EnvId, (p: SceneProps<any>) => JSX.Element> = {
   zebra: Zebra,
   trainbarrier: TrainBarrier,
   castle: Castle,
+  corridor: Corridor,
 };

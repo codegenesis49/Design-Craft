@@ -46,7 +46,7 @@ const assert = require('node:assert/strict');
   await p.getByText('51. Café door').waitFor();
   console.log('✓ saved and published');
   // Built-in 2: hide it.
-  await p.getByRole('button', { name: /^2\. Night-light/ }).click();
+  await p.getByRole('button', { name: /^2\. Corridor night-light/ }).click();
   await m.getByLabel('Title').fill('Night-light (edited)');
   await m.getByRole('button', { name: 'Save draft' }).click();
   await p.locator('.ca-toast').getByText(/saved as a draft/).waitFor();
@@ -60,7 +60,7 @@ const assert = require('node:assert/strict');
   await pupil.getByText('All 50').waitFor();
   const titles = await pupil.locator('body').innerText();
   assert.ok(titles.includes('Café door'), 'new challenge listed');
-  assert.ok(!/\bNight-light\b/.test(titles.replace('Night-light LED', '')), 'hidden built-in gone');
+  assert.ok(!titles.includes('Corridor night-light'), 'hidden built-in gone');
   await pupil.goto(B + '/systemscraft/logic/challenge/51');
   await pupil.getByText('Open the café door when someone arrives').waitFor();
   await pupil.locator('.lg-sim-controls .lg-ctl').getByText('Diners arrive', { exact: true }).click();

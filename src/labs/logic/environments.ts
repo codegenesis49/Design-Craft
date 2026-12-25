@@ -40,7 +40,8 @@ export type EnvId =
   | 'lightsequence'
   | 'zebra'
   | 'trainbarrier'
-  | 'castle';
+  | 'castle'
+  | 'corridor';
 
 export type Environment = {
   id: EnvId;
@@ -321,14 +322,21 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
   },
   castle: {
     id: 'castle',
-    title: 'Castle door',
-    blurb: 'A castle hall with two magic stones, a heavy door, Princess Amara, her friend Finn, a puppy called Biscuit and a sleepy dragon.',
+    title: 'Castle rescue',
+    blurb: 'A castle hall with two magic stones and a heavy gate. Two dogs, Bella and Max, want to free their friend Biscuit from the cage while a dragon sleeps nearby.',
     vars: [
-      v('amara', 'pressure', 'Stone A', 'Amara stands on stone A', 'nobody is on stone A'),
-      v('finn', 'pressure', 'Stone B', 'Finn stands on stone B', 'nobody is on stone B'),
+      v('stoneA', 'pressure', 'Stone A', 'Bella stands on stone A', 'nobody is on stone A'),
+      v('stoneB', 'pressure', 'Stone B', 'Max stands on stone B', 'nobody is on stone B'),
       v('awake', 'pir', 'Dragon sensor', 'the dragon is awake', 'the dragon is asleep'),
     ],
-    outputs: [o('door', 'door', 'Castle door', 'opens', 'stays shut')],
+    outputs: [o('door', 'door', 'Cage gate', 'opens', 'stays shut')],
+  },
+  corridor: {
+    id: 'corridor',
+    title: 'Corridor at night',
+    blurb: 'A dark upstairs corridor between a bedroom and a bathroom, with a movement sensor and an LED night-light on the wall. A child and a cat walk past.',
+    vars: [v('motion', 'pir', 'Movement sensor', 'someone is moving in the corridor', 'nobody is in the corridor')],
+    outputs: [o('led', 'led', 'LED night-light', 'lights up', 'stays off')],
   },
 };
 

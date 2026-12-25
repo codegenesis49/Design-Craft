@@ -3,7 +3,7 @@
 //   node scripts/review/question-bank-server.mjs 54399 &
 //   VITE_SUPABASE_URL=http://localhost:54399 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_x npx vite --port 4260 &
 //   CHROME=... SHOTS=dir node scripts/review/lessons.cjs [part ...]
-// Parts: donow, builder, live, craft, planner, looks. Start the test API again before each run.
+// Parts: donow, builder, tools, slides, live, craft, planner, looks. Start the test API again before each run.
 const { chromium } = require(process.env.PW ?? 'playwright-core');
 const assert = require('node:assert/strict');
 const BASE = process.env.BASE ?? 'http://localhost:4260/#';
@@ -37,6 +37,7 @@ async function person(role, viewport = { width: 1360, height: 900 }) {
     p.setDefaultTimeout(10000);
     p.on('pageerror', (e) => errors.push(`${role}: ${e.message}`));
     p.on('response', async (r) => r.status() >= 400 && !/websocket/.test(r.url()) && errors.push(`${role}: ${r.url().split('/').pop()} ${(await r.text().catch(() => '')).slice(0, 200)}`));
+    p.on('console', (m) => /Content Security Policy|Refused to/.test(m.text()) && errors.push(m.text().slice(0, 200)));
     p.on('dialog', (d) => d.accept());
   });
   return ctx.newPage();
@@ -57,7 +58,7 @@ async function classOf5() {
   for (const p of ['p1', 'p2', 'p3', 'p4', 'p5']) await rpc(p, 'homework', 'join_class', { code: c.code });
   return (await sql(`select id from labs.classes where name = '9B Computing'`))[0].id;
 }
-const own = (prompt, options, answer, why) => ({ kind: 'own', q: { kind: 'choice', prompt, marks: 1, unit: 'j277-p1', spec: '1.5.1', content: { options }, answer: { answer, why } } });
+const own = (prompt, options, answer, why) => ({ kind: 'own', q: { kind: 'choice', prompt, marks: 1, unit: 'j277-p1', spec: '1.5.1', content: { options }, answer: { answer, why: why || 'No right answer.' } } });
 
 parts.donow = async () => {
   await classOf5();
@@ -198,87 +199,358 @@ parts.donow = async () => {
 };
 
 const FIX = require('node:path').join(__dirname, 'fixtures');
+// The slide editor: bring in a PowerPoint, change it, add activities, print it.
 parts.builder = async () => {
   await classOf5();
-  const t = await person('teacher');
+  const t = await person('teacher', { width: 1366, height: 768 });
+  const d = t.getByRole('dialog');
   await t.goto(BASE + '/teacher/lessons');
-  await button(t, 'From PowerPoint or PDF').click();
-  await t.locator('.ls-dialog input[type=file]').setInputFiles(FIX + '/deck.pptx');
-  await t.getByText('4 of 4 slides chosen').waitFor();
-  await t.getByText(/Slide 4: A chart/).waitFor();
-  await t.waitForTimeout(800);
-  await shot(t, '20-slides-pptx');
-  await button(t, /Make a lesson/).click();
-  await t.getByRole('textbox', { name: 'Lesson title' }).waitFor();
+  await button(t, 'Upload PowerPoint').click();
+  await d.locator('input[type=file]').setInputFiles(FIX + '/deck.pptx');
+  await d.getByText('4 of 4 chosen').waitFor();
+  assert.match(await d.locator('.st-stats').innerText(), /4 slides/);
+  assert.match(await d.locator('.st-stats').innerText(), /1 not supported/);
+  await shot(t, '20-import');
+  await button(t, /Make the lesson/).click();
+  await t.locator('.se-stage').waitFor();
   assert.equal(await t.getByRole('textbox', { name: 'Lesson title' }).inputValue(), 'deck');
   await t.getByRole('textbox', { name: 'Lesson title' }).fill('Memory lesson');
-  assert.equal(await t.locator('.ls-order li').count(), 4);
-  await button(t, 'Slides').click();
-  await t.locator('.ls-dialog input[type=file]').setInputFiles(FIX + '/deck.pdf');
-  await t.getByText('4 of 4 slides chosen').waitFor();
-  await t.waitForTimeout(500);
-  await shot(t, '21-slides-pdf');
-  await button(t, 'None').click();
-  await t.locator('.ls-slides input').nth(1).check();
-  await button(t, /Add to lesson \(1\)/).click();
-  ok('PowerPoint and PDF slides become activities; a chart that cannot be drawn is reported');
-
-  // Activities of each kind, reorder by dragging and by button.
-  await button(t, 'Add activity').click();
-  await shot(t, '22-palette');
-  await t.getByRole('dialog').getByRole('button', { name: /^Think, Pair, Share/ }).click();
-  await t.getByLabel('Question', { exact: true }).fill('Why would an operating system move data out of RAM?');
-  await button(t, 'Add activity').click();
-  await t.getByRole('dialog').getByRole('button', { name: /^Exit ticket/ }).click();
-  await button(t, 'Write my own').click();
-  const d = t.getByRole('dialog');
-  await d.getByRole('textbox', { name: /^Question/ }).first().fill('Where does virtual memory live?');
-  for (const [i, v] of ['Secondary storage', 'The CPU', 'ROM'].entries()) await d.getByRole('textbox', { name: `Answer ${i + 1}`, exact: true }).fill(v);
-  await shot(t, '23-own-question');
-  await d.getByRole('button', { name: /^(Save|Add)/ }).last().click();
-  await t.getByText('Where does virtual memory live?').waitFor();
-  const first = await t.locator('.ls-order li').first().innerText();
-  await t.locator('.ls-order li').first().dragTo(t.locator('.ls-order li').nth(2), { targetPosition: { x: 80, y: 40 } });
-  assert.notEqual(await t.locator('.ls-order li').first().innerText(), first);
-  await t.locator('.ls-pickblock').last().click();
-  await t.locator('.ls-order li.on').getByRole('button', { name: /up$/ }).click();
-  await t.locator('.ls-order li.on').getByRole('button', { name: /^Duplicate/ }).click();
-  await t.locator('.ls-order li.on').getByRole('button', { name: /^Remove/ }).click();
-  await button(t, 'Undo').click();
-  const minutes = t.getByLabel('Minutes', { exact: true }).last();
-  await minutes.fill('60');
-  await t.getByText(/too long/).waitFor();
-  await shot(t, '24-builder-over');
-  await minutes.fill('4');
-  await t.getByText('All changes saved').waitFor();
-  await t.reload();
-  await t.locator('.ls-order li').first().waitFor();
-  assert.equal(await t.locator('.ls-order li').count(), 8);
-  await shot(t, '25-builder');
-  ok('activities can be added, dragged, moved, copied, removed and restored, and the lesson warns when it is too long');
-
-  // A second tab cannot overwrite the first.
+  assert.equal(await t.locator('.st-thumb').count(), 4);
+  const saved = () => t.locator('.st-title').getByText('Saved', { exact: true }).waitFor();
+  const slide = (n) => t.locator('.st-thumb > button').nth(n - 1);
+  await t.waitForTimeout(1500); await saved();
   const id = t.url().split('/').pop();
+  const doc = async (n) => (await sql(`select content -> 'canvas' as c from lessons.blocks where lesson_id = '${id}' order by position`))[n - 1].c;
+  const title = async () => (await doc(1)).o.find((o) => o.k === 'shape' && o.p?.some((p) => p.r.some((r) => r.t.trim())));
+
+  // Words, place and size of something that came from PowerPoint.
+  const was = await title();
+  const stage = await t.locator('.se-stage .sv').boundingBox();
+  const k = stage.width / 1280;
+  const mid = (o) => [stage.x + (o.x + o.w / 2) * k, stage.y + (o.y + o.h / 2) * k];
+  await t.mouse.dblclick(...mid(was));
+  await t.keyboard.press('Control+a');
+  await t.keyboard.type('Changed on the site');
+  await t.keyboard.press('Escape');
+  await t.waitForTimeout(1500); await saved();
+  await t.mouse.move(...mid(was)); await t.mouse.down();
+  await t.mouse.move(mid(was)[0] + 60, mid(was)[1] + 40, { steps: 6 }); await t.mouse.up();
+  await t.waitForTimeout(1500); await saved();
+  const moved = await title();
+  assert.ok(moved.x > was.x + 20 && moved.y > was.y + 20, 'the box did not move');
+  const corner = [stage.x + (moved.x + moved.w) * k, stage.y + (moved.y + moved.h) * k];
+  await t.mouse.move(...corner); await t.mouse.down();
+  await t.mouse.move(corner[0] - 90, corner[1] - 20, { steps: 6 }); await t.mouse.up();
+  await t.waitForTimeout(1500); await saved();
+  await shot(t, '21-editor');
+  const after = await title();
+  assert.ok(after.w < moved.w - 30, 'the box was not resized');
+  await t.reload();
+  await t.locator('.se-stage').getByText('Changed on the site').waitFor();
+  assert.deepEqual((await title()).w, after.w);
+  ok('PowerPoint text can be rewritten, moved and resized, and is the same after a refresh');
+
+  // Order, copies, undo.
+  const names = () => t.locator('.st-thumb > button').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').replace(/^Slide \d+: /, '')));
+  const before = await names();
+  await slide(1).focus(); await t.keyboard.press('Alt+ArrowDown');
+  assert.deepEqual((await names()).slice(0, 2), [before[1], before[0]]);
+  await slide(2).hover();
+  const option = async (n, name) => { await slide(n).hover(); await button(t, `Options for slide ${n}`).click(); await t.locator('.st-pop').getByRole('button', { name, exact: true }).click(); };
+  await option(1, 'Duplicate');
+  assert.equal(await t.locator('.st-thumb').count(), 5);
+  await option(2, 'Delete');
+  await option(1, 'Delete');
+  await button(t, 'Undo (Ctrl+Z)').click();
+  assert.equal(await t.locator('.st-thumb').count(), 4);
+
+  // Activities: a poll, flashcards and an exit ticket with a question.
+  await slide(4).click();
+  const own = async (name, question, options) => {
+    await button(t, 'Add activity').click();
+    await d.getByRole('button', { name: new RegExp('^' + name) }).click();
+    // An activity can reuse the slide you are on, or start a new one.
+    const fresh = d.getByRole('button', { name: /^Add a new slide after it/ });
+    await fresh.or(button(d, 'Write my own')).first().waitFor();
+    if (await fresh.count()) await fresh.click();
+    await button(d, 'Write my own').click();
+    const q = t.getByRole('dialog').last();
+    await q.getByRole('textbox', { name: /^Question/ }).first().fill(question);
+    for (const [i, v] of options.entries()) await q.getByRole('textbox', { name: `Answer ${i + 1}`, exact: true }).fill(v);
+    await shot(t, '23-own-' + name.toLowerCase().replace(/ /g, '-'));
+    await q.getByRole('button', { name: /^(Save|Add)/ }).last().click();
+    await button(d, 'Done').click();
+  };
+  await own('Poll', 'How sure are you about RAM?', ['Very sure', 'Quite sure', 'Not sure']);
+  await button(t, 'Add activity').click();
+  await d.getByRole('button', { name: /^Flashcards/ }).click();
+  for (const [i, [f, b]] of [['RAM', 'Fast memory that is lost when the power goes'], ['ROM', 'Holds the start-up instructions']].entries()) {
+    if (!(await t.getByLabel(`Front of card ${i + 1}`).count())) await button(t, 'Card', true).click();
+    await t.getByLabel(`Front of card ${i + 1}`).fill(f);
+    await t.getByLabel(`Back of card ${i + 1}`).fill(b);
+  }
+  await own('Exit ticket', 'Where does virtual memory live?', ['Secondary storage', 'The CPU', 'ROM']);
+  assert.equal(await t.locator('.st-thumb').count(), 7);
+  await t.waitForTimeout(1500); await saved();
+  await shot(t, '25-builder');
+  await button(t, 'Theme', true).click();
+  await d.getByRole('button', { name: /Dark mode/ }).click();
+  await button(d, /^Apply/).click();
+  await t.waitForTimeout(400);
+  await shot(t, '25-theme');
+  await button(t, 'Undo (Ctrl+Z)').click();
+  await t.waitForTimeout(1500); await saved();
+  ok('slides can be moved, copied, removed and restored; a poll, flashcards and an exit ticket sit between them');
+
+  // Another tab cannot overwrite this one.
   const tab = await t.context().newPage();
   await tab.goto(BASE + '/teacher/lessons/edit/' + id);
   await tab.getByRole('textbox', { name: 'Lesson title' }).fill('From the second tab');
-  await tab.getByText('All changes saved').waitFor();
+  await tab.waitForTimeout(1500);
+  await tab.locator('.st-title').getByText('Saved', { exact: true }).waitFor();
   await t.getByRole('textbox', { name: 'Lesson title' }).fill('From the first tab');
   await t.getByText(/changed in another tab/).waitFor();
   await button(t, 'Open the newer version').click();
-  await t.waitForFunction(() => document.querySelector('.ls-name')?.value === 'From the second tab');
+  await t.waitForFunction(() => document.querySelector('.st-title input')?.value === 'From the second tab');
   await tab.close();
+
+  // The exact look, and a PDF.
+  for (const [start, file, n] of [['Upload PowerPoint', 'deck.pptx', 4], ['Import PDF', 'deck.pdf', 4]]) {
+    await t.goto(BASE + '/teacher/lessons');
+    await button(t, start).click();
+    await d.locator('input[type=file]').setInputFiles(`${FIX}/${file}`);
+    await d.getByText(`${n} of ${n} chosen`).waitFor();
+    if (file.endsWith('pptx')) await d.getByRole('radio', { name: /Keep the exact look/ }).check({ force: true });
+    await button(t, /Make the lesson/).click();
+    await t.locator('.se-stage').waitFor();
+    await t.waitForTimeout(1500);
+    assert.equal(await t.locator('.st-thumb').count(), n);
+    await shot(t, '26-look-' + file);
+  }
+  ok('the exact look and a PDF come in as pictures that can be written on');
+
   await t.goto(BASE + '/teacher/lessons');
-  await button(t, /as a template$/).first().click();
-  await t.getByText('Saved as a template.').waitFor();
-  await shot(t, '26-my-lessons');
+  const card = t.locator('.ml-card', { hasText: 'From the second tab' });
+  const act = async (name) => { await card.getByRole('button', { name: /^More for/ }).click(); await t.locator('.st-pop').getByRole('button', { name }).click(); };
+  await act('Save as a template');
+  await t.getByText(/template/i).first().waitFor();
+  await card.getByRole('button', { name: /^Add .*favourites/ }).click();
+  await button(t, 'Favourites', true).click();
+  await card.waitFor();
+  await shot(t, '27-my-lessons');
+  const [file] = await Promise.all([t.waitForEvent('download'), act('Download as PowerPoint')]);
+  assert.match(file.suggestedFilename(), /\.pptx$/);
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const zip = unzipSync(new Uint8Array(require('node:fs').readFileSync(await file.path())));
+  assert.ok(Object.keys(zip).some((n) => /slides\/slide\d+\.xml$/.test(n) && strFromU8(zip[n]).includes('Changed on the site')), 'the new words are not in the PowerPoint');
+  ok('two tabs cannot overwrite each other; favourites, templates and an editable PowerPoint work');
   const m = await person('teacher', { width: 420, height: 860 });
   await m.goto(BASE + '/teacher/lessons/edit/' + id);
-  await m.locator('.ls-order li').first().waitFor();
-  await fits(m, 'builder on a phone');
-  await shot(m, '27-builder-phone');
-  ok('two tabs cannot overwrite each other; lessons can be saved as templates');
+  await m.locator('.st-thumb').first().waitFor();
+  await fits(m, 'editor on a phone');
+  await shot(m, '28-editor-phone');
   return id;
+};
+
+// The rest of the slide tools: many objects at once, clipboard, picture, tables,
+// lists, reveals, sections, sharing and earlier versions.
+parts.tools = async () => {
+  const shape = (id, x, y) => ({ id, k: 'shape', x, y, w: 160, h: 90, fill: '#cde', p: [{ r: [{ t: id, s: 20 }] }] });
+  const l = await rpc('teacher', 'lessons', 'save', { title: 'Tools', kind: 'lesson', minutes: 50, list: [
+    { type: 'slide', title: 'One', minutes: 2, content: { canvas: { v: 1, w: 1280, h: 720, bg: { c: '#ffffff' }, o: [shape('red', 100, 100), shape('green', 420, 240), shape('blue', 900, 420)] } } },
+    { type: 'slide', title: 'Two', minutes: 2, content: { canvas: { v: 1, w: 1280, h: 720, bg: { c: '#ffffff' }, o: [] } } }] });
+  const t = await person('teacher', { width: 1366, height: 768 });
+  await t.goto(BASE + '/teacher/lessons/edit/' + l.id);
+  const r = await t.locator('.se-stage .sv').boundingBox();
+  const k = r.width / 1280;
+  const at = (x, y) => [r.x + x * k, r.y + y * k];
+  const o = async (n = 1) => { await t.waitForTimeout(1500); await t.locator('.st-title').getByText('Saved', { exact: true }).waitFor(); return (await sql(`select content -> 'canvas' -> 'o' as o from lessons.blocks where lesson_id = '${l.id}' order by position`))[n - 1].o; };
+  const pick = (list, id) => list.find((x) => x.id === id);
+  await t.mouse.click(...at(180, 145));
+  for (const p of [[500, 285], [980, 465]]) { await t.keyboard.down('Shift'); await t.mouse.click(...at(...p)); await t.keyboard.up('Shift'); }
+  await button(t, 'Align tops').or(button(t, /^(Align )?top/i)).first().click();
+  let now = await o();
+  assert.equal(new Set(now.map((x) => Math.round(x.y))).size, 1, 'tops do not line up');
+  await button(t, 'Space out across').click();
+  await button(t, 'Group (Ctrl+G)').click();
+  now = await o();
+  assert.ok(Math.abs((pick(now, 'green').x - pick(now, 'red').x) - (pick(now, 'blue').x - pick(now, 'green').x)) < 2, 'gaps differ');
+  assert.ok(now[0].g && now.every((x) => x.g === now[0].g));
+  await t.keyboard.press('Escape');
+  await t.mouse.click(...at(180, 145));
+  const was = pick(await o(), 'blue').x;
+  await t.keyboard.press('ArrowRight');
+  now = await o();
+  assert.ok(pick(now, 'blue').x > was, 'a group did not move together');
+  await t.keyboard.press('Control+c');
+  await t.locator('.st-thumb > button').nth(1).click();
+  await t.locator('.se-stage').click({ position: { x: 20, y: 20 } });
+  await t.keyboard.press('Control+v');
+  assert.equal((await o(2)).length, 3);
+  await t.keyboard.press('Delete');
+  assert.equal((await o(2)).length, 0);
+  ok('several objects line up, space out, group, move together, and copy to another slide');
+
+  const insert = async (name) => { await button(t, 'Insert').click(); await t.locator('.st-pop').getByRole('button', { name, exact: true }).click(); };
+  await t.locator('input[type=file][accept="image/png,image/jpeg,image/webp"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await t.waitForTimeout(800);
+  await insert('Table');
+  await button(t, 'Row').first().click();
+  await insert('Text box');
+  await t.keyboard.type('First point');
+  await t.keyboard.press('Enter');
+  await t.keyboard.type('Second point');
+  await t.keyboard.press('Escape');
+  await button(t, 'Bullets').click();
+  await button(t, 'Bold (Ctrl+B)').click();
+  await insert('Answer that appears on a click');
+  await t.keyboard.press('Escape');
+  await insert('Code'); await insert('Maths'); await insert('Arrow');
+  const two = await o(2);
+  assert.deepEqual(two.map((x) => x.k), ['image', 'table', 'shape', 'shape', 'code', 'math', 'line']);
+  assert.equal(two[1].cells.length, 5);
+  assert.ok(two[2].p.length === 2 && two[2].p.every((p) => p.bu && p.r.every((x) => x.b)));
+  assert.equal(two[3].st, 1);
+  await shot(t, '95-tools');
+  await t.reload();
+  await t.locator('.st-thumb > button').nth(1).click();
+  await t.locator('.se-stage').getByText('Second point').waitFor();
+  ok('pictures, tables, lists, code, maths, arrows and click answers can be added and are kept');
+
+  await t.locator('.st-thumb > button').first().click();
+  await t.getByLabel('Starts a section called').fill('Retrieval');
+  await t.locator('.st-section', { hasText: 'Retrieval' }).click();
+  assert.equal(await t.locator('.st-thumb').count(), 0);
+  await t.locator('.st-section').click();
+  await button(t, 'More', true).click();
+  await t.locator('.st-pop').getByRole('button', { name: 'Share with a colleague' }).click();
+  const d = t.getByRole('dialog');
+  await d.getByLabel('Colleague’s email').fill('colleague@example.test');
+  await button(d, 'Share', true).click();
+  await d.getByText('colleague@example.test').waitFor();
+  await button(d, 'Close').click();
+  await o();
+  const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id });
+  await rpc('teacher', 'lesson_live', 'end', { id: s.id });
+  await t.getByRole('textbox', { name: 'Lesson title' }).fill('Changed after teaching');
+  await o();
+  await button(t, 'More', true).click();
+  await t.locator('.st-pop').getByRole('button', { name: 'Earlier versions' }).click();
+  await d.getByText('Tools', { exact: true }).waitFor();
+  await d.getByRole('button', { name: 'Restore' }).click();
+  await t.waitForFunction(() => document.querySelector('.st-title input')?.value === 'Tools');
+  await button(t, 'Preview').click();
+  await button(t, 'Close preview').waitFor();
+  await shot(t, '96-preview');
+  ok('sections fold, a lesson can be shared, and the version that was taught can be brought back');
+};
+
+// Teaching from slides: click reveals, whiteboard questions, freeze, drawing,
+// a poll, flashcards, and the same lesson set for a class to do alone.
+parts.slides = async () => {
+  const classId = await classOf5();
+  const text = (id, y, words, more = {}) => ({ id, k: 'shape', geom: 'rect', x: 80, y, w: 900, h: 60, p: [{ r: [{ t: words, s: 24 }] }], ...more });
+  const canvas = (...o) => ({ v: 1, w: 1280, h: 720, bg: { c: '#ffffff' }, o });
+  const l = await rpc('teacher', 'lessons', 'save', { title: 'Keys lesson', kind: 'lesson', unit: 'j277-p1', minutes: 50, list: [
+    { type: 'slide', title: 'Keys', minutes: 2, content: { canvas: canvas(text('a', 60, 'What is a primary key?'), text('b', 160, 'SECRET unique identifier', { st: 1 }), text('c', 260, 'SECOND answer', { st: 2 })) }, notes: { teacher: 'PRIVATE note', asks: [{ q: 'Name a good primary key', a: 'StudentID', st: 1 }] } },
+    { type: 'poll', title: 'Poll', minutes: 1, content: {}, tasks: [own('How sure are you?', ['Very', 'Quite', 'Not'], 0, '')], settings: {} },
+    { type: 'flashcards', title: 'Cards', minutes: 2, content: { cards: [{ front: 'RAM', back: 'Lost when the power goes' }, { front: 'ROM', back: 'Start-up instructions' }] } },
+    { type: 'exit_ticket', title: 'Exit', minutes: 3, content: { canvas: canvas(text('d', 60, 'One last question')) }, tasks: [own('Which is a key?', ['StudentID', 'Name', 'Age'], 0, 'It is unique.')], settings: { hold: true } },
+  ] });
+  const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id, class_id: classId, replace: true });
+  const t = await person('teacher', { width: 1366, height: 768 });
+  await t.goto(BASE + '/teacher/lessons/live/' + s.id);
+  await t.locator('.pr-tools').waitFor();
+  const board = await t.context().newPage();
+  await board.goto(BASE + '/teacher/lessons/project/' + s.id);
+  const [a, b] = [await person('p1'), await person('p2', { width: 420, height: 860 })];
+  for (const p of [a, b]) { await p.goto(BASE + '/lesson/' + s.id); await p.getByText('What is a primary key?').first().waitFor(); }
+  const none = async (words, ...pages) => { for (const p of pages) assert.ok(!(await p.content()).includes(words), words + ' reached a pupil or the board'); };
+  await none('SECRET', a, b, board); await none('PRIVATE', a, b, board);
+  await t.locator('.pr-next').click();
+  for (const p of [a, b, board]) await p.getByText('SECRET unique identifier').first().waitFor({ timeout: 15000 });
+  await none('SECOND', a, b, board);
+  await shot(t, '80-present');
+  ok('each click shows the next part everywhere, and nothing arrives early');
+
+  await button(t, 'Freeze screens').click();
+  await t.locator('.pr-strip button').nth(3).click();
+  await t.waitForTimeout(4500);
+  await board.getByText('What is a primary key?').first().waitFor();
+  await a.getByText('What is a primary key?').first().waitFor();
+  await button(t, /^Back to slide 1/).click();
+  await button(t, 'Ask question').click();
+  await t.locator('.pr-ask > button').first().click();
+  await a.locator('.wb-app textarea').first().fill('StudentID');
+  await t.locator('.pr-board').getByText('StudentID').locator('visible=true').first().waitFor({ timeout: 15000 });
+  await shot(t, '81-whiteboards');
+  await button(t, 'Back to the slide').first().click();
+  ok('freeze holds the class while the teacher looks ahead; a whiteboard question needs no code');
+
+  await t.locator('.pr-strip button').nth(1).click();
+  for (const [i, p] of [a, b].entries()) { await p.getByRole('radio').nth(i).check({ force: true, timeout: 15000 }); await button(p, /^Send/).click(); }
+  await t.locator('.ls-choices').getByText('Quite').waitFor();
+  await button(t, 'Show on the board').click();
+  await board.getByText('How sure are you?').first().waitFor();
+  assert.equal(await a.getByText('1 mark').count(), 0);
+  await t.waitForTimeout(4500);
+  await shot(t, '82-poll'); await shot(board, '82-poll-board'); await shot(a, '82-poll-pupil');
+  assert.ok(!/correct|incorrect|not quite/i.test(await a.locator('main').innerText()), 'a poll was marked');
+  await t.locator('.pr-strip button').nth(2).click();
+  await a.getByText('RAM').first().waitFor({ timeout: 15000 });
+  await shot(a, '83-cards'); await shot(board, '83-cards-board');
+  await t.locator('.pr-strip button').nth(3).click();
+  await t.waitForTimeout(4500);
+  await none('Which is a key?', a, b);
+  await shot(a, '84-held');
+  await button(t, 'Launch activity').click();
+  await a.getByRole('radio', { name: 'StudentID' }).check({ force: true, timeout: 15000 });
+  await button(a, /^Send/).click();
+  await button(t, 'End lesson').click();
+  await button(t, 'End now').click();
+  await a.getByText('Lesson finished').waitFor({ timeout: 15000 });
+  await a.getByRole('link', { name: 'See my answers' }).click();
+  await a.getByText('Which is a key?').first().waitFor();
+  await a.waitForTimeout(800);
+  await shot(a, '85-look-back');
+  await none('PRIVATE', a);
+  ok('polls have no right answer, held questions wait for Launch, and pupils can look back');
+
+  // Set for the class, to do alone.
+  await t.goto(BASE + '/teacher/lessons');
+  const card = t.locator('.ml-card', { hasText: 'Keys lesson' });
+  await card.getByRole('button', { name: /^More for/ }).click();
+  await t.locator('.st-pop').getByRole('button', { name: 'Assign to a class' }).click();
+  const d = t.getByRole('dialog');
+  await d.getByRole('combobox').selectOption({ label: '9B Computing' });
+  await shot(t, '86-assign');
+  await button(d, 'Assign', true).click();
+  await d.getByRole('link', { name: 'See their work' }).waitFor();
+  await b.goto(BASE + '/dashboard/lessons');
+  await b.getByText('Keys lesson').first().waitFor();
+  await shot(b, '87-set-list');
+  await b.getByRole('link', { name: /Keys lesson|Start|Open/ }).first().click();
+  await b.getByText('What is a primary key?').first().waitFor();
+  await none('SECRET', b); await none('PRIVATE', b);
+  await shot(b, '88-own-pace');
+  for (let i = 0; i < 3; i += 1) { await b.getByRole('button', { name: /^Next/ }).last().click(); await b.waitForTimeout(500); }
+  await b.getByRole('radio', { name: 'StudentID' }).check({ force: true });
+  await button(b, /^Send/).click();
+  await shot(b, '89-own-pace-question');
+  await d.getByRole('link', { name: 'See their work' }).click();
+  await t.waitForTimeout(3000);
+  await shot(t, '90-set-results');
+  ok('a set lesson is worked through alone, with answers still hidden');
+
+  await t.goto(BASE + '/teacher/lessons/print/' + l.id);
+  await button(t, 'Pupil workbook').click();
+  await t.locator('.ls-paper-block').first().waitFor();
+  await none('SECRET', t);
+  await button(t, 'Teacher workbook with answers').click();
+  await t.getByText('PRIVATE note').waitFor();
+  await button(t, 'Slides').click();
+  assert.equal(await t.locator('.ls-sheet').count(), 2);
+  ok('slides and both workbooks print');
 };
 
 // A ready-made lesson taught from start to finish with three pupils.
@@ -286,10 +558,10 @@ parts.live = async () => {
   const classId = await classOf5();
   const t = await person('teacher');
   await t.goto(BASE + '/teacher/lessons?tab=library');
-  const card = t.locator('.ls-lessons li', { hasText: 'Operating systems' });
+  const card = t.locator('.ml-card', { hasText: 'Operating systems' });
   await card.waitFor();
   await shot(t, '30-ready-made');
-  await card.getByRole('button', { name: 'Start lesson' }).click();
+  await card.getByRole('button', { name: 'Present' }).click();
   await t.getByRole('dialog').getByRole('combobox').selectOption({ label: '9B Computing' });
   await t.getByRole('dialog').getByRole('button', { name: 'Start', exact: true }).click();
   await t.waitForURL(/lessons\/live\//);
@@ -421,7 +693,7 @@ parts.live = async () => {
   await t.locator('.ls-paper-task').nth(3).waitFor();
   assert.ok(!(await t.locator('.ls-paper').innerText()).includes('Data is moved to virtual memory'));
   await shot(t, '47-print-pupil');
-  await button(t, 'Teacher copy with answers').click();
+  await button(t, 'Teacher workbook with answers').click();
   await t.getByText('Data is moved to virtual memory').first().waitFor();
   await shot(t, '48-print-answers');
   ok('the workbook prints for pupils and, with answers, for the teacher');
@@ -559,7 +831,8 @@ parts.planner = async () => {
 
   await t.goto(BASE + '/teacher/curriculum');
   await t.getByRole('heading', { name: 'Curriculum library' }).waitFor();
-  await t.getByText('1.5.1').first().waitFor();
+  await t.locator('.ls-topic summary', { hasText: '1.5 ' }).click();
+  await t.getByText('Memory management and multitasking').waitFor();
   await shot(t, '67-curriculum');
   await t.getByRole('link', { name: /1\.5\.1/ }).click();
   await t.getByText('For teachers').waitFor();
@@ -586,7 +859,14 @@ parts.looks = async () => {
   const [l] = await sql(`select id from lessons.lessons where slug = 'j277-operating-systems'`);
   const mine = await rpc('teacher', 'lessons', 'duplicate', { id: l.id, kind: 'lesson', title: 'Operating systems' });
   const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id, class_id: classId, replace: true });
+  const box = (id, y, words, more = {}) => ({ id, k: 'shape', x: 80, y, w: 900, h: 60, p: [{ r: [{ t: words, s: 24, c: '@text' }] }], ...more });
+  const slides = await rpc('teacher', 'lessons', 'save', { title: 'Slides in every look', kind: 'lesson', minutes: 50, list: [
+    { type: 'slide', title: 'Keys', minutes: 2, content: { canvas: { v: 1, w: 1280, h: 720, bg: { c: '@bg' }, o: [box('a', 60, 'What is a primary key?'), box('b', 160, 'A unique identifier', { st: 1 })] } }, notes: { teacher: 'Wait for hands.', asks: [{ q: 'Name one', a: 'StudentID' }] } },
+    { type: 'exit_ticket', title: 'Exit', minutes: 3, content: {}, tasks: [own('Which is a key?', ['StudentID', 'Name'], 0, 'It is unique.')], settings: { hold: true } },
+  ] });
+  const taught = await rpc('teacher', 'lesson_live', 'start', { lesson: slides.id });
   const pages = [
+    ['teacher', '/teacher/lessons/edit/' + slides.id, 'editor'], ['teacher', '/teacher/lessons/live/' + taught.id, 'present'], ['teacher', '/teacher/lessons/project/' + taught.id, 'slideboard'], ['teacher', '/teacher/lessons/print/' + slides.id, 'print'],
     ['teacher', '/teacher', 'dash'], ['teacher', '/teacher/do-now', 'donow'], ['teacher', '/teacher/lessons', 'lessons'],
     ['teacher', '/teacher/lessons/edit/' + mine.id, 'builder'], ['teacher', '/teacher/planner', 'planner'],
     ['teacher', '/teacher/lessons/class/' + classId, 'class'], ['teacher', '/teacher/curriculum/j277-p1/1.5.1', 'topic'],
@@ -608,7 +888,7 @@ parts.looks = async () => {
       await p.waitForLoadState('networkidle').catch(() => {});
       await p.waitForTimeout(900);
       await shot(p, `8-${look}-${name}`);
-      if (theme === 'dark') assert.ok(await p.evaluate(() => { const c = getComputedStyle([...document.querySelectorAll('main, .platform, .ls-app')].at(-1)).color.match(/[\d.]+/g); return Number(c[0]) > 150; }), name + ' is not dark');
+      if (theme === 'dark' && name !== 'print') assert.ok(await p.evaluate(() => { const c = getComputedStyle([...document.querySelectorAll('main, .platform, .ls-app')].at(-1)).color.match(/[\d.]+/g); return Number(c[0]) > 150; }), name + ' is not dark');
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (over > 1) wide.push(`${name} by ${over}px`);
       // Text that is close in lightness to what is behind it.

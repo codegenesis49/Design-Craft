@@ -136,9 +136,11 @@ export default function PrivacyNotice() {
             <tr>
               <th scope="row">You use ExamPrep while signed in</th>
               <td>
-                Flashcard progress, and for exams set by a teacher: your
-                display name, answers, marks, start and submission times and
-                any extra time allowed.
+                Flashcard progress and your Quick Marks tests: the questions,
+                your answers, marks, times and any help you opened. Only you
+                can see these. For exams set by a teacher: your display name,
+                answers, marks, start and submission times and any extra time
+                allowed.
               </td>
             </tr>
             <tr>

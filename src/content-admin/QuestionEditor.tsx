@@ -17,7 +17,8 @@ import {
 import type { Item, ItemKind } from '../examprep/types';
 import { newId, reason, useAdmin, type FullQuestion, type Status } from './api';
 import { blankItem, changeKind } from './templates';
-import { FIGURE_OPTIONS, KindFields } from './kinds';
+import { KindFields, useFigureOptions } from './kinds';
+import { HelpFields } from './HelpFields';
 import { firstPlace, PlaceFields } from './place';
 import {
   Area,
@@ -71,6 +72,7 @@ export function QuestionEditor({
 }) {
   const admin = useAdmin();
   const { call, start, course, say } = admin;
+  const figures = useFigureOptions();
   const [item, setItem] = useState<Item>();
   const [saved, setSaved] = useState<FullQuestion>(); // absent until first save
   const [dirty, setDirty] = useState(false);
@@ -468,10 +470,10 @@ export function QuestionEditor({
                 />
                 {item.kind !== 'label' && (
                   <Select
-                    label="Built-in diagram"
+                    label="Diagram"
                     none="None"
                     value={item.figure}
-                    options={FIGURE_OPTIONS}
+                    options={figures}
                     onChange={(f) =>
                       set({ figure: (f || undefined) as Item['figure'] })
                     }
@@ -520,6 +522,7 @@ export function QuestionEditor({
                   </label>
                 </fieldset>
               </section>
+              <HelpFields item={item} set={set} />
               <section className="ca-panel ca-grid" aria-label="Exam details">
                 <h3>Exam details</h3>
                 <Select

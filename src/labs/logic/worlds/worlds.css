@@ -26,10 +26,10 @@
 .sp-cat-tail { fill: none; stroke: #f97316; stroke-width: 6; stroke-linecap: round; transform-box: fill-box; transform-origin: right bottom; }
 .sp-cat.walking .sp-cat-tail { animation: sp-tail 0.9s ease-in-out infinite alternate; }
 @keyframes sp-tail { from { transform: rotate(10deg); } to { transform: rotate(-16deg); } }
-.sp-dog-body, .sp-dog .sp-leg rect { fill: #b45309; }
-.sp-dog-snout { fill: #fcd34d; }
-.sp-dog-ear { fill: #78350f; }
-.sp-dog-tail { fill: none; stroke: #b45309; stroke-width: 7; stroke-linecap: round; transform-box: fill-box; transform-origin: right bottom; }
+.sp-dog-body, .sp-dog .sp-leg rect { fill: var(--dog-body, #b45309); }
+.sp-dog-snout { fill: var(--dog-snout, #fcd34d); }
+.sp-dog-ear { fill: var(--dog-ear, #78350f); }
+.sp-dog-tail { fill: none; stroke: var(--dog-body, #b45309); stroke-width: 7; stroke-linecap: round; transform-box: fill-box; transform-origin: right bottom; }
 .sp-dog.wag .sp-dog-tail { animation: sp-wag 0.25s ease-in-out infinite alternate; }
 @keyframes sp-wag { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
 .sp-dog-head { transform-box: fill-box; transform-origin: left center; }
@@ -242,3 +242,5 @@
 .ws-stone.on { fill: #fde047; stroke: #ca8a04; }
 .ws-stoneglow { fill: rgba(253, 224, 71, 0.45); }
 .ws-stoneletter { font: 800 24px Inter, system-ui, sans-serif; fill: #ffffff; paint-order: stroke; stroke: #3b3355; stroke-width: 5px; }
+.ws-nightled { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 3; transition: fill 0.25s; }
+.ws-nightled.on { fill: #fff3b0; stroke: #f59e0b; filter: drop-shadow(0 0 18px #fde047); }

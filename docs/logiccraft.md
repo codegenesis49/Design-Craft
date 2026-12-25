@@ -32,7 +32,7 @@ snapshots by gate level, so the display can be stepped, slowed or paused.
 
 ## Story scenes (challenges 51-58)
 
-Traffic light with a duck family, traffic light timer, zebra crossing, train barrier and castle door. Models are in `worlds/storyModels.ts`, drawings in `worlds/storyScenes.tsx`; the shared contract is `worlds/kit.ts` and the shared frame and sky `worlds/stage.tsx`. All characters are original (Princess Amara, Finn, Biscuit the puppy). A signal takes about a second to travel through a circuit, so these worlds report a wrong output only after `GRACE` seconds. In the timer scene, lamps the pupil has not built are run by the controller, so the Circuit Editor can be used to build all three.
+Traffic light with a duck family, traffic light timer, zebra crossing, train barrier, castle rescue and the corridor at night (challenge 2). Models are in `worlds/storyModels.ts`, drawings in `worlds/storyScenes.tsx`; the shared contract is `worlds/kit.ts` and the shared frame and sky `worlds/stage.tsx`. All characters are original (the dogs Bella, Max and Biscuit). A signal takes about a second to travel through a circuit, so these worlds report a wrong output only after `GRACE` seconds. In the timer scene, lamps the pupil has not built are run by the controller, so the Circuit Editor can be used to build all three.
 
 ## Not done yet
 

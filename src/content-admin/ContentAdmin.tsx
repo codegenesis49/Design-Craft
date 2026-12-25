@@ -37,6 +37,9 @@ import { Questions } from './Questions';
 import { Scenarios, Structure } from './Setup';
 import { LogicChallenges } from './LogicChallenges';
 import { Usage } from './Usage';
+import { Diagrams } from './Diagrams';
+import { LessonPages } from './LessonPages';
+import { Terminology } from './Terminology';
 
 const ROOT = '/content-admin';
 const TABS = [
@@ -44,6 +47,9 @@ const TABS = [
   ['papers', 'Papers'],
   ['flashcards', 'Flashcards'],
   ['scenarios', 'Scenarios'],
+  ['terms', 'Terminology'],
+  ['diagrams', 'Diagrams'],
+  ['pages', 'Lesson pages'],
   ['logiccraft', 'LogicCraft'],
   ['coverage', 'Coverage'],
   ['import', 'Import'],
@@ -224,6 +230,18 @@ function Dashboard() {
               <Route
                 path={ROOT + '/history'}
                 element={<HistoryPage onOpen={openRevision} />}
+              />
+              <Route
+                path={ROOT + '/terms'}
+                element={<Terminology open={params.get('edit') ?? undefined} />}
+              />
+              <Route
+                path={ROOT + '/diagrams'}
+                element={<Diagrams open={params.get('edit') ?? undefined} />}
+              />
+              <Route
+                path={ROOT + '/pages'}
+                element={<LessonPages open={params.get('edit') ?? undefined} />}
               />
               <Route path={ROOT + '/structure'} element={<Structure />} />
               <Route path={ROOT + '/usage'} element={<Usage />} />

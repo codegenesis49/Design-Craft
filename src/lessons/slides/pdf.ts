@@ -32,7 +32,15 @@ export async function renderPdf(data: ArrayBuffer, report: Report): Promise<Rend
     const lines = (text.items as { str?: string; height?: number; transform?: number[] }[]).filter((i) => i.str?.trim() && (i.transform?.[5] ?? 0) > size.height * 0.5);
     const big = Math.max(0, ...lines.map((i) => i.height ?? 0));
     const title = lines.filter((i) => (i.height ?? 0) > big * 0.9).map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-    out.push({ blob: await toBlob(canvas), width: canvas.width, height: canvas.height, title, notes: '', missing: [] });
+    // Pieces on the same height are one line.
+    const rows: { y: number; t: string }[] = [];
+    for (const i of text.items as { str?: string; transform?: number[] }[]) {
+      if (!i.str) continue;
+      const y = i.transform?.[5] ?? 0, last = rows[rows.length - 1];
+      if (last && Math.abs(last.y - y) < 3) last.t += i.str; else rows.push({ y, t: i.str });
+    }
+    const words = rows.map((r) => r.t.trim()).filter(Boolean).join('\n').slice(0, 7000);
+    out.push({ words, blob: await toBlob(canvas), width: canvas.width, height: canvas.height, title, notes: '', missing: [] });
     page.cleanup();
   }
   await task.destroy();

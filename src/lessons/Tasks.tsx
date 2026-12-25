@@ -1,18 +1,16 @@
 // The list of questions and tasks inside an activity, and every way to add to
 // it. The Do Now page and the lesson builder share it.
 import { useEffect, useMemo, useState } from 'react';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { challenges, pathway } from '../sqlcraft/challenges';
-import { lessons, message, VARIANTS, type Bank, type Body, type Brief } from './api';
+import { bankList, lessons, message, VARIANTS, type Bank, type Body, type Brief } from './api';
 import { craftName, craftPicks, CRAFTS } from './crafts';
 import { move, OWN_TYPES, type Draft, type OwnQuestion as Own, type Task } from './model';
 import { OwnQuestion } from './OwnQuestion';
 import { TaskView } from './TaskView';
 import { Dialog } from './ui';
 
-let kept: { client: SupabaseClient; bank: Promise<Bank>; at: number } | undefined;
 /** The question bank's list, fetched once and shared by every picker. */
 export function useBank() {
   const { client } = useLearning();
@@ -20,9 +18,8 @@ export function useBank() {
   const [error, setError] = useState('');
   useEffect(() => {
     if (!client) return setError('Lessons are unavailable on this deployment.');
-    if (!kept || kept.client !== client || Date.now() - kept.at > 10 * 60_000) kept = { client, bank: lessons<Bank>(client, 'bank'), at: Date.now() };
     let stop = false;
-    kept.bank.then((b) => !stop && setBank(b), (e) => { kept = undefined; if (!stop) setError(message(e)); });
+    bankList(client).then((b) => !stop && setBank(b), (e) => !stop && setError(message(e)));
     return () => { stop = true; };
   }, [client]);
   return { bank, error };

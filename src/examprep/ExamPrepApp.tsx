@@ -23,12 +23,15 @@ import { getPaper } from './bank';
 import { useLearning } from '../learning/session';
 import { useFlashcardCatalogue } from './catalogue';
 import { useQuestionBank } from './content/remote';
+import { useQuickStore, type QuickStore } from './quick/store';
+import { QuickPlay, QuickResults, QuickReview, QuickSetup } from './quick/pages';
 import { SecurePaper } from './ui/Secure';
 
 // Full-screen pages: the question player hides the top bar so learners focus.
 const FOCUS = [
   /^\/examprep\/spec\/j277\/flashcards\/study\/?$/,
   /^\/examprep\/practice\/?$/,
+  /^\/examprep\/quick\/[^/]+(\/review)?\/?$/,
   /^\/examprep\/mocks\/[^/]+\/sit\/?$/,
   /^\/examprep\/flashcards\/study\/?$/,
   /^\/examprep\/secure\/[^/]+\/?$/,
@@ -46,7 +49,7 @@ function NotFound() {
   );
 }
 
-function Pages({ store }: { store: Store }) {
+function Pages({ store, quick }: { store: Store; quick: QuickStore }) {
   const chosen = store.state.qualification;
   return (
     <Routes>
@@ -79,6 +82,10 @@ function Pages({ store }: { store: Store }) {
         path="/examprep/topics/:topicId"
         element={<TopicDetail store={store} />}
       />
+      <Route path="/examprep/quick" element={<QuickSetup store={store} quick={quick} />} />
+      <Route path="/examprep/quick/:id" element={<QuickPlay store={store} quick={quick} />} />
+      <Route path="/examprep/quick/:id/results" element={<QuickResults store={store} quick={quick} />} />
+      <Route path="/examprep/quick/:id/review" element={<QuickReview store={store} quick={quick} />} />
       <Route path="/examprep/practice" element={<Practice store={store} />} />
       <Route
         path="/examprep/practical"
@@ -109,7 +116,7 @@ function Pages({ store }: { store: Store }) {
         path="/examprep/flashcards/study"
         element={<FlashStudy store={store} />}
       />
-      <Route path="/examprep/progress" element={<Progress store={store} />} />
+      <Route path="/examprep/progress" element={<Progress store={store} quick={quick} />} />
       <Route path="/examprep/revision" element={<Revision store={store} />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -118,6 +125,7 @@ function Pages({ store }: { store: Store }) {
 
 export default function ExamPrepApp() {
   const store = useExamState();
+  const quick = useQuickStore();
   const { client } = useLearning();
   const { pathname } = useLocation();
   const csDeck = /^\/examprep\/spec\/j277\/(?:paper1\/)?flashcards/.test(pathname);
@@ -146,7 +154,7 @@ export default function ExamPrepApp() {
           {needsDeck && catalogue === 'offline' && (
             <p className="ep-empty" role="status">Live flashcards unavailable. Using the bundled revision cards.</p>
           )}
-          <Pages store={store} />
+          <Pages store={store} quick={quick} />
         </>
       )}
     </Shell>

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CHALLENGES } from '../labs/logic/challenges';
 import { evalAst } from '../labs/logic/expr';
 import { expectedAst } from '../labs/logic/challenges';
+import { varOf } from '../labs/logic/model';
 import type { WorldDef, Outputs } from '../labs/logic/worlds/kit';
-import { castleWorld, sequenceLamps, sequenceWorld, trafficWorld, trainWorld, zebraWorld, CASTLE } from '../labs/logic/worlds/storyModels';
+import { castleWorld, corridorWorld, sequenceLamps, sequenceWorld, trafficWorld, trainWorld, zebraWorld, CASTLE } from '../labs/logic/worlds/storyModels';
 
 const press = <S,>(w: WorldDef<S>, s: S, id: string) => w.controls(s).find((c) => c.id === id)!.apply(s);
 
@@ -84,19 +85,49 @@ describe('LogicCraft story scenes', () => {
     expect(s.sw).toBe(true);
     expect(s.barrier).toBe(1);
   });
-  it('castle: one friend is not enough, both free the puppy, and an OR gate is noticed', () => {
-    const one = press(castleWorld, castleWorld.initial(), 'amara');
+  it('castle: one dog is not enough, both free Biscuit, and an OR gate is noticed', () => {
+    const one = press(castleWorld, castleWorld.initial(), 'stoneA');
     const alone = play(castleWorld, one, right(51), 5);
     expect(alone.s.puppy).toBe(CASTLE.door);
-    expect(alone.notices).toMatch(/One friend is not enough/);
-    expect(play(castleWorld, press(castleWorld, one, 'finn'), right(51), 7).s.puppy).toBe(CASTLE.meet);
-    expect(play(castleWorld, one, (c) => ({ door: c.amara || c.finn }), 6).notices).toMatch(/without both friends/);
+    expect(alone.notices).toMatch(/One dog is not enough/);
+    expect(play(castleWorld, press(castleWorld, one, 'stoneB'), right(51), 7).s.puppy).toBe(CASTLE.meet);
+    expect(play(castleWorld, one, (c) => ({ door: c.stoneA || c.stoneB }), 6).notices).toMatch(/without both dogs/);
   });
   it('castle: the door stays shut while the dragon is awake', () => {
-    const start = ['amara', 'finn', 'awake'].reduce((s, id) => press(castleWorld, s, id), castleWorld.initial());
+    const start = ['stoneA', 'stoneB', 'awake'].reduce((s, id) => press(castleWorld, s, id), castleWorld.initial());
     const shut = play(castleWorld, start, right(57), 6);
     expect(shut.s.door).toBe(0);
     expect(play(castleWorld, press(castleWorld, shut.s, 'awake'), right(57), 6).s.puppy).toBe(CASTLE.meet);
-    expect(play(castleWorld, start, (c) => ({ door: c.amara && c.finn }), 6).notices).toMatch(/dragon was awake/);
+    expect(play(castleWorld, start, (c) => ({ door: c.stoneA && c.stoneB }), 6).notices).toMatch(/dragon was awake/);
+  });
+  it('castle: Biscuit is caged again whenever a dog steps off or the dragon wakes', () => {
+    for (const [n, id] of [[51, 'stoneA'], [51, 'stoneB'], [57, 'awake']] as const) {
+      const both = press(castleWorld, press(castleWorld, castleWorld.initial(), 'stoneA'), 'stoneB');
+      const free = play(castleWorld, both, right(n), 7).s;
+      expect(free.puppy).toBe(CASTLE.meet);
+      const after = play(castleWorld, press(castleWorld, free, id), right(n), 5);
+      expect(after.s.door, `${n} ${id}`).toBe(0);
+      expect(after.s.puppy, `${n} ${id}`).toBe(CASTLE.door);
+      expect(after.notices).toMatch(/caged again/);
+    }
+  });
+  it('castle: the gate never shuts while Biscuit is outside', () => {
+    let s = play(castleWorld, press(castleWorld, press(castleWorld, castleWorld.initial(), 'stoneA'), 'stoneB'), right(51), 7).s;
+    while (s.door > 0) {
+      s = castleWorld.step(s, { door: false }, 0.05);
+      if (s.door < 1) expect(s.puppy).toBe(CASTLE.door);
+    }
+  });
+  it('castle: circuits saved before the dogs arrived still work', () => {
+    expect(varOf({ id: 'x', type: 'pressure', props: { var: 'amara' } })).toBe('stoneA');
+    expect(varOf({ id: 'x', type: 'pressure', props: { var: 'finn' } })).toBe('stoneB');
+  });
+  it('corridor: the night-light follows the child, who otherwise steps on the brick', () => {
+    const start = press(corridorWorld, corridorWorld.initial(), 'child');
+    const good = play(corridorWorld, start, right(2), 10, 0.7);
+    expect(good.notices).toBe('');
+    expect(corridorWorld.sense(good.s).motion).toBe(false);
+    expect(play(corridorWorld, start, () => ({ led: false }), 10).notices).toMatch(/Ouch/);
+    expect(play(corridorWorld, corridorWorld.initial(), () => ({ led: true }), 3).notices).toMatch(/nobody is moving/);
   });
 });

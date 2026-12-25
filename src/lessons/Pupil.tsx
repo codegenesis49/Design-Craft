@@ -13,10 +13,12 @@ import { NameForm } from '../homework/NameForm';
 import { useLiveState } from '../whiteboard/api';
 import type { Seat } from '../whiteboard/Join';
 import { lessonLive, message, type PupilBlock, type PupilItem, type PupilState } from './api';
+import type { Design } from './canvas/doc';
 import { duration } from './model';
 import { isAnswered } from './marking';
 import { TaskView } from './TaskView';
 import { BlockContent, Clock, Screen, ThemeControls, useOffset, useStage } from './ui';
+import './present.css';
 import { useAnswers, type Answers } from './useAnswers';
 
 const Board = lazyPart(() => import('../whiteboard/Join').then((m) => ({ default: m.Board })));
@@ -179,21 +181,21 @@ function Lesson({ id }: { id: string }) {
           <div className="ls-progress" role="img" aria-label={`Activity ${data.step} of ${data.steps}`}><i style={{ width: `${(data.step / Math.max(1, data.steps)) * 100}%` }} /></div>
         )}
         <span className="ls-space" />
-        {!ended && block && !block.timer.hidden && <Clock timer={block.timer} offset={offset} />}
+        {!ended && block && !block.timer.hidden && (!block.content.canvas || block.timer.state !== 'idle') && <Clock timer={block.timer} offset={offset} />}
         <span className={'ls-dot ' + (online ? 'on' : 'off')} role="status">{online ? <Wifi size={15} /> : <WifiOff size={15} />}<span>{!online ? 'Reconnecting…' : saved}</span></span>
         <ThemeControls />
       </header>
-      {(data.workbooks.length > 0 || open) && !ended && (
+      {(data.workbooks.length > 0 || open) && !ended && data.mode !== 'set' && (
         <nav className="ls-tabs" aria-label="Lesson and workbook">
           <button aria-pressed={!open} onClick={() => setBook(null)}>Lesson</button>
           {data.workbooks.map((b) => <button key={b.id} aria-pressed={open?.id === b.id} onClick={() => setBook(b.id)}><BookOpen size={16} /> {b.title}</button>)}
         </nav>
       )}
-      <main className="ls-main hw">
+      <main className={'ls-main hw' + (data.mode === 'set' || (block?.content.canvas && !open && !data.board) ? ' wide' : '')}>
         {answers.problem && <p className="hw-alert" role="alert">{answers.problem}</p>}
-        {ended ? <Ended data={data} answers={answers} session={id} />
-          : open ? <Workbook block={open} answers={answers} session={id} />
-          : data.board ? <BoardSeat id={id} />
+        {data.mode === 'set' ? <OwnPace data={data} answers={answers} session={id} /> : ended ? <Ended data={data} answers={answers} session={id} />
+          : open ? <Workbook design={data.design} block={open} answers={answers} session={id} />
+          : data.board ? <><BoardSeat id={id} />{block?.show === 'all' && block.content.canvas && <Teaching block={{ ...block, content: { canvas: block.content.canvas }, instructions: '', model: null }} design={data.design} folded />}</>
           : !block ? <Waiting />
           : block.show !== 'all' ? (
             <section className="panel ls-centre"><MonitorUp size={34} aria-hidden="true" /><h1>Look at the board</h1><p>Your teacher is showing this part to the class.</p></section>
@@ -227,10 +229,11 @@ function BoardSeat({ id }: { id: string }) {
 
 function Activity({ data, block, answers, session, offset }: { data: PupilState; block: PupilBlock; answers: Answers; session: string; offset: { current: number } }) {
   const stage = useStage(block.timer, offset);
-  const items = block.items ?? [];
+  const waiting = !!block.held && block.type !== 'slide';
+  const items = waiting ? [] : block.items ?? [];
   return (
     <>
-      <header className="ls-activity-head"><h1>{block.title}</h1></header>
+      <header className={'ls-activity-head' + (block.content.canvas && !items.length ? ' sr-only' : '')}><h1>{block.title}</h1></header>
       {stage && (
         <section className="ls-stage" aria-live="polite">
           <ol>{block.timer.stages.map((s, i) => <li key={i} aria-current={i === stage.index ? 'step' : undefined}>{s.title}<small>{duration(Number(s.seconds))}</small></li>)}</ol>
@@ -238,8 +241,9 @@ function Activity({ data, block, answers, session, offset }: { data: PupilState;
           <p>{stage.stage.text}</p>
         </section>
       )}
-      <BlockContent block={block} />
-      {block.type === 'workbook' ? <Tasks block={block} answers={answers} session={session} /> : items.length > 0 && <Questions data={data} block={block} answers={answers} session={session} />}
+      {waiting && <p className="hw-notice" role="status">Watch the board. Your teacher will send you the {block.type === 'workbook' ? 'tasks' : 'questions'} in a moment.</p>}
+      <Teaching block={block} design={data.design} folded={items.length > 0} />
+      {waiting ? null : block.type === 'workbook' ? <Tasks block={block} answers={answers} session={session} /> : items.length > 0 && <Questions data={data} block={block} answers={answers} session={session} />}
     </>
   );
 }
@@ -327,12 +331,51 @@ export function Returned({ answer, marks }: { answer?: PupilItem['answers'][numb
   );
 }
 
+/** What the teacher is showing. Once there are questions to answer, the slide folds away under them. */
+function Teaching({ block, design, folded }: { block: PupilBlock; design?: Design; folded: boolean }) {
+  if (!folded || !block.content.canvas) return <BlockContent block={block} design={design} />;
+  const { canvas, ...rest } = block.content;
+  return (
+    <>
+      {(Object.keys(rest).length > 0 || block.instructions || block.model) && <BlockContent block={{ ...block, content: rest }} />}
+      <details className="ls-help ls-seeslide" open={block.type !== 'do_now' || undefined}><summary>See the slide</summary><BlockContent block={{ ...block, content: { canvas }, instructions: '', model: null }} design={design} /></details>
+    </>
+  );
+}
+
+/** A lesson set to work through alone, one slide or task at a time. */
+function OwnPace({ data, answers, session }: { data: PupilState; answers: Answers; session: string }) {
+  const list = data.workbooks;
+  const left = (b: PupilBlock) => (b.items ?? []).filter((i) => !i.closed && answers.get(i)?.status !== 'submitted').length;
+  const key = 'lesson-place-' + session;
+  const [at, setAt] = useState(() => { let n = 0; try { n = Number(sessionStorage.getItem(key)) || 0; } catch { /* private mode */ } return Math.min(n, Math.max(0, list.length - 1)); });
+  const go = (n: number) => { setAt(n); try { sessionStorage.setItem(key, String(n)); } catch { /* private mode */ } window.scrollTo(0, 0); };
+  const block = list[at];
+  const total = list.reduce((n, b) => n + (b.items?.length ?? 0), 0), todo = list.reduce((n, b) => n + left(b), 0);
+  if (!block) return <Waiting />;
+  const items = block.items ?? [];
+  const nav = (
+    <nav className="ls-actions" aria-label="Lesson"><button type="button" className="hw-btn" disabled={!at} onClick={() => go(at - 1)}><ArrowLeft size={16} /> Back</button>
+      <label className="ls-inline"><span className="sr-only">Go to</span><select value={at} onChange={(e) => go(Number(e.target.value))}>{list.map((b, n) => <option key={b.id} value={n}>{n + 1}. {b.title}{b.items?.length ? (left(b) ? ` (${left(b)} to do)` : ' ✓') : ''}</option>)}</select></label>
+      <button type="button" className="action primary" disabled={at === list.length - 1} onClick={() => go(at + 1)}>Next <ArrowRight size={16} /></button></nav>
+  );
+  return (
+    <>
+      <p className="hw-notice">{total ? (todo ? <><b>{total - todo} of {total}</b> tasks handed in.</> : <><b>All done.</b> Every task is handed in.</>) : 'Read through each slide.'}{data.work_until && <> Finish by <b>{new Date(data.work_until).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</b>.</>}</p>
+      <header className="ls-activity-head"><h1>{block.title}</h1></header>
+      <Teaching block={block} design={data.design} folded={false} />
+      {block.type === 'workbook' ? <Tasks key={block.id} block={block} answers={answers} session={session} /> : items.length > 0 && <Questions key={block.id} data={data} block={block} answers={answers} session={session} />}
+      {nav}
+    </>
+  );
+}
+
 /** The workbook heading, for a workbook opened from its own tab. */
-export function Workbook({ block, answers, session }: { block: PupilBlock; answers: Answers; session: string }) {
+export function Workbook({ block, answers, session, design }: { design?: Design; block: PupilBlock; answers: Answers; session: string }) {
   return (
     <>
       <header className="ls-activity-head"><h1>{block.title}</h1></header>
-      <BlockContent block={block} />
+      <Teaching block={block} design={design} folded />
       <Tasks block={block} answers={answers} session={session} />
     </>
   );
@@ -397,7 +440,7 @@ function Ended({ data, answers, session }: { data: PupilState; answers: Answers;
         {open && <p>You can finish your workbook below until <strong>{new Date(data.work_until!).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</strong>.</p>}
         {user && <p className="hw-chips"><Link className="hw-btn" to={'/dashboard/lessons/' + session}>See my answers</Link><Link className="hw-btn primary" to="/dashboard">Go to my dashboard</Link></p>}
       </section>
-      {data.workbooks.map((b) => <Workbook key={b.id} block={b} answers={answers} session={session} />)}
+      {data.workbooks.map((b) => <Workbook key={b.id} design={data.design} block={b} answers={answers} session={session} />)}
     </>
   );
 }

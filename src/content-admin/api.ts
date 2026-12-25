@@ -2,7 +2,9 @@
 // on every call; nothing here is a security control.
 import { createContext, useContext } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { expireLearning } from '../examprep/content/learning';
 import { expireBank, type Hierarchy } from '../examprep/content/remote';
+import type { TopicBody } from '../lessons/TopicBody';
 import type {
   PaperRow,
   QuestionRow,
@@ -70,7 +72,14 @@ export type CoverageRow = {
 };
 export type Revision = {
   id: number;
-  entity: 'question' | 'scenario' | 'paper' | 'flashcard';
+  entity:
+    | 'question'
+    | 'scenario'
+    | 'paper'
+    | 'flashcard'
+    | 'term'
+    | 'diagram'
+    | 'page';
   entity_id: string;
   version: number;
   action: string;
@@ -86,8 +95,58 @@ export type ImportResult = {
   message?: string;
 };
 
+export type TermRow = {
+  id: string;
+  term: string;
+  aliases: string[];
+  definition: string;
+  example?: string;
+  course?: string;
+  specs: string[];
+  status: 'draft' | 'published';
+  version: number;
+};
+export type DiagramRow = {
+  name: string;
+  title: string;
+  alt: string;
+  svg: string;
+  version: number;
+  questions: string[];
+  pages: string[];
+};
+export type PageRow = {
+  unit: string;
+  spec: string;
+  title: string;
+  body: TopicBody;
+  guidance: Record<string, unknown>;
+  status: 'draft' | 'published';
+  version: number;
+};
+/** One specification point, with its reading and what relies on it. */
+export type PageSummary = {
+  unit: string;
+  spec: string;
+  title: string;
+  page: {
+    title: string;
+    status: 'draft' | 'published';
+    version: number;
+    sections: string[];
+  } | null;
+  questions: number;
+  unhinted: number;
+  broken: string[];
+  cards: number;
+  terms: number;
+};
+
 /** Actions that can change what students see. */
-const CHANGES = /^(save_|set_status|set_target|import|release_feedback)/;
+const CHANGES = /^(save_|set_|import|release_feedback)/;
+/** Terminology, diagrams and lesson pages have their own function. */
+const LEARNING =
+  /^(terms|diagrams|pages?|save_(term|diagram|page)|set_(term|page)_status)$/;
 
 export async function callAdmin<T>(
   client: SupabaseClient | null,
@@ -95,7 +154,8 @@ export async function callAdmin<T>(
   payload: object = {},
 ): Promise<T> {
   if (!client) throw new Error('Sign-in is not available on this copy.');
-  const { data, error } = await client.rpc('question_admin', {
+  const learning = LEARNING.test(action);
+  const { data, error } = await client.rpc(learning ? 'learning_admin' : 'question_admin', {
     action,
     payload,
   });
@@ -104,13 +164,18 @@ export async function callAdmin<T>(
     if (error.code === 'P0001') throw new Error(error.message);
     if (error.code === 'PGRST202' || error.code === '42883')
       throw new Error(
-        'The question bank has not been set up in the database yet. Apply the three question bank migrations first.',
+        learning
+          ? 'Terminology, diagrams and lesson pages have not been set up in the database yet. Apply the Quick Marks migrations first.'
+          : 'The question bank has not been set up in the database yet. Apply the three question bank migrations first.',
       );
     if (error.code?.startsWith('23') || error.code?.startsWith('22'))
       throw new Error('The database refused a value: ' + error.message);
     throw new Error('Could not reach the question bank. Try again.');
   }
-  if (CHANGES.test(action)) expireBank();
+  if (CHANGES.test(action)) {
+    if (learning) expireLearning();
+    else expireBank();
+  }
   return data as T;
 }
 

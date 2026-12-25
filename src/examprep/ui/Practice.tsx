@@ -1,9 +1,7 @@
 import { useMemo } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { findItems, getItem, getTopic, specs } from '../bank';
 import { SignInPrompt, useMember } from '../content/load';
-import { marksItself } from '../marking';
-import { shuffle } from '../support';
 import { rules } from '../insights';
 import { recordAttempt, toggle, type Store } from '../store';
 import type { Item, TopicStyle } from '../types';
@@ -43,10 +41,17 @@ const sortPaper = (list: Item[]) =>
       a.difficulty - b.difficulty,
   );
 
-/** Questions in one Quick Marks session. */
-const QUICK = 20;
-
 export function Practice({ store }: { store: Store }) {
+  const [params] = useSearchParams();
+  // Quick Marks used to live here. Older links and bookmarks still work.
+  if (params.get('set') === 'quick') {
+    const keep = new URLSearchParams([...params].filter(([k]) => k !== 'set'));
+    return <Navigate replace to={`/examprep/quick?${keep}`} />;
+  }
+  return <Session store={store} />;
+}
+
+function Session({ store }: { store: Store }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const s = store.state;
@@ -63,15 +68,12 @@ export function Practice({ store }: { store: Store }) {
     params.get('course') ??
     (topic ? getTopic(topic)?.qualification : undefined) ??
     'j836-r050';
-  const quick = set === 'quick';
-  const wanted =
+  const support =
     (['full', 'reduced', 'none'] as const).find(
       (l) => l === params.get('support'),
     ) ??
     s.settings.practiceSupport ??
     'reduced';
-  // Quick Marks keeps the word banks a question needs to mark itself fairly.
-  const support = quick && wanted === 'none' ? 'reduced' : wanted;
   const found = useMemo(() => {
     if (params.get('ids'))
       return params
@@ -100,17 +102,6 @@ export function Practice({ store }: { store: Store }) {
           s.flags.includes(i.id)
         );
       });
-    if (quick) {
-      // New questions first, then the ones with marks still to win.
-      const rank = (i: Item) => {
-        const last = s.attempts[i.id]?.slice(-1)[0];
-        return !last ? 0 : last.score < last.max ? 1 : 2;
-      };
-      return shuffle(list.filter((i) => marksItself(i) && (member || i.sample)), new Date().toISOString())
-        .sort((a, b) => rank(a) - rank(b))
-        .slice(0, QUICK)
-        .map((i) => i.id);
-    }
     // A spec-point session runs like a paper: Section A recall first, then
     // the scenario questions with their parts kept together.
     if (spec) return sortPaper(list).map((i) => i.id);
@@ -122,9 +113,7 @@ export function Practice({ store }: { store: Store }) {
   const ids = useMemo(() => (member ? found : found.filter((id) => getItem(id)?.sample)), [found, member]);
   const t = topic ? getTopic(topic) : undefined;
   const specPoint = spec ? specs.find((x) => x.course === course && x.code === spec) : undefined;
-  const title = quick
-    ? `Quick Marks${t ? ' · ' + t.code : ''}`
-    : specPoint
+  const title = specPoint
     ? `${specPoint.code} ${specPoint.title}`
     : tag
       ? (rules.find((r) => r.tag === tag)?.title ?? 'Targeted practice')
@@ -139,8 +128,6 @@ export function Practice({ store }: { store: Store }) {
       ? `/examprep/spec/${course}/${topic}`
       : tag
         ? '/examprep/revision'
-        : quick
-          ? `/examprep/spec/${course}`
         : '/examprep';
   if (found.length && !ids.length)
     return (

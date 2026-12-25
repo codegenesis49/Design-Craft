@@ -94,13 +94,19 @@ export function LineMatch(p: LineMatchProps) {
     };
     draw();
     const ro = new ResizeObserver(draw);
+    // A line of text that wraps moves the boxes without resizing the whole
+    // area, and so does a web font that arrives late.
     ro.observe(el);
+    el.querySelectorAll('.ep-match-item, .ep-match-col').forEach((x) => ro.observe(x));
+    let live = true;
+    void document.fonts?.ready?.then(() => live && draw());
     window.addEventListener('resize', draw);
     return () => {
+      live = false;
       ro.disconnect();
       window.removeEventListener('resize', draw);
     };
-  }, [v, p.answer]);
+  }, [v, p.answer, order]);
 
   const link = (l: number, r: number) => {
     const next: Record<string, number> = {};

@@ -10,13 +10,15 @@ import { quickRecall } from '../content/quick-recall';
 import { independent02 } from '../content/new-papers/independent-02';
 import { mock02 } from '../content/new-papers/mock-02';
 import { specials01 } from '../content/new-papers/specials-01';
+import { pages } from '../content/quick-marks/pages';
+import { questions as quickMarks } from '../content/quick-marks/questions';
 
 const dir = process.argv[2] ?? 'dist';
 const text = fs.readdirSync(dir, { recursive: true }).map(String)
   .filter((f) => /\.(js|json|html|css|map)$/.test(f) && !f.includes('pyodide'))
   .map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n')
   .replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
-const items = [...source.items, ...sourceCsItems, ...quickRecall, ...independent02.items, ...mock02.items, ...specials01.items];
+const items = [...source.items, ...sourceCsItems, ...quickRecall, ...independent02.items, ...mock02.items, ...specials01.items, ...quickMarks];
 // Flashcards and command-word pages stay in the app, and share some stock phrases.
 const bank = path.resolve(import.meta.dirname, '../../src/examprep/bank');
 const open = fs.readdirSync(bank).map((f) => fs.readFileSync(path.join(bank, f), 'utf8')).join('\n');
@@ -29,7 +31,7 @@ for (const i of items) {
       if (run.length >= 45 && text.includes(run) && !open.includes(run)) found.add(`${i.id}: ${run.slice(0, 90)}`);
 }
 // Ready-made lessons and question families live in the database too.
-const lessonText = [...families.flatMap(rowsOf).map((q) => q.prompt),
+const lessonText = [...families.flatMap(rowsOf).map((q) => q.prompt), ...pages.flatMap((p) => p.body.sections.map((s) => s.text)),
   ...library.flatMap((l) => l.list.flatMap((b) => [...Object.values(b.notes ?? {}), ...b.tasks.flatMap((t) => (t.kind === 'own' ? [t.q.prompt] : []))]))];
 // LogicCraft's own quiz, which is part of the app, asks one of the same questions.
 const logic = fs.readFileSync(path.resolve(import.meta.dirname, '../../src/labs/logic/challenges.ts'), 'utf8');

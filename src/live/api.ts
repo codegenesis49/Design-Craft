@@ -98,6 +98,8 @@ export type PublicQuestion = {
 export type Standing = {
   id?: string;
   nickname: string;
+  /** Missing until the characters migration is applied. */
+  look?: unknown;
   points: number;
   correct?: number;
   answered?: number;
@@ -136,9 +138,11 @@ export type PlayerState = {
   title: string;
   state: GameState;
   nickname: string;
+  look?: unknown;
   index: number;
   total: number;
   remaining_ms: number | null;
+  time_limit?: number | null;
   paused: boolean;
   question: PublicQuestion | null;
   answer: { choice: number; correct?: boolean; points?: number } | null;

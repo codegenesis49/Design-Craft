@@ -8,11 +8,10 @@ import { useLearning } from '../learning/session';
 import { Curriculum as EarlierPage } from '../platform/Public';
 import type { ScenarioRow } from '../examprep/content/map';
 import { curriculum, message, useLoad, type Body, type LessonRow } from './api';
-import { ART } from './art';
 import { isAnswered } from './marking';
-import type { Content } from './model';
 import { StartButton } from './StartButton';
 import { TaskView } from './TaskView';
+import { TopicSection, type TopicBody } from './TopicBody';
 import { Note } from './ui';
 import '../homework/homework.css';
 import './lessons.css';
@@ -21,11 +20,11 @@ type Index = {
   courses: { id: string; stage: string; title: string; unit: string | null }[];
   units: { id: string; course: string; code: string; title: string }[];
   topics: { id: string; unit: string; code: string; title: string }[];
-  points: { unit: string; topic: string; code: string; title: string; page: boolean; questions: number; lessons: number }[];
+  points: { unit: string; topic: string; code: string; title: string; elements?: string[]; page: boolean; questions: number; lessons: number }[];
 };
 type Topic = {
   unit: string; code: string; title: string; topic: string; course: string; elements: string[];
-  body: { intro: string; sections: { heading: string; text: string; table?: Content['table']; art?: string; code?: string }[]; vocab: [string, string][]; links: { title: string; url: string }[] } | null;
+  body: TopicBody | null;
   status: string | null;
   practice: string[];
   guidance?: { misconceptions?: string[]; teaching?: string[] };
@@ -42,11 +41,19 @@ export default function CurriculumPages() {
 }
 
 const COURSE = 'itcraft.curriculum.unit';
+const OPEN = 'itcraft.curriculum.open';
 function LibraryIndex({ root }: { root: string }) {
   const { client } = useLearning();
   const { data, error } = useLoad<Index>(() => curriculum<Index>(client), 'index');
   const [unit, setUnit] = useState(() => localStorage.getItem(COURSE) ?? '');
   const [find, setFind] = useState('');
+  // Coming back from a topic finds the list as it was left.
+  const [opened, setOpened] = useState<string[]>(() => (sessionStorage.getItem(OPEN) ?? '').split(' ').filter(Boolean));
+  const keepOpen = (id: string, on: boolean) => setOpened((list) => {
+    const next = on ? [...new Set([...list, id])] : list.filter((x) => x !== id);
+    sessionStorage.setItem(OPEN, next.join(' '));
+    return next;
+  });
   useEffect(() => { document.title = 'Curriculum library · ITCraft Lab'; }, []);
   // Until the library is set up on the server, keep the page that was here.
   if (error) return <EarlierPage personal={root.startsWith('/dashboard')} />;
@@ -56,7 +63,8 @@ function LibraryIndex({ root }: { root: string }) {
   const found = words ? data.points.filter((p) => `${p.code} ${p.title} ${data.topics.find((t) => t.id === p.topic)?.title}`.toLowerCase().includes(words)) : undefined;
   const line = (p: Index['points'][number]) => (
     <li key={p.unit + p.code}><Link className="hw-line" to={`${root}/${p.unit}/${encodeURIComponent(p.code)}`}>
-      <b className="ls-code-tag">{p.code}</b><div><b>{p.title}</b><small>{[found && data.units.find((u) => u.id === p.unit)?.title, p.page && 'Read and Learn', p.questions > 0 && `${p.questions} ${p.questions === 1 ? 'question' : 'questions'}`, p.lessons > 0 && `${p.lessons} ${p.lessons === 1 ? 'lesson' : 'lessons'}`].filter(Boolean).join(' · ') || 'Coming soon'}</small></div><ArrowRight size={17} aria-hidden="true" /></Link></li>
+      <b className="ls-code-tag">{p.code}</b><div><b>{p.title}</b><small>{[found && data.units.find((u) => u.id === p.unit)?.title, p.page && 'Read and Learn', p.questions > 0 && `${p.questions} ${p.questions === 1 ? 'question' : 'questions'}`, p.lessons > 0 && `${p.lessons} ${p.lessons === 1 ? 'lesson' : 'lessons'}`].filter(Boolean).join(' · ') || (p.elements?.length ? '' : 'Coming soon')}</small></div><ArrowRight size={17} aria-hidden="true" /></Link>
+      {!found && !!p.elements?.length && <ul className="ls-subtopics">{p.elements.map((e) => <li key={e}>{e}</li>)}</ul>}</li>
   );
   const stages = [...new Set(data.courses.map((c) => c.stage))];
   return (
@@ -71,7 +79,11 @@ function LibraryIndex({ root }: { root: string }) {
           {at && <h2>{at.title}</h2>}
           {data.topics.filter((t) => t.unit === at?.id).map((t) => {
             const points = data.points.filter((p) => p.unit === t.unit && p.topic === t.id);
-            return points.length > 0 && <section className="panel" key={t.id}><h3>{/^\d/.test(t.code) || /^TA/.test(t.code) ? `${t.code} ` : ''}{t.title}</h3><ul className="hw-list">{points.map(line)}</ul></section>;
+            return points.length > 0 && (
+              <details className="panel ls-topic" key={t.id} open={opened.includes(t.unit + t.id)} onToggle={(e) => keepOpen(t.unit + t.id, e.currentTarget.open)}>
+                <summary><h3>{/^\d/.test(t.code) || /^TA/.test(t.code) ? `${t.code} ` : ''}{t.title}</h3><small>{points.length} {points.length === 1 ? 'section' : 'sections'}</small></summary>
+                <ul className="hw-list">{points.map(line)}</ul></details>
+            );
           })}
         </>
       )}
@@ -101,16 +113,7 @@ function TopicPage({ unit, spec, root }: { unit: string; spec: string; root: str
       {t.body ? (
         <article className="panel ls-read" aria-label="Read and Learn">
           <p className="ls-lead">{t.body.intro}</p>
-          {t.body.sections.map((s) => {
-            const Art = s.art ? ART[s.art] : undefined;
-            return (
-              <section key={s.heading}><h2>{s.heading}</h2>
-                {s.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
-                {s.code && <pre className="ls-code"><code>{s.code}</code></pre>}
-                {Art && <figure className="ls-art"><Art /></figure>}
-                {s.table && <div className="hw-scroll"><table><thead><tr>{s.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{s.table.rows.map((r, i) => <tr key={i}>{r.map((c, n) => <td key={n}>{c}</td>)}</tr>)}</tbody></table></div>}</section>
-            );
-          })}
+          {t.body.sections.map((s) => <TopicSection key={s.heading} section={s} />)}
         </article>
       ) : (
         <section className="panel"><h2>What you need to know</h2>{t.elements.length ? <ul className="ls-points">{t.elements.map((e) => <li key={e}>{e}</li>)}</ul> : <p>The reading for this topic is not ready yet. You can still practise it below.</p>}</section>

@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { QuestionRow, ScenarioRow } from '../examprep/content/map';
+import type { Canvas, Design } from './canvas/doc';
 import type { Block, LessonKind, Task, Timer } from './model';
 
 export type Body = QuestionRow & { context?: ScenarioRow };
@@ -26,7 +27,17 @@ export type LessonRow = {
   blocks: number;
   planned: number;
   taught?: string | null;
+  design: Design;
+  folder: string;
+  /** Shared by a colleague: it can be used and copied, not changed. */
+  shared: boolean;
+  starred?: boolean;
+  opened?: string | null;
+  classes?: string[];
+  /** How many colleagues it is shared with. */
+  shares?: number;
 };
+export type Covers = Record<string, { design: Design; block: Pick<Block, 'type' | 'title' | 'content'> }>;
 export type Brief = {
   id: string;
   unit: string;
@@ -79,6 +90,8 @@ export type QueueRow = {
   created_at: string;
 };
 
+/** What pupils may look back at afterwards. */
+export type Revisit = 'off' | 'seen' | 'all';
 export type SessionInfo = {
   id: string;
   kind: 'do_now' | 'lesson';
@@ -92,6 +105,10 @@ export type SessionInfo = {
   started_at: string;
   ended_at: string | null;
   work_until: string | null;
+  /** set: pupils work through it on their own by a date. */
+  mode?: 'live' | 'set';
+  revisit?: Revisit;
+  here_since?: string;
   guests: boolean;
   join_locked: boolean;
 };
@@ -104,6 +121,12 @@ export type LiveBlock = Block & {
   steps: number;
   opened_at: string | null;
   done_at: string | null;
+  /** Pupils are waiting for the teacher to launch the tasks. */
+  held: boolean;
+  /** Seconds taught so far, before the current visit. */
+  spent: number;
+  /** It has an editable slide, fetched separately. */
+  slide: boolean;
 };
 export type ItemKind = 'question' | 'sql' | 'activity' | 'craft' | 'file' | 'design';
 export type Extra = { example?: string; help?: string; stretch?: boolean; starter?: unknown };
@@ -193,6 +216,7 @@ export type PublicBlock = {
   content: Block['content'] & { step_count?: number };
   timer: Timer;
   locked?: boolean;
+  held?: boolean;
   show: 'all' | 'projector' | 'teacher';
   model?: string | null;
 };
@@ -215,10 +239,15 @@ export type PupilState = {
   board: boolean;
   block: PupilBlock | null;
   workbooks: PupilBlock[];
+  design: Design;
+  mode: 'live' | 'set';
+  revisit: Revisit;
 };
 export type Mine = {
   today: { title: string; kind: string; class: string; status: string }[];
   live: { id: string; title: string; kind: string; class: string; started_at: string }[];
+  /** Lessons set to work through by a date. */
+  set?: { id: string; title: string; class: string | null; due: string; tasks: number; done: number }[];
   previous: {
     id: string; title: string; kind: string; at: string; class: string | null; status: string;
     workbook: boolean; workbook_open: boolean; work_until: string | null; returned: number; comments: number;
@@ -264,6 +293,18 @@ export const lessonLive = <T = unknown>(client: SupabaseClient | null, action: s
 export const curriculum = <T = unknown>(client: SupabaseClient | null, unit?: string, spec?: string) =>
   call<T>(client, 'curriculum', { unit: unit ?? null, spec: spec ?? null });
 
+let kept: { client: SupabaseClient; bank: Promise<Bank>; at: number } | undefined;
+/** The question bank's list, fetched once and shared by every picker. */
+export function bankList(client: SupabaseClient | null): Promise<Bank> {
+  if (!client) return lessons<Bank>(client, 'bank');
+  if (!kept || kept.client !== client || Date.now() - kept.at > 10 * 60_000) {
+    const mine = { client, bank: lessons<Bank>(client, 'bank'), at: Date.now() };
+    mine.bank.catch(() => { if (kept === mine) kept = undefined; });
+    kept = mine;
+  }
+  return kept.bank;
+}
+
 export const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');
 export const isOffline = (e: unknown) => message(e) === OFFLINE;
 
@@ -307,6 +348,9 @@ export async function upload(client: SupabaseClient | null, path: string, file: 
   if (error) throw new Error('The file could not be uploaded. Check your connection and that it is under 40 MB.');
 }
 
+/** One mark the teacher drew over a slide, in slide pixels. */
+export type Stroke = { t: 'pen' | 'mark' | 'line' | 'arrow' | 'box' | 'ring'; c: string; w: number; p: number[] };
+export type SlideSet = { design: Design; canvas: Record<string, Canvas> };
 /** The classroom screen: only what the teacher has chosen to show. */
 export type Projection = {
   rev: number;
@@ -322,6 +366,9 @@ export type Projection = {
   terms: string[];
   board: string | null;
   block: PublicBlock;
+  design: Design;
+  step: number;
+  ink: Stroke[] | null;
   items: number;
   finished: number;
   item: (Pick<PupilItem, 'id' | 'kind' | 'marks' | 'role' | 'round' | 'shown' | 'explained' | 'body'> & { submitted: number; number: number; choices: Record<string, number> | null }) | null;

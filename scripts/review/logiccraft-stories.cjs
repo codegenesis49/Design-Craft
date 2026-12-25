@@ -1,4 +1,4 @@
-// LogicCraft story scenes, through the UI only: for each of challenges 51-58,
+// LogicCraft story scenes, through the UI only: for each of challenge 2 and challenges 51-58,
 // place the parts, wire them, play the scene, try every combination and check
 // that the circuit gets full marks; then fail the first four with a wrong gate.
 // Run with the dev server on :4260:
@@ -9,13 +9,14 @@ const shots = process.env.SHOTS || '/tmp';
 const base = process.env.BASE || 'http://localhost:4260/';
 // parts in the order they are added; wires as [from, to, input port]; play = [button, seconds to wait, picture name]
 const PLANS = {
-  51: { parts: ['Stone A', 'Stone B', 'AND', 'Castle door'], wires: [[0, 2, 'a'], [1, 2, 'b'], [2, 3, 'in']], play: [['Amara steps on stone A', 3.2, 'one-friend'], ['Finn steps on stone B', 4, 'rescued']] },
+  2: { parts: ['Movement sensor', 'LED night-light'], wires: [[0, 1, 'in']], play: [[null, 0.5, 'dark'], ['Child walks to the bathroom', 3.6, 'light'], [null, 3.5]] },
+  51: { parts: ['Stone A', 'Stone B', 'AND', 'Cage gate'], wires: [[0, 2, 'a'], [1, 2, 'b'], [2, 3, 'in']], play: [['Bella steps on stone A', 3.2, 'one-friend'], ['Max steps on stone B', 4, 'rescued'], ['Max steps off stone B', 2.6, 'caged-again']] },
   52: { parts: ['Left pad', 'Right pad', 'OR', 'Crossing light'], wires: [[0, 2, 'a'], [1, 2, 'b'], [2, 3, 'in']], play: [['Child arrives on the left', 2.6, 'waiting'], ['Grandad arrives on the right', 3, 'crossing']] },
   53: { parts: ['Track sensor', 'Keeper’s switch', 'OR', 'Train barrier'], wires: [[0, 2, 'a'], [1, 2, 'b'], [2, 3, 'in']], play: [['Train is coming', 0.6], ['Send a car', 3, 'train'], [null, 3.5], ['Keeper presses the switch', 1.6, 'keeper']] },
   54: { parts: ['Duck sensor', 'NOT', 'Traffic light'], wires: [[0, 1, 'a'], [1, 2, 'in']], play: [[null, 1, 'green'], ['Ducks cross the road', 0.2], ['Send a car', 2.6, 'ducks']] },
   55: { parts: ['Car pad', 'Duck sensor', 'NOT', 'AND', 'Traffic light'], wires: [[1, 2, 'a'], [0, 3, 'a'], [2, 3, 'b'], [3, 4, 'in']], play: [['Ducks cross the road', 0.2], ['Send a car', 2.8, 'ducks']] },
   56: { parts: ['Left pad', 'Right pad', 'Siren sensor', 'OR', 'NOT', 'AND', 'Crossing light'], wires: [[0, 3, 'a'], [1, 3, 'b'], [2, 4, 'a'], [3, 5, 'a'], [4, 5, 'b'], [5, 6, 'in']], play: [['Child arrives on the left', 0.1], ['Call an ambulance', 4.9, 'ambulance']] },
-  57: { parts: ['Stone A', 'Stone B', 'Dragon sensor', 'AND', 'NOT', 'AND', 'Castle door'], wires: [[0, 3, 'a'], [1, 3, 'b'], [2, 4, 'a'], [3, 5, 'a'], [4, 5, 'b'], [5, 6, 'in']], play: [['Wake the dragon', 0.2], ['Amara steps on stone A', 0.1], ['Finn steps on stone B', 2.5, 'awake'], ['Sing the dragon to sleep', 3.2, 'rescued']] },
+  57: { parts: ['Stone A', 'Stone B', 'Dragon sensor', 'AND', 'NOT', 'AND', 'Cage gate'], wires: [[0, 3, 'a'], [1, 3, 'b'], [2, 4, 'a'], [3, 5, 'a'], [4, 5, 'b'], [5, 6, 'in']], play: [['Wake the dragon', 0.2], ['Bella steps on stone A', 0.1], ['Max steps on stone B', 2.5, 'awake'], ['Sing the dragon to sleep', 3.2, 'rescued']] },
   58: { parts: ['Timer A', 'Timer B', 'NOT', 'AND', 'Green lamp'], wires: [[1, 2, 'a'], [0, 3, 'a'], [2, 3, 'b'], [3, 4, 'in']], play: [['Next step', 1, 'step2'], ['Next step', 1.6, 'step3-green'], ['Run the timer', 5]] },
 };
 
@@ -65,7 +66,7 @@ async function run(browser, n, wrongGate) {
     }
     if (pic && !wrongGate) await p.screenshot({ path: `${shots}/s${n}-${pic}.png` });
   }
-  if (!wrongGate) ok(!notices.some((t) => /failed|Watch out|Oh no|stuck behind|together/i.test(t)), `${n}: a correct circuit causes no accidents (${notices.join(' | ')})`);
+  if (!wrongGate) ok(!notices.some((t) => /failed|Watch out|Oh no|Ouch|should come on|stuck behind|together/i.test(t)), `${n}: a correct circuit causes no accidents (${notices.join(' | ')})`);
   // Try every combination from the truth table, then check.
   await p.locator('.lg-toolbar button[title="Truth table"]').first().click();
   const rows = p.locator('.lg-tt tbody tr, .lg-table tbody tr');
@@ -80,7 +81,8 @@ async function run(browser, n, wrongGate) {
   if (process.env.DEBUG) console.log(n, count, text.slice(-1500));
   const score = text.match(/(\d+)\s*\/\s*(\d+)/g);
   await p.screenshot({ path: `${shots}/s${n}-${wrongGate ? 'wrong' : 'checked'}.png` });
-  const works = /Your circuit works/.test(text);
+  // A new status message takes the place of "Your circuit works".
+  const works = /Your circuit works|New status:/.test(text);
   const untried = /have not been tried/.test(text);
   if (wrongGate) ok(!works, `${n}: ${wrongGate} is not accepted`);
   else ok(works && !untried, `${n}: full marks (${score}), every combination tried`);

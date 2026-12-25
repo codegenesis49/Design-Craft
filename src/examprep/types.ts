@@ -109,6 +109,21 @@ type ItemBase = {
   sample?: boolean;
   /** Catalogue: the question marks itself. */
   auto?: boolean;
+  /** Links to help and lessons. Changing them never makes a new version. */
+  extras?: Extras;
+  /** Catalogue: questions on the same objective share a family. */
+  family?: string;
+  /** Catalogue: older questions that Quick Marks leaves out in favour of this one. */
+  replaces?: string[];
+};
+
+export type Extras = {
+  /** Read and Learn section, when the best match is not the right one. */
+  lesson?: { spec?: string; section?: string };
+  terms?: string[]; // terminology ids shown beside the question
+  simpler?: string; // id of an easier question on the same idea
+  cards?: string[]; // flashcard ids
+  replaces?: string[];
 };
 
 export type CommandWord =
@@ -122,7 +137,9 @@ export type CommandWord =
   | 'evaluate'
   | 'complete';
 
-export type FigureName =
+/** A built-in drawing, or the name of a diagram kept in the database. */
+export type FigureName = BuiltInFigure | (string & {});
+export type BuiltInFigure =
   | 'riverside-wireframe'
   | 'riverside-poster'
   | 'riverside-mindmap'
@@ -162,6 +179,8 @@ export type MatchItem = ItemBase & {
   /** Several left items may link to the same right item. */
   many?: boolean;
   why?: string;
+  /** Why each left item belongs with its match. */
+  whys?: string[];
 };
 
 /** Short recall answers. Marked automatically only when an accepted answer matches. */
@@ -209,6 +228,8 @@ export type LabelItem = ItemBase & {
   kind: 'label';
   figure: FigureName;
   labels: { id: string; answer: string[]; why: string }[];
+  /** One diagram for each label: the answer goes under its own diagram. */
+  gallery?: string[];
   bank: string[];
   traps?: Record<string, string>;
   recall?: boolean; // exam conditions: labels are typed
@@ -315,6 +336,8 @@ export type Paper = {
   visibility?: 'protected';
   feedback?: 'after_submission' | 'on_release';
   count?: number;
+  /** Hints, lessons and terminology stay open in exam mode. A teacher's choice. */
+  allowHelp?: boolean;
 };
 
 // ---------------------------------------------------------------- responses

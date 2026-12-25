@@ -32,6 +32,8 @@ describes the fields of each type, and every save is checked against it.
 `papers` > `paper_sections` > `paper_questions` refer to questions by ID.
 `revisions` keeps the whole record at every change.
 
+Quick Marks tests, terminology and diagrams: see `docs/quick-marks.md`.
+
 Flashcards stay in `public.examprep_flashcards`; they are never exam questions.
 
 ## Who can read questions

@@ -8,6 +8,8 @@ import { useTheme } from '../examprep/ui/Shell';
 import { useLearning } from '../learning/session';
 import { fileUrl, type PublicBlock } from './api';
 import { ART } from './art';
+import { textOf, type Canvas, type Design } from './canvas/doc';
+import { SlideView } from './canvas/SlideView';
 import { clock, duration, timerNow, type Timer } from './model';
 import '../homework/homework.css';
 import './lessons.css';
@@ -117,12 +119,50 @@ export function Marked({ text, terms = [] }: { text: string; terms?: string[] })
   return <>{parts.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</>;
 }
 
-export function BlockContent({ block, big = false }: { block: PublicBlock; big?: boolean }) {
+/** Pupils test themselves, then turn the card over. */
+function Flashcards({ cards }: { cards: { front: string; back: string }[] }) {
+  const list = cards.filter((x) => x.front || x.back);
+  const [at, setAt] = useState(0);
+  const [turned, setTurned] = useState(false);
+  const x = list[at];
+  if (!x) return null;
+  const go = (n: number) => { setAt((n + list.length) % list.length); setTurned(false); };
+  return (
+    <section className="ls-flash" aria-label="Flashcards">
+      <button type="button" className={turned ? 'turned' : ''} onClick={() => setTurned(!turned)}><small>{turned ? 'Answer' : 'Think first, then turn it over'}</small><b aria-live="polite">{turned ? x.back : x.front}</b></button>
+      <p className="ls-row"><button type="button" className="hw-btn" onClick={() => go(at - 1)}>Back</button><span className="ls-soft">Card {at + 1} of {list.length}</span><button type="button" className="hw-btn primary" onClick={() => go(at + 1)}>Next card</button></p>
+    </section>
+  );
+}
+/** A slide on a pupil's own screen: it can be made bigger, or read as plain words. */
+function PupilSlide({ canvas, design, label }: { canvas: Canvas; design?: Design; label: string }) {
+  const [look, setLook] = useState<'fit' | 'big' | 'words'>('fit');
+  return (
+    <figure className={'ls-slideview ' + look}>
+      {look === 'words' ? <SlideWords canvas={canvas} /> : <div className="ls-slidebox"><SlideView canvas={canvas} design={design} label={label} /></div>}
+      <figcaption className="no-print"><button type="button" className="hw-quiet" aria-pressed={look === 'big'} onClick={() => setLook(look === 'big' ? 'fit' : 'big')}>{look === 'big' ? 'Fit to screen' : 'Make bigger'}</button>
+        <button type="button" className="hw-quiet" aria-pressed={look === 'words'} onClick={() => setLook(look === 'words' ? 'fit' : 'words')}>{look === 'words' ? 'Show the slide' : 'Read as text'}</button></figcaption>
+    </figure>
+  );
+}
+function SlideWords({ canvas }: { canvas: Canvas }) {
+  const list = [...canvas.o].sort((a, b) => Math.round(a.y / 24) - Math.round(b.y / 24) || a.x - b.x);
+  return (
+    <div className="ls-text ls-words">
+      {list.map((o) => o.k === 'table' ? <div key={o.id} className="hw-scroll ls-table"><table><tbody>{o.cells.map((r, i) => <tr key={i}>{r.map((c, n) => (c.off ? null : i ? <td key={n} colSpan={c.cs} rowSpan={c.rs}>{textOf(c.p)}</td> : <th key={n} colSpan={c.cs} rowSpan={c.rs}>{textOf(c.p)}</th>))}</tr>)}</tbody></table></div>
+        : o.k === 'shape' && textOf(o.p).trim() ? <p key={o.id} className={o.role === 'title' ? 'ls-big' : ''}>{textOf(o.p)}</p> : o.k === 'code' ? <pre key={o.id} className="ls-code">{o.code}</pre> : o.k === 'math' ? <p key={o.id}>{o.m}</p> : o.k === 'image' && o.alt ? <p key={o.id} className="ls-soft">Picture: {o.alt}</p> : null)}
+    </div>
+  );
+}
+
+export function BlockContent({ block, big = false, design }: { block: PublicBlock; big?: boolean; design?: Design }) {
   const { client } = useLearning();
   const c = block.content;
   const Art = c.art ? ART[c.art] : undefined;
   return (
     <div className={'ls-content' + (big ? ' big' : '')}>
+      {c.canvas && (big ? <SlideView canvas={c.canvas} design={design} label={block.title} /> : <PupilSlide canvas={c.canvas} design={design} label={block.title} />)}
+      {(c.cards?.length ?? 0) > 0 && (big ? <p className="ls-instructions">{c.cards!.length} cards on your device. Test yourself.</p> : <Flashcards cards={c.cards!} />)}
       {block.instructions && <p className="ls-instructions">{block.instructions}</p>}
       {c.slide && <Picture className="ls-slide" src={'lesson:' + c.slide.path} alt={`Slide ${c.slide.index + 1}`} width={c.slide.width} height={c.slide.height} />}
       {c.question && <p className="ls-question">{c.question}</p>}

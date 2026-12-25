@@ -1,7 +1,8 @@
 // Figures A to D for Specials 01 (Starlight Cinema): the four R050
 // design tools side by side, and the flowchart on its own with labels.
 import type { ReactNode } from 'react';
-import { Badge } from './Art';
+import { visualisation } from '../art/posters';
+import { Badge, Picture } from './Art';
 
 const ink = 'currentColor';
 const card = 'var(--ep-card)';
@@ -130,48 +131,13 @@ function Wireframe() {
   );
 }
 
-function Flyer() {
-  const navy = '#3b1f5f';
-  return (
-    <Fig id="D" box="0 0 250 250" label="a flyer sketched in full colour with the headline Family Film Club, a picture of a film reel, the day, the price and a QR code. Notes around it give the font, the colours and where items go.">
-      <rect x="62" y="6" width="126" height="238" fill="#fff" stroke={ink} strokeWidth="2" />
-      <rect x="62" y="6" width="126" height="52" fill={navy} />
-      <Text x={125} y={29} size={14} bold fill="#ffd34d">FAMILY</Text>
-      <Text x={125} y={47} size={14} bold fill="#ffd34d">FILM CLUB</Text>
-      <circle cx="125" cy="102" r="33" fill="#ffd34d" stroke={navy} strokeWidth="3" />
-      {[0, 72, 144, 216, 288].map((a) => (
-        <circle key={a} cx={125 + 19 * Math.sin((a * Math.PI) / 180)} cy={102 - 19 * Math.cos((a * Math.PI) / 180)} r="7" fill={navy} />
-      ))}
-      <Text x={125} y={156} fill={navy}>Every Saturday · 10am</Text>
-      <Text x={125} y={175} size={13} bold fill={navy}>Tickets £3</Text>
-      <rect x="110" y="188" width="30" height="30" fill={navy} />
-      <rect x="115" y="193" width="8" height="8" fill="#fff" />
-      <rect x="127" y="205" width="8" height="8" fill="#fff" />
-      <Text x={125} y={233} size={8} fill={navy}>Scan to book</Text>
-      <g stroke={ink} strokeWidth="1" strokeDasharray="3 3">
-        <path d="M46 32h22M46 102h44M204 32h-22M204 172h-38M46 204h62" />
-      </g>
-      <Text x={24} y={30} size={8}>Bold font,</Text>
-      <Text x={24} y={40} size={8}>32 pt</Text>
-      <Text x={24} y={100} size={8}>Film reel,</Text>
-      <Text x={24} y={110} size={8}>centred</Text>
-      <Text x={226} y={30} size={8}>Purple and</Text>
-      <Text x={226} y={40} size={8}>yellow</Text>
-      <Text x={226} y={170} size={8}>Price stands</Text>
-      <Text x={226} y={180} size={8}>out</Text>
-      <Text x={24} y={202} size={8}>Links to the</Text>
-      <Text x={24} y={212} size={8}>website</Text>
-    </Fig>
-  );
-}
-
 export function StarlightTools() {
   return (
     <div className="ep-figures pairs">
       <MindMap />
       <StarlightFlowchart labels={false} />
       <Wireframe />
-      <Flyer />
+      <Picture drawing={visualisation('film-club')} caption="Figure D" />
     </div>
   );
 }

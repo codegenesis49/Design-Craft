@@ -1,5 +1,5 @@
-// A lesson on paper: the pupil's workbook, or the same pages with answers and
-// teacher notes. Printed from the browser, so there is nothing to store.
+// A lesson on paper: the slides, the pupil's workbook, or the workbook with
+// answers and teacher notes. Printed, or saved as a PDF, from the browser.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
@@ -10,10 +10,15 @@ import { challenges } from '../sqlcraft/challenges';
 import { lessons, message, type Body, type FullLesson } from './api';
 import { craftName } from './crafts';
 import { contextOf, toItem } from './marking';
+import { NOTES } from './LiveParts';
 import { mins, type Block, type Task } from './model';
+import { SlideView } from './canvas/SlideView';
+import type { Design } from './canvas/doc';
 import { BlockContent, Note, Picture, Screen, ThemeControls } from './ui';
 
+type Copy = 'slides' | 'pupil' | 'teacher';
 type Which = 'work' | 'all';
+const COPIES: [Copy, string][] = [['slides', 'Slides'], ['pupil', 'Pupil workbook'], ['teacher', 'Teacher workbook with answers']];
 const letter = (n: number) => String.fromCharCode(65 + n);
 const Lines = ({ n }: { n: number }) => <div className="ls-lines" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>;
 const Why = ({ text }: { text?: string }) => (text ? <p className="ls-key">{text}</p> : null);
@@ -23,7 +28,8 @@ export default function PrintPage() {
   const { client } = useLearning();
   const [data, setData] = useState<{ lesson: FullLesson; bodies: Record<string, Body> }>();
   const [error, setError] = useState('');
-  const [answers, setAnswers] = useState(false);
+  const [copy, setCopy] = useState<Copy>('pupil');
+  const [shown, setShown] = useState(true);
   const [which, setWhich] = useState<Which>('work');
   useEffect(() => {
     let stop = false;
@@ -38,45 +44,58 @@ export default function PrintPage() {
     return () => { stop = true; };
   }, [client, id]);
   const lesson = data?.lesson;
-  const books = lesson?.list.filter((b) => b.type === 'workbook') ?? [];
-  const blocks = lesson ? (which === 'work' ? books : lesson.list.filter((b) => answers || ((b.settings.show ?? 'all') === 'all' && b.type !== 'title'))) : [];
+  const answers = copy === 'teacher';
+  const list = lesson?.list.filter((b) => !b.settings.hidden) ?? [];
+  const slides = list.filter((b) => b.content.canvas);
+  const books = list.filter((b) => b.type === 'workbook');
+  const blocks = which === 'work' ? books : list.filter((b) => answers || ((b.settings.show ?? 'all') === 'all' && b.type !== 'title'));
   return (
     <Screen title={lesson ? `Print ${lesson.title}` : 'Print'}>
       <header className="ls-bar no-print">
         <Link className="hw-btn" to={'/teacher/lessons/edit/' + id}><ArrowLeft size={16} /> Lesson</Link>
-        <span className="hw-chips hw" role="group" aria-label="Which copy">
-          <button type="button" className="hw-btn" aria-pressed={!answers} onClick={() => setAnswers(false)}>Pupil copy</button>
-          <button type="button" className="hw-btn" aria-pressed={answers} onClick={() => setAnswers(true)}>Teacher copy with answers</button>
+        <span className="hw-chips hw" role="group" aria-label="What to print">
+          {COPIES.map(([k, label]) => (k !== 'slides' || slides.length > 0) && <button key={k} type="button" className="hw-btn" aria-pressed={copy === k} onClick={() => setCopy(k)}>{label}</button>)}
         </span>
-        {books.length > 0 && <label className="ls-tick"><input type="checkbox" checked={which === 'all'} onChange={(e) => setWhich(e.target.checked ? 'all' : 'work')} /> Include the rest of the lesson</label>}
+        {copy === 'slides' ? <label className="ls-tick"><input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} /> Show the answers</label>
+          : books.length > 0 && <label className="ls-tick"><input type="checkbox" checked={which === 'all'} onChange={(e) => setWhich(e.target.checked ? 'all' : 'work')} /> Include the rest of the lesson</label>}
         <span className="ls-space" /><ThemeControls />
-        <button type="button" className="action primary" disabled={!lesson} onClick={() => window.print()}><Printer size={16} /> Print</button>
+        <button type="button" className="action primary" disabled={!lesson} title="To save a PDF, choose Save as PDF as the printer" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button>
       </header>
-      <main className="ls-paper">
-        {error && <Note note={{ text: error, bad: true }} />}
-        {!lesson && !error && <p role="status">Preparing the pages…</p>}
-        {lesson && (
-          <>
-            <header><h1>{lesson.title}</h1>
-              {answers ? <p>Teacher copy with answers · {[lesson.year_group, lesson.specs.join(', '), mins(lesson.minutes)].filter(Boolean).join(' · ')}</p>
-                : <p className="ls-nameline"><span>Name</span><span>Class</span><span>Date</span></p>}</header>
-            {blocks.map((b) => <PaperBlock key={b.id} block={b} bodies={data!.bodies} answers={answers} />)}
-          </>
-        )}
-      </main>
+      {lesson && copy === 'slides' ? (
+        <main className="ls-sheets" aria-label="Slides">
+          {slides.map((b, i) => <section key={b.id} className="ls-sheet"><SlideView canvas={b.content.canvas!} design={lesson.design} number={i + 1} steps={shown ? undefined : 0} label={`Slide ${i + 1}: ${b.title}`} /></section>)}
+        </main>
+      ) : (
+        <main className="ls-paper">
+          {error && <Note note={{ text: error, bad: true }} />}
+          {!lesson && !error && <p role="status">Preparing the pages…</p>}
+          {lesson && (
+            <>
+              <header><h1>{lesson.title}</h1>
+                {answers ? <p>Teacher copy with answers · {[lesson.year_group, lesson.specs.join(', '), mins(lesson.minutes)].filter(Boolean).join(' · ')}</p>
+                  : <p className="ls-nameline"><span>Name</span><span>Class</span><span>Date</span></p>}</header>
+              {blocks.map((b) => <PaperBlock key={b.id} block={b} bodies={data!.bodies} answers={answers} design={lesson.design} />)}
+            </>
+          )}
+        </main>
+      )}
     </Screen>
   );
 }
 
-function PaperBlock({ block: b, bodies, answers }: { block: Block; bodies: Record<string, Body>; answers: boolean }) {
+function PaperBlock({ block: b, bodies, answers, design }: { block: Block; bodies: Record<string, Body>; answers: boolean; design?: Design }) {
   // Steps and stages are for the screen; a pupil's page keeps the teaching.
   const model = answers ? b.notes.model : undefined;
+  const { canvas, ...content } = b.content;
+  const asks = b.notes.asks?.filter((a) => a.q) ?? [];
   return (
     <section className="ls-paper-block">
       <h2>{b.title}{answers && <small> {mins(b.minutes)}</small>}</h2>
-      <BlockContent block={{ ...b, model, timer: { stages: [], state: 'idle', hidden: true }, show: 'all' }} />
-      {answers && b.notes.teacher && <aside className="ls-paper-note"><b>Teacher notes</b><p>{b.notes.teacher}</p></aside>}
-      {!answers && !b.tasks.length && b.content.question && <Lines n={4} />}
+      {canvas && <div className="ls-paper-slide"><SlideView canvas={canvas} design={design} steps={answers ? undefined : 0} label={b.title} /></div>}
+      <BlockContent block={{ ...b, content, model, timer: { stages: [], state: 'idle', hidden: true }, show: 'all' }} />
+      {answers && NOTES.map(([k, label]) => b.notes[k] ? <aside key={k} className="ls-paper-note"><b>{label}</b><p>{String(b.notes[k])}</p></aside> : null)}
+      {!b.tasks.length && asks.map((a, i) => <article key={i} className="ls-paper-task"><h3><span>{i + 1}.</span> <span>{a.q}</span></h3>{answers ? <Why text={a.a} /> : <Lines n={2} />}</article>)}
+      {!answers && !b.tasks.length && !asks.length && b.content.question && <Lines n={4} />}
       {b.tasks.map((t, i) => <PaperTask key={i} n={i + 1} task={t} body={t.kind === 'bank' ? bodies[t.question] : t.kind === 'own' ? ({ ...t.q, id: 'own' } as Body) : undefined} answers={answers} />)}
     </section>
   );
@@ -141,7 +160,7 @@ export function PaperQuestion({ item, answers }: { item: Item; answers: boolean 
     case 'short':
       return answers ? <>{pictures}<p><b>{item.accept.slice(0, 6).map((a) => a[0]).join(', ')}</b></p><Why text={item.why} /></> : <>{pictures}<Lines n={Math.max(1, item.answers)} /></>;
     case 'written':
-      return answers ? <>{pictures}<Why text={String(item.model).replace(/\[\[([^|\]]*)\|[^\]]*\]\]/g, '$1')} />{(item.points?.length ?? 0) > 1 && <ul>{item.points!.map((p) => <li key={p.id}>{p.text}</li>)}</ul>}</> : <>{pictures}<Lines n={Math.min(12, Math.max(3, item.marks * 2))} /></>;
+      return answers ? <>{pictures}{!item.model && !item.points?.length && <p className="ls-soft">No model answer added yet.</p>}<Why text={String(item.model ?? '').replace(/\[\[([^|\]]*)\|[^\]]*\]\]/g, '$1')} />{(item.points?.length ?? 0) > 1 && <ul>{item.points!.map((p) => <li key={p.id}>{p.text}</li>)}</ul>}</> : <>{pictures}<Lines n={Math.min(12, Math.max(3, item.marks * 2))} /></>;
     case 'label':
       return <>{pictures}<ol>{item.labels.map((l) => <li key={l.id}>{l.id}: {answers ? <b>{l.answer[0]}</b> : '____________________'}</li>)}</ol></>;
     default:

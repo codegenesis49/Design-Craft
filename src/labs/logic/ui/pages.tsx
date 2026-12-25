@@ -194,7 +194,7 @@ function ChallengePlayer({ c }: { c: Challenge }) {
   const teacher = useTeacher();
   const [mode, setMode] = useState<Mode>(c.tier === 'mastery' ? 'independent' : 'guided');
   const initial = useCallback(() => ({ circuit: startCircuit(c), tested: [], hintsUsed: 0 }) as StudioWork, [c]);
-  const [work, setWork, reset] = useArtefact<StudioWork>(c.id, initial);
+  const [work, setWork, reset] = useArtefact<StudioWork>(c.rev ? `${c.id}.r${c.rev}` : c.id, initial);
   const [version, setVersion] = useState(0);
   const { record: recordProgress } = useProgress();
   const mastery = useMastery();

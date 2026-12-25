@@ -172,6 +172,41 @@ export function Slot({
   );
 }
 
+/** A picture that takes a name dropped or placed anywhere on it. The slot
+ *  inside it does the same job from the keyboard. */
+export function DropArea({ children, onPlace, status }: { children: ReactNode; onPlace: (t: string) => void; status?: boolean | null }) {
+  const { selected, select, disabled } = usePlacement();
+  const [over, setOver] = useState(false);
+  return (
+    <li
+      className={'ep-drop' + (over ? ' over' : '') + (selected ? ' ready' : '') + (status === true ? ' good' : status === false ? ' bad' : '')}
+      onDragOver={(e) => {
+        if (disabled) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        if (e.defaultPrevented) return; // dropped on the slot itself
+        e.preventDefault();
+        const t = e.dataTransfer.getData('text/plain');
+        if (t && !disabled) {
+          onPlace(t);
+          select(null);
+        }
+      }}
+      onClick={(e) => {
+        if (!selected || (e.target as HTMLElement).closest('button, dialog')) return;
+        onPlace(selected);
+        select(null);
+      }}
+    >
+      {children}
+    </li>
+  );
+}
+
 /** A zone that holds many tokens (categories, mind-map branches). */
 export function Zone({
   title,
@@ -182,8 +217,11 @@ export function Zone({
   className = '',
   colour,
   locked = [],
+  info,
 }: {
   title: ReactNode;
+  /** An information button beside the title. */
+  info?: ReactNode;
   tokens: string[];
   onPlace: (t: string) => void;
   onRemove: (t: string) => void;
@@ -235,6 +273,7 @@ export function Zone({
           <span className="ep-zone-hint">Place here</span>
         )}
       </button>
+      {info && <span className="ep-zone-info">{info}</span>}
       <div className="ep-zone-body">
         {tokens.map((t) => {
           const st = status?.(t);

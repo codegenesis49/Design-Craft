@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
   AlarmClock,
   Trophy,
@@ -12,15 +14,14 @@ import {
   LockOpen,
   MessageCircleQuestion,
   MonitorUp,
-  PanelRightClose,
-  PanelRightOpen,
   PenLine,
+  Minus,
+  MoreHorizontal,
   Plus,
   Power,
   QrCode as QrIcon,
   RotateCcw,
   Settings2,
-  Share2,
   Sparkles,
   Trash2,
   UserCheck,
@@ -51,10 +52,13 @@ import {
 import {
   Logo,
   QrCode,
+  QuestionText,
   ThemeButton,
   copyText,
   useWhiteboardTheme,
 } from './common';
+import { BankPicker } from './BankPicker';
+import type { NewQuestion } from './bank';
 import { LETTERS } from './Display';
 import { ClockTimer } from './Timer';
 import './whiteboard.css';
@@ -112,14 +116,13 @@ export default function WhiteboardHost({
   }, [data?.teacher_topic]);
   const [selected, setSelected] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [panel, setPanel] = useState(true);
   const [layout, setLayout] = useState<Layout>(
     () => (localStorage.getItem('itcraft.wb.layout') as Layout) || 'auto',
   );
   // Three or four columns leave room for longer answers on each board.
   const compact = layout !== '3' && layout !== '4';
   const [dialog, setDialog] = useState<
-    '' | 'qr' | 'settings' | 'questions' | 'extension'
+    '' | 'qr' | 'settings' | 'questions' | 'extension' | 'followup' | 'class'
   >('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
@@ -210,12 +213,20 @@ export default function WhiteboardHost({
     const next = projected.has(responseId)
       ? ids.filter((x) => x !== responseId)
       : [...ids, responseId];
-    void act('project', {
-      response_ids: next,
-      show_answer: !!session.projection.show_answer,
-      show_names: !!session.projection.show_names,
-      share: !!session.projection.share,
-    });
+    void act(
+      'project',
+      {
+        response_ids: next,
+        show_answer: !!session.projection.show_answer,
+        show_names: !!session.projection.show_names,
+        share: !!session.projection.share,
+      },
+      next.length < ids.length
+        ? 'Taken off the class screen.'
+        : session.projection.share || embedded
+          ? 'Added to the class screen.'
+          : 'Added to the class screen. Select Show to class so pupils can see it.',
+    );
   }
 
   return (
@@ -223,79 +234,91 @@ export default function WhiteboardHost({
       className={'wb-app wb-host' + (embedded ? ' embedded' : '')}
       data-theme={theme.value}
     >
-      {!embedded && <header className="wb-topbar">
-        <Logo to={guestHost ? '/whiteboard' : base} />
-        <div className="wb-title">
-          <strong>{session.title}</strong>
-          {(session.class_name || session.topic) && (
-            <span>
-              {[session.class_name, session.topic].filter(Boolean).join(' · ')}
-            </span>
-          )}
-        </div>
-        <div className="wb-code" aria-label="Join code">
-          <small>{session.join_locked ? 'Joining closed' : 'Join code'}</small>
-          <strong>{ended ? '—' : formatCode(session.code)}</strong>
-        </div>
-        {!ended && (
-          <div className="wb-top-actions">
-            <button className="wb-btn" onClick={() => setDialog('qr')}>
-              <QrIcon size={17} /> Invite pupils
-            </button>
+      {!embedded && (
+        <header className="wb-topbar">
+          <Logo to={guestHost ? '/whiteboard' : base} />
+          <div className="wb-title">
+            <strong>{session.title}</strong>
+            {(session.class_name || session.topic) && (
+              <span>
+                {[session.class_name, session.topic]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
           </div>
-        )}
-        {!ended && <ClockTimer timer={round?.timer ?? null} />}
-        <div className="wb-top-stats">
-          <span
-            className={'wb-dot ' + (online ? 'on' : 'off')}
-            title={realtime ? 'Live updates on' : 'Updating every 2 seconds'}
-          >
-            {online ? <Wifi size={14} /> : <WifiOff size={14} />}
-            {online ? (realtime ? 'Live' : 'Connected') : 'Reconnecting…'}
-          </span>
-          <span>
-            <strong>{active.length}</strong> pupils ({connected} online)
-          </span>
-        </div>
-        <div className="wb-top-actions">
-          <button
-            className="wb-btn icon"
-            title="Settings"
-            aria-label="Session settings"
-            onClick={() => setDialog('settings')}
-          >
-            <Settings2 size={17} />
-          </button>
-          <ThemeButton {...theme} />
-          {!ended ? (
-            <button
-              className="wb-btn danger"
-              onClick={() => {
-                if (
-                  confirm(
-                    'End this session? Pupils will no longer be able to answer. Responses are kept in your session history.',
-                  )
-                )
-                  void act('end', {}, 'Session ended.');
-              }}
-            >
-              <Power size={16} /> End session
-            </button>
-          ) : (
-            <button
-              className="wb-btn"
-              onClick={() =>
-                navigate(guestHost ? '/whiteboard' : base + '/report/' + id)
-              }
-            >
-              {guestHost ? 'Return to Whiteboard' : 'View report'}
-            </button>
+          <div className="wb-code" aria-label="Join code">
+            <small>
+              {session.join_locked ? 'Joining closed' : 'Join code'}
+            </small>
+            <strong>{ended ? '—' : formatCode(session.code)}</strong>
+          </div>
+          {!ended && (
+            <div className="wb-top-actions">
+              <button className="wb-btn" onClick={() => setDialog('qr')}>
+                <QrIcon size={17} /> Invite pupils
+              </button>
+            </div>
           )}
-        </div>
-      </header>}
+          {!ended && <ClockTimer timer={round?.timer ?? null} />}
+          <div className="wb-top-stats">
+            <span
+              className={'wb-dot ' + (online ? 'on' : 'off')}
+              title={realtime ? 'Live updates on' : 'Updating every 2 seconds'}
+            >
+              {online ? <Wifi size={14} /> : <WifiOff size={14} />}
+              {online ? (realtime ? 'Live' : 'Connected') : 'Reconnecting…'}
+            </span>
+            <span>
+              <strong>{active.length}</strong> pupils ({connected} online)
+            </span>
+          </div>
+          <div className="wb-top-actions">
+            <button
+              className="wb-btn icon"
+              title="Settings"
+              aria-label="Session settings"
+              onClick={() => setDialog('settings')}
+            >
+              <Settings2 size={17} />
+            </button>
+            <ThemeButton {...theme} />
+            {!ended ? (
+              <button
+                className="wb-btn danger"
+                onClick={() => {
+                  if (
+                    confirm(
+                      'End this session? Pupils will no longer be able to answer. Responses are kept in your session history.',
+                    )
+                  )
+                    void act('end', {}, 'Session ended.');
+                }}
+              >
+                <Power size={16} /> End session
+              </button>
+            ) : (
+              <button
+                className="wb-btn"
+                onClick={() =>
+                  navigate(guestHost ? '/whiteboard' : base + '/report/' + id)
+                }
+              >
+                {guestHost ? 'Return to Whiteboard' : 'View report'}
+              </button>
+            )}
+          </div>
+        </header>
+      )}
 
       {!ended && (
         <nav className="wb-controls" aria-label="Host controls">
+          <button
+            className="wb-btn primary"
+            onClick={() => setDialog('questions')}
+          >
+            <Plus size={16} /> New question
+          </button>
           <button
             className="wb-btn"
             disabled={!!busy}
@@ -305,106 +328,94 @@ export default function WhiteboardHost({
           >
             <PenLine size={16} /> Quick whiteboard
           </button>
-          <button
-            className="wb-btn primary"
-            onClick={() => setDialog('questions')}
-          >
-            <Plus size={16} /> New question
-          </button>
-          {round?.status !== 'locked' ? (
-            <button
-              className="wb-btn"
-              disabled={!!busy || !round}
-              onClick={() => act('lock', {}, 'Boards locked.')}
-            >
-              <Lock size={16} /> Lock boards
-            </button>
-          ) : (
-            <button
-              className="wb-btn on"
-              disabled={!!busy}
-              onClick={() => act('unlock', {}, 'Boards unlocked.')}
-            >
-              <LockOpen size={16} /> Unlock boards
-            </button>
-          )}
-          {round?.responses_visible ? (
-            <button
-              className="wb-btn"
-              disabled={!!busy}
-              onClick={() =>
-                act('hide', {}, 'Answers hidden from your screen.')
-              }
-            >
-              <EyeOff size={16} /> Hide answers
-            </button>
-          ) : (
+          {round && !round.responses_visible && (
             <button
               className="wb-btn primary"
-              disabled={!!busy || !round}
+              disabled={!!busy}
               onClick={() => act('show', {}, '')}
             >
               <Eye size={16} /> Show answers
             </button>
           )}
-          <button
-            className="wb-btn"
-            disabled={
-              !!busy || !round?.question || round.answer_revealed || !hasKey
-            }
-            title={
-              !round?.question
-                ? 'Quick whiteboard rounds have no model answer'
-                : !hasKey
-                  ? 'This question has no model answer or explanation'
-                  : ''
-            }
-            onClick={() => act('reveal', {}, 'Model answer sent to pupils.')}
-          >
-            <Sparkles size={16} />{' '}
-            {round?.answer_revealed ? 'Answer revealed' : 'Reveal answer'}
-          </button>
-          <button
-            className="wb-btn"
-            disabled={!!busy || !round}
-            onClick={() =>
-              act(
-                'clear',
-                {},
-                'Boards cleared. Earlier answers are kept in the history.',
-              )
-            }
-          >
-            <RotateCcw size={16} /> Clear boards
-          </button>
+          {round?.question && hasKey && (
+            <button
+              className="wb-btn"
+              disabled={!!busy || round.answer_revealed}
+              onClick={() => act('reveal', {}, 'Model answer sent to pupils.')}
+            >
+              <Sparkles size={16} />{' '}
+              {round.answer_revealed ? 'Answer revealed' : 'Reveal answer'}
+            </button>
+          )}
           {round && (
             <TimerControls running={!!round.timer} busy={!!busy} act={act} />
           )}
           <button
-            className="wb-btn"
-            disabled={!round || !finishedInTime.length}
-            title={
-              round?.timer
-                ? 'For pupils who submitted before the timer ran out'
-                : 'For pupils who have submitted'
-            }
-            onClick={() => setDialog('extension')}
+            className={'wb-btn' + (session.projection.share ? ' on' : '')}
+            onClick={() => setDialog('class')}
           >
-            <Trophy size={16} /> Extension
-            {finishedInTime.length ? ` (${finishedInTime.length})` : ''}
+            <MonitorUp size={16} />{' '}
+            {session.projection.share ? 'Showing to class' : 'Show to class'}
           </button>
-          {!embedded && <button
-            className="wb-btn"
-            onClick={() =>
-              window.open(
-                '#' + base + '/project/' + id,
-                'wb-projector',
-                'popup,width=1280,height=760',
-              )
-            }
-          >
-            <MonitorUp size={16} /> Project
-          </button>}
+          {round && (
+            <Menu
+              label={
+                <>
+                  <MoreHorizontal size={16} /> More
+                </>
+              }
+            >
+              {round.status !== 'locked' ? (
+                <button
+                  disabled={!!busy}
+                  onClick={() => act('lock', {}, 'Boards locked.')}
+                >
+                  <Lock size={16} /> Lock boards
+                </button>
+              ) : (
+                <button
+                  disabled={!!busy}
+                  onClick={() => act('unlock', {}, 'Boards unlocked.')}
+                >
+                  <LockOpen size={16} /> Unlock boards
+                </button>
+              )}
+              <button
+                disabled={!!busy}
+                onClick={() =>
+                  act(
+                    'clear',
+                    {},
+                    'Boards cleared. Earlier answers are kept in the history.',
+                  )
+                }
+              >
+                <RotateCcw size={16} /> Clear boards
+              </button>
+              {round.responses_visible && (
+                <button
+                  disabled={!!busy}
+                  onClick={() =>
+                    act('hide', {}, 'Answers hidden from your screen.')
+                  }
+                >
+                  <EyeOff size={16} /> Hide answers from me
+                </button>
+              )}
+              <button
+                disabled={!finishedInTime.length}
+                title={
+                  round.timer
+                    ? 'For pupils who submitted before the timer ran out'
+                    : 'For pupils who have submitted'
+                }
+                onClick={() => setDialog('extension')}
+              >
+                <Trophy size={16} /> Extension for early finishers
+                {finishedInTime.length ? ` (${finishedInTime.length})` : ''}
+              </button>
+            </Menu>
+          )}
         </nav>
       )}
 
@@ -412,7 +423,7 @@ export default function WhiteboardHost({
         {notice}
       </p>
 
-      <div className={'wb-layout' + (panel ? ' with-panel' : '')}>
+      <div className="wb-layout">
         <main className="wb-main">
           <section className="wb-question-area">
             <div>
@@ -433,10 +444,13 @@ export default function WhiteboardHost({
                 )}
               </div>
               <h1>
-                {round?.question?.text ??
-                  (ended
-                    ? 'This session has ended.'
-                    : 'Ask your question out loud. Pupils write on blank boards.')}
+                {round?.question ? (
+                  <QuestionText text={round.question.text} />
+                ) : ended ? (
+                  'This session has ended.'
+                ) : (
+                  'Ask your question out loud. Pupils write on blank boards.'
+                )}
               </h1>
               {mcq && (
                 <ChoiceSummary
@@ -563,6 +577,14 @@ export default function WhiteboardHost({
             {checked.size > 0 && (
               <>
                 <span>{checked.size} selected</span>
+                {!ended && (
+                  <button
+                    className="wb-btn small primary"
+                    onClick={() => setDialog('followup')}
+                  >
+                    <MessageCircleQuestion size={14} /> Ask a follow-up
+                  </button>
+                )}
                 <button
                   className="wb-btn small"
                   onClick={() => setChecked(new Set())}
@@ -571,17 +593,6 @@ export default function WhiteboardHost({
                 </button>
               </>
             )}
-            <button
-              className="wb-btn small"
-              onClick={() => setPanel(!panel)}
-            >
-              {panel ? (
-                <PanelRightClose size={15} />
-              ) : (
-                <PanelRightOpen size={15} />
-              )}{' '}
-              {panel ? 'Hide panel' : 'Show panel'}
-            </button>
           </div>
 
           {active.length === 0 ? (
@@ -613,8 +624,8 @@ export default function WhiteboardHost({
                     projected.has(latestBy.get(p.id)!.id)
                   }
                   onSelect={() => {
+                    setNotice('');
                     setSelected(p.id);
-                    setPanel(true);
                   }}
                   onCheck={() => toggleCheck(p.id)}
                 />
@@ -636,59 +647,75 @@ export default function WhiteboardHost({
             </section>
           )}
         </main>
-
-        {panel && (
-          <aside className="wb-panel" aria-label="Pupil details">
-            {person ? (
-              <PupilPanel
-                key={person.id}
-                person={person}
-                round={round}
-                responses={responses.filter(
-                  (r) => r.participant_id === person.id,
-                )}
-                followups={followupFor(person.id)}
-                projected={projected}
-                act={act}
-                toggleProjected={toggleProjected}
-                askFollowup={
-                  checked.size
-                    ? undefined
-                    : () => setChecked(new Set([person.id]))
-                }
-                close={() => setSelected(null)}
-                ended={ended}
-              />
-            ) : (
-              <div className="wb-panel-empty">
-                <h2>Select a whiteboard</h2>
-                <p>
-                  Select a pupil&apos;s board to enlarge it and give private
-                  feedback. Tick several boards to send them a follow-up
-                  question.
-                </p>
-              </div>
-            )}
-            {!ended && checked.size > 0 && (
-              <FollowupComposer
-                key={[...checked].join()}
-                count={checked.size}
-                send={async (text) => {
-                  const ok = await act(
-                    'followup',
-                    { participant_ids: [...checked], text },
-                    `Follow-up sent to ${checked.size} pupil${checked.size === 1 ? '' : 's'}.`,
-                  );
-                  if (ok) setChecked(new Set());
-                  return !!ok;
-                }}
-              />
-            )}
-            <ProjectionControls session={data.session} act={act} />
-          </aside>
-        )}
       </div>
 
+      {person && (
+        <Overlay
+          close={() => setSelected(null)}
+          label={person.name + "'s whiteboard"}
+          size="full"
+        >
+          <PupilScreen
+            key={person.id + (round?.id ?? '')}
+            person={person}
+            round={round}
+            responses={responses.filter((r) => r.participant_id === person.id)}
+            followups={followupFor(person.id)}
+            projected={projected}
+            act={act}
+            notice={notice}
+            toggleProjected={toggleProjected}
+            step={(by) => {
+              setNotice('');
+              const at = active.findIndex((p) => p.id === person.id);
+              setSelected(active[(at + by + active.length) % active.length].id);
+            }}
+            place={[
+              active.findIndex((p) => p.id === person.id) + 1,
+              active.length,
+            ]}
+            close={() => setSelected(null)}
+            ended={ended}
+          />
+        </Overlay>
+      )}
+      {dialog === 'followup' && (
+        <Overlay close={() => setDialog('')} label="Follow-up">
+          <FollowupComposer
+            to={`${checked.size} selected pupil${checked.size === 1 ? '' : 's'}`}
+            send={async (text) => {
+              const ok = await act(
+                'followup',
+                { participant_ids: [...checked], text },
+                `Follow-up sent to ${checked.size} pupil${checked.size === 1 ? '' : 's'}.`,
+              );
+              if (ok) {
+                setChecked(new Set());
+                setDialog('');
+              }
+              return !!ok;
+            }}
+          />
+        </Overlay>
+      )}
+      {dialog === 'class' && (
+        <Overlay close={() => setDialog('')} label="Show to class">
+          <ShowToClass
+            session={session}
+            act={act}
+            open={
+              embedded
+                ? undefined
+                : () =>
+                    window.open(
+                      '#' + base + '/project/' + id,
+                      'wb-projector',
+                      'popup,width=1280,height=760',
+                    )
+            }
+          />
+        </Overlay>
+      )}
       {dialog === 'qr' && (
         <Overlay close={() => setDialog('')} label="Join instructions">
           <div className="wb-join-instructions">
@@ -736,8 +763,9 @@ export default function WhiteboardHost({
         </Overlay>
       )}
       {dialog === 'questions' && (
-        <Overlay close={() => setDialog('')} label="Questions" wide>
+        <Overlay close={() => setDialog('')} label="Questions" size="wide">
           <QuestionEditor
+            client={guestHost ? null : client}
             questions={data.questions}
             act={act}
             published={() => setDialog('')}
@@ -841,9 +869,7 @@ function Frame({
         ) : r?.content != null && r.content !== '' ? (
           <span className="wb-frame-text">{r.content}</span>
         ) : r && r.status === 'submitted' && r.content == null ? (
-          <span className="wb-hidden-text">
-            Hidden until you show answers
-          </span>
+          <span className="wb-hidden-text">Hidden until you show answers</span>
         ) : r && r.length > 0 && r.content == null ? (
           <span className="wb-hidden-text">
             Writing… (you see answers when submitted)
@@ -873,21 +899,28 @@ function Frame({
         {followups.some((f) => f.question?.origin === 'extension') && (
           <span className="wb-chip ok">Extension</span>
         )}
-        {projected && <span className="wb-chip">On display</span>}
+        {projected && <span className="wb-chip">On class screen</span>}
       </footer>
     </article>
   );
 }
 
-function PupilPanel({
+const SIZES = [18, 22, 26, 32, 40, 48];
+const SIZE_KEY = 'itcraft.wb.answersize';
+
+/** One pupil's board at full size, laid out like the pupil's own screen, with
+ *  the teacher's marking tools beside it. It keeps up with live writing. */
+function PupilScreen({
   person,
   round,
   responses,
   followups,
   projected,
   act,
+  notice,
   toggleProjected,
-  askFollowup,
+  step,
+  place,
   close,
   ended,
 }: {
@@ -897,8 +930,11 @@ function PupilPanel({
   followups: TeacherRound[];
   projected: Set<string>;
   act: (a: string, p?: object, done?: string) => Promise<unknown>;
+  notice: string;
   toggleProjected: (id: string) => void;
-  askFollowup?: () => void;
+  step: (by: number) => void;
+  /** Which pupil this is, and out of how many. */
+  place: [number, number];
   close: () => void;
   ended: boolean;
 }) {
@@ -907,8 +943,20 @@ function PupilPanel({
   const [comment, setComment] = useState(current?.comment ?? '');
   const [note, setNote] = useState('');
   const [name, setName] = useState(person.name);
+  const [asking, setAsking] = useState(false);
+  const [size, setSize] = useState(
+    () => Number(localStorage.getItem(SIZE_KEY)) || 2,
+  );
+  function resize(by: number) {
+    const next = Math.min(SIZES.length - 1, Math.max(1, size + by));
+    setSize(next);
+    localStorage.setItem(SIZE_KEY, String(next));
+  }
+  const question = round?.question;
+  const mcq = question?.type === 'multiple_choice' ? question : null;
+  const right = mcq?.option_keys.some((k) => k.correct);
   return (
-    <div className="wb-pupil-panel">
+    <div className="wb-screen">
       <header>
         <h2>{person.name}</h2>
         <span className={'wb-presence ' + (person.connected ? 'on' : 'off')} />
@@ -916,199 +964,319 @@ function PupilPanel({
           {person.connected ? 'Connected' : 'Disconnected'}
           {person.signed_in ? ' · signed in' : ''}
         </small>
-        <button className="wb-btn icon" aria-label="Close" onClick={close}>
-          <X size={16} />
-        </button>
+        {place[1] > 1 && (
+          <span className="wb-size">
+            <button
+              className="wb-btn icon small"
+              aria-label="Previous pupil"
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <small>
+              {place[0]} of {place[1]}
+            </small>
+            <button
+              className="wb-btn icon small"
+              aria-label="Next pupil"
+              onClick={() => step(1)}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </span>
+        )}
+        <span className="wb-size">
+          <button
+            className="wb-btn icon small"
+            aria-label="Smaller text"
+            disabled={size <= 1}
+            onClick={() => resize(-1)}
+          >
+            <Minus size={16} />
+          </button>
+          <button
+            className="wb-btn icon small"
+            aria-label="Larger text"
+            disabled={size >= SIZES.length - 1}
+            onClick={() => resize(1)}
+          >
+            <Plus size={16} />
+          </button>
+        </span>
       </header>
-      <p className="wb-panel-q">
-        {round?.question?.text ?? 'Quick whiteboard (spoken question)'}
-      </p>
-      {sorted.length === 0 && <p className="wb-muted">No answer yet.</p>}
-      {sorted.map((r) => (
-        <div key={r.id} className="wb-attempt">
-          <div className="wb-kicker">
-            {r.attempt === 1
-              ? 'Original answer'
-              : 'Revised answer ' + (r.attempt - 1)}{' '}
-            · {r.status === 'submitted' ? 'submitted' : 'not submitted yet'}
-            {r.auto_correct != null &&
-              (r.auto_correct ? ' · correct (auto)' : ' · incorrect (auto)')}
-          </div>
-          <div className="wb-enlarged">
-            {r.choice != null && round?.question?.type === 'multiple_choice'
-              ? LETTERS[r.choice] + '. '
-              : ''}
-            {r.content ??
-              (r.status === 'submitted'
-                ? 'Hidden until you show answers.'
-                : 'Not visible until submitted.')}
-          </div>
-          {r.revision_note && (
-            <p className="wb-muted">You asked: {r.revision_note}</p>
-          )}
-        </div>
-      ))}
-      {current && current.status === 'submitted' && !ended && (
-        <>
-          <div className="wb-assess" role="group" aria-label="Your assessment">
-            {(
-              [
-                'correct',
-                'partial',
-                'incorrect',
-                'probe',
-                'not_assessed',
-              ] as Assessment[]
-            ).map((a) => (
-              <button
-                key={a}
-                className={
-                  'wb-btn small' + (current.assessment === a ? ' on ' + a : '')
-                }
-                aria-pressed={current.assessment === a}
-                onClick={() =>
-                  act('feedback', { response_id: current.id, assessment: a })
-                }
-              >
-                {ASSESSMENT_LABEL[a]}
-              </button>
-            ))}
-          </div>
-          <small className="wb-muted">
-            Your assessment is private. Pupils never see it.
-          </small>
-          <label className="wb-field">
-            Private feedback to {person.name}
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              rows={2}
-              maxLength={1000}
-            />
-          </label>
-          <button
-            className="wb-btn small primary"
-            disabled={!comment.trim()}
-            onClick={() =>
-              act(
-                'feedback',
-                { response_id: current.id, comment },
-                'Feedback sent privately.',
-              )
-            }
-          >
-            Send feedback
-          </button>
-          <label className="wb-field">
-            Request a revision
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={1000}
-              placeholder="e.g. Explain which networks a router connects."
-            />
-          </label>
-          <button
-            className="wb-btn small"
-            disabled={round?.status === 'closed'}
-            onClick={async () => {
-              await act(
-                'request_revision',
-                { response_id: current.id, note },
-                'Revision requested. The original answer is kept.',
-              );
-              setNote('');
-            }}
-          >
-            Ask to improve answer
-          </button>
-        </>
-      )}
-      {current && current.content != null && !ended && (
-        <button
-          className="wb-btn small"
-          onClick={() => toggleProjected(current.id)}
-        >
-          <MonitorUp size={14} />{' '}
-          {projected.has(current.id)
-            ? 'Remove from display'
-            : current.status === 'submitted'
-              ? 'Add to display (anonymous)'
-              : 'Show live board on display (anonymous)'}
-        </button>
-      )}
-      {!ended && askFollowup && (
-        <button className="wb-btn small" onClick={askFollowup}>
-          <MessageCircleQuestion size={14} /> Ask a follow-up
-        </button>
-      )}
-      {followups.map((f) => {
-        const fr = f.responses
-          .filter((x) => x.participant_id === person.id)
-          .sort((a, b) => b.attempt - a.attempt)[0];
-        return (
-          <div key={f.id} className="wb-attempt followup">
-            <div className="wb-kicker">Follow-up: {f.question?.text}</div>
-            <div className="wb-enlarged">
-              {fr?.content ?? (fr ? 'Writing…' : 'No answer yet.')}
-            </div>
-          </div>
-        );
-      })}
-      {!ended && (
-        <details className="wb-manage">
-          <summary>Rename or remove</summary>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={24}
-            aria-label="Display name"
+      <section className="wb-screen-board" aria-label="Board">
+        <h1 className="wb-question">
+          <QuestionText
+            text={question?.text ?? 'Quick whiteboard (spoken question)'}
           />
+        </h1>
+        {sorted.length === 0 && !mcq && (
+          <div
+            className="wb-screen-answer empty"
+            style={{ fontSize: SIZES[size] }}
+          >
+            No answer yet.
+          </div>
+        )}
+        {[...sorted].reverse().map((r) => (
+          <div key={r.id} className="wb-attempt">
+            <div className="wb-kicker">
+              {r.attempt === 1
+                ? sorted.length > 1
+                  ? 'Original answer'
+                  : 'Answer'
+                : 'Revised answer ' + (r.attempt - 1)}{' '}
+              · {r.status === 'submitted' ? 'submitted' : 'not submitted yet'}
+              {r.auto_correct != null &&
+                (r.auto_correct ? ' · correct (auto)' : ' · incorrect (auto)')}
+            </div>
+            {(!mcq || r.content == null) && (
+              <div
+                className={
+                  'wb-screen-answer' +
+                  (r.content ? '' : ' empty') +
+                  (r === current ? '' : ' older')
+                }
+                style={{ fontSize: SIZES[r === current ? size : size - 1] }}
+              >
+                {r.content ||
+                  (r.content === ''
+                    ? 'The board is blank.'
+                    : r.status === 'submitted'
+                      ? 'Hidden until you show answers.'
+                      : 'Not visible until submitted.')}
+              </div>
+            )}
+            {mcq && r.content != null && r !== current && r.choice != null && (
+              <p>
+                {LETTERS[r.choice]}. {mcq.options[r.choice]}
+              </p>
+            )}
+            {r.revision_note && (
+              <p className="wb-muted">You asked: {r.revision_note}</p>
+            )}
+          </div>
+        ))}
+        {mcq && (
+          <>
+            {!current && <p className="wb-muted">No answer yet.</p>}
+            <ol className="wb-choices">
+              {mcq.options.map((o, i) => {
+                const chosen = current?.choice === i;
+                const correct = !!mcq.option_keys[i]?.correct;
+                const marked = right && current?.status === 'submitted';
+                return (
+                  <li
+                    key={i}
+                    className={
+                      'wb-choice' +
+                      (chosen ? ' on' : '') +
+                      (marked && chosen
+                        ? correct
+                          ? ' correct'
+                          : ' wrong'
+                        : '')
+                    }
+                  >
+                    <b>{LETTERS[i]}</b>
+                    <span>{o}</span>
+                    {chosen && <span className="wb-chip">Chosen</span>}
+                    {correct && (
+                      <span className="wb-chip correct">Correct</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )}
+        {followups.map((f) => {
+          const fr = f.responses
+            .filter((x) => x.participant_id === person.id)
+            .sort((a, b) => b.attempt - a.attempt)[0];
+          return (
+            <div key={f.id} className="wb-attempt followup">
+              <div className="wb-kicker">Follow-up: {f.question?.text}</div>
+              <div className="wb-screen-answer older">
+                {fr?.content ?? (fr ? 'Writing…' : 'No answer yet.')}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+      <section className="wb-screen-tools" aria-label="Your tools">
+        {!ended && current?.status !== 'submitted' && (
+          <p className="wb-muted">
+            You can assess and give feedback once {person.name} submits an
+            answer.
+          </p>
+        )}
+        {current && current.status === 'submitted' && !ended && (
+          <>
+            <div
+              className="wb-assess"
+              role="group"
+              aria-label="Your assessment"
+            >
+              {(
+                [
+                  'correct',
+                  'partial',
+                  'incorrect',
+                  'probe',
+                  'not_assessed',
+                ] as Assessment[]
+              ).map((a) => (
+                <button
+                  key={a}
+                  className={
+                    'wb-btn small' +
+                    (current.assessment === a ? ' on ' + a : '')
+                  }
+                  aria-pressed={current.assessment === a}
+                  onClick={() =>
+                    act('feedback', { response_id: current.id, assessment: a })
+                  }
+                >
+                  {ASSESSMENT_LABEL[a]}
+                </button>
+              ))}
+            </div>
+            <small className="wb-muted">
+              Your assessment is private. Pupils never see it.
+            </small>
+            <label className="wb-field">
+              Private feedback to {person.name}
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={2}
+                maxLength={1000}
+              />
+            </label>
+            <button
+              className="wb-btn small primary"
+              disabled={!comment.trim()}
+              onClick={() =>
+                act(
+                  'feedback',
+                  { response_id: current.id, comment },
+                  'Feedback sent privately.',
+                )
+              }
+            >
+              Send feedback
+            </button>
+            <label className="wb-field">
+              Request a revision
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={1000}
+                placeholder="e.g. Explain which networks a router connects."
+              />
+            </label>
+            <button
+              className="wb-btn small"
+              disabled={round?.status === 'closed'}
+              onClick={async () => {
+                await act(
+                  'request_revision',
+                  { response_id: current.id, note },
+                  'Revision requested. The original answer is kept.',
+                );
+                setNote('');
+              }}
+            >
+              Ask to improve answer
+            </button>
+          </>
+        )}
+        {current && current.content != null && !ended && (
           <button
             className="wb-btn small"
-            onClick={() =>
-              act(
-                'participant',
-                { participant_id: person.id, op: 'rename', name },
-                'Renamed.',
-              )
-            }
+            onClick={() => toggleProjected(current.id)}
           >
-            Rename
+            <MonitorUp size={14} />{' '}
+            {projected.has(current.id)
+              ? 'Take off class screen'
+              : 'Add to class screen'}
           </button>
-          <button
-            className="wb-btn small danger"
-            onClick={() =>
-              confirm(`Remove ${person.name} from this session?`) &&
-              act(
-                'participant',
-                { participant_id: person.id, op: 'remove' },
-                'Pupil removed.',
-              ).then(close)
-            }
-          >
-            Remove from session
-          </button>
-        </details>
-      )}
+        )}
+        {!ended &&
+          (asking ? (
+            <FollowupComposer
+              to={person.name}
+              send={async (text) => {
+                const ok = await act(
+                  'followup',
+                  { participant_ids: [person.id], text },
+                  `Follow-up sent to ${person.name}.`,
+                );
+                if (ok) setAsking(false);
+                return !!ok;
+              }}
+            />
+          ) : (
+            <button className="wb-btn small" onClick={() => setAsking(true)}>
+              <MessageCircleQuestion size={14} /> Ask a follow-up
+            </button>
+          ))}
+        {!ended && (
+          <details className="wb-manage">
+            <summary>Rename or remove</summary>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={24}
+              aria-label="Display name"
+            />
+            <button
+              className="wb-btn small"
+              onClick={() =>
+                act(
+                  'participant',
+                  { participant_id: person.id, op: 'rename', name },
+                  'Renamed.',
+                )
+              }
+            >
+              Rename
+            </button>
+            <button
+              className="wb-btn small danger"
+              onClick={() =>
+                confirm(`Remove ${person.name} from this session?`) &&
+                act(
+                  'participant',
+                  { participant_id: person.id, op: 'remove' },
+                  'Pupil removed.',
+                ).then(close)
+              }
+            >
+              Remove from session
+            </button>
+          </details>
+        )}
+        {notice && <p className="wb-muted">{notice}</p>}
+      </section>
     </div>
   );
 }
 
 function FollowupComposer({
-  count,
+  to,
   send,
 }: {
-  count: number;
+  /** Who gets it, such as a name or "3 selected pupils". */
+  to: string;
   send: (text: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState('');
   return (
     <section className="wb-composer">
-      <h3>
-        Follow-up for {count} selected pupil{count === 1 ? '' : 's'}
-      </h3>
-      <p className="wb-muted">Only the selected pupils see this question.</p>
+      <h3>Follow-up for {to}</h3>
+      <p className="wb-muted">Nobody else sees this question.</p>
       <div className="wb-probes">
         {PROBES.map((p) => (
           <button
@@ -1126,7 +1294,7 @@ function FollowupComposer({
         onChange={(e) => setText(e.target.value)}
         rows={3}
         maxLength={2000}
-        autoFocus={count === 1}
+        autoFocus
         placeholder="Type or choose a probing question"
       />
       <button
@@ -1142,6 +1310,49 @@ function FollowupComposer({
   );
 }
 
+/** A button that opens a short list of actions. */
+function Menu({
+  label,
+  children,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) =>
+      !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  return (
+    <div
+      ref={box}
+      className="wb-menu"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return;
+        setOpen(false);
+        box.current?.querySelector('button')?.focus();
+      }}
+    >
+      <button
+        className={'wb-btn' + (open ? ' on' : '')}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {label} <ChevronDown size={14} />
+      </button>
+      {open && (
+        <div className="wb-menu-list" onClick={() => setOpen(false)}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const TIMER_PRESETS = [30, 60, 120, 180, 300, 600];
 
 function TimerControls({
@@ -1153,9 +1364,6 @@ function TimerControls({
   busy: boolean;
   act: (a: string, p?: object, done?: string) => Promise<unknown>;
 }) {
-  const [secs, setSecs] = useState(
-    () => Number(localStorage.getItem('itcraft.wb.timer')) || 120,
-  );
   if (running)
     return (
       <span className="wb-timer-controls" role="group" aria-label="Timer">
@@ -1184,35 +1392,33 @@ function TimerControls({
       </span>
     );
   return (
-    <span className="wb-timer-controls" role="group" aria-label="Timer">
-      <select
-        aria-label="Timer length"
-        value={secs}
-        onChange={(e) => {
-          setSecs(Number(e.target.value));
-          localStorage.setItem('itcraft.wb.timer', e.target.value);
-        }}
-      >
-        {TIMER_PRESETS.map((t) => (
-          <option key={t} value={t}>
-            {t < 60 ? t + ' seconds' : t / 60 + ' min'}
-          </option>
-        ))}
-      </select>
-      <button
-        className="wb-btn"
-        disabled={busy}
-        onClick={() =>
-          act(
-            'timer',
-            { op: 'start', seconds: secs },
-            'Timer started on every screen.',
-          )
-        }
-      >
-        <AlarmClock size={16} /> Start timer
-      </button>
-    </span>
+    <Menu
+      label={
+        <>
+          <AlarmClock size={16} /> Timer
+        </>
+      }
+    >
+      {TIMER_PRESETS.map((t) => (
+        <button
+          key={t}
+          disabled={busy}
+          onClick={() =>
+            act(
+              'timer',
+              { op: 'start', seconds: t },
+              'Timer started on every screen.',
+            )
+          }
+        >
+          {t < 60
+            ? t + ' seconds'
+            : t === 60
+              ? '1 minute'
+              : t / 60 + ' minutes'}
+        </button>
+      ))}
+    </Menu>
   );
 }
 
@@ -1316,78 +1522,101 @@ function FollowupCard({
   );
 }
 
-function ProjectionControls({
+function ShowToClass({
   session,
   act,
+  open,
 }: {
   session: TeacherState['session'];
   act: (a: string, p?: object, done?: string) => Promise<unknown>;
+  /** Opens the class screen window. A lesson has its own projector instead. */
+  open?: () => void;
 }) {
-  const ids = session.projection.response_ids ?? [];
-  const set = (patch: object) =>
-    act('project', {
-      response_ids: ids,
-      show_answer: !!session.projection.show_answer,
-      show_names: !!session.projection.show_names,
-      share: !!session.projection.share,
-      ...patch,
-    });
+  const now = session.projection;
+  const ids = now.response_ids ?? [];
+  const set = (patch: object, done = '') =>
+    act(
+      'project',
+      {
+        response_ids: ids,
+        show_answer: !!now.show_answer,
+        show_names: !!now.show_names,
+        share: !!now.share,
+        ...patch,
+      },
+      done,
+    );
   return (
-    <section className="wb-projection-controls">
-      <h3>Class display</h3>
-      <label className="wb-share">
-        <input
-          type="checkbox"
-          checked={!!session.projection.share}
-          onChange={(e) =>
-            act(
-              'project',
-              {
-                response_ids: ids,
-                show_answer: !!session.projection.show_answer,
-                show_names: !!session.projection.show_names,
-                share: e.target.checked,
-              },
-              e.target.checked
-                ? 'Your class display is now on every pupil’s device.'
-                : 'Pupils no longer see your class display.',
+    <div className="wb-class">
+      <h2>Show to class</h2>
+      <p className="wb-muted">
+        Pupils see the question, the timer and the answers you choose to show.
+        They never see your buttons, feedback or marks.
+      </p>
+      <section>
+        <div>
+          <h3>On every pupil&apos;s screen</h3>
+          <p className="wb-muted">Appears on their own device straight away.</p>
+        </div>
+        <button
+          className={'wb-btn' + (now.share ? ' on' : ' primary')}
+          onClick={() =>
+            set(
+              { share: !now.share },
+              now.share
+                ? 'Pupils no longer see your class screen.'
+                : 'Your class screen is now on every pupil’s device.',
             )
           }
-        />{' '}
-        <Share2 size={15} /> Share to pupils&apos; screens
-      </label>
+        >
+          {now.share ? 'Stop showing' : 'Show on pupils’ screens'}
+        </button>
+      </section>
+      {open && (
+        <section>
+          <div>
+            <h3>On the classroom projector</h3>
+            <p className="wb-muted">
+              Opens a new window. Move it to the projector and make it full
+              screen.
+            </p>
+          </div>
+          <button className="wb-btn" onClick={open}>
+            Open class screen
+          </button>
+        </section>
+      )}
+      <h3>What the class sees</h3>
       <p className="wb-muted">
         {ids.length
-          ? `${ids.length} answer${ids.length === 1 ? '' : 's'} on display.`
-          : 'No answers on display.'}{' '}
-        Names are hidden unless you show them. Feedback and assessments are
-        never displayed.
+          ? `The question and ${ids.length} pupil answer${ids.length === 1 ? '' : 's'}.`
+          : 'The question only. To add an answer, open a pupil’s board and select Add to class screen.'}
       </p>
       <label>
         <input
           type="checkbox"
-          checked={!!session.projection.show_answer}
+          checked={!!now.show_answer}
           onChange={(e) => set({ show_answer: e.target.checked })}
         />{' '}
-        Show model answer once revealed
+        Include the model answer once revealed
       </label>
       <label>
         <input
           type="checkbox"
-          checked={!!session.projection.show_names}
+          checked={!!now.show_names}
           onChange={(e) => set({ show_names: e.target.checked })}
         />{' '}
-        Show pupil names
+        Show pupils&apos; names on answers
       </label>
       {ids.length > 0 && (
         <button
           className="wb-btn small"
           onClick={() => set({ response_ids: [] })}
         >
-          Clear display
+          Remove all answers
         </button>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -1557,15 +1786,19 @@ const blankOptions = (): OptionRow[] => [
 ];
 
 function QuestionEditor({
+  client,
   questions,
   act,
   published,
 }: {
+  /** Reaches the question bank. Null for guests, who write their own. */
+  client: SupabaseClient | null;
   questions: DraftQuestion[];
   act: (a: string, p?: object, done?: string) => Promise<unknown>;
   published: () => void;
 }) {
   const [editing, setEditing] = useState<DraftQuestion | null>(null);
+  const [fromBank, setFromBank] = useState(false);
   const [text, setText] = useState('');
   const [type, setType] = useState<QuestionType>('free_text');
   const [options, setOptions] = useState<OptionRow[]>(blankOptions);
@@ -1587,6 +1820,15 @@ function QuestionEditor({
     setModel(q?.model_answer ?? '');
     setExplanation(q?.explanation ?? '');
   }
+  function change(q: NewQuestion) {
+    setEditing(null);
+    setText(q.text);
+    setType(q.type);
+    setOptions(q.type === 'multiple_choice' ? q.options : blankOptions());
+    setModel(q.model_answer);
+    setExplanation(q.explanation);
+    setFromBank(false);
+  }
   function setOption(i: number, patch: Partial<OptionRow>) {
     setOptions(options.map((o, j) => (j === i ? { ...o, ...patch } : o)));
   }
@@ -1596,16 +1838,18 @@ function QuestionEditor({
     : mcq && options.some((o) => !o.text.trim())
       ? 'Every option needs some text.'
       : '';
-  async function save(publish: boolean) {
+  async function save(publish: boolean, q?: NewQuestion) {
     const r = await act(
       'save_question',
       {
-        question_id: editing?.id ?? null,
-        text,
-        type,
-        options: mcq ? options : [],
-        model_answer: model,
-        explanation,
+        question_id: q ? null : (editing?.id ?? null),
+        ...(q ?? {
+          text,
+          type,
+          options: mcq ? options : [],
+          model_answer: model,
+          explanation,
+        }),
         publish,
       },
       publish
@@ -1613,7 +1857,7 @@ function QuestionEditor({
         : 'Saved as a draft. Pupils cannot see it.',
     );
     if (r) {
-      edit(null);
+      if (!q) edit(null);
       if (publish) published();
     }
   }
@@ -1635,184 +1879,218 @@ function QuestionEditor({
             : 'Edit draft question'
           : 'New question'}
       </h2>
-      <div className="wb-type" role="radiogroup" aria-label="Answer type">
-        {(
-          [
-            ['free_text', 'Written answer'],
-            ['multiple_choice', 'Multiple choice'],
-          ] as const
-        ).map(([v, label]) => (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={type === v}
-            disabled={locked}
-            className={'wb-btn small' + (type === v ? ' on' : '')}
-            onClick={() => setType(v)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <label className="wb-field">
-        Question
-        <textarea
-          value={text}
-          readOnly={locked}
-          onChange={(e) => setText(e.target.value)}
-          rows={3}
-          maxLength={2000}
-          autoFocus
-          placeholder="e.g. Which TCP/IP layer is responsible for IP addressing and routing?"
-        />
-      </label>
-      {mcq && (
-        <div className="wb-options">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Option (tick the correct answer)</th>
-                <th scope="col">
-                  Explanation or action if a pupil picks it{' '}
-                  <small>(optional)</small>
-                </th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {options.map((o, i) => (
-                <tr key={i}>
-                  <td>
-                    <div className="wb-option-cell">
-                      <b>{LETTERS[i]}</b>
-                      <input
-                        value={o.text}
-                        readOnly={locked}
-                        maxLength={300}
-                        onChange={(e) => setOption(i, { text: e.target.value })}
-                        placeholder={'Option ' + LETTERS[i]}
-                        aria-label={'Option ' + LETTERS[i]}
-                      />
-                      <label className="wb-correct">
-                        <input
-                          type="checkbox"
-                          checked={o.correct}
-                          onChange={(e) =>
-                            setOption(i, { correct: e.target.checked })
-                          }
-                        />{' '}
-                        Correct
-                      </label>
-                    </div>
-                  </td>
-                  <td>
-                    <textarea
-                      value={o.feedback}
-                      rows={2}
-                      maxLength={1000}
-                      onChange={(e) =>
-                        setOption(i, { feedback: e.target.value })
-                      }
-                      placeholder={
-                        o.correct
-                          ? 'e.g. Yes: the Internet layer handles IP addressing.'
-                          : 'e.g. This is a common mix-up. The Transport layer handles ports, not addresses.'
-                      }
-                      aria-label={'Explanation for option ' + LETTERS[i]}
-                    />
-                  </td>
-                  <td>
-                    {!locked && options.length > 2 && (
-                      <button
-                        type="button"
-                        className="wb-btn icon small"
-                        aria-label={'Remove option ' + LETTERS[i]}
-                        onClick={() =>
-                          setOptions(options.filter((_, j) => j !== i))
-                        }
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!locked && options.length < 6 && (
+      {client && !editing && (
+        <div className="wb-type" role="radiogroup" aria-label="Question from">
+          {(
+            [
+              [false, 'Write my own'],
+              [true, 'Question bank'],
+            ] as const
+          ).map(([v, label]) => (
             <button
+              key={label}
               type="button"
-              className="wb-btn small"
-              onClick={() =>
-                setOptions([
-                  ...options,
-                  { text: '', correct: false, feedback: '' },
-                ])
-              }
+              role="radio"
+              aria-checked={fromBank === v}
+              className={'wb-btn' + (fromBank === v ? ' on' : '')}
+              onClick={() => setFromBank(v)}
             >
-              <Plus size={14} /> Add option
+              {label}
             </button>
-          )}
-          <small className="wb-muted">
-            After you reveal the answer, each pupil sees only the explanation
-            for the option they picked.
-            {!options.some((o) => o.correct) &&
-              ' No option is ticked as correct, so answers will not be marked automatically.'}
-          </small>
+          ))}
         </div>
       )}
-      <label className="wb-field">
-        {mcq ? 'Overall explanation' : 'Model answer'}{' '}
-        <small>(optional, hidden until you reveal it)</small>
-        <textarea
-          value={mcq ? explanation : model}
-          onChange={(e) =>
-            mcq ? setExplanation(e.target.value) : setModel(e.target.value)
-          }
-          rows={2}
-          maxLength={mcq ? 3000 : 2000}
+      {fromBank && !editing ? (
+        <BankPicker
+          client={client}
+          used={questions.map((q) => q.text)}
+          save={(q, publish) => save(publish, q)}
+          change={change}
         />
-      </label>
-      {!mcq && (
-        <label className="wb-field">
-          Explanation <small>(optional)</small>
-          <textarea
-            value={explanation}
-            onChange={(e) => setExplanation(e.target.value)}
-            rows={2}
-            maxLength={3000}
-          />
-        </label>
+      ) : (
+        <>
+          <div className="wb-type" role="radiogroup" aria-label="Answer type">
+            {(
+              [
+                ['free_text', 'Written answer'],
+                ['multiple_choice', 'Multiple choice'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={type === v}
+                disabled={locked}
+                className={'wb-btn small' + (type === v ? ' on' : '')}
+                onClick={() => setType(v)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="wb-field">
+            Question
+            <textarea
+              value={text}
+              readOnly={locked}
+              onChange={(e) => setText(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              autoFocus
+              placeholder="e.g. Which TCP/IP layer is responsible for IP addressing and routing?"
+            />
+          </label>
+          {mcq && (
+            <div className="wb-options">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Option (tick the correct answer)</th>
+                    <th scope="col">
+                      Explanation or action if a pupil picks it{' '}
+                      <small>(optional)</small>
+                    </th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {options.map((o, i) => (
+                    <tr key={i}>
+                      <td>
+                        <div className="wb-option-cell">
+                          <b>{LETTERS[i]}</b>
+                          <input
+                            value={o.text}
+                            readOnly={locked}
+                            maxLength={300}
+                            onChange={(e) =>
+                              setOption(i, { text: e.target.value })
+                            }
+                            placeholder={'Option ' + LETTERS[i]}
+                            aria-label={'Option ' + LETTERS[i]}
+                          />
+                          <label className="wb-correct">
+                            <input
+                              type="checkbox"
+                              checked={o.correct}
+                              onChange={(e) =>
+                                setOption(i, { correct: e.target.checked })
+                              }
+                            />{' '}
+                            Correct
+                          </label>
+                        </div>
+                      </td>
+                      <td>
+                        <textarea
+                          value={o.feedback}
+                          rows={2}
+                          maxLength={1000}
+                          onChange={(e) =>
+                            setOption(i, { feedback: e.target.value })
+                          }
+                          placeholder={
+                            o.correct
+                              ? 'e.g. Yes: the Internet layer handles IP addressing.'
+                              : 'e.g. This is a common mix-up. The Transport layer handles ports, not addresses.'
+                          }
+                          aria-label={'Explanation for option ' + LETTERS[i]}
+                        />
+                      </td>
+                      <td>
+                        {!locked && options.length > 2 && (
+                          <button
+                            type="button"
+                            className="wb-btn icon small"
+                            aria-label={'Remove option ' + LETTERS[i]}
+                            onClick={() =>
+                              setOptions(options.filter((_, j) => j !== i))
+                            }
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!locked && options.length < 6 && (
+                <button
+                  type="button"
+                  className="wb-btn small"
+                  onClick={() =>
+                    setOptions([
+                      ...options,
+                      { text: '', correct: false, feedback: '' },
+                    ])
+                  }
+                >
+                  <Plus size={14} /> Add option
+                </button>
+              )}
+              <small className="wb-muted">
+                After you reveal the answer, each pupil sees only the
+                explanation for the option they picked.
+                {!options.some((o) => o.correct) &&
+                  ' No option is ticked as correct, so answers will not be marked automatically.'}
+              </small>
+            </div>
+          )}
+          <label className="wb-field">
+            {mcq ? 'Overall explanation' : 'Model answer'}{' '}
+            <small>(optional, hidden until you reveal it)</small>
+            <textarea
+              value={mcq ? explanation : model}
+              onChange={(e) =>
+                mcq ? setExplanation(e.target.value) : setModel(e.target.value)
+              }
+              rows={2}
+              maxLength={mcq ? 3000 : 2000}
+            />
+          </label>
+          {!mcq && (
+            <label className="wb-field">
+              Explanation <small>(optional)</small>
+              <textarea
+                value={explanation}
+                onChange={(e) => setExplanation(e.target.value)}
+                rows={2}
+                maxLength={3000}
+              />
+            </label>
+          )}
+          {problem && text.trim() && (
+            <p className="wb-muted" role="status">
+              {problem}
+            </p>
+          )}
+          <div className="wb-row">
+            {!locked && (
+              <button
+                className="wb-btn primary"
+                disabled={!!problem}
+                onClick={() => save(true)}
+              >
+                Publish to pupils now
+              </button>
+            )}
+            <button
+              className="wb-btn"
+              disabled={!!problem}
+              onClick={() => save(false)}
+            >
+              {locked ? 'Save answer key' : 'Save for later'}
+            </button>
+            {editing && (
+              <button className="wb-btn" onClick={() => edit(null)}>
+                Cancel
+              </button>
+            )}
+          </div>
+        </>
       )}
-      {problem && text.trim() && (
-        <p className="wb-muted" role="status">
-          {problem}
-        </p>
-      )}
-      <div className="wb-row">
-        {!locked && (
-          <button
-            className="wb-btn primary"
-            disabled={!!problem}
-            onClick={() => save(true)}
-          >
-            Publish to pupils now
-          </button>
-        )}
-        <button
-          className="wb-btn"
-          disabled={!!problem}
-          onClick={() => save(false)}
-        >
-          {locked ? 'Save answer key' : 'Save for later'}
-        </button>
-        {editing && (
-          <button className="wb-btn" onClick={() => edit(null)}>
-            Cancel
-          </button>
-        )}
-      </div>
       {drafts.length > 0 && (
         <>
           <h3>Prepared questions (not visible to pupils)</h3>
@@ -1903,24 +2181,35 @@ function QuestionEditor({
 export function Overlay({
   close,
   label,
-  wide = false,
+  size = '',
   children,
 }: {
   close: () => void;
   label: string;
-  wide?: boolean;
+  size?: '' | 'wide' | 'full';
   children: React.ReactNode;
 }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [close]);
+  // Focus moves into the dialog, and back afterwards.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    if (!box.current?.contains(before)) box.current?.focus();
+    return () => before?.focus?.();
+  }, []);
   return (
     <div
       className="wb-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      onKeyDown={(e) => e.key === 'Escape' && close()}
       onClick={(e) => e.target === e.currentTarget && close()}
     >
-      <div className={'wb-dialog' + (wide ? ' wide' : '')}>
+      <div ref={box} tabIndex={-1} className={'wb-dialog ' + size}>
         <button
           className="wb-btn icon wb-dialog-close"
           aria-label="Close"

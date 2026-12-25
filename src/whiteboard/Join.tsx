@@ -16,7 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { PupilRound, PupilState, useLiveState, wb } from './api';
-import { Logo, useWhiteboardTheme, ThemeButton } from './common';
+import { Logo, QuestionText, useWhiteboardTheme, ThemeButton } from './common';
 import { DisplayView, LETTERS } from './Display';
 import { ClockTimer } from './Timer';
 import './whiteboard.css';
@@ -499,8 +499,11 @@ function TextBoard({
     >
       {followup && <FollowupTag round={round} />}
       <h1 className="wb-question">
-        {round.question?.text ??
-          'Listen to your teacher’s question, then write your answer on your board.'}
+        {round.question ? (
+          <QuestionText text={round.question.text} />
+        ) : (
+          'Listen to your teacher’s question, then write your answer on your board.'
+        )}
       </h1>
       {latestFeedback?.revision_note && !submitted && attempt > 1 && (
         <p className="wb-feedback">
@@ -696,7 +699,9 @@ function ChoiceBoard({
       aria-label={followup ? 'Follow-up question' : 'Whiteboard'}
     >
       {followup && <FollowupTag round={round} />}
-      <h1 className="wb-question">{round.question?.text}</h1>
+      <h1 className="wb-question">
+        <QuestionText text={round.question?.text ?? ''} />
+      </h1>
       <div
         className={'wb-choices' + (locked ? ' locked' : '')}
         role="radiogroup"
