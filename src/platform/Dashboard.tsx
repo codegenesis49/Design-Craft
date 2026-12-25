@@ -4,14 +4,11 @@ import { Suspense, type ReactNode } from 'react';
 import { lazyPage } from '../shared/updates';
 import type { User } from '@supabase/supabase-js';
 import {
-  BookOpen,
   ChartColumn,
   CircleCheck,
   Folder,
   FolderPlus,
-  GraduationCap,
   type LucideIcon,
-  ArrowRight,
 } from 'lucide-react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useWorkspace } from '../data/workspace';
@@ -26,7 +23,7 @@ import {
   ProjectOutline,
   SectionHeader,
 } from './Catalog';
-import { Curriculum, ExamPrepLaunch } from './Public';
+import { ExamPrepLaunch } from './Public';
 
 const page = (name: 'PupilSummary' | 'MyClass' | 'MyWhiteboards' | 'MyWhiteboard') =>
   lazyPage(() => import('../homework/Pupil').then((m) => ({ default: m[name] })));
@@ -37,6 +34,10 @@ const MyWhiteboard = page('MyWhiteboard');
 const MyWork = lazyPage(() =>
   import('../homework/Pupil').then((m) => ({ default: m.MyWork })),
 );
+const CurriculumLibrary = lazyPage(() => import('../lessons/Curriculum'));
+const MyLessons = lazyPage(() => import('../lessons/Mine'));
+const PastLesson = lazyPage(() => import('../lessons/Mine').then((m) => ({ default: m.PastLesson })));
+const ClassroomNow = lazyPage(() => import('../lessons/Mine').then((m) => ({ default: m.ClassroomNow })));
 const Load = ({ children }: { children: ReactNode }) => (
   <Suspense fallback={<p role="status">Loading…</p>}>{children}</Suspense>
 );
@@ -139,6 +140,7 @@ function Overview({ user }: { user: User }) {
   return (
     <div className="overview">
       <StudentOverview name={name}>
+        <Load><ClassroomNow /></Load>
         <Load><PupilSummary /></Load>
       </StudentOverview>
       <section><h2>Active projects</h2><Library active /></section>
@@ -180,21 +182,6 @@ function Overview({ user }: { user: User }) {
         <SectionHeader title="Featured project" />
         <Library />
         <ProjectCard personal />
-      </section>
-      <section>
-        <SectionHeader title="Continue learning" />
-        <div className="learn-links">
-          <Link className="panel" to="/dashboard/curriculum">
-            <BookOpen />
-            Curriculum
-            <ArrowRight size={18} />
-          </Link>
-          <Link className="panel" to="/dashboard/exam-prep">
-            <GraduationCap />
-            ExamPrep
-            <ArrowRight size={18} />
-          </Link>
-        </div>
       </section>
     </div>
   );
@@ -275,7 +262,9 @@ export function DashboardPages({
         element={<Load><MyWhiteboard /></Load>}
       />
       <Route path="/dashboard" element={<Overview user={user} />} />
-      <Route path="/dashboard/curriculum" element={<Curriculum personal />} />
+      <Route path="/dashboard/curriculum/*" element={<Load><CurriculumLibrary /></Load>} />
+      <Route path="/dashboard/lessons" element={<Load><MyLessons /></Load>} />
+      <Route path="/dashboard/lessons/:id" element={<Load><PastLesson /></Load>} />
       <Route path="/dashboard/labs" element={<Labs />} />
       <Route path="/dashboard/projects" element={<ProjectLibrary personal />} />
       <Route

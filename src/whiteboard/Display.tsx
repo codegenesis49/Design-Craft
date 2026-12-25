@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Display } from './api';
 
 const LETTERS = 'ABCDEF';
@@ -8,9 +9,12 @@ const LETTERS = 'ABCDEF';
 export function DisplayView({
   data,
   compact = false,
+  mark = (text) => text,
 }: {
   data: Display;
   compact?: boolean;
+  /** Lets a lesson pick out key words. */
+  mark?: (text: string) => ReactNode;
 }) {
   const r = data.round;
   if (data.status !== 'active') return <h1>This session has ended.</h1>;
@@ -20,7 +24,7 @@ export function DisplayView({
   return (
     <div className={'wb-display' + (compact ? ' compact' : '')}>
       <h1 className="wb-projector-q">
-        {r.question ?? 'Write your answer on your whiteboard.'}
+        {r.question ? mark(r.question) : 'Write your answer on your whiteboard.'}
       </h1>
       {r.options && r.options.length > 0 && (
         <ol className="wb-display-options">
@@ -64,7 +68,7 @@ export function DisplayView({
           {data.responses.map((x) => (
             <figure key={x.label}>
               <figcaption>{x.label}</figcaption>
-              <blockquote>{x.content || '(blank)'}</blockquote>
+              <blockquote>{x.content ? mark(x.content) : '(blank)'}</blockquote>
             </figure>
           ))}
         </div>
@@ -73,7 +77,7 @@ export function DisplayView({
         <section className={'wb-answer' + (compact ? '' : ' big')}>
           {r.answer.model_answer && (
             <p>
-              <strong>Model answer:</strong> {r.answer.model_answer}
+              <strong>Model answer:</strong> {mark(r.answer.model_answer)}
             </p>
           )}
           {r.answer.explanation && (

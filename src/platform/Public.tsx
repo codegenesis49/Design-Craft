@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { lazyPage } from '../shared/updates';
 
 const WhiteboardLanding = lazyPage(() => import('../whiteboard/Landing'));
+const CurriculumLibrary = lazyPage(() => import('../lessons/Curriculum'));
 const PrivacyNotice = lazyPage(() => import('./Privacy'));
 
 import {
@@ -46,7 +47,7 @@ export function PublicPages() {
         path="/project-library/mobile-registration"
         element={<ProjectOutline />}
       />
-      <Route path="/curriculum" element={<Curriculum />} />
+      <Route path="/curriculum/*" element={<Suspense fallback={<p role="status">Loading…</p>}><CurriculumLibrary /></Suspense>} />
       {['Classwork', 'Homework'].map((title) => (
         <Route
           key={title}

@@ -23,7 +23,7 @@ import './whiteboard.css';
 
 const SEAT = 'itcraft.wb.seat';
 type Account = 'none' | 'pupil' | 'teacher';
-type Seat = { token: string; name: string; title: string; at?: number };
+export type Seat = { token: string; name: string; title: string; at?: number };
 const LESSON = 3 * 3600_000;
 
 // This tab's own seat opens straight away. A seat left by another tab may
@@ -222,14 +222,17 @@ function JoinForm({
   );
 }
 
-function Board({
+export function Board({
   client,
   seat,
   leave,
+  embedded = false,
 }: {
   client: SupabaseClient | null;
   seat: Seat;
   leave: (message?: string) => void;
+  /** Shown inside a lesson, which has its own name, clock and way out. */
+  embedded?: boolean;
 }) {
   const [topic, setTopic] = useState<string | null>(null);
   const load = useCallback(
@@ -255,7 +258,7 @@ function Board({
         <p role="status">{error || 'Connecting…'}</p>
       </main>
     );
-  const status = (
+  const status = embedded ? null : (
     <div className="wb-pupil-status">
       <strong>{data.title}</strong>
       <span className={'wb-dot ' + (online ? 'on' : 'off')}>

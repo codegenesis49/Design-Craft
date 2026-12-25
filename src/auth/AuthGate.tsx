@@ -244,6 +244,11 @@ export function AuthGate({
         )}
       </Suspense>
     );
+  // Lessons in progress also use the full screen, with the pupil's or
+  // teacher's own workspace around them.
+  const lessonScreen =
+    /^\/lesson(\/|$)/.test(location.pathname) ||
+    /^\/teacher\/lessons\/(live|project|print)\/[\w-]+$/.test(location.pathname);
   if (authPage && user && !(restored && verificationError)) {
     const kept = teacher(user) ? null : recall();
     return (
@@ -303,10 +308,11 @@ export function AuthGate({
         key={user?.id ?? visitor?.id ?? 'guest'}
         value={workspace}
       >
-        {guestRoute ||
-        account ||
-        authPage ||
-        isPlatformPath(location.pathname) ? (
+        {!lessonScreen &&
+        (guestRoute ||
+          account ||
+          authPage ||
+          isPlatformPath(location.pathname)) ? (
           <Platform
             user={user}
             logout={
@@ -369,7 +375,7 @@ export function AuthGate({
           </Platform>
         ) : (
           <>
-            {!/^\/(sqlcraft|formcraft|project)(\/|$)/.test(
+            {!lessonScreen && !/^\/(sqlcraft|formcraft|project)(\/|$)/.test(
               location.pathname,
             ) && (
               <aside className="auth-account" aria-label="Account">

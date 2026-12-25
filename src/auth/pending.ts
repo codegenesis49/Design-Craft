@@ -8,6 +8,7 @@ type Place = { pathname: string; search?: string };
 export const allowed = (path: string) =>
   /^\/(account|dashboard|workspace|teacher)(\/|$)/.test(path) ||
   /^\/h\/[\w-]+(\/[\w-]+)?$/.test(path) ||
+  /^\/lesson(\/[\w-]+)?$/.test(path) ||
   path === '/whiteboard/join';
 
 /** A destination passed between pages, or null when it is not one we use. */

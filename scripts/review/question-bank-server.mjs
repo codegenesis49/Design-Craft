@@ -12,6 +12,10 @@ const users = {
   teacher: await signUpTeacher(db, 'teacher@example.test'),
   pupil: await signUp(db, 'pupil@example.test'),
 };
+// A small class for lesson tests: named pupils who can all be signed in at once.
+for (const [i, [first, last]] of [['Ada', 'Lovelace'], ['Alan', 'Turing'], ['Grace', 'Hopper'], ['Katherine', 'Johnson'], ['Tim', 'Lee']].entries())
+  users['p' + (i + 1)] = await signUp(db, `p${i + 1}@example.test`, { first_name: first, last_name: last });
+const files = new Map(); // private file storage, by path
 const passwords = {};
 let guests = 0;
 
@@ -43,7 +47,7 @@ let queue = Promise.resolve();
 const inTurn = (fn) => (queue = queue.then(fn, fn));
 
 const RPC = new RegExp('^/rest/v1/rpc/([a-z_]+)$');
-async function answer(req, url, body) {
+async function answer(req, url, body, raw) {
   const token = (req.headers.authorization ?? '').replace('Bearer ', '');
   const uid = users[token] ?? null;
   if (url.pathname === '/session') return session(url.searchParams.get('as'));
@@ -75,6 +79,22 @@ async function answer(req, url, body) {
     const name = 'guest' + guests;
     users[name] = await inTurn(() => signInAnonymously(db));
     return session(name);
+  }
+  const file = /^\/storage\/v1\/object\/(sign\/)?lesson-files\/(.+)$/.exec(url.pathname);
+  if (file) {
+    const path = decodeURIComponent(file[2]);
+    const ask = (fn) => inTurn(() => as(db, uid, async () => (await db.query(`select public.${fn}($1) as ok`, [path])).rows[0].ok));
+    if (req.method === 'GET') return files.get(path) ?? Promise.reject(new Error('Not found'));
+    const own = path.startsWith(uid + '/') && token === 'teacher';
+    if (file[1]) {
+      if (!files.has(path) || !(own || path.split('/')[3] === uid || (await ask('lesson_file_visible')))) throw new Error('Object not found');
+      return { signedURL: `/object/sign/lesson-files/${file[2]}?token=t` };
+    }
+    if (!(own || (await ask('lesson_file_accepted')))) throw new Error('new row violates row-level security policy');
+    const form = await new Response(raw, { headers: { 'content-type': req.headers['content-type'] } }).formData();
+    const blob = [...form.values()].find((v) => typeof v !== 'string');
+    files.set(path, { type: blob.type, bytes: Buffer.from(await blob.arrayBuffer()) });
+    return { Key: 'lesson-files/' + path, path };
   }
   const rpc = RPC.exec(url.pathname);
   if (rpc) {
@@ -115,10 +135,16 @@ http
       res.end();
       return;
     }
-    let body = '';
-    for await (const chunk of req) body += chunk;
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks);
     try {
-      const out = await answer(req, new URL(req.url, 'http://localhost'), body);
+      const out = await answer(req, new URL(req.url, 'http://localhost'), raw.toString(), raw);
+      if (Buffer.isBuffer(out?.bytes)) {
+        res.setHeader('content-type', out.type);
+        res.end(out.bytes);
+        return;
+      }
       res.end(JSON.stringify(out ?? null));
     } catch (e) {
       res.statusCode = 400;

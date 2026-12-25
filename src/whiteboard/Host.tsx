@@ -84,11 +84,15 @@ function latest(responses: TeacherResponse[], pid: string) {
 
 export default function WhiteboardHost({
   client,
+  board,
 }: {
   client: SupabaseClient | null;
+  /** Shown inside a lesson: the lesson has its own bar, code and projector. */
+  board?: string;
 }) {
   const { pathname } = useLocation();
-  const id = pathname.split('/')[4] ?? '';
+  const embedded = !!board;
+  const id = board ?? pathname.split('/')[4] ?? '';
   const guestHost = pathname.startsWith('/host/');
   const base = guestHost ? '/host/whiteboard' : '/teacher/whiteboard';
   const navigate = useNavigate();
@@ -215,8 +219,11 @@ export default function WhiteboardHost({
   }
 
   return (
-    <div className="wb-app wb-host" data-theme={theme.value}>
-      <header className="wb-topbar">
+    <div
+      className={'wb-app wb-host' + (embedded ? ' embedded' : '')}
+      data-theme={theme.value}
+    >
+      {!embedded && <header className="wb-topbar">
         <Logo to={guestHost ? '/whiteboard' : base} />
         <div className="wb-title">
           <strong>{session.title}</strong>
@@ -285,7 +292,7 @@ export default function WhiteboardHost({
             </button>
           )}
         </div>
-      </header>
+      </header>}
 
       {!ended && (
         <nav className="wb-controls" aria-label="Host controls">
@@ -386,7 +393,7 @@ export default function WhiteboardHost({
             <Trophy size={16} /> Extension
             {finishedInTime.length ? ` (${finishedInTime.length})` : ''}
           </button>
-          <button
+          {!embedded && <button
             className="wb-btn"
             onClick={() =>
               window.open(
@@ -397,7 +404,7 @@ export default function WhiteboardHost({
             }
           >
             <MonitorUp size={16} /> Project
-          </button>
+          </button>}
         </nav>
       )}
 
