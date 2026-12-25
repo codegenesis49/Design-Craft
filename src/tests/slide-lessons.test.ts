@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { align, blank, canvasAt, clicks, copyObjs, labels, newTable, newText, para, renumber, restack, restyle, retheme, textOf, THEMES } from '../lessons/canvas/doc';
+import { align, blank, canvasAt, clicks, copyObjs, labels, newTable, newText, para, renumber, restack, restyle, retheme, textOf, THEMES, type Canvas } from '../lessons/canvas/doc';
 import { fromCanvas, fromLines } from '../lessons/canvas/extract';
+import { buildPptx } from '../lessons/canvas/ooxml';
 import { openDeck } from '../lessons/canvas/fromPptx';
 import { LESSONS, lessonBlocks, SLIDES } from '../lessons/canvas/templates';
 import { draftProblem, draftToQuestion, totalMinutes } from '../lessons/model';
 
-const DECK = process.env.DECK ?? 'scripts/review/fixtures/lesson-deck.pptx';
+// A teacher's own lesson, never kept in the repository: DECK=lesson.pptx npm test
+const DECK = process.env.DECK ?? '';
 const read = (f: string) => { const b = readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 
 describe('slide text', () => {
@@ -73,8 +75,29 @@ describe('questions from plain text', () => {
   });
 });
 
+describe('saving as PowerPoint', () => {
+  it('can be opened again with its words, tables, clicks and notes', () => {
+    const table = newTable(2, 3);
+    table.cells[1][2] = { ...table.cells[1][2], p: [para('Integer & more')], st: 2 };
+    const c = blank([newText(48, 40, 'Data <types>', { b: 1, s: 32 }), { ...newText(48, 300, 'Answer'), st: 1, fill: '@good' }, table, { id: 'l', k: 'line', x: 10, y: 10, w: 100, h: 0, c: '#ff0000', t: 3, tail: 1 }]);
+    const file = buildPptx({ title: 'Test', design: { theme: 'white' }, pages: [{ canvas: c, notes: 'Say this.\nThen this.', number: 1 }, { canvas: blank(), notes: '', hidden: true, number: 1 }], pictures: new Map() });
+    const { slides } = openDeck(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+    expect(slides).toHaveLength(2);
+    expect(slides[1].hidden).toBe(true);
+    expect(slides[0].notes).toBe('Say this.\nThen this.');
+    expect(clicks(slides[0].canvas)).toBe(2);
+    const words = JSON.stringify(slides[0].canvas.o);
+    for (const w of ['Data <types>', 'Answer', 'Integer & more']) expect(words).toContain(w);
+    const text = slides[0].canvas.o[0];
+    expect([text.x, text.y, text.w]).toEqual([48, 40, 420]);
+    expect(text.k === 'shape' && text.p![0].r[0]).toMatchObject({ s: 32, b: 1 });
+    expect(slides[0].canvas.o.map((o) => o.k)).toEqual(['shape', 'shape', 'table', 'line', 'shape']);
+    expect(JSON.stringify(canvasAt(slides[0].canvas, 1))).not.toContain('Integer');
+  });
+});
+
 (existsSync(DECK) ? describe : describe.skip)('importing a real lesson', () => {
-  const { slides } = openDeck(read(DECK));
+  const slides = existsSync(DECK) ? openDeck(read(DECK)).slides : [];
   if (process.env.SHOW) for (const [i, s] of slides.entries()) console.log(i + 1, s.title, '|', s.minutes, 'min | clicks', clicks(s.canvas), '| objects', s.canvas.o.length, '| bytes', JSON.stringify(s.canvas).length, '| check', s.check.join('; '), '\n' + fromCanvas(s.canvas).map((f) => `   [${f.st ?? '-'}] ${f.draft.type}: ${f.draft.prompt} => ${f.draft.accept || f.draft.model || (f.draft.type === 'table' ? JSON.stringify(f.draft.rows) : 'opt ' + f.draft.right)}`).join('\n'));
   it('keeps every slide, table, note and click', () => {
     expect(slides).toHaveLength(17);
@@ -90,6 +113,17 @@ describe('questions from plain text', () => {
     expect(f[0].draft.model).toMatch(/organised collection/);
     expect(f[4].draft.rows.map((r) => r[2])).toEqual(['=Integer', '=String', '=Real/Decimal/Float', '=Integer', '=Text']);
     for (const x of f) { expect(draftProblem(x.draft)).toBe(''); expect(draftToQuestion(x.draft).prompt).toBeTruthy(); }
+  });
+  it('goes back to PowerPoint with nothing lost', () => {
+    const file = buildPptx({ title: 'Deck', design: {}, pages: slides.map((s, i) => ({ canvas: s.canvas, notes: s.notes, number: i + 1 })), pictures: new Map() });
+    if (process.env.OUT) writeFileSync(process.env.OUT, file);
+    const back = openDeck(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer).slides;
+    const words = (c: Canvas) => c.o.map((o) => ('p' in o ? textOf(o.p) : '')).filter((t) => t.trim());
+    back.forEach((s, i) => {
+      expect(s.notes.replace(/\s+/g, ' ')).toBe(slides[i].notes.replace(/\s+/g, ' '));
+      expect(clicks(s.canvas), `slide ${i + 1}`).toBe(clicks(slides[i].canvas));
+      expect(words(s.canvas)).toEqual(expect.arrayContaining(words(slides[i].canvas)));
+    });
   });
   it('changes to another theme without losing words', () => {
     for (const s of slides) { const c = retheme(s.canvas, { theme: 'dark' }); expect(JSON.stringify(c.o.map((o) => ('p' in o ? textOf(o.p) : '')))).toBe(JSON.stringify(s.canvas.o.map((o) => ('p' in o ? textOf(o.p) : '')))); }

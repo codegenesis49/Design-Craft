@@ -5,8 +5,8 @@
 .sv-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sv-obj { position: absolute; display: block; text-decoration: none; }
 .sv-fill { position: absolute; inset: 0; box-sizing: border-box; overflow: visible; width: auto; height: auto; }
-svg.sv-fill { width: 100%; height: 100%; }
-.sv-line { overflow: visible; }
+svg.sv-fill:not(.sv-line) { width: 100%; height: 100%; }
+.sv-line { overflow: visible; inset: 0 auto auto 0; }
 .sv-text { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow-wrap: break-word; }
 .sv-p { position: relative; flex: none; min-width: 0; }
 .sv-p[data-bu]::before { content: attr(data-bu); position: absolute; left: var(--bu-x, 0); color: var(--bu-c); white-space: pre; }
