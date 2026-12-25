@@ -31,13 +31,13 @@ const catalogue = (who, known = null) => as(db, who, () => one('select public.ex
 // ----------------------------------------------------- content and coverage
 const first = await counts();
 assert.equal(await one(`select count(*)::int from qbank.questions where unit_id = 'j836-r050' and status = 'published'`), 386);
-assert.equal(await one(`select count(*)::int from qbank.questions where unit_id like 'j277%' and status = 'published'`), 64);
+assert.equal(await one(`select count(*)::int from qbank.questions where unit_id like 'j277%' and status = 'published'`), 96);
 const hci = (await db.query(`select spec_ref, count(*)::int n from qbank.questions where topic_id = 'r050-ta2' and status = 'published' group by 1 order by 1`)).rows;
 assert.deepEqual(hci.map((r) => r.n), [20, 20, 20, 20]);
-ok('386 R050 and 64 J277 questions; HCI has 20 in each of 2.1 to 2.4, 80 in total');
+ok('386 R050 and 96 J277 questions; HCI has 20 in each of 2.1 to 2.4, 80 in total');
 
 const open = await catalogue(null);
-assert.equal(open.questions.length, 450);
+assert.equal(open.questions.length, 482);
 assert.equal(open.papers.length, 6);
 for (const q of open.questions)
   for (const k of ['prompt', 'content', 'answer', 'accepted', 'model', 'points', 'hints', 'assets', 'misconceptions'])
@@ -73,7 +73,7 @@ assert.equal((await everything(reader)).got.size, 150, 'asking again on the same
 assert.equal((await questions(reader, [...read.keys()].slice(0, 80))).questions.length, 80, 'opened questions stay open');
 await db.query(`update qbank.opened set day = day - 1 where user_id = $1`, [reader]);
 assert.equal((await questions(reader, batches[4])).questions.length, batches[4].length, 'the next day unlocks more');
-for (const who of [teacher, admin]) assert.equal((await everything(who)).got.size, 450);
+for (const who of [teacher, admin]) assert.equal((await everything(who)).got.size, 482);
 await as(db, null, () => assert.rejects(questions(null, [...allIds.slice(0, 81)]), /up to 80/));
 assert.equal((await questions(teacher, ['nm-01', 'sr-1a', 'nope'])).questions.length, 0, 'drafts and protected questions are not here');
 const short = (await questions(teacher, open.questions.filter((q) => q.kind === 'short').slice(0, 60).map((q) => q.id))).questions;

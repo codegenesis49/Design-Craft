@@ -64,7 +64,7 @@ ok('Pupils join a class with their account and real name; wrong codes are limite
 
 // ---------------------------------------------------------------- homework
 const bank = await hw(teacher, 'bank');
-assert.ok(bank.questions.length > 300 && bank.papers.length > 0 && bank.activities.length === 22 && bank.courses.length === 2);
+assert.ok(bank.questions.length > 300 && bank.papers.length > 0 && bank.activities.length === 22 && bank.courses.length === 3); // R050, J277 and KS3
 assert.ok(!bank.questions.some((q) => /hierarchy|design task/i.test(q.kind)));
 const kinds = (await db.query(`select distinct on (kind) id, kind from qbank.questions
   where status = 'published' and kind not in ('hierarchy', 'practical') order by kind, id`)).rows;

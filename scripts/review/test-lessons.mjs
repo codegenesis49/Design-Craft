@@ -333,4 +333,12 @@ ok('Curriculum pages hide drafts and teacher guidance; lesson versions can be re
 // Deleting a class keeps the record of what was taught.
 await hw(teacher, 'delete_class', { id: c.id });
 assert.ok((await live(teacher, 'sessions')).length === 3);
+// ------------------------------------------------------------- content
+const ready = (await les(other, 'list')).filter((x) => x.library);
+assert.equal(ready.length, 3);
+for (const x of ready) assert.equal(Number(x.planned), 50, x.title);
+const catalogue = await as(db, null, () => one('select public.examprep_catalogue()'));
+assert.ok(!catalogue.questions.some((q) => q.id.startsWith('ks3.')) && catalogue.questions.some((q) => q.id.startsWith('os.')));
+ok('Three 50-minute library lessons; ExamPrep does not list KS3 questions');
+
 console.log('All lesson checks passed');
