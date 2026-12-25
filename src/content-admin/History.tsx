@@ -15,12 +15,18 @@ const SAVE: Record<Revision['entity'], [action: string, key: string]> = {
   scenario: ['save_scenario', 'scenario'],
   paper: ['save_paper', 'paper'],
   flashcard: ['save_flashcard', 'card'],
+  term: ['save_term', 'term'],
+  diagram: ['save_diagram', 'diagram'],
+  page: ['save_page', 'page'],
 };
 const NAME = {
   question: 'Question',
   scenario: 'Scenario',
   paper: 'Paper',
   flashcard: 'Flashcard',
+  term: 'Term',
+  diagram: 'Diagram',
+  page: 'Lesson page',
 };
 
 /** Fields that identify or date a version rather than describe it. */
@@ -116,9 +122,14 @@ export function HistoryPanel({
     setBusy(true);
     setError('');
     const [action, key] = SAVE[entity];
+    // Terms and pages keep the status they have now.
+    const data =
+      entity === 'term' || entity === 'page'
+        ? { ...open.v.data, status: undefined }
+        : open.v.data;
     try {
       await call(action, {
-        [key]: open.v.data,
+        [key]: data,
         expected: current,
         note: `Restored from version ${open.v.version}`,
       });

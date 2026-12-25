@@ -1,5 +1,12 @@
 // Original illustrations for ExamPrep. Each is a small, purposeful scene
 // drawn with the topic colour; all are decorative (aria-hidden).
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { X, ZoomIn } from 'lucide-react';
+import { useLearning } from '../../learning/session';
+import type { Drawing } from '../art/kit';
+import './picture.css';
+import { visualisation } from '../art/posters';
+import { drawingUrl, useDiagram, useLibrary } from '../content/learning';
 import type { IllustrationName, FigureName } from '../types';
 import { StarlightFlowchart, StarlightTools } from './StarlightFigures';
 
@@ -211,6 +218,59 @@ export function TopicArt({
 
 /** Exam figures. Labels A–C are drawn as letter badges the student names. */
 export function Figure({ name }: { name: FigureName }) {
+  const { client } = useLearning();
+  // A drawing in the diagram library replaces the built-in one of the same name.
+  return useLibrary(client).diagrams[name] ? <Kept name={name} fallback={<BuiltIn name={name} />} /> : <BuiltIn name={name} />;
+}
+
+const spinPoster = () => visualisation('spin-class');
+const libraryPage = () => ({
+  ...visualisation('library-page', {
+    letters: { heading: 'A', picture: 'B' },
+    tags: { colours: 'C', size: 'D', font: 'E', button: 'F' },
+  }),
+  alt: 'A visualisation diagram of a library web page. A points to the large words Summer Reading Challenge; B points to a drawing of a stack of books; C is a note saying navy and yellow; D is a note on the books saying 40% of the page width; E is a note on the words at the top saying bold and rounded, 32 pt; F is a note on the Sign up button saying centred at the bottom.',
+});
+
+/** A drawing from the diagram library, with a larger view. */
+function Kept({ name, fallback = null }: { name: string; fallback?: ReactNode }) {
+  const { client } = useLearning();
+  const d = useDiagram(client, name, true);
+  if (d === undefined) return <p className="ep-muted" role="status">Loading the diagram…</p>;
+  if (!d) return fallback ? <>{fallback}</> : <p className="ep-muted" role="status">This diagram could not be loaded. Check your connection and try again.</p>;
+  return <Picture drawing={d} />;
+}
+
+/** Any drawing kept as SVG text. It is shown as a picture, never as page code. */
+export function Picture({ drawing, caption, wide }: { drawing: Pick<Drawing, 'alt' | 'svg'>; caption?: string; wide?: boolean }) {
+  const [large, setLarge] = useState(false);
+  const src = useMemo(() => drawingUrl(drawing.svg), [drawing.svg]);
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (large) box.current?.showModal?.();
+  }, [large]);
+  return (
+    <figure className={'ep-pic' + (wide ? ' wide' : '')}>
+      <img src={src} alt={drawing.alt} draggable={false} />
+      <figcaption>
+        {caption}{' '}
+        <button type="button" className="ep-zoom" onClick={() => setLarge(true)}>
+          <ZoomIn size={16} aria-hidden="true" /> Larger<span className="ep-sr"> picture</span>
+        </button>
+      </figcaption>
+      {large && (
+        <dialog ref={box} className="ep-pic-large" aria-label="Larger picture" onClose={() => setLarge(false)} onClick={(e) => e.target === e.currentTarget && setLarge(false)}>
+          <button type="button" className="ep-btn small" autoFocus onClick={() => setLarge(false)}>
+            <X size={16} aria-hidden="true" /> Close
+          </button>
+          <div className="ep-pic-scroll"><img src={src} alt={drawing.alt} /></div>
+        </dialog>
+      )}
+    </figure>
+  );
+}
+
+function BuiltIn({ name }: { name: FigureName }) {
   const ink = 'currentColor';
   switch (name) {
     case 'riverside-wireframe':
@@ -283,125 +343,7 @@ export function Figure({ name }: { name: FigureName }) {
             </svg>
             <figcaption>Figure A</figcaption>
           </figure>
-          <figure>
-            <svg
-              viewBox="0 0 180 250"
-              role="img"
-              aria-label="Figure B: a poster sketch with the centre logo, the headline NEW SPIN CLASSES, a photo, the price in bold, a QR code and annotations about fonts and colours"
-            >
-              <rect
-                x="34"
-                y="6"
-                width="112"
-                height="238"
-                fill="#fff"
-                stroke={ink}
-                strokeWidth="2"
-              />
-              <rect x="34" y="6" width="112" height="30" fill="#1F3A5F" />
-              <circle cx="48" cy="21" r="8" fill="#fff" />
-              <text x="52" y="24" fontSize="8" fill="#1F3A5F" fontWeight="bold">
-                R
-              </text>
-              <text
-                x="100"
-                y="24"
-                textAnchor="middle"
-                fontSize="7.5"
-                fill="#fff"
-              >
-                Riverside Leisure
-              </text>
-              <text
-                x="90"
-                y="54"
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight="900"
-                fill="#1F3A5F"
-              >
-                NEW SPIN
-              </text>
-              <text
-                x="90"
-                y="68"
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight="900"
-                fill="#1F3A5F"
-              >
-                CLASSES
-              </text>
-              <rect
-                x="44"
-                y="76"
-                width="92"
-                height="58"
-                rx="4"
-                fill="#cbd5e1"
-              />
-              <circle cx="80" cy="112" r="10" fill="#64748b" />
-              <circle cx="104" cy="112" r="10" fill="#64748b" />
-              <text
-                x="90"
-                y="150"
-                textAnchor="middle"
-                fontSize="7.5"
-                fill="#1F3A5F"
-              >
-                Mondays &amp; Thursdays · 6pm
-              </text>
-              <text
-                x="90"
-                y="164"
-                textAnchor="middle"
-                fontSize="9"
-                fontWeight="bold"
-                fill="#1F3A5F"
-              >
-                Only £4 per class
-              </text>
-              <rect x="52" y="176" width="26" height="26" fill="#1F3A5F" />
-              <rect x="57" y="181" width="7" height="7" fill="#fff" />
-              <rect x="66" y="190" width="7" height="7" fill="#fff" />
-              <text x="84" y="187" fontSize="7" fill="#1F3A5F">
-                Scan to book
-              </text>
-              <text x="84" y="197" fontSize="7" fill="#1F3A5F">
-                in our app
-              </text>
-              <text
-                x="90"
-                y="224"
-                textAnchor="middle"
-                fontSize="7"
-                fill="#1F3A5F"
-              >
-                Tel: 01632 960123
-              </text>
-              <g fontSize="6.5" fill={ink}>
-                <text x="2" y="58">
-                  Arial Black
-                </text>
-                <text x="2" y="66">
-                  36 pt navy
-                </text>
-                <text x="150" y="160">
-                  Price in
-                </text>
-                <text x="150" y="168">
-                  bold
-                </text>
-                <text x="150" y="20">
-                  navy
-                </text>
-                <text x="150" y="28">
-                  #1F3A5F
-                </text>
-              </g>
-            </svg>
-            <figcaption>Figure B</figcaption>
-          </figure>
+<Picture drawing={spinPoster()} caption="Figure B" wide />
           <Figure name="riverside-mindmap" />
           <Figure name="riverside-flowchart" />
         </div>
@@ -705,115 +647,7 @@ export function Figure({ name }: { name: FigureName }) {
       );
     }
     case 'library-poster':
-      return (
-        <figure>
-          <svg
-            viewBox="0 0 360 230"
-            role="img"
-            aria-label="Fig. 5: a visualisation diagram of a library web page. A points to the large heading Summer Reading Challenge; B points to a sketched picture of a stack of books; C is an annotation saying navy and yellow; D says image 40% of page width; E says heading in bold rounded font 32pt; F says sign-up button centred at the bottom"
-          >
-            <rect
-              x="80"
-              y="10"
-              width="200"
-              height="210"
-              rx="6"
-              fill="var(--ep-card)"
-              stroke={ink}
-              strokeWidth="2"
-            />
-            <rect x="80" y="10" width="200" height="44" rx="6" fill="#1e2f6b" />
-            <text
-              x="180"
-              y="38"
-              fill="#ffd34d"
-              fontSize="15"
-              fontWeight="800"
-              textAnchor="middle"
-            >
-              Summer Reading Challenge
-            </text>
-            <g stroke={ink} strokeWidth="1.6" fill="#ffe9a6">
-              <rect x="120" y="74" width="80" height="16" rx="2" />
-              <rect
-                x="126"
-                y="90"
-                width="70"
-                height="16"
-                rx="2"
-                fill="#cfe0ff"
-              />
-              <rect
-                x="116"
-                y="106"
-                width="88"
-                height="16"
-                rx="2"
-                fill="#ffd0c4"
-              />
-            </g>
-            <g stroke="var(--ep-line-2)" strokeWidth="3" fill="none">
-              <path d="M100 140q8-5 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0" />
-              <path d="M100 156q8-5 16 0t16 0 16 0 16 0 16 0 16 0 16 0" />
-            </g>
-            <rect
-              x="140"
-              y="182"
-              width="80"
-              height="24"
-              rx="12"
-              fill="#ffd34d"
-              stroke={ink}
-            />
-            <text
-              x="180"
-              y="198"
-              fontSize="10"
-              fontWeight="800"
-              textAnchor="middle"
-              fill="#1e2f6b"
-            >
-              Sign up
-            </text>
-            <g fontSize="10" fill={ink}>
-              <text x="2" y="80">
-                Navy and
-              </text>
-              <text x="2" y="92">
-                yellow
-              </text>
-              <text x="2" y="132">
-                Image 40%
-              </text>
-              <text x="2" y="144">
-                of width
-              </text>
-              <text x="288" y="62">
-                Bold, rounded
-              </text>
-              <text x="288" y="74">
-                font, 32pt
-              </text>
-              <text x="288" y="186">
-                Centred at
-              </text>
-              <text x="288" y="198">
-                the bottom
-              </text>
-            </g>
-            <g stroke={ink} strokeWidth="1" strokeDasharray="3 3">
-              <path d="M50 84h30M58 136h60M284 66h-30M284 190h-64" />
-            </g>
-            <Badge x={180} y={58} id="A" />
-            <Badge x={214} y={98} id="B" />
-            <Badge x={14} y={62} id="C" />
-            <Badge x={14} y={114} id="D" />
-            <Badge x={300} y={40} id="E" />
-            <Badge x={300} y={164} id="F" />
-          </svg>
-          <figcaption>Fig. 5</figcaption>
-        </figure>
-      );
+      return <Picture drawing={libraryPage()} caption="Fig. 5" />;
     case 'kiosk-flowchart':
       return (
         <figure>
@@ -939,6 +773,8 @@ export function Figure({ name }: { name: FigureName }) {
       return <StarlightFlowchart />;
     case 'community-centre':
       return null;
+    default:
+      return <Kept name={name} />;
   }
 }
 

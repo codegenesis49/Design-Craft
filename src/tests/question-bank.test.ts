@@ -10,6 +10,7 @@ import type { Item, ShortItem, TableItem } from '../examprep/types';
 import { independent02 } from '../../scripts/content/new-papers/independent-02';
 import { mock02 } from '../../scripts/content/new-papers/mock-02';
 import { specials01 } from '../../scripts/content/new-papers/specials-01';
+import { perfect } from './perfect';
 import { quickRecall } from '../../scripts/content/quick-recall';
 
 const fresh = [specials01, independent02, mock02];
@@ -26,28 +27,6 @@ const plain = (i: Item) => {
   for (const k of ['misconceptions', 'tags']) if (!(clean[k] as [])?.length) delete clean[k];
   return clean;
 };
-
-/** The right answer to a question that marks itself. */
-function perfect(i: Item): unknown {
-  switch (i.kind) {
-    case 'choice': return i.answer;
-    case 'multi': return i.answers;
-    case 'match': return Object.fromEntries(i.pairs.map((p, n) => [n, p]));
-    case 'short': return { answers: i.accept.slice(0, i.answers).map((g) => g[0]) };
-    case 'categorise': return Object.fromEntries(i.cards.flatMap((c, n) => (c.category < 0 ? [] : [[n, c.category]])));
-    case 'label': return Object.fromEntries(i.labels.map((l) => [l.id, l.answer[0]]));
-    case 'table': {
-      const cells: Record<string, string> = {};
-      let spare = 0;
-      i.rows.forEach((row, r) => row.forEach((c, n) => {
-        if ('bank' in c) cells[`${r}-${n}`] = c.bank[0];
-        if ('check' in c) cells[`${r}-${n}`] = String(c.check === 'invalid' ? c.max + 1 + spare++ : c.check === 'boundary' ? c.max : c.min + 1);
-      }));
-      return { cells };
-    }
-    default: return undefined;
-  }
-}
 
 describe('question bank mapping', () => {
   it('keeps every question exactly through the database shape', () => {

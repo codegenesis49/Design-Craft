@@ -1,0 +1,64 @@
+/* Help beside a question: information buttons, the drawer and what it holds. */
+.ep-help-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; }
+.ep-hint .ep-help-row { margin: 0; padding: 0; background: none; color: inherit; font-weight: inherit; }
+.ep-help-title { display: inline-flex; align-items: center; gap: 0.35em; margin-right: 0.3em; font-weight: 700; color: var(--ep-muted); font-size: 0.92em; }
+.ep-help .ep-btn.ghost { border: 1px solid var(--ep-line); background: var(--ep-card); }
+
+.ep-term { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 0 -4px 2px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ep-tip); cursor: pointer; vertical-align: middle; }
+.ep-term:hover, .ep-term[aria-expanded='true'] { background: var(--ep-tip-bg); }
+.ep-zone { position: relative; }
+.ep-zone-info { position: absolute; top: 0.45em; right: 0.45em; }
+.ep-zone:has(> .ep-zone-info) .ep-zone-head { padding-right: 2.6em; }
+.ep-term-box { position: fixed; z-index: 80; width: min(320px, calc(100vw - 24px)); padding: 14px 40px 14px 16px; border: 1px solid var(--ep-line); border-radius: 12px; background: var(--ep-card); color: var(--ep-ink); box-shadow: var(--ep-shadow-lg); font-size: 1rem; font-weight: 400; text-align: left; }
+.ep-term-box p { margin: 0.35em 0 0; line-height: 1.5; }
+.ep-term-eg { color: var(--ep-muted); }
+.ep-term-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.ep-term-list { display: grid; gap: 0.8em; }
+.ep-term-list > div { padding: 0.9em 1em; border: 1px solid var(--ep-line); border-radius: var(--ep-radius-sm); background: var(--ep-card); }
+.ep-term-list p { margin: 0.3em 0 0; }
+
+.ep-drawer { position: fixed; inset: 0 0 0 auto; width: min(620px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--ep-line); background: var(--ep-bg); color: var(--ep-ink); box-shadow: var(--ep-shadow-lg); animation: ep-slide 0.22s ease-out; }
+.ep-drawer[open] { display: flex; flex-direction: column; }
+.ep-drawer::backdrop, .ep-ask::backdrop { background: rgb(10 12 30 / 45%); }
+@keyframes ep-slide { from { transform: translateX(40px); opacity: 0; } }
+.ep-drawer > header { display: flex; flex-wrap: wrap; gap: 0.6em; align-items: center; justify-content: space-between; padding: 0.8em 1.1em; border-bottom: 1px solid var(--ep-line); background: var(--ep-card); }
+.ep-drawer > header h2 { margin: 0; font-size: 1.25em; }
+.ep-drawer-body { flex: 1; overflow: auto; padding: 1.1em 1.2em 2.5em; line-height: 1.6; }
+.ep-drawer-body:focus-visible { outline: 3px solid var(--ep-primary); outline-offset: -3px; }
+.ep-reading h2 { margin: 1.1em 0 0.35em; font-size: 1.3em; }
+.ep-reading section:first-of-type h2 { margin-top: 0.3em; }
+.ep-reading p { margin: 0 0 0.75em; }
+.ep-reading ul { margin: 0 0 0.9em; padding-left: 1.3em; }
+.ep-reading li { margin: 0.25em 0; }
+.ep-reading figure { margin: 0.8em 0 1.2em; }
+.ep-reading .ls-art svg, .ep-reading .ls-art img { max-width: 100%; height: auto; }
+.ep-reading .hw-scroll { overflow-x: auto; margin: 0.6em 0 1em; }
+.ep-reading table { width: 100%; border-collapse: collapse; }
+.ep-reading th, .ep-reading td { padding: 0.55em 0.7em; border: 1px solid var(--ep-line); text-align: left; vertical-align: top; background: var(--ep-card); }
+.ep-reading th { background: var(--ep-soft); }
+.ep-reading pre { overflow: auto; padding: 0.9em; border-radius: 10px; background: var(--ep-soft); }
+.ep-reading details { margin-top: 1.4em; border-top: 1px solid var(--ep-line); padding-top: 0.9em; }
+.ep-reading summary { cursor: pointer; font-weight: 700; }
+
+.ep-minicard { display: grid; gap: 0.6em; justify-items: start; padding: 1.2em; border: 1px solid var(--ep-line); border-radius: var(--ep-radius); background: var(--ep-card); }
+.ep-minicard p { margin: 0; font-size: 1.08em; }
+.ep-minicard > svg { width: 200px; max-width: 100%; height: auto; }
+.ep-minicard-back { margin-top: 0.4em !important; }
+.ep-minideck-nav { display: flex; justify-content: space-between; margin-top: 0.8em; }
+.ep-simpler-prompt { font-size: 1.12em; font-weight: 600; }
+.ep-simpler-said { margin-top: 1em; padding: 1em 1.1em; border-radius: var(--ep-radius-sm); background: var(--ep-tip-bg); }
+.ep-simpler-said ul { margin: 0.5em 0 0.8em; padding-left: 1.2em; }
+
+/* A name for each diagram. */
+.ep-gallery { list-style: none; display: grid; gap: 1.1em; margin: 1em 0 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr)); }
+.ep-drop { position: relative; display: flex; flex-direction: column; gap: 0.6em; justify-content: space-between; padding: 0.7em; border: 2px solid var(--ep-line); border-radius: var(--ep-radius); background: var(--ep-card); }
+.ep-drop.ready { cursor: pointer; border-style: dashed; border-color: var(--ep-primary); }
+.ep-drop.over { background: var(--ep-soft); border-color: var(--ep-primary); }
+.ep-drop.good { border-color: var(--ep-good); }
+.ep-drop.bad { border-color: var(--ep-bad); }
+.ep-drop > .ep-label-badge { align-self: flex-start; }
+@media (max-width: 640px) {
+  /* One row that slides sideways, so the question stays near the top. */
+  .ep-help-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .ep-help-row > * { flex: none; }
+}

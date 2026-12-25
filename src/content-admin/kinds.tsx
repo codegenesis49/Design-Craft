@@ -1,4 +1,5 @@
 // The fields that belong to one question type.
+import { useContext, useMemo } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type {
   CategoriseItem,
@@ -16,6 +17,8 @@ import type {
   TableItem,
   WrittenItem,
 } from '../examprep/types';
+import { useLibrary } from '../examprep/content/learning';
+import { AdminContext } from './api';
 import {
   Area,
   Check,
@@ -173,6 +176,17 @@ function Match({ item, set }: Props<MatchItem>) {
                 </option>
               ))}
             </select>
+            <input
+              aria-label={`Item ${i + 1} explanation`}
+              placeholder="Why they match (feedback)"
+              value={item.whys?.[i] ?? ''}
+              onChange={(e) => {
+                const whys = item.left.map((_, n) =>
+                  n === i ? e.target.value : (item.whys?.[n] ?? ''),
+                );
+                set({ whys: whys.some(Boolean) ? whys : undefined });
+              }}
+            />
             <Remove
               what={`item ${i + 1}`}
               disabled={item.left.length <= 2}
@@ -180,6 +194,7 @@ function Match({ item, set }: Props<MatchItem>) {
                 set({
                   left: without(item.left, i),
                   pairs: without(item.pairs, i),
+                  ...(item.whys ? { whys: without(item.whys, i) } : {}),
                 })
               }
             />
@@ -528,20 +543,70 @@ const FIGURES: LabelItem['figure'][] = [
   'starlight-tools',
   'starlight-flowchart',
 ];
-export const FIGURE_OPTIONS = FIGURES.map((f): [string, string] => [
+const nameOf = (f: string): [string, string] => [
   f,
   f[0].toUpperCase() + f.slice(1).replace(/-/g, ' '),
-]);
+];
+/** The built-in drawings and every diagram kept in the Diagrams tab. */
+export function useFigureOptions() {
+  const { diagrams } = useLibrary(useContext(AdminContext)?.client ?? null);
+  return useMemo(
+    () => [
+      ...FIGURES.map(nameOf),
+      ...Object.keys(diagrams)
+        .filter((d) => !FIGURES.includes(d))
+        .sort()
+        .map(nameOf),
+    ],
+    [diagrams],
+  );
+}
 
 function Label({ item, set }: Props<LabelItem>) {
+  const figures = useFigureOptions();
   return (
     <>
       <Select
         label="Diagram"
-        options={FIGURE_OPTIONS}
+        options={figures}
         value={item.figure}
-        onChange={(f) => set({ figure: f as LabelItem['figure'] })}
+        onChange={(f) =>
+          set({
+            figure: f,
+            ...(item.gallery
+              ? { gallery: [f, ...item.gallery.slice(1)] }
+              : {}),
+          })
+        }
       />
+      <Check
+        label="One label for each whole diagram (students name each diagram)"
+        checked={!!item.gallery}
+        onChange={(on) =>
+          set({
+            gallery: on ? item.labels.map(() => item.figure) : undefined,
+          })
+        }
+      />
+      {item.gallery && (
+        <fieldset className="ca-rows wide">
+          <legend>One diagram for each label, in the same order</legend>
+          {item.labels.map((l, i) => (
+            <Select
+              key={i}
+              label={'Diagram ' + (l.id || i + 1)}
+              options={figures}
+              value={item.gallery![i] ?? ''}
+              onChange={(f) => {
+                const gallery = item.labels.map(
+                  (_, n) => (n === i ? f : item.gallery![n]) || item.figure,
+                );
+                set({ gallery, figure: gallery[0] });
+              }}
+            />
+          ))}
+        </fieldset>
+      )}
       <fieldset className="ca-rows wide">
         <legend>Labels on the diagram</legend>
         {item.labels.map((l, i) => {

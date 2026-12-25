@@ -6,6 +6,8 @@ import { mindmapLearnTabs, LearnTab } from '../../content/mindmap';
 import { flowchartLearnTabs } from '../../content/flowchart';
 import { FlowchartSequenceExample, FlowchartSymbolGuide } from '../FlowchartLearnVisuals';
 import { visualisationLearnTabs, wireframeLearnTabs } from '../../content/layoutTools';
+import { visualisation } from '../../examprep/art/posters';
+import { Picture } from '../../examprep/ui/Art';
 import { LearningResources } from '../LearningResources';
 import { GlossaryContent } from '../Glossary';
 import { ExamPractice } from '../ExamPractice';
@@ -49,6 +51,7 @@ export default function LearnStep({ moduleId, setCanContinue }: StepProps) {
             {b.bullets && <ul>{b.bullets.map((x, j) => <li key={j}>{x}</li>)}</ul>}
             {b.visual === 'flowchart-symbols' && <FlowchartSymbolGuide />}
             {b.visual === 'flowchart-sequence' && <FlowchartSequenceExample />}
+            {b.visual === 'poster-example' && <div className="learn-poster"><Picture drawing={visualisation(b.poster ?? 'sports-day')} /></div>}
             {b.note && <div className="note">{b.note}</div>}
           </div>
         ))}

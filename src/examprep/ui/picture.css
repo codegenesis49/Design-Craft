@@ -1,0 +1,14 @@
+/* Drawings from the diagram library. Also used outside ExamPrep, so colours
+   fall back to the page's own. */
+.ep-pic { margin: 0; text-align: center; }
+.ep-pic > img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; border-radius: 10px; }
+.ep-figures .ep-pic.wide { grid-column: 1 / -1; }
+.ep-pic figcaption { display: flex; gap: 0.8em; justify-content: center; align-items: center; margin-top: 0.4em; font-weight: 700; }
+.ep-zoom { display: inline-flex; align-items: center; gap: 0.35em; min-height: 36px; padding: 0.2em 0.7em; border: 1.5px solid currentColor; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 0.9em; font-weight: 600; cursor: pointer; opacity: 0.85; }
+.ep-zoom:hover { opacity: 1; }
+.ep-pic-large { width: min(1240px, 96vw); max-width: none; max-height: 96vh; padding: 12px; border: 0; border-radius: 16px; background: #fffefa; color: #1d2440; }
+.ep-pic-large::backdrop { background: rgb(10 12 30 / 60%); }
+.ep-pic-large > button { display: flex; margin: 0 0 8px auto; }
+.ep-pic-scroll { overflow: auto; max-height: calc(96vh - 90px); }
+.ep-pic-scroll img { display: block; width: 100%; min-width: 700px; height: auto; margin: 0 auto; }
+.learn-poster { max-width: 780px; margin: 14px 0; }

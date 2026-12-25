@@ -27,6 +27,8 @@ import {
   totals,
 } from '../insights';
 import type { Store } from '../store';
+import { QuickHistory } from '../quick/History';
+import type { QuickStore } from '../quick/store';
 import { TopicArt } from './Art';
 import { MasteryBadge } from './Topics';
 
@@ -38,7 +40,7 @@ const when = (iso: string) =>
     minute: '2-digit',
   });
 
-export function Progress({ store }: { store: Store }) {
+export function Progress({ store, quick }: { store: Store; quick: QuickStore }) {
   const s = store.state;
   const t = totals(s);
   const practical = findItems({ kind: 'practical' });
@@ -76,6 +78,7 @@ export function Progress({ store }: { store: Store }) {
             </Link>
           </div>
         </div>
+        {quick.list.length > 0 && <QuickHistory quick={quick} />}
       </>
     );
 
@@ -127,6 +130,8 @@ export function Progress({ store }: { store: Store }) {
           mark against the model answer. Open the question again to mark it.
         </p>
       )}
+
+      <QuickHistory quick={quick} />
 
       <section aria-labelledby="ep-mastery-h">
         <div className="ep-section-head">

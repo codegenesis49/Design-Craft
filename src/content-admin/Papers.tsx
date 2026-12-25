@@ -45,6 +45,7 @@ import {
   type Spot,
 } from './builder';
 import {
+  Check,
   Area,
   discard,
   Num,
@@ -524,6 +525,11 @@ function Builder({
             min={1}
             value={p.minutes}
             onChange={(minutes) => set({ minutes })}
+          />
+          <Check
+            label="Allow the help area (lessons, terminology and hints) during this paper"
+            checked={!!p.allow_help}
+            onChange={(on) => set({ allow_help: on })}
           />
           <Num
             label="Total marks"

@@ -1,6 +1,6 @@
 // Response components, one per question type. The registry at the bottom is
 // the single place that maps a type to its interaction and its marker.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useMemo } from 'react';
 import type {
   CategoriseItem,
   ChoiceItem,
@@ -29,8 +29,11 @@ import {
 } from '../marking';
 import { sameAnswer } from '../answers';
 import { LineMatch } from './LineMatch';
-import { Bank, Placement, Slot, Zone } from './Place';
+import { Bank, DropArea, Placement, Slot, Zone } from './Place';
 import { Figure } from './Art';
+import { useMixed, useOrder, Seed } from './order';
+import { HeadingInfo } from './Terms';
+import { shuffle } from '../support';
 import { Practical } from './Practical';
 
 export type ResponseProps<I extends Item = Item> = {
@@ -51,9 +54,11 @@ function Choice({
   reveal,
 }: ResponseProps<ChoiceItem>) {
   const pick = typeof value === 'number' ? value : null;
+  const order = useOrder(item.options, item.id);
   return (
     <div className="ep-choices" role="radiogroup" aria-label="Answer options">
-      {item.options.map((o, i) => {
+      {order.map((i, at) => {
+        const o = item.options[i];
         const state = reveal
           ? i === item.answer
             ? 'good'
@@ -79,16 +84,16 @@ function Choice({
                     : 0;
               if (!d) return;
               e.preventDefault();
-              const n = (i + d + item.options.length) % item.options.length;
-              onChange(n);
+              const n = (at + d + order.length) % order.length;
+              onChange(order[n]);
               (
                 e.currentTarget.parentElement?.children[n] as HTMLElement
               )?.focus();
             }}
-            tabIndex={pick === null ? (i === 0 ? 0 : -1) : pick === i ? 0 : -1}
+            tabIndex={pick === null ? (at === 0 ? 0 : -1) : pick === i ? 0 : -1}
           >
             <span className="ep-letter" aria-hidden="true">
-              {LETTERS[i]}
+              {LETTERS[at]}
             </span>
             <span className="ep-choice-text">{o}</span>
             {state === 'good' && (
@@ -117,6 +122,7 @@ function Multi({
 }: ResponseProps<MultiItem>) {
   const picks = Array.isArray(value) ? (value as number[]) : [];
   const need = item.answers.length;
+  const order = useOrder(item.options, item.id);
   const toggle = (i: number) => {
     if (picks.includes(i)) onChange(picks.filter((p) => p !== i));
     else if (picks.length < need) onChange([...picks, i]);
@@ -126,7 +132,8 @@ function Multi({
       <p className="ep-tick-note" aria-live="polite">
         {picks.length} of {need} ticked
       </p>
-      {item.options.map((o, i) => {
+      {order.map((i) => {
+        const o = item.options[i];
         const on = picks.includes(i);
         const state = reveal
           ? item.answers.includes(i)
@@ -175,9 +182,10 @@ function Match({
   locked,
   reveal,
 }: ResponseProps<MatchItem>) {
+  const seed = useContext(Seed);
   return (
     <LineMatch
-      id={item.id}
+      id={item.id + seed}
       left={item.left}
       right={item.right}
       value={(value as MatchValue) ?? {}}
@@ -191,6 +199,7 @@ function Match({
 
 function Short({ item, value, onChange, locked }: ResponseProps<ShortItem>) {
   const v = (value as ShortValue) ?? { answers: [] };
+  const words = useMixed(item.bank, item.id);
   const use = (word: string) => {
     const answers = Array.from(
       { length: item.answers },
@@ -206,7 +215,7 @@ function Short({ item, value, onChange, locked }: ResponseProps<ShortItem>) {
       {item.bank && !locked && (
         <div className="ep-wordbank" role="group" aria-label="Word bank">
           <span className="ep-wordbank-label">Word bank</span>
-          {item.bank.map((w) => (
+          {words.map((w) => (
             <button
               key={w}
               type="button"
@@ -250,6 +259,7 @@ function Table({
 }: ResponseProps<TableItem>) {
   const v = (value as TableValue) ?? { cells: {} };
   const cells = v.cells ?? {};
+  const bank = useMixed(item.bank, item.id);
   const set = (k: string, t: string | undefined) => {
     const next = { ...cells };
     if (t === undefined) delete next[k];
@@ -267,7 +277,6 @@ function Table({
   const placed = Object.entries(cells)
     .filter(([k]) => isBank(k))
     .map(([, t]) => t);
-  const bank = item.bank ?? [];
   return (
     <Placement disabled={locked}>
       {bank.length > 0 && (
@@ -287,7 +296,7 @@ function Table({
             <tr>
               {item.columns.map((c) => (
                 <th key={c} scope="col">
-                  {c}
+                  {c} <HeadingInfo text={c} />
                 </th>
               ))}
             </tr>
@@ -301,7 +310,7 @@ function Table({
                   if ('given' in cell)
                     return c === 0 ? (
                       <th key={k} scope="row">
-                        {cell.given}
+                        {cell.given} <HeadingInfo text={cell.given} />
                       </th>
                     ) : (
                       <td key={k}>{cell.given}</td>
@@ -433,6 +442,7 @@ function Label({
 }: ResponseProps<LabelItem>) {
   const v = (value as Record<string, string>) ?? {};
   const placed = Object.values(v);
+  const words = useMixed(item.bank, item.id);
   const set = (id: string, t?: string) => {
     const next = { ...v };
     for (const k of Object.keys(next)) if (next[k] === t) delete next[k];
@@ -440,6 +450,30 @@ function Label({
     else next[id] = t;
     onChange(next);
   };
+  const right = (l: LabelItem['labels'][number]) => l.answer.some((a) => sameAnswer(a, v[l.id] ?? ''));
+  // One diagram for each name, with its answer directly underneath.
+  if (item.gallery)
+    return (
+      <Placement disabled={locked}>
+        <Bank tokens={words.filter((t) => !placed.includes(t))} label="Names" />
+        <ol className="ep-gallery">
+          {item.labels.map((l, i) => (
+            <DropArea key={l.id} onPlace={(t) => set(l.id, t)} status={reveal ? right(l) : null}>
+              <span className="ep-label-badge" aria-hidden="true">{l.id}</span>
+              <Figure name={item.gallery![i]} />
+              <Slot
+                label={`Diagram ${l.id}`}
+                value={v[l.id]}
+                status={reveal ? right(l) : null}
+                onPlace={(t) => set(l.id, t)}
+                onClear={() => set(l.id)}
+                wide
+              />
+            </DropArea>
+          ))}
+        </ol>
+      </Placement>
+    );
   return (
     <Placement disabled={locked}>
       <div className="ep-label-layout">
@@ -448,7 +482,7 @@ function Label({
         </div>
         <div className="ep-label-side">
           {!item.recall && (
-            <Bank tokens={item.bank.filter((t) => !placed.includes(t))} />
+            <Bank tokens={words.filter((t) => !placed.includes(t))} />
           )}
           <ol className="ep-label-slots">
             {item.labels.map((l) => (
@@ -505,16 +539,19 @@ function Categorise({
 }: ResponseProps<CategoriseItem>) {
   const v = (value as Record<string, number>) ?? {};
   // Shuffle once per item so the bank order never gives the answer away.
+  const seed = useContext(Seed);
   const order = useMemo(
-    () =>
-      item.cards
-        .map((_, i) => i)
-        .sort(
-          (a, b) =>
-            ((a * 7919 + item.id.length * 31) % 13) -
-            ((b * 7919 + item.id.length * 31) % 13),
-        ),
-    [item],
+    () => {
+      const plain = item.cards.map((_, i) => i);
+      return seed
+        ? shuffle(plain, seed + item.id)
+        : plain.sort(
+            (a, b) =>
+              ((a * 7919 + item.id.length * 31) % 13) -
+              ((b * 7919 + item.id.length * 31) % 13),
+          );
+    },
+    [item, seed],
   );
   const index = (t: string) => item.cards.findIndex((c) => c.text === t);
   const place = (t: string, cat?: number) => {
@@ -552,6 +589,7 @@ function Categorise({
               <Zone
                 key={ci}
                 title={item.categories[ci]}
+                info={<HeadingInfo text={item.categories[ci]} />}
                 tokens={order
                   .filter((i) => v[i] === ci)
                   .map((i) => item.cards[i].text)}

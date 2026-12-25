@@ -5,6 +5,7 @@ export const visualisationLearnTabs: LearnTab[] = [
   { id:'definition', title:'Definition', blocks:[
     { text:'A visualisation diagram is a rough drawing that shows what a finished static product could look like.' },
     { note:'Static means it does not change over time. Examples include a poster, leaflet, report page or dashboard layout.' },
+    { heading:'Example: a school sports day poster', visual:'poster-example', poster:'sports-day' },
   ]},
   { id:'purpose', title:'When to use it', blocks:[
     { text:'Use it to plan the appearance and layout of a product before making the real version.' },
@@ -13,6 +14,8 @@ export const visualisationLearnTabs: LearnTab[] = [
   ]},
   { id:'components', title:'What to include', blocks:[
     { bullets:['Images or graphics','The size and position of images','The position and style of text','Fonts','Colours and a theme','Labels or annotations explaining design choices'] },
+    { heading:'Example: a music festival poster', visual:'poster-example', poster:'music-festival' },
+    { heading:'Example: a charity fundraising advert', visual:'poster-example', poster:'charity-bake' },
   ]},
   { id:'software', title:'Suitable software', blocks:[
     { bullets:['Desktop-publishing (DTP) software — combines and positions text and images precisely','Presentation software — arranges text, shapes and graphics on a slide','Drawing or image-editing software — creates detailed sketches and graphics'] },

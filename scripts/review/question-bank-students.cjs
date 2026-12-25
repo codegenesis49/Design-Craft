@@ -98,6 +98,7 @@ const admin = async (action, payload) => {
   // Quick Marks, and the data types table with a justification drop-down.
   const p = await person('pupil');
   await go(p, '/examprep/practice?set=quick&course=j836-r050');
+  await p.getByRole('button', { name: /^Start 20 questions/ }).click();
   await p.locator('.ep-q-prompt').waitFor();
   assert.match(await p.locator('.ep-player-title').textContent(), /of 20/);
   let seen = false;

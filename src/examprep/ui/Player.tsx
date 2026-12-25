@@ -8,21 +8,26 @@ import {
   Check,
   ChevronDown,
   Flag,
-  Lightbulb,
   ListChecks,
   PanelLeftClose,
   PanelLeftOpen,
   X,
 } from 'lucide-react';
 import type { Context, Item, Outcome } from '../types';
-import { contexts as bankContexts, getItem, getTopic, OCR_FORMATS } from '../bank';
+import { contexts as bankContexts, getItem, getTopic } from '../bank';
+import { formatLabel } from '../format';
+import type { HelpKind } from '../quick/session';
 import { LoadMessage, useQuestions } from '../content/load';
 import { applySupport, type SupportLevel } from '../support';
+import { termsIn } from '../content/learning';
 import { ReadAloud, speakable } from './Reading';
 import { answered, mark } from '../marking';
 import { ResponseFor } from './Responses';
 import { Feedback } from './Feedback';
 import { Figure } from './Art';
+import { HelpArea, useTerms } from './Help';
+import { Seed } from './order';
+import { TermInfo, TermsCtx } from './Terms';
 
 export type Slot = {
   value: unknown;
@@ -54,6 +59,20 @@ export type PlayerProps = {
   support?: SupportLevel;
   /** Worked example rows (topic practice only; they reduce the marks). */
   examples?: boolean;
+  /** Copies to use in place of the bank's (the version that was asked). */
+  swap?: Record<string, Item>;
+  /** Called by the last button, in place of onExit. */
+  onFinish?: () => void;
+  onIndex?: (n: number) => void;
+  /** Help beside the question. Off in exam mode unless a teacher allows it. */
+  help?: boolean;
+  onHelp?: (id: string, kind: HelpKind) => void;
+  /** Mixes the answer options, the same way for as long as the seed is the same. */
+  seed?: string;
+  /** Looking back at answers that can no longer change. */
+  review?: boolean;
+  /** Something to say above the feedback. */
+  note?: (id: string) => ReactNode;
 };
 
 export function Player(p: PlayerProps) {
@@ -61,11 +80,11 @@ export function Player(p: PlayerProps) {
     Math.max(0, Math.min(p.start ?? 0, p.ids.length - 1)),
   );
   // The question on screen and the next two, unless the caller has them all.
-  const load = useQuestions(p.items ? [] : p.ids.slice(index, index + 3));
+  const load = useQuestions(p.items ? [] : p.ids.slice(index, index + 3).filter((id) => !p.swap?.[id]));
   const items = useMemo(
     () =>
       p.ids
-        .map((id) => (p.items ? p.items.find((i) => i.id === id) : getItem(id)))
+        .map((id) => p.swap?.[id] ?? (p.items ? p.items.find((i) => i.id === id) : getItem(id)))
         .filter((i): i is Item => !!i)
         .map((i) =>
           p.support
@@ -73,10 +92,9 @@ export function Player(p: PlayerProps) {
             : i,
         ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.ids, p.items, p.support, p.examples, load.version],
+    [p.ids, p.items, p.swap, p.support, p.examples, load.version],
   );
   const [nav, setNav] = useState(() => window.innerWidth >= 1100);
-  const [hint, setHint] = useState(0); // how many hints are open
   const [scenarioOpen, setScenarioOpen] = useState(true);
   const main = useRef<HTMLElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -100,18 +118,24 @@ export function Player(p: PlayerProps) {
   const slot = item ? p.get(item.id) : undefined;
   const value = slot?.value;
   const exam = p.mode === 'exam';
-  const showFeedback = exam ? !!p.submitted : !!slot?.checked;
+  const showFeedback = p.review || (exam ? !!p.submitted : !!slot?.checked);
   const outcome = item && !item.stub && showFeedback ? mark(item, value) : null;
   useEffect(() => {
-    setHint(0);
     main.current?.scrollTo?.({ top: 0 });
     main.current
       ?.querySelector<HTMLElement>('.ep-q-prompt')
       ?.focus({ preventScroll: true });
   }, [index, item?.stub]);
+  const helping = !item?.stub && (p.help ?? !exam);
+  const terms = useTerms(item, helping, showFeedback);
+  const known = useMemo(
+    () => ({ terms, onOpen: () => item && p.onHelp?.(item.id, 'terms') }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [terms, item?.id],
+  );
   if (!item) return <p role="status">No questions found.</p>;
   const topic = getTopic(item.topic);
-  const format = OCR_FORMATS.find((f) => f.id === item.format);
+  const format = item.stub ? '' : formatLabel(item);
   const contexts = p.contexts ?? bankContexts;
   const ctx = item.context ? contexts[item.context] : undefined;
   const hints = item.hints ?? (item.hint ? [item.hint] : []);
@@ -119,11 +143,12 @@ export function Player(p: PlayerProps) {
   const number = label(item, index);
   const status = (it: Item) => {
     const s = p.get(it.id);
+    if (p.review) return answered(it, s?.value) ? 'reviewed' : 'unanswered';
     if (p.reviewed?.includes(it.id) || (!exam && s?.checked)) return 'reviewed';
     return answered(it, s?.value) ? 'answered' : 'unanswered';
   };
   const unanswered = items.filter((it) => status(it) === 'unanswered').length;
-  const change = (v: unknown) => p.set(item.id, { value: v, checked: false });
+  const change = (v: unknown) => !p.review && p.set(item.id, { value: v, checked: false });
   const check = () => {
     const o = mark(item, value);
     p.set(item.id, { value, checked: true });
@@ -132,11 +157,15 @@ export function Player(p: PlayerProps) {
   // Self-assessment or a confirmed short answer updates the stored response
   // and re-records the evidence, without unlocking the answer.
   const amend = (v: unknown) => {
+    if (p.review) return;
     p.set(item.id, { value: v, checked: true });
     p.onChecked?.(item.id, mark(item, v));
   };
-  const go = (n: number) =>
-    setIndex(Math.max(0, Math.min(items.length - 1, n)));
+  const go = (n: number) => {
+    const next = Math.max(0, Math.min(items.length - 1, n));
+    setIndex(next);
+    p.onIndex?.(next);
+  };
   const canCheck = !item.stub && answered(item, value);
   return (
     <div className={'ep-player' + (nav ? ' nav-open' : '')}>
@@ -287,7 +316,7 @@ export function Player(p: PlayerProps) {
               )}
             </section>
           )}
-          {!item.stub && <article
+          {!item.stub && <TermsCtx.Provider value={known}><Seed.Provider value={p.seed ?? ''}><article
             className="ep-question"
             style={{ '--topic': topic?.colour } as React.CSSProperties}
           >
@@ -298,7 +327,7 @@ export function Player(p: PlayerProps) {
                 </span>
               )}
               {!exam && format && (
-                <span className="ep-pill quiet">{format.name}</span>
+                <span className="ep-pill quiet">{format}</span>
               )}
               {!exam && item.section && (
                 <span className="ep-pill quiet">Section {item.section}</span>
@@ -311,14 +340,14 @@ export function Player(p: PlayerProps) {
                     : undefined,
                 ])}
               />
-              <button
+              {!p.review && <button
                 className={'ep-flag' + (p.flags.includes(item.id) ? ' on' : '')}
                 aria-pressed={p.flags.includes(item.id)}
                 onClick={() => p.onFlag(item.id)}
               >
                 <Flag size={16} aria-hidden="true" />{' '}
                 {p.flags.includes(item.id) ? 'Flagged' : 'Flag'}
-              </button>
+              </button>}
             </div>
             <div className="ep-q-line">
               <span className="ep-q-number" aria-hidden="true">
@@ -327,6 +356,7 @@ export function Player(p: PlayerProps) {
               <h2 className="ep-q-prompt" tabIndex={-1}>
                 <span className="ep-sr">Question {number}. </span>
                 {item.prompt}
+                {[...new Set(termsIn(item.prompt, terms))].slice(0, 3).map((t) => <TermInfo key={t.id} term={t} />)}
               </h2>
               <span className="ep-q-marks">
                 [{item.marks}]
@@ -346,26 +376,17 @@ export function Player(p: PlayerProps) {
                 <img className="ep-q-image" src={img.src} alt={img.alt} />
               </div>
             ))}
-            {(!exam || p.support === 'full') && hints.length > 0 && !showFeedback && (
-              <div className="ep-hint">
-                <button
-                  className="ep-btn ghost small"
-                  onClick={() => setHint(hint >= hints.length ? 0 : hint + 1)}
-                  aria-expanded={hint > 0}
-                >
-                  <Lightbulb size={16} aria-hidden="true" />{' '}
-                  {hint >= hints.length
-                    ? hints.length > 1
-                      ? 'Hide hints'
-                      : 'Hide hint'
-                    : hint
-                      ? 'Show the next hint'
-                      : 'Show a hint'}
-                </button>
-                {hints.slice(0, hint).map((h) => (
-                  <p key={h}>{h}</p>
-                ))}
-              </div>
+            {(helping || p.support === 'full') && (
+              <HelpArea
+                key={item.id}
+                item={item}
+                busy={p.ids}
+                terms={terms}
+                hints={hints}
+                after={showFeedback}
+                only={helping ? undefined : 'hints'}
+                onHelp={(k) => p.onHelp?.(item.id, k)}
+              />
             )}
             <ResponseFor
               item={item}
@@ -374,6 +395,7 @@ export function Player(p: PlayerProps) {
               locked={showFeedback}
               reveal={showFeedback && !!outcome && !outcome.pending}
             />
+            {p.note?.(item.id)}
             {outcome && (
               <Feedback
                 item={item}
@@ -381,13 +403,13 @@ export function Player(p: PlayerProps) {
                 value={value}
                 onChange={amend}
                 onRetry={
-                  exam
+                  exam || p.review
                     ? undefined
                     : () => p.set(item.id, { value, checked: false })
                 }
               />
             )}
-          </article>}
+          </article></Seed.Provider></TermsCtx.Provider>}
         </main>
       </div>
       <footer className="ep-player-foot">
@@ -398,7 +420,7 @@ export function Player(p: PlayerProps) {
         >
           <ArrowLeft size={18} aria-hidden="true" /> <span>Previous</span>
         </button>
-        {!exam && !item.stub && !showFeedback && (
+        {!exam && !p.review && !item.stub && !showFeedback && (
           <button
             className="ep-btn primary"
             onClick={check}
@@ -422,7 +444,7 @@ export function Player(p: PlayerProps) {
         ) : exam && !p.submitted ? (
           p.finish
         ) : (
-          <button className="ep-btn" onClick={p.onExit}>
+          <button className="ep-btn" onClick={p.onFinish ?? p.onExit}>
             <ListChecks size={18} aria-hidden="true" /> <span>Finish</span>
           </button>
         )}

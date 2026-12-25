@@ -8,11 +8,10 @@ import { useLearning } from '../learning/session';
 import { Curriculum as EarlierPage } from '../platform/Public';
 import type { ScenarioRow } from '../examprep/content/map';
 import { curriculum, message, useLoad, type Body, type LessonRow } from './api';
-import { ART } from './art';
 import { isAnswered } from './marking';
-import type { Content } from './model';
 import { StartButton } from './StartButton';
 import { TaskView } from './TaskView';
+import { TopicSection, type TopicBody } from './TopicBody';
 import { Note } from './ui';
 import '../homework/homework.css';
 import './lessons.css';
@@ -25,7 +24,7 @@ type Index = {
 };
 type Topic = {
   unit: string; code: string; title: string; topic: string; course: string; elements: string[];
-  body: { intro: string; sections: { heading: string; text: string; table?: Content['table']; art?: string; code?: string }[]; vocab: [string, string][]; links: { title: string; url: string }[] } | null;
+  body: TopicBody | null;
   status: string | null;
   practice: string[];
   guidance?: { misconceptions?: string[]; teaching?: string[] };
@@ -114,16 +113,7 @@ function TopicPage({ unit, spec, root }: { unit: string; spec: string; root: str
       {t.body ? (
         <article className="panel ls-read" aria-label="Read and Learn">
           <p className="ls-lead">{t.body.intro}</p>
-          {t.body.sections.map((s) => {
-            const Art = s.art ? ART[s.art] : undefined;
-            return (
-              <section key={s.heading}><h2>{s.heading}</h2>
-                {s.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
-                {s.code && <pre className="ls-code"><code>{s.code}</code></pre>}
-                {Art && <figure className="ls-art"><Art /></figure>}
-                {s.table && <div className="hw-scroll"><table><thead><tr>{s.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{s.table.rows.map((r, i) => <tr key={i}>{r.map((c, n) => <td key={n}>{c}</td>)}</tr>)}</tbody></table></div>}</section>
-            );
-          })}
+          {t.body.sections.map((s) => <TopicSection key={s.heading} section={s} />)}
         </article>
       ) : (
         <section className="panel"><h2>What you need to know</h2>{t.elements.length ? <ul className="ls-points">{t.elements.map((e) => <li key={e}>{e}</li>)}</ul> : <p>The reading for this topic is not ready yet. You can still practise it below.</p>}</section>

@@ -207,6 +207,7 @@ const SHOTS = process.env.SHOTS;
   await student.getByText('Specials 01').first().waitFor();
   await shot(student, 'student-papers');
   await go(student, '/examprep/practice?set=quick&course=j836-r050');
+  await student.getByRole('button', { name: /^Start 20 questions/ }).click();
   await student.locator('.ep-q-prompt').waitFor();
   await shot(student, 'student-quick-marks');
   ok('the student sees the published paper and Quick Marks');

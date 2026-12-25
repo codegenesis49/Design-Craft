@@ -91,6 +91,7 @@ export function Shell({
                   !search.includes('view=papers') &&
                   !search.includes('view=progress')) ||
                 pathname.startsWith('/examprep/topics') ||
+                pathname.startsWith('/examprep/quick') ||
                 pathname.startsWith('/examprep/practice')
                   ? 'active'
                   : ''
@@ -153,6 +154,7 @@ export function Shell({
             </button>
             <Link
               className="ep-exit"
+              aria-label={user || visitor ? 'Dashboard' : 'ITCraft Lab'}
               to={user || visitor ? home(user, visitor) : '/'}
             >
               <ArrowLeft size={16} aria-hidden="true" />{' '}

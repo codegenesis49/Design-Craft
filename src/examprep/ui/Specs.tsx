@@ -2,6 +2,7 @@
 // (down to each official spec point) or sit a full paper.
 import { PaperLevels } from './Papers';
 import { SUPPORT_DETAIL } from '../support';
+import { formatLabel } from '../format';
 import { useEffect } from 'react';
 import {
   Link,
@@ -22,7 +23,6 @@ import { marksItself } from '../marking';
 import {
   findItems,
   getTopic,
-  OCR_FORMATS,
   papers,
   qualifications,
   specPoints,
@@ -48,14 +48,16 @@ function Progress({ n, of }: { n: number; of: number }) {
   );
 }
 
-/** Distinct OCR formats in a list, most common first. */
+/** What learners do in these questions, most common first. */
 function formatsOf(list: Item[]) {
   const count = new Map<string, number>();
-  for (const i of list)
-    if (i.format) count.set(i.format, (count.get(i.format) ?? 0) + 1);
+  for (const i of list) {
+    const name = formatLabel(i);
+    if (name) count.set(name, (count.get(name) ?? 0) + 1);
+  }
   return [...count.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([id]) => OCR_FORMATS.find((f) => f.id === id)!.name);
+    .map(([name]) => name);
 }
 
 import { csQuestions } from "../j277";
@@ -251,7 +253,7 @@ export function SpecTopic({ store }: { store: Store }) {
           {all.some(marksItself) && (
             <Link
               className="ep-btn"
-              to={`/examprep/practice?set=quick&topic=${t.id}`}
+              to={`/examprep/quick?topic=${t.id}`}
             >
               <Zap size={18} aria-hidden="true" /> Quick Marks
             </Link>
@@ -308,7 +310,7 @@ function QuickMarks({ course }: { course: string }) {
   return (
     <Link
       className="ep-p-row ep-quick"
-      to={`/examprep/practice?set=quick&course=${course}`}
+      to={`/examprep/quick?course=${course}`}
     >
       <span className="ep-p-code">
         <Zap size={22} aria-hidden="true" />
@@ -316,7 +318,7 @@ function QuickMarks({ course }: { course: string }) {
       <span className="ep-p-main">
         <strong>Quick Marks</strong>
         <span className="ep-p-meta">
-          Up to 20 mixed questions, marked as soon as you answer. {n} to draw from.
+          Choose 5 to 30 questions, marked as soon as you answer. {n} to draw from, with your results kept in Progress.
         </span>
       </span>
       <ArrowRight className="ep-p-go" size={22} aria-hidden="true" />

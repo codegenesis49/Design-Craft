@@ -6,7 +6,7 @@
 // convert between the shapes and are exact inverses for every bank item
 // (src/tests/question-bank.test.ts).
 import { marksItself } from '../marking';
-import type { Item, MarkPoint, Paper } from '../types';
+import type { Extras, Item, MarkPoint, Paper } from '../types';
 
 export type Asset =
   | { type: 'figure'; name: string }
@@ -47,13 +47,14 @@ export type QuestionRow = {
   content: Record<string, unknown>;
   answer: Record<string, unknown>;
   others?: string[]; // word bank distractors
+  extras?: Extras;
 };
 /** A question in the catalogue: enough to list and count it, nothing to copy. */
 export type StubRow = Pick<
   QuestionRow,
   'id' | 'course' | 'unit' | 'topic' | 'subtopic' | 'spec' | 'kind' | 'style' | 'section' | 'format' | 'scenario'
   | 'difficulty' | 'command' | 'marks' | 'group' | 'part' | 'tags' | 'version'
-> & { auto?: boolean; sample?: boolean };
+> & { auto?: boolean; sample?: boolean; family?: string; replaces?: string[] };
 
 export type ScenarioRow = {
   id: string;
@@ -82,6 +83,7 @@ export type PaperRow = Omit<
   visibility: 'practice' | 'protected';
   feedback: 'after_submission' | 'on_release';
   released: boolean;
+  allow_help?: boolean;
   version: number;
   questions: number;
   sections: {
@@ -123,13 +125,16 @@ const SHARED = new Set([
   'version',
   'images',
   'visibility',
+  'extras',
+  'family',
+  'replaces',
 ]);
 
 /** Kind-specific fields that give an answer away. */
 const SECRET: Record<string, string[]> = {
   choice: ['answer', 'why', 'traps'],
   multi: ['answers', 'why', 'traps'],
-  match: ['pairs', 'why'],
+  match: ['pairs', 'why', 'whys'],
   short: ['why', 'reject', 'strict', 'bank'],
   table: ['rows', 'traps'],
   label: ['labels', 'traps'],
@@ -216,6 +221,7 @@ export function itemToRow(item: Item): QuestionRow {
     hints: item.hints ?? (item.hint ? [item.hint] : []),
     source: item.source ?? '',
     visibility: item.visibility,
+    ...(item.extras ? { extras: item.extras } : {}),
     content,
     answer,
   };
@@ -263,6 +269,7 @@ export function rowToItem(row: QuestionRow): Item {
     status: row.status ?? 'draft',
     visibility: row.visibility === 'protected' ? 'protected' : undefined,
     version: row.version ?? 1,
+    extras: row.extras && Object.keys(row.extras).length ? row.extras : undefined,
     ...row.content,
     ...row.answer,
   };
@@ -307,6 +314,7 @@ export function rowToPaper(row: PaperRow): Paper {
     source: row.source,
     version: row.version,
     ...(Object.keys(numbering).length ? { numbering } : {}),
+    ...(row.allow_help ? { allowHelp: true } : {}),
     ...(row.visibility === 'protected'
       ? {
           visibility: 'protected' as const,

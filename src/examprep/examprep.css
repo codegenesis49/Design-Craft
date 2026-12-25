@@ -1226,6 +1226,8 @@ button.ep-step:hover {
 
 /* ------------------------------------------------------------ question player */
 .ep-player {
+  /* A long test title is cut short; it never widens the page. */
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   min-height: 100vh;
@@ -3948,5 +3950,22 @@ div.ep-fc-inner {
 @media (min-width: 700px) {
   .ep-figures.pairs {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* A tablet held upright: the menu moves to its own row, as on a phone. */
+@media (min-width: 761px) and (max-width: 940px) {
+  .ep-top {
+    flex-wrap: wrap;
+    padding-bottom: 0;
+  }
+  .ep-top-tools {
+    margin-left: auto;
+  }
+  .ep-tabs {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    justify-content: center;
   }
 }
