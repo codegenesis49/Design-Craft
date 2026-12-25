@@ -44,7 +44,10 @@ const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 export function outputLines(r: PyResult) {
   return r.events
     .filter((e) => e.kind === 'print' && !e.prompt)
-    .flatMap((e) => String(e.text ?? '').split('\n'))
+    .map((e) => String(e.text ?? '') + (e.join ? '' : '\n'))
+    .join('')
+    .replace(/\n$/, '')
+    .split('\n')
     .map((l) => l.replace(/\s+$/, ''))
     .filter((l, i, all) => l !== '' || i < all.length - 1);
 }
@@ -69,7 +72,7 @@ export function testProblem(t: IOTest, r: PyResult | undefined): string | null {
 
 export const testConfig = (t: IOTest): RunConfig => ({ world: 'console', stdin: t.inputs, maxLines: 100000, maxOutput: 400 });
 
-function featureProblem(f: Feature, runs: PyResult[]) {
+export function featureProblem(f: Feature, runs: PyResult[]) {
   const feats = runs.find((r) => r.features)?.features;
   if (!feats) return 'Run your code first.';
   if ('needs' in f) return feats[f.needs] ? null : `Your program does not use ${f.label}.`;

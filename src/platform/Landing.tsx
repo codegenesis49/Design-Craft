@@ -8,23 +8,20 @@ import { ContactSection } from './Contact';
 import smartHome from './assets/iotcraft-smart-home.webp';
 import './start.css';
 
+// Signing in, creating an account and the signed-in dashboard are always in
+// the header, so the hero offers only what the header does not.
 function HeroActions() {
   const { user, visitor } = useLearning();
-  if (user || visitor)
-    return (
-      <Link className="action primary" to={home(user, visitor)}>
-        Open your dashboard
-      </Link>
-    );
+  if (user) return null;
   return (
-    <>
-      <Link className="action primary" to="/register">
-        Create an account
+    <div className="start-actions">
+      <Link
+        className="action primary"
+        to={visitor ? home(null, visitor) : '/guest/dashboard'}
+      >
+        {visitor ? 'Open your dashboard' : 'Start as a guest'}
       </Link>
-      <Link className="action outline" to="/guest/dashboard">
-        Continue as guest
-      </Link>
-    </>
+    </div>
   );
 }
 
@@ -40,23 +37,19 @@ export function LandingPage() {
               your browser. Then use those skills together in guided projects
               built around a client brief.
             </p>
-            <div className="start-actions">
-              <HeroActions />
-            </div>
+            <HeroActions />
             <p className="start-courses">
               Practice for GCSE Computer Science (J277) and Cambridge National
               in IT (J836).
             </p>
           </div>
           <figure>
-            <Link to="/emerging/iot">
-              <img
-                src={smartHome}
-                width={942}
-                height={520}
-                alt="A 3D smart home in IoTCraft, with sensors in each room linked to a hub"
-              />
-            </Link>
+            <img
+              src={smartHome}
+              width={942}
+              height={520}
+              alt="A 3D smart home in IoTCraft, with sensors in each room linked to a hub"
+            />
             <figcaption>
               A smart home built in IoTCraft, with live sensor readings.
             </figcaption>
@@ -66,7 +59,7 @@ export function LandingPage() {
 
       <div className="site-width start-body">
         <section>
-          <h2>Explore our tools</h2>
+          <SectionHeader title="Explore our tools" />
           <div className="tool-grid">
             {tools.map(({ name, icon: Icon, accent, description, url }) => (
               <LabLink

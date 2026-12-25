@@ -3,11 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ITCraft Lab</title>
+    <title>ITCraft Lab: interactive computing labs for schools</title>
     <meta
       name="description"
-      content="ITCraft Lab: learn computing by building, with interactive labs and real-world computing projects for schools."
+      content="Interactive computing lessons for schools. Practise Python, SQL, networks, logic gates and cyber security in your browser, and prepare for OCR GCSE J277."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ITCraft Lab" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:url" content="https://itcraftlab.uk/" />
+    <meta property="og:title" content="ITCraft Lab: interactive computing labs for schools" />
+    <meta property="og:description" content="Learn computing by building: Python, SQL, networks, logic circuits and more, in your browser." />
+    <meta property="og:image" content="https://itcraftlab.uk/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ITCraft Lab, with a 3D smart home built in IoTCraft" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Tells Google the site name and who runs it. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://itcraftlab.uk/#website",
+            "name": "ITCraft Lab",
+            "alternateName": ["ITCraftLab", "itcraftlab.uk"],
+            "url": "https://itcraftlab.uk/",
+            "inLanguage": "en-GB",
+            "description": "Interactive computing lessons for schools. Practise Python, SQL, networks, logic gates and cyber security in your browser, and prepare for OCR GCSE J277.",
+            "publisher": { "@id": "https://itcraftlab.uk/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://itcraftlab.uk/#organization",
+            "name": "ITCraft Lab",
+            "url": "https://itcraftlab.uk/",
+            "logo": "https://itcraftlab.uk/icon-512.png",
+            "email": "support@itcraftlab.uk"
+          }
+        ]
+      }
+    </script>
     <link rel="stylesheet" href="/reading-colours.css" />
     <link rel="canonical" href="https://itcraftlab.uk/" />
     <meta name="theme-color" content="#f6f1e4" />
@@ -18,6 +55,33 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- For search engines and link previews that do not run the app. -->
+    <noscript>
+      <h1>ITCraft Lab: learn computing by building</h1>
+      <p>
+        ITCraft Lab is a website of interactive computing labs for schools.
+        Write Python, query databases, wire up logic circuits and run networks
+        in your browser, then use those skills together in guided projects.
+        There is practice for GCSE Computer Science (OCR J277) and Cambridge
+        National in IT (OCR J836).
+      </p>
+      <ul>
+        <li>CodeCraft: write and step through Python programs.</li>
+        <li>SQLCraft: create tables and write SQL queries.</li>
+        <li>NetworkCraft: build networks and trace the data.</li>
+        <li>LogicCraft: wire up logic gates and test the circuit.</li>
+        <li>SystemsCraft: build a PC and watch the CPU run.</li>
+        <li>IoTCraft: build smart homes and greenhouses in 3D.</li>
+        <li>FormCraft: build forms, validate input and test them.</li>
+        <li>DesignCraft: draw wireframes and flowcharts.</li>
+        <li>ExamPrep: exam questions, papers and flashcards.</li>
+        <li><a href="/cybercraft/">CyberCraft</a>: cyber security missions.</li>
+      </ul>
+      <p>
+        Turn on JavaScript to use the labs. Questions? Email
+        <a href="mailto:support@itcraftlab.uk">support@itcraftlab.uk</a>.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

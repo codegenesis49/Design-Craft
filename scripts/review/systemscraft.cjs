@@ -4,7 +4,7 @@
 const { chromium } = require('playwright-core');
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium', args: ['--no-sandbox'] });
-  const p = await b.newPage({ viewport: { width: 1500, height: 960 } });
+  const p = await b.newPage({ viewport: { width: +(process.env.W || 1500), height: +(process.env.H || 960) } });
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => m.type() === 'error' && !m.location().url.endsWith('favicon.ico') && errors.push(m.text()));
@@ -13,6 +13,9 @@ const { chromium } = require('playwright-core');
   const base = process.env.BASE || 'http://localhost:4260/';
   const shot = (n) => p.screenshot({ path: `${shots}/${n}.png` });
   const go = async (h) => { await p.goto(base + '#' + h); await p.waitForTimeout(500); };
+
+  // The CPU simulator keeps less-used controls behind Options.
+  const options = () => p.getByRole('button', { name: 'Options' }).click();
 
   await go('/systemscraft');
   await p.evaluate(() => localStorage.clear());
@@ -56,12 +59,13 @@ const { chromium } = require('playwright-core');
   await p.getByRole('button', { name: 'Switch off' }).click();
   await drag('CPU cooler', 'socket');
   await p.mouse.up();
-  await p.getByRole('button', { name: /Show power and data/ }).click();
+  await p.getByRole('button', { name: /Show cables/ }).click();
   await p.getByRole('button', { name: 'Power on' }).click();
   await p.waitForSelector('.sx-desktop', { timeout: 15000 });
   await shot('sc-04-builder-desktop');
   await p.locator('[data-slot="socket"]').click({ position: { x: 5, y: 5 } }).catch(() => {});
-  await p.getByRole('button', { name: /Processor \(CPU\)/ }).last().click();
+  await p.getByText('Installed parts').click();
+  await p.locator('.sx-installed button', { hasText: 'Processor (CPU)' }).click();
   await p.getByLabel('Cores').selectOption('8');
   await shot('sc-05-builder-inspect');
 
@@ -71,15 +75,18 @@ const { chromium } = require('playwright-core');
   await p.getByRole('button', { name: 'Next step' }).click();
   await p.waitForTimeout(400);
   await shot('sc-06-fde-mar');
+  await options();
   for (let k = 0; k < 5; k++) await p.getByRole('button', { name: /Execute instruction/ }).click();
   const out = await p.locator('.sx-io-val').last().textContent();
   if (out.trim() !== '12') fail('output ' + out);
   if (!(await p.getByText('Program finished').isVisible())) fail('not finished');
   await p.getByRole('button', { name: 'Previous step' }).click();
   await p.getByRole('button', { name: 'Restart' }).click();
+  await options();
   for (let k = 0; k < 2; k++) await p.getByRole('button', { name: /Execute instruction/ }).click();
   for (let k = 0; k < 3; k++) await p.getByRole('button', { name: 'Next step' }).click();
   await p.waitForTimeout(300);
+  await options();
   await p.getByLabel('Binary').check();
   await shot('sc-07-fde-binary');
   await p.getByLabel('Binary').uncheck();

@@ -1,13 +1,12 @@
 // Performance, Memory and Storage labs: free exploration pages.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { Play, Power, RotateCcw, StepForward } from 'lucide-react';
 import { usePrefs } from '../shell';
 import { BASE_CPU, CPU_RANGE, WORKLOADS, seconds, type CpuSpec } from './performance';
 import { APPS, BLOCK, CACHE_PROGRAM, RAM_ROM, RAM_TIME, CACHE_TIME, simulateCache, vmClose, vmOpen, vmSpeed, vmStart, vmUsed, vmSwitch, type VmState } from './memory';
 import { CHARACTERISTICS, DEVICES, copySeconds, type Characteristic } from './storage';
 import { PartArt } from './art';
-import { Enrich, Intro, SysShell, useLevel, useRecordVisit } from './common';
+import { ChallengeLink, Enrich, Intro, SysShell, useLevel, useRecordVisit } from './common';
 
 // ------------------------------------------------------------ Performance
 function CpuPicker({ label, cpu, onChange }: { label: string; cpu: CpuSpec; onChange: (c: CpuSpec) => void }) {
@@ -108,8 +107,8 @@ export function PerformanceLab() {
   const sb = seconds(b, w).total;
   return (
     <SysShell title="Performance Lab">
-      <Intro title="Performance Lab" spec="J277 1.1.2">
-        Change the clock speed, number of cores and cache size of two processors, then race them on different tasks. Which upgrade helps depends on the task.
+      <Intro title="Performance Lab" spec="J277 1.1.2" actions={<ChallengeLink to="/systemscraft/challenges/performance" />}>
+        Set up two processors, choose a task and press Race. Which one wins depends on the task.
       </Intro>
       <div className="sx-perf">
         <div className="sx-card">
@@ -145,8 +144,8 @@ export function PerformanceLab() {
             </p>
           )}
         </div>
-        <div className="sx-card sx-facts">
-          <h3>What each characteristic does</h3>
+        <details className="sx-card sx-fold sx-facts">
+          <summary>What do clock speed, cores and cache do?</summary>
           <dl>
             <dt>Clock speed</dt>
             <dd>The number of fetch-decode-execute cycles per second. 3.5 GHz is 3.5 billion cycles a second. Higher means more instructions each second.</dd>
@@ -160,10 +159,7 @@ export function PerformanceLab() {
               <Enrich /> Real performance also depends on heat (a hot CPU slows itself down), how many instructions are done per cycle, and the software. Doubling cores never quite doubles speed, because some work cannot be shared.
             </p>
           )}
-          <Link className="lx-btn sm" to="/systemscraft/challenges/performance">
-            Try the upgrade challenge
-          </Link>
-        </div>
+        </details>
       </div>
     </SysShell>
   );
@@ -303,23 +299,20 @@ function VirtualMemory() {
           </div>
         </div>
       </div>
-      <div className="sx-switcher">
-        {s.open
-          .filter((o) => o !== 'os')
-          .map((o) => (
-            <button key={o} className="lx-btn xs" onClick={() => setS(vmSwitch(s, o))}>
-              Switch to {APPS.find((x) => x.id === o)!.name}
-            </button>
-          ))}
-      </div>
-      <ol className="sx-log" aria-live="polite">
-        {s.log.map((l, k) => (
-          <li key={k}>{l}</li>
-        ))}
-      </ol>
-      <p className="sx-small">
-        Swaps so far: {s.swaps}. Virtual memory lets more programs stay open than RAM can hold, but secondary storage is far slower than RAM, so swapping makes the computer slow. Adding RAM is the fix.
+      <p className="sx-now" aria-live="polite">
+        {s.log[s.log.length - 1]}
       </p>
+      <details className="sx-fold">
+        <summary>
+          Everything so far ({s.swaps} {s.swaps === 1 ? 'swap' : 'swaps'})
+        </summary>
+        <ol className="sx-log">
+          {s.log.map((l, k) => (
+            <li key={k}>{l}</li>
+          ))}
+        </ol>
+      </details>
+      <p className="sx-small">Virtual memory lets more programs stay open than RAM can hold. It is far slower than RAM, so adding RAM is the best fix.</p>
     </div>
   );
 }
@@ -396,8 +389,8 @@ export function MemoryLab() {
   const [tab, setTab] = useState<'ramrom' | 'vm' | 'cache'>('ramrom');
   return (
     <SysShell title="Memory Lab">
-      <Intro title="Memory Lab" spec="J277 1.2.1">
-        Primary storage: what RAM and ROM hold, what happens when RAM fills up, and why the CPU keeps a cache.
+      <Intro title="Memory Lab" spec="J277 1.2.1" actions={<ChallengeLink to="/systemscraft/challenges/memory" />}>
+        {tab === 'ramrom' ? 'Cut the power and see what RAM and ROM still hold.' : tab === 'vm' ? 'Open programs until the RAM is full and watch what happens.' : 'See why keeping data close to the CPU saves time.'}
       </Intro>
       <div className="sx-tabs" role="tablist">
         {(
@@ -413,11 +406,6 @@ export function MemoryLab() {
         ))}
       </div>
       <div className="sx-card">{tab === 'ramrom' ? <RamRom /> : tab === 'vm' ? <VirtualMemory /> : <CacheDemo />}</div>
-      <p>
-        <Link className="lx-btn sm" to="/systemscraft/challenges/memory">
-          Check your understanding
-        </Link>
-      </p>
     </SysShell>
   );
 }
@@ -461,8 +449,8 @@ export function StorageLab() {
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id].slice(-3)));
   return (
     <SysShell title="Storage Lab">
-      <Intro title="Storage Lab" spec="J277 1.2.2">
-        Secondary storage keeps data when the power is off. Compare magnetic, solid state and optical devices on capacity, speed, portability, durability, reliability and cost.
+      <Intro title="Storage Lab" spec="J277 1.2.2" actions={<ChallengeLink to="/systemscraft/challenges/storage" />}>
+        Choose up to three devices, then copy a film to compare them.
       </Intro>
       <div className="sx-devices" role="list">
         {DEVICES.map((d) => (
@@ -473,7 +461,6 @@ export function StorageLab() {
           </button>
         ))}
       </div>
-      <p className="sx-small">Choose up to three devices to put on the test bench.</p>
       <div className="sx-storage-grid">
         <section className="sx-card">
           <h3>Test bench: copy a {gb} GB film</h3>
@@ -505,29 +492,48 @@ export function StorageLab() {
         </section>
         <section className="sx-card">
           <h3>Characteristics</h3>
-          {chosen.map((d) => (
-            <div key={d.id} className="sx-ratings">
-              <strong>{d.name}</strong>
-              <p className="sx-small">{d.notes}</p>
+          <table className="sx-rate">
+            <thead>
+              <tr>
+                <td />
+                {chosen.map((d) => (
+                  <th key={d.id} scope="col">
+                    {d.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
               {CHARACTERISTICS.map((c) => (
-                <div key={c.id} className="sx-rating">
-                  <span title={c.question}>{c.label}</span>
-                  <span className="sx-dots" aria-label={`${c.label} ${d.rating[c.id]} out of 5`}>
-                    {Array.from({ length: 5 }, (_, k) => (
-                      <i key={k} className={k < d.rating[c.id] ? 'on' : ''} />
-                    ))}
-                  </span>
-                </div>
+                <tr key={c.id}>
+                  <th scope="row" title={c.question}>
+                    {c.label}
+                  </th>
+                  {chosen.map((d) => (
+                    <td key={d.id}>
+                      <span className="sx-dots" role="img" aria-label={`${c.label} ${d.rating[c.id]} out of 5`}>
+                        {Array.from({ length: 5 }, (_, k) => (
+                          <i key={k} className={k < d.rating[c.id] ? 'on' : ''} />
+                        ))}
+                      </span>
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </div>
+            </tbody>
+          </table>
+          {chosen.map((d) => (
+            <p key={d.id} className="sx-small">
+              <b>{d.name}:</b> {d.notes}
+            </p>
           ))}
         </section>
       </div>
-      <section className="sx-card">
-        <h3>
-          Compare all devices{' '}
+      <details className="sx-card sx-fold">
+        <summary>Compare all {DEVICES.length} devices</summary>
+        <div className="sx-row">
           <label className="sx-prop inline">
-            sorted by
+            Sort by
             <select value={sort} onChange={(e) => setSort(e.target.value as Characteristic)} aria-label="Sort by">
               {CHARACTERISTICS.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -536,7 +542,7 @@ export function StorageLab() {
               ))}
             </select>
           </label>
-        </h3>
+        </div>
         <table className="lx-table sx-compare">
           <thead>
             <tr>
@@ -564,12 +570,7 @@ export function StorageLab() {
           </tbody>
         </table>
         <p className="sx-small">Typical consumer figures, rounded. How each device works inside is not needed for J277.</p>
-      </section>
-      <p>
-        <Link className="lx-btn sm" to="/systemscraft/challenges/storage">
-          Recommend storage for customers
-        </Link>
-      </p>
+      </details>
     </SysShell>
   );
 }

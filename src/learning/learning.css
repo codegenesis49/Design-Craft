@@ -627,10 +627,10 @@ dialog::backdrop {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--border);
   color: var(--primary);
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 6px 14px;
   font-weight: 600;
   text-decoration: none;
 }

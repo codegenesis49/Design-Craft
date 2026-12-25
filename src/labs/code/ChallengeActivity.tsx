@@ -1,17 +1,14 @@
-// A CodeCraft Python challenge: short brief with read aloud, an example,
-// hints one at a time, the interactive editor, and the tests.
-import { useEffect, useState } from 'react';
-import { CheckCircle2, CircleDashed, Footprints, Lightbulb, Play, RotateCcw, Square, XCircle } from 'lucide-react';
-import '@fontsource/lexend/400.css';
-import '@fontsource/lexend/600.css';
-import { CheckPanel } from '../core/CheckPanel';
+// A CodeCraft Python challenge: the task along the top, code on the left,
+// output and results on the right.
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import type { ActivityDefinition, FeedbackPolicy, MarkResult, Mode } from '../core/activity';
-import { ReadAloud } from '../../examprep/ui/Reading';
 import { CodeEditor } from './CodeEditor';
-import { InteractiveConsole, StepPanel, useInteractiveRun, useStepper } from './PythonIDE';
-import { preload, runPython, type PyResult } from './runtime';
-import { testConfig, testProblem, type Challenge, type ChallengeArtefact } from './challenges';
-import './codecraft.css';
+import { InteractiveConsole, RunButtons, StepPanel, useRunner } from './PythonIDE';
+import { runPython, type PyResult } from './runtime';
+import { CHALLENGES, testConfig, type Challenge, type ChallengeArtefact } from './challenges';
+import { Results, TaskBar } from './TaskBar';
 
 export function ChallengeActivity({
   challenge: c,
@@ -21,6 +18,7 @@ export function ChallengeActivity({
   mode,
   feedback,
   onCheck,
+  options,
 }: {
   challenge: Challenge;
   def: ActivityDefinition<ChallengeArtefact>;
@@ -29,130 +27,66 @@ export function ChallengeActivity({
   mode: Mode;
   feedback: FeedbackPolicy;
   onCheck?: (r: MarkResult) => void;
+  options?: ReactNode;
 }) {
-  const run = useInteractiveRun();
-  const stepper = useStepper();
-  const [hints, setHints] = useState(0);
-  const [resetting, setResetting] = useState(false);
-  useEffect(() => void preload(), []);
-  // A replay of old code would point at the wrong lines.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => stepper.close(), [a.code]);
+  const { run, stepper, runLine, errorLine } = useRunner(a.code);
+  const [checked, setChecked] = useState<{ code: string; result: MarkResult } | null>(null);
   const exam = mode === 'exam';
-  const fresh = a.ranCode === a.code;
-  const finished = !!run.result && !run.waiting && run.ranCode === a.code;
-  const runTests = async () => {
+  const next = CHALLENGES[CHALLENGES.indexOf(c) + 1];
+  const check = async () => {
     const runs: Record<string, PyResult> = {};
     for (const t of c.tests) runs[t.id] = await runPython(a.code, testConfig(t));
-    const next = { ...a, runs, ranCode: a.code };
-    onChange(next);
-    const r = def.mark(next);
-    onCheck?.(r);
-    return r;
+    const done = { ...a, runs, ranCode: a.code };
+    onChange(done);
+    const result = def.mark(done);
+    setChecked({ code: a.code, result });
+    onCheck?.(result);
   };
-  const showTests = feedback === 'full' || feedback === 'criteria';
   return (
-    <div className="cx-challenge">
-      <section className="cx-brief" aria-label="Challenge">
-        <header>
-          <small>{c.level}</small>
-          <h2>{c.title}</h2>
-          <ReadAloud text={c.brief.join(' ')} />
-        </header>
-        <ul className="cx-sentences">
-          {c.brief.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-        <h3>Example</h3>
-        <table className="cx-example">
-          <thead>
-            <tr>
-              <th>The user types</th>
-              <th>Your program prints</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>{c.example.inputs.map((x, i) => <div key={i}>{x}</div>)}</td>
-              <td>{c.example.output.map((x, i) => <div key={i}>{x}</div>)}</td>
-            </tr>
-          </tbody>
-        </table>
-        {!exam && (
-          <div className="cx-hints">
-            {c.hints.slice(0, hints).map((h, i) => (
-              <p key={i} className="cx-hint">
-                <Lightbulb size={18} aria-hidden="true" /> {h}
-              </p>
-            ))}
-            {hints < c.hints.length && (
-              <button type="button" className="cx-btn ghost" onClick={() => setHints(hints + 1)}>
-                <Lightbulb size={16} /> {hints ? 'Another hint' : 'Show a hint'}
-              </button>
-            )}
+    <>
+      <TaskBar
+        def={def}
+        brief={c.brief}
+        hints={exam ? [] : c.hints}
+        onCheck={check}
+        onRestart={() => {
+          onChange(def.initial());
+          run.clear();
+          stepper.close();
+          setChecked(null);
+        }}
+        options={options}
+      />
+      <div className="cx-work">
+        <section className="cx-pane">
+          <div className="cx-bar">
+            <strong>Your code</strong>
+            <RunButtons code={a.code} run={run} stepper={stepper} step={!exam} />
           </div>
-        )}
-        {showTests && (
-          <>
-            <h3>Tests</h3>
-            <ul className="cx-tests">
-              {c.tests.map((t) => {
-                const r = fresh ? a.runs[t.id] : undefined;
-                const p = r ? testProblem(t, r) : null;
-                return (
-                  <li key={t.id} className={!r ? '' : p ? 'fail' : 'ok'}>
-                    {!r ? <CircleDashed size={18} /> : p ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
-                    <div>
-                      <strong>{t.label}</strong>
-                      <span>Types: {t.inputs.join(', ')}</span>
-                      {r && p && feedback === 'full' && <span className="cx-why">{p}</span>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            {!fresh && Object.keys(a.runs).length > 0 && <p className="cx-note">You changed your code. Test it again.</p>}
-          </>
-        )}
-      </section>
-      <section className="cx-editor-wrap">
-        <div className="cx-bar">
-          <strong>main.py</strong>
-          <button type="button" className="cx-btn" onClick={() => { stepper.close(); void run.start(a.code); }} disabled={run.busy}>
-            <Play size={16} /> {run.busy ? 'Running…' : 'Run'}
-          </button>
-          {run.waiting && (
-            <button type="button" className="cx-btn ghost" onClick={run.stop}>
-              <Square size={14} /> Stop
-            </button>
-          )}
-          {!exam && (
-            <button type="button" className="cx-btn ghost" disabled={!finished || stepper.busy} onClick={() => stepper.load(a.code, run.inputs)} title={finished ? '' : 'Run the program to the end first'}>
-              <Footprints size={16} /> Step through
-            </button>
-          )}
-          {resetting ? (
-            <span className="cx-confirm">
-              Lose your code?
-              <button type="button" className="cx-btn danger" onClick={() => { onChange({ code: c.starter, runs: {}, ranCode: null }); run.clear(); stepper.close(); setResetting(false); }}>
-                Yes, start again
-              </button>
-              <button type="button" className="cx-btn ghost" onClick={() => setResetting(false)}>
-                No
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="cx-btn ghost" onClick={() => setResetting(true)}>
-              <RotateCcw size={16} /> Start again
-            </button>
-          )}
-        </div>
-        <CodeEditor value={a.code} onChange={(code) => onChange({ ...a, code })} label="Python code" runLine={stepper.at?.line ?? null} errorLine={run.ranCode === a.code ? run.result?.error?.line ?? null : null} complete={!exam} />
-        <InteractiveConsole run={run} />
-        <StepPanel stepper={stepper} code={a.code} />
-      </section>
-      <CheckPanel def={def} mode={mode} feedback={feedback} check={runTests} submitLabel="Test my code" />
-    </div>
+          <CodeEditor value={a.code} onChange={(code) => onChange({ ...a, code })} label="Python code" runLine={runLine} errorLine={errorLine} complete={!exam} />
+        </section>
+        <section className="cx-pane">
+          <div className="cx-bar">
+            <strong>Output</strong>
+          </div>
+          <InteractiveConsole run={run} />
+          <StepPanel stepper={stepper} code={a.code} />
+          <p className="cx-example">
+            <b>Example.</b> If the user types <code>{c.example.inputs.join(', ')}</code>, your program prints <code>{c.example.output.join(', ')}</code>
+          </p>
+          <Results def={def} result={checked?.code === a.code ? checked.result : null} feedback={feedback}>
+            {next ? (
+              <Link className="cx-btn" to={`/codecraft/challenge/${next.slug}`}>
+                Next: {next.title} <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <Link className="cx-btn" to="/codecraft/challenges">
+                All challenges <ArrowRight size={16} />
+              </Link>
+            )}
+          </Results>
+        </section>
+      </div>
+    </>
   );
 }

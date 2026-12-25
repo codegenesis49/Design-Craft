@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight,
   ClipboardList,
-  History,
   LogIn,
   PenLine,
 } from 'lucide-react';
@@ -57,10 +55,6 @@ export default function WhiteboardLanding() {
   return (
     <div className="wb-landing">
       <section className="wb-hero">
-        <span className="wb-hero-mark" aria-hidden>
-          <PenLine size={30} />
-        </span>
-        <div className="overline">Think · Respond · Discuss · Improve</div>
         <h1>Digital Whiteboard</h1>
         <p>
           Ask questions, collect live responses and check every pupil&apos;s
@@ -69,10 +63,10 @@ export default function WhiteboardLanding() {
         <div className="wb-hero-actions">
           {isTeacher ? (
             <Link className="wb-hero-btn create" to="/teacher/whiteboard">
-              <PenLine size={26} />
+              <PenLine size={22} />
               <span>
-                <strong>Create Whiteboard</strong>
-                <small>Manage your sessions</small>
+                <strong>Create whiteboard</strong>
+                <small>Start a new one or open a past one</small>
               </span>
             </Link>
           ) : (
@@ -82,17 +76,17 @@ export default function WhiteboardLanding() {
               onClick={() => void startHost()}
               disabled={busy || !client}
             >
-              <PenLine size={26} />
+              <PenLine size={22} />
               <span>
-                <strong>{busy ? 'Creating…' : 'Create Whiteboard'}</strong>
-                <small>Host a temporary session as a guest</small>
+                <strong>{busy ? 'Creating…' : 'Create whiteboard'}</strong>
+                <small>Run one now, no account needed</small>
               </span>
             </button>
           )}
           <Link className="wb-hero-btn join" to="/whiteboard/join">
-            <LogIn size={26} />
+            <LogIn size={22} />
             <span>
-              <strong>Join Whiteboard</strong>
+              <strong>Join whiteboard</strong>
               <small>Enter the code from your teacher</small>
             </span>
           </Link>
@@ -101,19 +95,13 @@ export default function WhiteboardLanding() {
       </section>
       {isTeacher && (
         <section className="wb-landing-teacher">
-          <div className="section-heading">
-            <h2>My Whiteboards</h2>
-            <Link to="/teacher/whiteboard">
-              All sessions and reports <ArrowRight size={16} />
-            </Link>
-          </div>
+          <h2>Recent whiteboards</h2>
           {recent.length === 0 ? (
             <p>No sessions yet.</p>
           ) : (
             <ul className="wb-recent">
               {recent.map((s) => (
                 <li key={s.id}>
-                  <History size={16} />
                   <strong>{s.title}</strong>
                   <span className="wb-muted">
                     {timeAgo(s.created_at)} · {s.participants} pupils
@@ -131,29 +119,25 @@ export default function WhiteboardLanding() {
               ))}
             </ul>
           )}
-          <p className="wb-muted">
-            Question bank, saved question sets and class reports arrive in later
-            phases.
-          </p>
         </section>
       )}
       <section className="wb-how">
         <h2>How it works</h2>
         <ol>
           <li>
-            <strong>Question.</strong> Ask out loud with a blank board, or
+            <strong>Question</strong> Ask out loud with a blank board, or
             publish a typed question.
           </li>
           <li>
-            <strong>Think and respond.</strong> Every pupil writes on their own
-            board and selects Show My Answer.
+            <strong>Think and respond</strong> Every pupil writes on their own
+            board and selects Show my answer.
           </li>
           <li>
-            <strong>Inspect and probe.</strong> See every answer at once, give
+            <strong>Inspect and probe</strong> See every answer at once, give
             private feedback and send follow-up questions.
           </li>
           <li>
-            <strong>Explain and improve.</strong> Reveal the model answer, ask
+            <strong>Explain and improve</strong> Reveal the model answer, ask
             for a revised answer and compare it with the first.
           </li>
         </ol>

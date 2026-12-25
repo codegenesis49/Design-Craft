@@ -12,7 +12,7 @@ ITCraft Live) are unchanged apart from two new tiles in the lab catalogue.
 | `/systemscraft` | SystemsCraft computer systems lab (see `docs/systemscraft.md`) |
 | `/systemscraft/logic` | LogicCraft hub, free-build editor (`/sandbox`) and 5 scenarios |
 | `/systemscraft/embedded/thermostat` | Embedded Systems Lab: smart thermostat |
-| `/codecraft` | CodeCraft hub, traffic light activities, Python console |
+| `/codecraft` | CodeCraft home. `/learn/:slug` lessons, `/challenges`, `/challenge/:slug`, `/traffic/:slug`, `/python` editor |
 | `/emerging/iot/greenhouse` | IoT Lab: connected greenhouse |
 | `/studio` | Teaching Studio: classes, assignment builder, progress |
 | `/assignment/:id` | Pupil view of an assignment |
@@ -32,7 +32,7 @@ src/labs/core/        shared, pure TypeScript (no DOM)
   CheckPanel.tsx      brief, requirements, criteria and feedback, shared by every lab
   Chart.tsx, playback.ts
 src/labs/logic/       LogicCraft: component library, equivalence marking, editor, scenes
-src/labs/code/        CodeCraft: Pyodide worker sandbox, junction API, traffic activities
+src/labs/code/        CodeCraft: Pyodide worker sandbox, lessons (lessons.ts), challenges, traffic activities
 src/labs/embedded/    Embedded Systems Lab: thermostat world, controller, activity
 src/labs/iot/         IoT Lab: greenhouse world, rule engine, activity
 src/labs/studio/      Teaching Studio: model, storage adapters, builder, progress, pupil view
@@ -159,7 +159,7 @@ or anonymous sign-in with CAPTCHA, see the security review), then set
   greenhouse, studio summaries, migration seed drift).
 * `node scripts/review/test-labs.mjs` (migration rules on PGlite).
 * UI journeys with the dev server on :4260 and `CHROME=...`:
-  `labs-logic.cjs`, `labs-code.cjs`, `labs-embedded.cjs`, `labs-iot.cjs`,
+  `labs-logic.cjs`, `labs-code.cjs`, `labs-learn.cjs`, `labs-embedded.cjs`, `labs-iot.cjs`,
   `labs-studio.cjs`, `labs-gallery.cjs`.
 * Regenerate the activity seed after changing an activity:
   `npx vite-node scripts/labs/seed.ts` (bump the activity version first).

@@ -157,7 +157,7 @@ function JoinForm({
   return (
     <main className="wb-join">
       <form className="wb-card" onSubmit={submit} noValidate>
-        <h1>Join Whiteboard</h1>
+        <h1>Join whiteboard</h1>
         <p>Enter the code on your teacher&apos;s screen.</p>
         {notice && (
           <p className="wb-note" role="status">
@@ -317,7 +317,7 @@ function Board({
         ) : (
           <>
             <EyeOff size={15} /> Your board is saved as you type. Your teacher
-            sees your answer when you select Show My Answer.
+            sees your answer when you select Show my answer.
           </>
         )}{' '}
         Your teacher may show your board to the class without your name.
@@ -541,68 +541,68 @@ function TextBoard({
           </div>
         )}
       </div>
-      <div className="wb-board-tools">
-        <button
-          className="wb-btn"
-          disabled={!editable || !history.length}
-          onClick={() => {
-            setText(history[history.length - 1] ?? '');
-            setHistory((h) => h.slice(0, -1));
-          }}
-        >
-          <Undo2 size={16} /> Undo
-        </button>
-        <button
-          className="wb-btn"
-          disabled={!editable || !text}
-          onClick={() => change('')}
-        >
-          Clear
-        </button>
-        <button
-          className={'wb-btn' + (mono ? ' on' : '')}
-          aria-pressed={mono}
-          onClick={() => setMono(!mono)}
-          title="Code formatting"
-        >
-          <Code2 size={16} /> Code
-        </button>
-        <span className="wb-size">
+      {!submitted && (
+        <div className="wb-board-tools">
           <button
-            className="wb-btn icon"
-            aria-label="Smaller text"
-            onClick={() => setSize(Math.max(16, size - 3))}
+            className="wb-btn"
+            disabled={!editable || !history.length}
+            onClick={() => {
+              setText(history[history.length - 1] ?? '');
+              setHistory((h) => h.slice(0, -1));
+            }}
           >
-            <Minus size={16} />
+            <Undo2 size={16} /> Undo
           </button>
           <button
-            className="wb-btn icon"
-            aria-label="Larger text"
-            onClick={() => setSize(Math.min(44, size + 3))}
+            className="wb-btn"
+            disabled={!editable || !text}
+            onClick={() => change('')}
           >
-            <Plus size={16} />
+            Clear
           </button>
-        </span>
-        <span className="wb-save" role="status">
-          {editable &&
-            (saveState === 'saving'
-              ? 'Saving…'
-              : saveState === 'saved'
-                ? 'Saved'
-                : saveState === 'error'
-                  ? 'Not saved yet. Retrying when you type.'
-                  : '')}
-        </span>
-        {!submitted && (
+          <button
+            className={'wb-btn' + (mono ? ' on' : '')}
+            aria-pressed={mono}
+            onClick={() => setMono(!mono)}
+            title="Code formatting"
+          >
+            <Code2 size={16} /> Code
+          </button>
+          <span className="wb-size">
+            <button
+              className="wb-btn icon"
+              aria-label="Smaller text"
+              onClick={() => setSize(Math.max(16, size - 3))}
+            >
+              <Minus size={16} />
+            </button>
+            <button
+              className="wb-btn icon"
+              aria-label="Larger text"
+              onClick={() => setSize(Math.min(44, size + 3))}
+            >
+              <Plus size={16} />
+            </button>
+          </span>
+          <span className="wb-save" role="status">
+            {editable &&
+              (saveState === 'saving'
+                ? 'Saving…'
+                : saveState === 'saved'
+                  ? 'Saved'
+                  : saveState === 'error'
+                    ? 'Not saved yet. Retrying when you type.'
+                    : '')}
+          </span>
           <button
             className="wb-btn primary big"
             disabled={!editable || sending}
             onClick={() => void submit()}
           >
-            {sending ? 'Sending…' : 'Show My Answer'}
+            {sending ? 'Sending…' : 'Show my answer'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {message && (
         <p className="wb-error" role="alert">
           {message}
@@ -640,7 +640,7 @@ function TextBoard({
 }
 
 // Multiple choice: one tile per option. The choice is saved as a draft (so
-// a live teacher sees it) and sent with Show My Answer. After the reveal the
+// a live teacher sees it) and sent with Show my answer. After the reveal the
 // pupil sees whether they were right and the teacher's explanation for the
 // option they picked.
 function ChoiceBoard({
@@ -734,7 +734,7 @@ function ChoiceBoard({
             disabled={!editable || sending || choice == null}
             onClick={() => void submit()}
           >
-            {sending ? 'Sending…' : 'Show My Answer'}
+            {sending ? 'Sending…' : 'Show my answer'}
           </button>
         )}
       </div>

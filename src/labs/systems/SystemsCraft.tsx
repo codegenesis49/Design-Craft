@@ -1,10 +1,9 @@
 // SystemsCraft: interactive computer systems laboratory (J277 1.1, 1.2, 1.5).
 import { useMemo, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
 import { allActivities, type Mode } from '../core/activity';
 import { useArtefact, useProgress } from '../core/store';
-import { objectiveLabel } from '../core/curriculum';
 import { HomeComputer, type HotspotId } from './art';
 import { BuilderWorkspace } from './Builder';
 import { CpuWorkspace, useProgramCells } from './CpuLab';
@@ -13,8 +12,8 @@ import { OsLab, UtilityLab } from './SoftwareLabs';
 import { TroubleshootLab } from './Troubleshoot';
 import { SYSTEMS_RENDERERS } from './ActivityViews';
 import { EMBEDDED_CLASSIFY, SYSTEMS_ACTIVITIES } from './activities';
-import { BRIEFS, exampleBuild, type Build } from './builder';
-import { LEVELS, LevelProvider, Intro, SECTIONS, SysShell, readRecent, useLevel, useRecordVisit, type Level } from './common';
+import { exampleBuild, type Build } from './builder';
+import { ChallengeLink, LevelPicker, LevelProvider, Intro, SECTION_GROUPS, SysShell, readRecent, useLevel, useRecordVisit, type Level } from './common';
 import { PROGRAMS } from './cpu';
 
 const HOTSPOTS: Record<HotspotId, { to: string; label: string; text: string }> = {
@@ -49,128 +48,95 @@ const ALL = [...SYSTEMS_ACTIVITIES, EMBEDDED_CLASSIFY.def];
 
 function Home() {
   const nav = useNavigate();
-  const { level, setLevel } = useLevel();
+  const { level } = useLevel();
   const { progress } = useProgress();
   const [hover, setHover] = useState<HotspotId | undefined>();
-  const recent = readRecent();
+  const last = readRecent()[0];
   const passed = ALL.filter((a) => progress[a.id]?.passed).length;
-  const recommended = ALL.filter((a) => !progress[a.id]?.passed && ORDER.indexOf(LEVEL_FOR[a.id] ?? 'core') <= ORDER.indexOf(level)).slice(0, 3);
+  const next = ALL.find((a) => !progress[a.id]?.passed && ORDER.indexOf(LEVEL_FOR[a.id] ?? 'core') <= ORDER.indexOf(level));
   const h = hover ? HOTSPOTS[hover] : null;
   return (
     <SysShell title="Computer systems laboratory">
-      <div className="sx-home">
-        <section className="sx-hero">
-          <div className="sx-hero-text">
-            <h1>SystemsCraft</h1>
-            <p>Explore how a computer works inside. Click any part of the computer to open its lab.</p>
-            <div className={`sx-hover-card${h ? ' on' : ''}`} aria-live="polite">
-              {h ? (
-                <>
-                  <strong>{h.label}</strong>
-                  <span>{h.text}</span>
-                </>
-              ) : (
-                <span>Point at the processor, RAM, drives, monitor or thermostat.</span>
-              )}
-            </div>
-            <div className="sx-levels" role="radiogroup" aria-label="Learning level">
-              {LEVELS.map((l) => (
-                <button key={l.id} role="radio" aria-checked={level === l.id} className={level === l.id ? 'on' : ''} onClick={() => setLevel(l.id)} title={l.detail}>
-                  {l.label}
-                </button>
-              ))}
-            </div>
-            <p className="sx-small">{LEVELS.find((l) => l.id === level)!.detail}</p>
+      <section className="sx-hero">
+        <div className="sx-hero-text">
+          <h1>How does a computer work?</h1>
+          <p className="sx-hover" aria-live="polite">
+            {h ? (
+              <>
+                <strong>{h.label}.</strong> {h.text}
+              </>
+            ) : (
+              'Click any part of the picture to open its lab, or choose one below.'
+            )}
+          </p>
+          <LevelPicker />
+          <div className="sx-next">
+            {next ? (
+              <Link className="lx-btn primary" to={next.route}>
+                Next challenge: {next.title} <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <p>You have done every challenge at this level.</p>
+            )}
+            <span className="sx-small">
+              {passed} of {ALL.length} challenges done
+            </span>
+            {last && last.path !== next?.route && (
+              <Link className="sx-last" to={last.path}>
+                Go back to {last.title}
+              </Link>
+            )}
           </div>
-          <div className="sx-hero-art">
-            <HomeComputer active={hover} onHover={setHover} onPick={(id) => nav(HOTSPOTS[id].to)} />
-          </div>
-        </section>
-        <div className="sx-home-cols">
-          <section className="sx-card">
-            <h2>Laboratories</h2>
-            <ul className="sx-sections">
-              {SECTIONS.map((s) => (
-                <li key={s.to}>
-                  <Link to={s.to}>
+        </div>
+        <HomeComputer active={hover} onHover={setHover} onPick={(id) => nav(HOTSPOTS[id].to)} />
+      </section>
+      {SECTION_GROUPS.map((g) => (
+        <section key={g.title}>
+          <h2 className="sx-h">{g.title}</h2>
+          <ul className={`sx-tiles${g.items.length === 4 ? ' four' : ''}`}>
+            {g.items.map((s) => (
+              <li key={s.to}>
+                <Link to={s.to}>
+                  <span className="sx-tile-icon" aria-hidden="true">
+                    <s.icon size={20} />
+                  </span>
+                  <span>
                     <strong>{s.label}</strong>
-                    <span>{s.blurb}</span>
-                    <small>{s.spec}</small>
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link to="/systemscraft/logic">
-                  <strong>LogicCraft</strong>
-                  <span>Logic gates and circuits.</span>
-                  <small>J277 2.4</small>
+                    <small>{s.blurb}</small>
+                  </span>
                 </Link>
               </li>
-            </ul>
-          </section>
-          <section className="sx-card">
-            <h2>Your progress</h2>
-            <div className="sx-progress">
-              <div className="sx-ring" style={{ ['--p' as string]: `${(passed / ALL.length) * 100}%` }}>
-                <span>
-                  {passed}/{ALL.length}
-                </span>
-              </div>
-              <p>challenges completed</p>
-            </div>
-            <h3>Recommended next</h3>
-            <ul className="sx-recs">
-              {recommended.map((a) => (
-                <li key={a.id}>
-                  <Link to={a.route}>
-                    {progress[a.id] ? <Circle size={14} /> : <ArrowRight size={14} />} {a.title}
-                    <small>
-                      {a.estimatedMinutes} min · {objectiveLabel(a.objectives[0])}
-                    </small>
-                  </Link>
-                </li>
-              ))}
-              {!recommended.length && <li>All challenges at this level are done. Try the next level.</li>}
-            </ul>
-            <h3>Recently opened</h3>
-            <ul className="sx-recent">
-              {recent.length === 0 && <li className="muted">Nothing yet.</li>}
-              {recent.map((r) => (
-                <li key={r.path}>
-                  <Link to={r.path}>
-                    <Clock size={13} /> {r.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </div>
+            ))}
+          </ul>
+        </section>
+      ))}
     </SysShell>
   );
 }
 
 function BuilderPage() {
   useRecordVisit('/systemscraft/builder', 'Computer Builder');
+  const { level } = useLevel();
   const [build, setBuild] = useArtefact<Build>('systems.builder.free', () => ({}));
   return (
     <SysShell title="Computer Builder" wide>
-      <Intro title="Computer Builder" spec="KS3 · J277 1.1–1.2">
-        Drag components into the case, connect the peripherals and press the power button. If something is missing, the computer will tell you what is wrong.
+      <Intro
+        title="Computer Builder"
+        spec="KS3 · J277 1.1–1.2"
+        actions={
+          <>
+            <button className="lx-btn sm" onClick={() => setBuild({})}>
+              Empty the case
+            </button>
+            <button className="lx-btn sm" onClick={() => setBuild(exampleBuild())}>
+              Show a finished computer
+            </button>
+            <ChallengeLink to={`/systemscraft/challenges/build-${level === 'challenge' ? 'video' : 'office'}`} />
+          </>
+        }
+      >
+        Drag parts into the case, then switch the computer on. It will tell you if something is missing.
       </Intro>
-      <div className="sx-row">
-        <button className="lx-btn sm" onClick={() => setBuild({})}>
-          Empty the case
-        </button>
-        <button className="lx-btn sm" onClick={() => setBuild(exampleBuild())}>
-          Load a working computer
-        </button>
-        {BRIEFS.map((b) => (
-          <Link key={b.id} className="lx-btn sm ghost" to={`/systemscraft/challenges/build-${b.id}`}>
-            Challenge: {b.title}
-          </Link>
-        ))}
-      </div>
       <BuilderWorkspace build={build} onChange={setBuild} />
     </SysShell>
   );
@@ -181,10 +147,8 @@ function CpuPage({ fde }: { fde?: boolean }) {
   const { cells, inputs, load } = useProgramCells('add');
   return (
     <SysShell title={fde ? 'Fetch–Decode–Execute' : 'CPU Lab'} wide>
-      <Intro title={fde ? 'Fetch–Decode–Execute simulator' : 'CPU Lab'} spec="J277 1.1.1">
-        {fde
-          ? 'Watch the processor fetch each instruction from memory, decode it in the control unit and execute it. Step backwards and forwards, or turn on "Predict the next step" to test yourself.'
-          : 'This is a Von Neumann processor: instructions and data share one memory. Click any part of the diagram to find out what it does, then press Play to watch a program calculate 7 + 5.'}
+      <Intro title={fde ? 'Fetch–Decode–Execute simulator' : 'CPU Lab'} spec="J277 1.1.1" actions={<ChallengeLink to={`/systemscraft/challenges/${fde ? 'fde-predict' : 'program-sum'}`} />}>
+        {fde ? 'Press Step to fetch, decode and execute each instruction. This program works out 7 + 5.' : 'Click any part of the processor to find out what it does. Press Play to see it work out 7 + 5.'}
       </Intro>
       <CpuWorkspace cells={cells} inputs={inputs} programPicker onProgram={load} initialPart={fde ? undefined : 'cu'} />
     </SysShell>
@@ -199,8 +163,8 @@ function SandboxPage() {
   const [build, setBuild] = useArtefact<Build>('systems.builder.free', () => ({}));
   return (
     <SysShell title="Sandbox" wide>
-      <Intro title="Sandbox" spec="Free experimentation">
-        Write your own machine code programs or build any computer you like. Nothing is marked here.
+      <Intro title="Sandbox">
+        Write your own programs or build any computer you like. Nothing is marked here.
       </Intro>
       <div className="sx-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'cpu'} onClick={() => setTab('cpu')}>
@@ -216,11 +180,24 @@ function SandboxPage() {
             <button className="lx-btn sm" onClick={() => setCells({})}>
               Clear memory
             </button>
-            {PROGRAMS.map((p) => (
-              <button key={p.id} className="lx-btn sm ghost" onClick={() => (setCells({ ...p.cells }), p.inputs && setInputs(p.inputs))}>
-                Load: {p.title}
-              </button>
-            ))}
+            <select
+              aria-label="Load a program"
+              value=""
+              onChange={(e) => {
+                const p = PROGRAMS.find((x) => x.id === e.target.value)!;
+                setCells({ ...p.cells });
+                if (p.inputs) setInputs(p.inputs);
+              }}
+            >
+              <option value="" disabled>
+                Load a program…
+              </option>
+              {PROGRAMS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
           </div>
           <CpuWorkspace cells={cells} onCellsChange={setCells} inputs={inputs} onInputsChange={setInputs} editable />
         </>
@@ -237,40 +214,30 @@ function ChallengesPage() {
   const { level } = useLevel();
   return (
     <SysShell title="Challenges">
-      <Intro title="Challenges" spec="Practical assessment">
-        Marked tasks for every lab. Each one checks your work against clear criteria and links to the J277 specification. Your teacher can also set them in the Teaching Studio.
+      <Intro title="Challenges" actions={<LevelPicker />}>
+        Pick a task, have a go, then press Check my work.
       </Intro>
-      {ORDER.map((l) => (
-        <section key={l} className={`sx-card sx-chal-group${l === level ? ' current' : ''}`}>
-          <h2>{LEVELS.find((x) => x.id === l)!.label}</h2>
-          <ul className="sx-chal-list">
-            {ALL.filter((a) => (LEVEL_FOR[a.id] ?? 'core') === l).map((a) => {
-              const p = progress[a.id];
-              return (
-                <li key={a.id}>
-                  <Link to={a.route}>
-                    {p?.passed ? <CheckCircle2 size={18} className="ok" /> : <Circle size={18} />}
-                    <span>
-                      <strong>{a.title}</strong>
-                      <small>{a.summary}</small>
-                    </span>
-                    <span className="sx-chal-meta">
-                      {a.objectives.slice(0, 2).map((o) => (
-                        <span key={o} className="lx-chip">
-                          {objectiveLabel(o)}
-                        </span>
-                      ))}
-                      <small>
-                        {a.estimatedMinutes} min{p ? ` · best ${p.best}/${p.max}` : ''}
-                      </small>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      <section className="sx-card">
+        <ul className="sx-chal-list">
+          {ALL.filter((a) => (LEVEL_FOR[a.id] ?? 'core') === level).map((a) => {
+            const p = progress[a.id];
+            return (
+              <li key={a.id}>
+                <Link to={a.route}>
+                  {p?.passed ? <CheckCircle2 size={18} className="ok" /> : <Circle size={18} />}
+                  <span>
+                    <strong>{a.title}</strong>
+                    <small>{a.summary}</small>
+                  </span>
+                  <small className="sx-chal-meta">
+                    {p ? `Best ${p.best}/${p.max}` : `${a.estimatedMinutes} min`}
+                  </small>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </SysShell>
   );
 }
@@ -282,7 +249,7 @@ function ChallengePage() {
   return <ChallengeRunner key={def.id} id={def.id} />;
 }
 
-export function ChallengeRunner({ id, back }: { id: string; back?: string }) {
+function ChallengeRunner({ id }: { id: string }) {
   const def = allActivities().find((a) => a.id === id)!;
   useRecordVisit(def.route, def.title);
   const [artefact, setArtefact] = useArtefact<any>(def.id, def.initial);
@@ -290,24 +257,23 @@ export function ChallengeRunner({ id, back }: { id: string; back?: string }) {
   const { record } = useProgress();
   const wide = ['systems.build-office', 'systems.build-video', 'systems.fde-predict', 'systems.program-sum', 'systems.program-triple'].includes(def.id);
   return (
-    <SysShell title={def.title} wide={wide}>
-      <div className="lx-modebar sx-modebar">
-        <Link to={back ?? '/systemscraft/challenges'}>← All challenges</Link>
-        <label>
-          View as{' '}
-          <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
-            <option value="guided">Guided practice</option>
-            <option value="independent">Independent practice</option>
-            <option value="exam">Exam conditions</option>
-          </select>
-        </label>
-      </div>
+    <SysShell title={def.title} wide={wide} back="/systemscraft/challenges">
       {SYSTEMS_RENDERERS[def.id]({
         artefact,
         onChange: setArtefact,
         mode,
         feedback: mode === 'guided' ? 'full' : mode === 'independent' ? 'criteria' : 'score',
         onCheck: (r) => record(def.id, r),
+        extra: (
+          <label>
+            Feedback{' '}
+            <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+              <option value="guided">Guided: feedback and hints</option>
+              <option value="independent">Independent: feedback only</option>
+              <option value="exam">Exam: score only</option>
+            </select>
+          </label>
+        ),
       })}
     </SysShell>
   );

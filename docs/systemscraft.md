@@ -11,7 +11,7 @@ Checked against the OCR J277 specification, version 3.1 (May 2026).
 
 | Section | Route | J277 | Notes |
 | --- | --- | --- | --- |
-| Homepage | `/systemscraft` | | Clickable illustrated computer, level, progress, recent, recommended |
+| Homepage | `/systemscraft` | | Clickable illustrated computer, level, next challenge, ten lab tiles |
 | Computer Builder | `/systemscraft/builder` | KS3, 1.1, 1.2 | Drag and drop, inspector, boot sequence, diagnostics |
 | CPU Lab | `/systemscraft/cpu` | 1.1.1 | Clickable CU, ALU, cache, PC, MAR, MDR, ACC |
 | Fetch–Decode–Execute | `/systemscraft/fde` | 1.1.1 | Micro-step simulator, predict mode |
@@ -46,6 +46,19 @@ KS3 Explorer, GCSE Core, GCSE Challenge (stored in
 `itcraft.systems.level.v1`). The level changes wording of part
 explanations, hides binary at KS3, shows enrichment notes at Challenge, the
 fault tickets offered and the recommended challenges.
+
+## Page layout
+
+Kept deliberately plain, in line with the simplified LogicCraft:
+
+* `SysShell` has three links (Labs, Challenges, Sandbox). The ten labs are
+  listed once, in `SECTION_GROUPS` (`common.tsx`), and shown on the homepage.
+* Every lab starts with `Intro`: one instruction and one challenge button.
+* Every marked activity starts with `TaskBar`: the task, one Check button and
+  the result. Requirements, criteria, objectives and the feedback setting are
+  under Details.
+* Controls that are not needed all the time go in `More`; reference text goes
+  in a `details.sx-fold`.
 
 ## Educational CPU (`cpu.ts`)
 

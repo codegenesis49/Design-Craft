@@ -1474,6 +1474,16 @@ export default function NetworkCraft() {
                   '🕵️ Operation Shadow Watch',
                   'Spyware investigation (preview).',
                 ],
+                [
+                  'dos',
+                  '🚦 Operation Traffic Jam',
+                  'DoS and DDoS attacks on a web server, and what a firewall can stop.',
+                ],
+                [
+                  'malware',
+                  '🧪 Malware Lab',
+                  'Compare a virus, a worm, a Trojan horse and ransomware.',
+                ],
               ].map(([file, title, text]) => (
                 <a
                   className="nc-card"

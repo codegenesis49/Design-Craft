@@ -33,7 +33,7 @@ export const WORKLOADS: Workload[] = [
 ];
 
 export const CPU_RANGE = {
-  clock: [1.6, 2.0, 2.4, 2.8, 3.2, 3.6, 4.0, 4.5, 5.0],
+  clock: [1.6, 2.0, 2.4, 2.8, 3.0, 3.2, 3.6, 4.0, 4.5, 5.0],
   cores: [1, 2, 4, 6, 8, 12, 16],
   cache: [2, 4, 8, 16, 32, 64],
 };

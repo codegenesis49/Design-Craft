@@ -8,7 +8,6 @@ import {
   Copy,
   Eye,
   EyeOff,
-  Link2,
   Lock,
   LockOpen,
   MessageCircleQuestion,
@@ -113,9 +112,8 @@ export default function WhiteboardHost({
   const [layout, setLayout] = useState<Layout>(
     () => (localStorage.getItem('itcraft.wb.layout') as Layout) || 'auto',
   );
-  const [compact, setCompact] = useState(
-    () => localStorage.getItem('itcraft.wb.compact') !== 'false',
-  );
+  // Three or four columns leave room for longer answers on each board.
+  const compact = layout !== '3' && layout !== '4';
   const [dialog, setDialog] = useState<
     '' | 'qr' | 'settings' | 'questions' | 'extension'
   >('');
@@ -147,7 +145,7 @@ export default function WhiteboardHost({
           <p role="status">{error || 'Loading the whiteboard…'}</p>
           {error && (
             <Link to={guestHost ? '/whiteboard' : base}>
-              Back to My Whiteboards
+              Back to My whiteboards
             </Link>
           )}
         </main>
@@ -185,7 +183,7 @@ export default function WhiteboardHost({
   const person = participants.find((p) => p.id === selected) ?? null;
   const cols =
     layout === 'auto'
-      ? `repeat(auto-fill, minmax(${compact ? 190 : 260}px, 1fr))`
+      ? `repeat(auto-fill, minmax(190px, 1fr))`
       : `repeat(${layout}, minmax(0, 1fr))`;
   const hasKey =
     !!round?.question &&
@@ -229,46 +227,13 @@ export default function WhiteboardHost({
           )}
         </div>
         <div className="wb-code" aria-label="Join code">
-          <small>Join code</small>
+          <small>{session.join_locked ? 'Joining closed' : 'Join code'}</small>
           <strong>{ended ? '—' : formatCode(session.code)}</strong>
         </div>
         {!ended && (
           <div className="wb-top-actions">
-            <button
-              className="wb-btn icon"
-              title="Copy code"
-              aria-label="Copy code"
-              onClick={async () =>
-                setNotice(
-                  (await copyText(session.code))
-                    ? 'Code copied.'
-                    : 'Copy failed. Read the code from the screen.',
-                )
-              }
-            >
-              <Copy size={17} />
-            </button>
-            <button
-              className="wb-btn icon"
-              title="Copy joining link"
-              aria-label="Copy joining link"
-              onClick={async () =>
-                setNotice(
-                  (await copyText(joinLink(session.code)))
-                    ? 'Joining link copied.'
-                    : 'Copy failed.',
-                )
-              }
-            >
-              <Link2 size={17} />
-            </button>
-            <button
-              className="wb-btn icon"
-              title="QR code and join instructions"
-              aria-label="Show QR code and join instructions"
-              onClick={() => setDialog('qr')}
-            >
-              <QrIcon size={17} />
+            <button className="wb-btn" onClick={() => setDialog('qr')}>
+              <QrIcon size={17} /> Invite pupils
             </button>
           </div>
         )}
@@ -284,36 +249,8 @@ export default function WhiteboardHost({
           <span>
             <strong>{active.length}</strong> pupils ({connected} online)
           </span>
-          {round && (
-            <span>
-              {round.question ? 'Question' : 'Board'}{' '}
-              <strong>{round.number}</strong>
-            </span>
-          )}
         </div>
         <div className="wb-top-actions">
-          {!ended && (
-            <button
-              className={'wb-btn' + (session.join_locked ? ' on' : '')}
-              onClick={() =>
-                act(
-                  'update_session',
-                  { join_locked: !session.join_locked },
-                  session.join_locked
-                    ? 'New pupils can join.'
-                    : 'Session locked: no new pupils can join.',
-                )
-              }
-              aria-pressed={session.join_locked}
-            >
-              {session.join_locked ? (
-                <Lock size={16} />
-              ) : (
-                <LockOpen size={16} />
-              )}
-              {session.join_locked ? 'Session locked' : 'Lock session'}
-            </button>
-          )}
           <button
             className="wb-btn icon"
             title="Settings"
@@ -359,29 +296,29 @@ export default function WhiteboardHost({
               act('quick', {}, 'Blank boards sent. Ask your question out loud.')
             }
           >
-            <PenLine size={16} /> Quick Whiteboard
+            <PenLine size={16} /> Quick whiteboard
           </button>
           <button
             className="wb-btn primary"
             onClick={() => setDialog('questions')}
           >
-            <Plus size={16} /> New Question
+            <Plus size={16} /> New question
           </button>
-          {round && round.status !== 'locked' ? (
+          {round?.status !== 'locked' ? (
             <button
               className="wb-btn"
-              disabled={!!busy}
+              disabled={!!busy || !round}
               onClick={() => act('lock', {}, 'Boards locked.')}
             >
-              <Lock size={16} /> Lock Boards
+              <Lock size={16} /> Lock boards
             </button>
           ) : (
             <button
               className="wb-btn on"
-              disabled={!!busy || !round}
+              disabled={!!busy}
               onClick={() => act('unlock', {}, 'Boards unlocked.')}
             >
-              <LockOpen size={16} /> Unlock Boards
+              <LockOpen size={16} /> Unlock boards
             </button>
           )}
           {round?.responses_visible ? (
@@ -392,7 +329,7 @@ export default function WhiteboardHost({
                 act('hide', {}, 'Answers hidden from your screen.')
               }
             >
-              <EyeOff size={16} /> Hide Responses
+              <EyeOff size={16} /> Hide answers
             </button>
           ) : (
             <button
@@ -400,7 +337,7 @@ export default function WhiteboardHost({
               disabled={!!busy || !round}
               onClick={() => act('show', {}, '')}
             >
-              <Eye size={16} /> Show Responses
+              <Eye size={16} /> Show answers
             </button>
           )}
           <button
@@ -410,7 +347,7 @@ export default function WhiteboardHost({
             }
             title={
               !round?.question
-                ? 'Quick Whiteboard rounds have no model answer'
+                ? 'Quick whiteboard rounds have no model answer'
                 : !hasKey
                   ? 'This question has no model answer or explanation'
                   : ''
@@ -418,7 +355,7 @@ export default function WhiteboardHost({
             onClick={() => act('reveal', {}, 'Model answer sent to pupils.')}
           >
             <Sparkles size={16} />{' '}
-            {round?.answer_revealed ? 'Answer revealed' : 'Reveal Answer'}
+            {round?.answer_revealed ? 'Answer revealed' : 'Reveal answer'}
           </button>
           <button
             className="wb-btn"
@@ -431,7 +368,7 @@ export default function WhiteboardHost({
               )
             }
           >
-            <RotateCcw size={16} /> Clear Boards
+            <RotateCcw size={16} /> Clear boards
           </button>
           {round && (
             <TimerControls running={!!round.timer} busy={!!busy} act={act} />
@@ -446,20 +383,8 @@ export default function WhiteboardHost({
             }
             onClick={() => setDialog('extension')}
           >
-            <Trophy size={16} /> Extension challenge
+            <Trophy size={16} /> Extension
             {finishedInTime.length ? ` (${finishedInTime.length})` : ''}
-          </button>
-          <button
-            className="wb-btn"
-            disabled={!checked.size && !selected}
-            onClick={() => {
-              setPanel(true);
-              if (!checked.size && selected) setChecked(new Set([selected]));
-              document.getElementById('wb-followup')?.focus();
-            }}
-          >
-            <MessageCircleQuestion size={16} /> Ask Follow-up
-            {checked.size ? ` (${checked.size})` : ''}
           </button>
           <button
             className="wb-btn"
@@ -488,13 +413,13 @@ export default function WhiteboardHost({
                 {round
                   ? round.question
                     ? `Question ${round.number}`
-                    : `Quick Whiteboard · board ${round.number}`
+                    : `Quick whiteboard · board ${round.number}`
                   : 'No open round'}
                 {round?.status === 'locked' && (
                   <span className="wb-chip">Boards locked</span>
                 )}
                 {round && !round.responses_visible && (
-                  <span className="wb-chip">Answers hidden (Show Me)</span>
+                  <span className="wb-chip">Answers hidden</span>
                 )}
                 {round?.answer_revealed && (
                   <span className="wb-chip ok">Answer revealed</span>
@@ -628,15 +553,6 @@ export default function WhiteboardHost({
                 ))}
               </select>
             </label>
-            <button
-              className="wb-btn small"
-              onClick={() => {
-                setCompact(!compact);
-                localStorage.setItem('itcraft.wb.compact', String(!compact));
-              }}
-            >
-              {compact ? 'Expanded view' : 'Compact view'}
-            </button>
             {checked.size > 0 && (
               <>
                 <span>{checked.size} selected</span>
@@ -651,13 +567,13 @@ export default function WhiteboardHost({
             <button
               className="wb-btn small"
               onClick={() => setPanel(!panel)}
-              aria-label={panel ? 'Hide side panel' : 'Show side panel'}
             >
               {panel ? (
                 <PanelRightClose size={15} />
               ) : (
                 <PanelRightOpen size={15} />
-              )}
+              )}{' '}
+              {panel ? 'Hide panel' : 'Show panel'}
             </button>
           </div>
 
@@ -665,13 +581,10 @@ export default function WhiteboardHost({
             <section className="wb-empty">
               <h2>Waiting for pupils</h2>
               <p>
-                Pupils open ITCraft Lab, choose Digital Whiteboard, select Join
-                Whiteboard and enter <strong>{formatCode(session.code)}</strong>
-                .
+                Select <strong>Invite pupils</strong> to show the QR code, or
+                ask them to open Whiteboards on ITCraft Lab and enter{' '}
+                <strong>{formatCode(session.code)}</strong>.
               </p>
-              <button className="wb-btn" onClick={() => setDialog('qr')}>
-                Show join instructions
-              </button>
             </section>
           ) : (
             <div
@@ -731,6 +644,11 @@ export default function WhiteboardHost({
                 projected={projected}
                 act={act}
                 toggleProjected={toggleProjected}
+                askFollowup={
+                  checked.size
+                    ? undefined
+                    : () => setChecked(new Set([person.id]))
+                }
                 close={() => setSelected(null)}
                 ended={ended}
               />
@@ -738,8 +656,9 @@ export default function WhiteboardHost({
               <div className="wb-panel-empty">
                 <h2>Select a whiteboard</h2>
                 <p>
-                  Click a pupil&apos;s board to enlarge it, give private
-                  feedback, request a revision or ask a follow-up.
+                  Select a pupil&apos;s board to enlarge it and give private
+                  feedback. Tick several boards to send them a follow-up
+                  question.
                 </p>
               </div>
             )}
@@ -766,20 +685,24 @@ export default function WhiteboardHost({
       {dialog === 'qr' && (
         <Overlay close={() => setDialog('')} label="Join instructions">
           <div className="wb-join-instructions">
-            <h2>Join the whiteboard</h2>
+            <h2>Invite pupils</h2>
             <ol>
               <li>
                 Open <strong>ITCraft Lab</strong> and choose{' '}
-                <strong>Digital Whiteboard</strong>.
+                <strong>Whiteboards</strong>.
               </li>
               <li>
-                Select <strong>Join Whiteboard</strong>.
+                Select <strong>Join whiteboard</strong>.
               </li>
               <li>Enter the code and your name.</li>
             </ol>
             <div className="wb-big-code">{formatCode(session.code)}</div>
             <QrCode text={joinLink(session.code)} size={260} />
             <p className="wb-link-text">{joinLink(session.code)}</p>
+            <div className="wb-row">
+              <CopyButton label="Copy code" text={session.code} />
+              <CopyButton label="Copy link" text={joinLink(session.code)} />
+            </div>
           </div>
         </Overlay>
       )}
@@ -815,6 +738,20 @@ export default function WhiteboardHost({
         </Overlay>
       )}
     </div>
+  );
+}
+
+function CopyButton({ label, text }: { label: string; text: string }) {
+  const [status, setStatus] = useState(label);
+  return (
+    <button
+      className="wb-btn"
+      onClick={async () =>
+        setStatus((await copyText(text)) ? 'Copied' : 'Copy failed')
+      }
+    >
+      <Copy size={16} /> <span role="status">{status}</span>
+    </button>
   );
 }
 
@@ -898,7 +835,7 @@ function Frame({
           <span className="wb-frame-text">{r.content}</span>
         ) : r && r.status === 'submitted' && r.content == null ? (
           <span className="wb-hidden-text">
-            Hidden until you show responses
+            Hidden until you show answers
           </span>
         ) : r && r.length > 0 && r.content == null ? (
           <span className="wb-hidden-text">
@@ -943,6 +880,7 @@ function PupilPanel({
   projected,
   act,
   toggleProjected,
+  askFollowup,
   close,
   ended,
 }: {
@@ -953,6 +891,7 @@ function PupilPanel({
   projected: Set<string>;
   act: (a: string, p?: object, done?: string) => Promise<unknown>;
   toggleProjected: (id: string) => void;
+  askFollowup?: () => void;
   close: () => void;
   ended: boolean;
 }) {
@@ -975,7 +914,7 @@ function PupilPanel({
         </button>
       </header>
       <p className="wb-panel-q">
-        {round?.question?.text ?? 'Quick Whiteboard (spoken question)'}
+        {round?.question?.text ?? 'Quick whiteboard (spoken question)'}
       </p>
       {sorted.length === 0 && <p className="wb-muted">No answer yet.</p>}
       {sorted.map((r) => (
@@ -994,7 +933,7 @@ function PupilPanel({
               : ''}
             {r.content ??
               (r.status === 'submitted'
-                ? 'Hidden until you show responses.'
+                ? 'Hidden until you show answers.'
                 : 'Not visible until submitted.')}
           </div>
           {r.revision_note && (
@@ -1091,6 +1030,11 @@ function PupilPanel({
               : 'Show live board on display (anonymous)'}
         </button>
       )}
+      {!ended && askFollowup && (
+        <button className="wb-btn small" onClick={askFollowup}>
+          <MessageCircleQuestion size={14} /> Ask a follow-up
+        </button>
+      )}
       {followups.map((f) => {
         const fr = f.responses
           .filter((x) => x.participant_id === person.id)
@@ -1175,6 +1119,7 @@ function FollowupComposer({
         onChange={(e) => setText(e.target.value)}
         rows={3}
         maxLength={2000}
+        autoFocus={count === 1}
         placeholder="Type or choose a probing question"
       />
       <button
@@ -1382,7 +1327,7 @@ function ProjectionControls({
     });
   return (
     <section className="wb-projection-controls">
-      <h3>Classroom display</h3>
+      <h3>Class display</h3>
       <label className="wb-share">
         <input
           type="checkbox"
@@ -1498,6 +1443,17 @@ function SettingsForm({
         <input
           type="checkbox"
           disabled={ended}
+          checked={session.join_locked}
+          onChange={(e) =>
+            act('update_session', { join_locked: e.target.checked }, 'Saved.')
+          }
+        />{' '}
+        Stop new pupils joining
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          disabled={ended}
           checked={session.approval_required}
           onChange={(e) =>
             act(
@@ -1507,7 +1463,7 @@ function SettingsForm({
             )
           }
         />{' '}
-        Let pupils in one by one (approval)
+        Let pupils in one by one
       </label>
       <label className="wb-field">
         Participant limit

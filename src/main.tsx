@@ -19,7 +19,10 @@ import { PageBoundary } from './shared/updates';
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 root.render(
   <main className="auth-card">
-    <p role="status">Checking your session…</p>
+    {/* Keeps this holding text out of Google's description of the site. */}
+    <div data-nosnippet="">
+      <p role="status">Checking your session…</p>
+    </div>
   </main>,
 );
 

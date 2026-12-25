@@ -66,6 +66,7 @@ export function Library({
                     Object.keys(levels)
                       .map((l) => (l === 'Foundation' ? 'Beginner' : l))
                       .join(' / ')}
+                  {!work && ' · 10 stages'}
                 </small>
                 {work && (
                   <>
@@ -83,8 +84,7 @@ export function Library({
                     '/project/' + id + (work ? '/task/' + (work.step + 1) : '')
                   }
                 >
-                  {work ? 'Continue' : 'Start'} project <ArrowRight size={15} />{' '}
-                  {!work && ' · 10 stages'}
+                  {work ? 'Continue' : 'Start'} project <ArrowRight size={15} />
                 </Link>
               </div>
             </article>

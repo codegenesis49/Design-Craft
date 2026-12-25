@@ -7,10 +7,10 @@
 // When they press Enter it runs again from the start with every value typed
 // so far. Programs are deterministic (random is seeded and time is
 // simulated), so the pupil sees one continuous conversation.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, CornerDownLeft, Footprints, Play, Square } from 'lucide-react';
 import { CodeEditor } from './CodeEditor';
-import { preload, runPython, type PyEvent, type PyResult } from './runtime';
+import { preload, pythonReady, runPython, type PyEvent, type PyResult } from './runtime';
 
 export function friendlyError(e: NonNullable<PyResult['error']>): string {
   const m = e.message;
@@ -23,16 +23,15 @@ export function friendlyError(e: NonNullable<PyResult['error']>): string {
   if (e.type === 'SyntaxError') return /expected ':'/.test(m) ? 'A colon : is missing at the end of an if, for, while or def line.' : 'Python cannot read this line. Check for a missing bracket, quote mark or colon.';
   if (e.type === 'ZeroDivisionError') return 'You divided by zero.';
   if (e.type === 'IndexError') return 'You asked for a list position that does not exist. Positions start at 0.';
-  if (e.type === 'Timeout') return m;
   return m;
 }
 
-export type ConsoleLine = { kind: 'out' | 'prompt' | 'in'; text: string };
+export type ConsoleLine = { kind: 'out' | 'prompt' | 'in'; text: string; join?: boolean };
 
 export function consoleLines(events: PyEvent[]): ConsoleLine[] {
   const out: ConsoleLine[] = [];
   for (const e of events) {
-    if (e.kind === 'print') out.push({ kind: e.prompt ? 'prompt' : 'out', text: String(e.text ?? '') });
+    if (e.kind === 'print') out.push({ kind: e.prompt ? 'prompt' : 'out', text: String(e.text ?? ''), join: e.prompt || e.join });
     else if (e.kind === 'input') out.push({ kind: 'in', text: String(e.text ?? '') });
   }
   return out;
@@ -44,9 +43,12 @@ export function useInteractiveRun() {
   const [inputs, setInputs] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState<string | null>(null);
+  // A new seed for each Run, so random numbers change. It stays the same
+  // while the pupil answers input(), because the program is run again.
+  const seed = useRef(1);
   const exec = useCallback(async (src: string, given: string[]) => {
     setBusy(true);
-    const r = await runPython(src, { world: 'console', stdin: given, interactive: true, maxLines: 200000, maxOutput: 500 });
+    const r = await runPython(src, { world: 'console', stdin: given, seed: seed.current, interactive: true, maxLines: 200000, maxOutput: 500 });
     setResult(r);
     setInputs(given);
     setCode(src);
@@ -59,7 +61,11 @@ export function useInteractiveRun() {
     busy,
     ranCode: code,
     waiting: !!result && result.needInput !== null && result.needInput !== undefined,
-    start: (src: string) => exec(src, []),
+    seed,
+    start: (src: string) => {
+      seed.current = Math.floor(Math.random() * 1e9);
+      return exec(src, []);
+    },
     answer: (value: string) => (code !== null ? exec(code, [...inputs, value]) : Promise.resolve(null)),
     stop: () => {
       setResult((r) => (r ? { ...r, needInput: null, stopped: 'You stopped the program.' } : r));
@@ -72,24 +78,27 @@ export function useInteractiveRun() {
   };
 }
 
+const startLabel = () => (pythonReady() ? 'Running…' : 'Starting Python. The first run takes a few seconds…');
+
 export function InteractiveConsole({ run, label = 'Console' }: { run: ReturnType<typeof useInteractiveRun>; label?: string }) {
   const [value, setValue] = useState('');
   const box = useRef<HTMLInputElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLPreElement>(null);
+  const id = useId();
   const r = run.result;
   useEffect(() => {
     if (run.waiting) box.current?.focus();
-    end.current?.scrollIntoView({ block: 'nearest' });
+    if (end.current) end.current.scrollTop = end.current.scrollHeight;
   }, [run.waiting, r]);
   const lines = r ? consoleLines(r.events) : [];
   return (
     <div className="cx-console" aria-label={label}>
-      <pre aria-live="polite">
-        {!r && <span className="cx-muted">Press Run. What your program prints appears here.</span>}
+      <pre aria-live="polite" ref={end}>
+        {!r && <span className="cx-muted">{run.busy ? startLabel() : 'Press Run to see the output here.'}</span>}
         {lines.map((l, i) => (
           <span key={i} className={`cx-${l.kind}`}>
             {l.text}
-            {l.kind === 'prompt' ? '' : '\n'}
+            {l.join ? '' : '\n'}
           </span>
         ))}
       </pre>
@@ -102,9 +111,9 @@ export function InteractiveConsole({ run, label = 'Console' }: { run: ReturnType
             setValue('');
           }}
         >
-          <label htmlFor="cx-in">{r?.needInput ? r.needInput : 'Your program is waiting for you to type something'}</label>
+          <label htmlFor={id}>{r?.needInput ? r.needInput : 'Your program is waiting for you to type something'}</label>
           <div>
-            <input id="cx-in" ref={box} value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" spellCheck={false} disabled={run.busy} />
+            <input id={id} ref={box} value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" spellCheck={false} disabled={run.busy} />
             <button type="submit" className="cx-btn" disabled={run.busy}>
               <CornerDownLeft size={16} /> Enter
             </button>
@@ -118,12 +127,11 @@ export function InteractiveConsole({ run, label = 'Console' }: { run: ReturnType
             {r.error.line ? ` on line ${r.error.line}` : ''}
           </strong>
           <p>{friendlyError(r.error)}</p>
-          {r.error.type !== 'Timeout' && <small>Python said: {r.error.message}</small>}
+          {r.error.message !== friendlyError(r.error) && <small>Python said: {r.error.message}</small>}
         </div>
       )}
       {r?.stopped && <p className="cx-note">{r.stopped}</p>}
       {r && !r.error && !r.stopped && !run.waiting && <p className="cx-done">Program finished.</p>}
-      <div ref={end} />
     </div>
   );
 }
@@ -138,9 +146,9 @@ export function useStepper() {
     i,
     busy,
     at: steps?.[i] ?? null,
-    load: async (code: string, inputs: string[]) => {
+    load: async (code: string, inputs: string[], seed = 1) => {
       setBusy(true);
-      const r = await runPython(code, { world: 'console', stdin: inputs, traceLines: true, maxLines: 200000, maxOutput: 500 });
+      const r = await runPython(code, { world: 'console', stdin: inputs, seed, traceLines: true, maxLines: 200000, maxOutput: 500 });
       setSteps(r.events.filter((e) => e.kind === 'line'));
       setI(0);
       setBusy(false);
@@ -210,37 +218,56 @@ export function StepPanel({ stepper, code }: { stepper: ReturnType<typeof useSte
   );
 }
 
-/** Editor + Run + interactive console + step-through, for free practice. */
-export function PythonIDE({ code, onChange, complete = true }: { code: string; onChange: (c: string) => void; complete?: boolean }) {
+/** Run, Stop and Step through, shared by the editor, challenges and lessons. */
+export function RunButtons({ code, run, stepper, step = true }: { code: string; run: ReturnType<typeof useInteractiveRun>; stepper: ReturnType<typeof useStepper>; step?: boolean }) {
+  const finished = !!run.result && !run.waiting && run.ranCode === code;
+  return (
+    <>
+      {step && finished && !run.result?.stopped && run.result?.error?.type !== 'SyntaxError' && !stepper.steps && (
+        <button type="button" className="cx-btn ghost" disabled={stepper.busy} onClick={() => stepper.load(code, run.inputs, run.seed.current)}>
+          <Footprints size={16} /> Step through
+        </button>
+      )}
+      {run.waiting && (
+        <button type="button" className="cx-btn ghost" onClick={run.stop}>
+          <Square size={14} /> Stop
+        </button>
+      )}
+      <button type="button" className="cx-btn run" onClick={() => { stepper.close(); void run.start(code); }} disabled={run.busy}>
+        <Play size={16} /> {run.busy ? 'Running…' : 'Run'}
+      </button>
+    </>
+  );
+}
+
+/** Everything an editor needs to run code: console state, stepper, line marks. */
+export function useRunner(code: string) {
   const run = useInteractiveRun();
   const stepper = useStepper();
   useEffect(() => void preload(), []);
   // A replay of old code would point at the wrong lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => stepper.close(), [code]);
-  const finished = !!run.result && !run.waiting && run.ranCode === code;
-  const runLine = stepper.at?.line ?? null;
   const errorLine = useMemo(() => (run.ranCode === code ? run.result?.error?.line ?? null : null), [run, code]);
+  return { run, stepper, runLine: stepper.at?.line ?? null, errorLine };
+}
+
+/** Editor + Run + interactive console + step-through, for free practice. */
+export function PythonIDE({ code, onChange, complete = true }: { code: string; onChange: (c: string) => void; complete?: boolean }) {
+  const { run, stepper, runLine, errorLine } = useRunner(code);
   return (
-    <div className="cx-ide">
-      <section className="cx-editor-wrap">
+    <div className="cx-work">
+      <section className="cx-pane">
         <div className="cx-bar">
-          <strong>main.py</strong>
-          <button type="button" className="cx-btn" onClick={() => { stepper.close(); void run.start(code); }} disabled={run.busy}>
-            <Play size={16} /> {run.busy ? 'Running…' : 'Run'}
-          </button>
-          {run.waiting && (
-            <button type="button" className="cx-btn ghost" onClick={run.stop}>
-              <Square size={14} /> Stop
-            </button>
-          )}
-          <button type="button" className="cx-btn ghost" disabled={!finished || stepper.busy} onClick={() => stepper.load(code, run.inputs)} title={finished ? '' : 'Run the program to the end first'}>
-            <Footprints size={16} /> Step through
-          </button>
+          <strong>Your code</strong>
+          <RunButtons code={code} run={run} stepper={stepper} />
         </div>
         <CodeEditor value={code} onChange={onChange} label="Python code" runLine={runLine} errorLine={errorLine} complete={complete} />
       </section>
-      <section className="cx-side">
+      <section className="cx-pane">
+        <div className="cx-bar">
+          <strong>Output</strong>
+        </div>
         <InteractiveConsole run={run} />
         <StepPanel stepper={stepper} code={code} />
       </section>

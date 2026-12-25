@@ -35,7 +35,12 @@ export type EnvId =
   | 'crossing'
   | 'restaurant'
   | 'firealarm'
-  | 'bedroom';
+  | 'bedroom'
+  | 'trafficlight'
+  | 'lightsequence'
+  | 'zebra'
+  | 'trainbarrier'
+  | 'castle';
 
 export type Environment = {
   id: EnvId;
@@ -268,6 +273,62 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
       v('snooze', 'button', 'Snooze button', 'snooze is on', 'snooze is off'),
     ],
     outputs: [o('alarm', 'buzzer', 'Alarm buzzer', 'rings', 'stays silent')],
+  },
+  trafficlight: {
+    id: 'trafficlight',
+    title: 'Traffic light',
+    blurb: 'A busy town road with a traffic light, a pressure pad that feels waiting cars and a sensor that spots the duck family on the crossing.',
+    vars: [
+      v('car', 'pressure', 'Car pad', 'a car is waiting', 'no car is waiting'),
+      v('ducks', 'pir', 'Duck sensor', 'ducks are on the crossing', 'the crossing is empty'),
+    ],
+    outputs: [o('go', 'traffic', 'Traffic light', 'turns green', 'stays red')],
+  },
+  lightsequence: {
+    id: 'lightsequence',
+    title: 'Traffic light timer',
+    blurb: 'A traffic light run by a timer that counts through four steps: red, red and amber, green, amber. Lamps you do not build are already working.',
+    vars: [
+      v('timerA', 'timer', 'Timer A', 'timer A is 1', 'timer A is 0'),
+      v('timerB', 'timer', 'Timer B', 'timer B is 1', 'timer B is 0'),
+    ],
+    outputs: [
+      o('green', 'led', 'Green lamp', 'lights up', 'stays off'),
+      o('red', 'lamp', 'Red lamp', 'lights up', 'stays off'),
+      o('amber', 'warning', 'Amber lamp', 'lights up', 'stays off'),
+    ],
+  },
+  zebra: {
+    id: 'zebra',
+    title: 'Zebra crossing',
+    blurb: 'A zebra crossing with a pressure pad on each pavement, flashing crossing lights and a sound sensor that hears ambulance sirens.',
+    vars: [
+      v('left', 'pressure', 'Left pad', 'someone waits on the left', 'nobody is on the left pad'),
+      v('right', 'pressure', 'Right pad', 'someone waits on the right', 'nobody is on the right pad'),
+      v('ambulance', 'sound', 'Siren sensor', 'an ambulance is coming', 'no ambulance is coming'),
+    ],
+    outputs: [o('lights', 'warning', 'Crossing light', 'flashes', 'stays off')],
+  },
+  trainbarrier: {
+    id: 'trainbarrier',
+    title: 'Train barrier',
+    blurb: 'A country road across a railway, with a track sensor, a barrier with warning lights and a crossing keeper who has their own switch.',
+    vars: [
+      v('train', 'proximity', 'Track sensor', 'a train is coming', 'no train is coming'),
+      v('keeper', 'switch', 'Keeper’s switch', 'the keeper’s switch is on', 'the keeper’s switch is off'),
+    ],
+    outputs: [o('barrier', 'crossing', 'Train barrier', 'comes down', 'stays up')],
+  },
+  castle: {
+    id: 'castle',
+    title: 'Castle door',
+    blurb: 'A castle hall with two magic stones, a heavy door, Princess Amara, her friend Finn, a puppy called Biscuit and a sleepy dragon.',
+    vars: [
+      v('amara', 'pressure', 'Stone A', 'Amara stands on stone A', 'nobody is on stone A'),
+      v('finn', 'pressure', 'Stone B', 'Finn stands on stone B', 'nobody is on stone B'),
+      v('awake', 'pir', 'Dragon sensor', 'the dragon is awake', 'the dragon is asleep'),
+    ],
+    outputs: [o('door', 'door', 'Castle door', 'opens', 'stays shut')],
   },
 };
 

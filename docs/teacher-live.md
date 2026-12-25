@@ -60,3 +60,26 @@ CHROME=/usr/bin/google-chrome node scripts/review/formcraft-backend.cjs
 CHROME=/usr/bin/google-chrome node scripts/review/live.mjs
 CHROME=/usr/bin/google-chrome node scripts/review/project.cjs [--canteen]
 ```
+
+## Game feel: characters, sound and streaks
+
+- `src/celebrate/` holds what ITCraft Live and SQLCraft share: streak rules
+  (`streak.ts`), sounds and tunes (`sound.ts`, all played with Web Audio, no
+  files), confetti, and Ember the 3D flame (`flame3d.ts`, loaded on demand
+  with a drawn version where WebGL is unavailable).
+- No database change. Pupils' streaks are counted on their own device and the
+  teacher's screen works them out from the existing `report` action. Streaks
+  never change the points.
+- Sound starts on for the teacher's screen and off for pupils. Each choice is
+  remembered on that device.
+- The pupil's score is held until the reveal. The `player_state` answer still
+  includes the new total as soon as an answer is stored, so a future migration
+  should hold it back on the server too.
+- SQLCraft keeps `sqlcraft.streak.v1` with the learner's other local progress.
+  A wrong submission ends the run. Weekends do not break the day streak.
+- With "reduce motion" on, Ember is a still picture and there is no confetti.
+
+```
+CHROME=/usr/bin/google-chrome node scripts/review/live-streaks.mjs
+CHROME=/usr/bin/google-chrome node scripts/review/sql-streaks.cjs
+```

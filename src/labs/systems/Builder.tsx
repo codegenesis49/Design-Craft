@@ -1,6 +1,6 @@
 // Computer Builder: drag components into an illustrated case, inspect and
 // configure them, then press the power button to watch the boot sequence.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cable, Power, Search, Trash2 } from 'lucide-react';
 import { usePrefs } from '../shell';
 import {
@@ -97,7 +97,7 @@ function Desktop() {
   );
 }
 
-export function BuilderWorkspace({ build, onChange, side, onBoot }: { build: Build; onChange: (b: Build) => void; side?: ReactNode; onBoot?: (r: BootResult) => void }) {
+export function BuilderWorkspace({ build, onChange }: { build: Build; onChange: (b: Build) => void }) {
   const { reduced } = usePrefs();
   const [query, setQuery] = useState('');
   const [carry, setCarry] = useState<Carry | null>(null);
@@ -232,7 +232,7 @@ export function BuilderWorkspace({ build, onChange, side, onBoot }: { build: Bui
     }
     const r = boot(build);
     setPower({ result: r, step: 0 });
-    onBoot?.(r);
+    setSelected(null);
     setMessage(null);
   };
 
@@ -298,21 +298,15 @@ export function BuilderWorkspace({ build, onChange, side, onBoot }: { build: Bui
             <Power size={18} /> {power ? 'Switch off' : 'Power on'}
           </button>
           <button className="lx-btn sm" aria-pressed={wires} onClick={() => setWires((w) => !w)}>
-            <Cable size={15} /> {wires ? 'Hide' : 'Show'} power and data cables
+            <Cable size={15} /> {wires ? 'Hide' : 'Show'} cables
           </button>
           <span className={`sx-budget${t.power > t.capacity ? ' over' : ''}`}>
-            Power: {t.power} W needed / {t.capacity || 'no'} PSU{t.capacity ? ' W' : ''}
-            <span className="sx-budget-bar" aria-hidden="true">
-              <span style={{ width: `${Math.min(100, t.capacity ? (t.power / t.capacity) * 100 : 100)}%` }} />
-            </span>
+            {t.capacity ? `Uses ${t.power} W of ${t.capacity} W` : `Needs ${t.power} W, no power supply`} · {t.ram} GB RAM
           </span>
-          <span className="sx-ram">RAM: {t.ram} GB</span>
         </div>
-        {message && (
-          <p className={`sx-msg ${message.tone}`} role="status">
-            {message.text}
-          </p>
-        )}
+        <p className={`sx-msg ${message?.tone ?? (failed ? 'fail' : atDesktop ? 'ok' : 'idle')}`} role="status">
+          {message?.text ?? (failed ? `It will not start: ${step!.title}.` : atDesktop ? 'It works! The computer has started.' : power ? 'Starting up…' : 'Drag a part into the case. The slots it fits light up green.')}
+        </p>
         <div className={`sx-bench${running ? ' running' : ''}${carry ? ' carrying' : ''}`}>
           <svg viewBox={`0 0 ${W} ${H}`} className="sx-bench-bg" aria-hidden="true">
             <rect x="20" y="20" width="540" height="480" rx="20" className="sx-case" />
@@ -397,25 +391,9 @@ export function BuilderWorkspace({ build, onChange, side, onBoot }: { build: Bui
             );
           })}
         </div>
-        {power && (
-          <section className="sx-boot" aria-live="polite" aria-label="Boot sequence">
-            <h3>Start-up sequence</h3>
-            <ol>
-              {shownSteps.map((x, k) => (
-                <li key={k} className={x.ok ? (x.warning ? 'warn' : 'ok') : 'fail'}>
-                  <strong>{x.title}</strong>
-                  <span>{x.detail}</span>
-                  {x.sound && <em>🔊 {x.sound}</em>}
-                </li>
-              ))}
-            </ol>
-            {failed && <p className="sx-diag">Diagnosis: {step!.title}. Fix it and press the power button again.</p>}
-          </section>
-        )}
       </section>
 
       <aside className="sx-inspector" aria-label="Inspector">
-        {side}
         {sel ? (
           <section className="sx-card">
             <div className="sx-insp-head">
@@ -455,19 +433,33 @@ export function BuilderWorkspace({ build, onChange, side, onBoot }: { build: Bui
               <Trash2 size={14} /> Remove
             </button>
           </section>
-        ) : (
+        ) : power ? null : (
           <section className="sx-card">
             <h3>How to build</h3>
             <ol className="sx-steps">
-              <li>Drag a component from the library. Slots it fits light up green.</li>
-              <li>Start with the motherboard: the CPU, RAM and cards plug into it.</li>
-              <li>Click an installed part to see what it does and change its specification.</li>
-              <li>Press <b>Power on</b> to start the computer.</li>
+              <li>Start with the motherboard. Other parts plug into it.</li>
+              <li>Click a part in the case to see what it does.</li>
+              <li>Press <b>Power on</b> to test the computer.</li>
             </ol>
           </section>
         )}
-        <section className="sx-card">
-          <h3>Installed ({Object.keys(build).length})</h3>
+        {power && (
+          <section className="sx-boot" aria-live="polite" aria-label="Boot sequence">
+            <h3>Start-up sequence</h3>
+            <ol>
+              {shownSteps.map((x, k) => (
+                <li key={k} className={x.ok ? (x.warning ? 'warn' : 'ok') : 'fail'}>
+                  <strong>{x.title}</strong>
+                  <span>{x.detail}</span>
+                  {x.sound && <em>🔊 {x.sound}</em>}
+                </li>
+              ))}
+            </ol>
+            {failed && <p className="sx-diag">Diagnosis: {step!.title}. Fix it and press the power button again.</p>}
+          </section>
+        )}
+        <details className="sx-card sx-fold">
+          <summary>Installed parts ({Object.keys(build).length})</summary>
           <ul className="sx-installed">
             {(Object.entries(build) as [SlotId, NonNullable<Build[SlotId]>][]).map(([at, i]) => (
               <li key={at}>
@@ -479,7 +471,7 @@ export function BuilderWorkspace({ build, onChange, side, onBoot }: { build: Bui
             ))}
             {!Object.keys(build).length && <li className="muted">Nothing yet.</li>}
           </ul>
-        </section>
+        </details>
       </aside>
       {carry && drag?.moved && (
         <div className="sx-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">

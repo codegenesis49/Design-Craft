@@ -656,3 +656,37 @@
   color: var(--sql-muted);
   margin: 4px 0 8px;
 }
+.sql-app .sql-streak {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--sql-muted);
+}
+.sql-streak > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sql-app .sql-streak[data-lit] {
+  color: var(--sql-text);
+  font-weight: 600;
+}
+.sql-streak[data-lit] .flame-icon {
+  color: #e8590c;
+}
+.sql-app .celebration :is(h2, a) {
+  color: #fff;
+}
+.sql-app .celebration h2 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+.sql-app .celebration-actions a {
+  color: #2a1a3d;
+}
+.sql-app .celebration-actions button.quiet {
+  border-radius: 14px;
+  padding: 0 26px;
+  background: transparent;
+  border: 0;
+}

@@ -205,7 +205,7 @@ export function initialState(memory: number[], inputs: number[] = []): CpuState 
     cycle: 0,
     stage: 'ready',
     title: 'Ready',
-    explain: 'The program is in main memory and the program counter holds 00, the address of the first instruction. Press Play or Next step.',
+    explain: 'The program is in main memory and the program counter holds 00, the address of the first instruction. Press Play or Step.',
     active: ['pc', 'memory'],
     halted: false,
     zero: true,
