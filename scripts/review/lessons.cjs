@@ -230,7 +230,7 @@ parts.builder = async () => {
   await t.getByLabel('Question', { exact: true }).fill('Why would an operating system move data out of RAM?');
   await button(t, 'Add activity').click();
   await t.getByRole('dialog').getByRole('button', { name: /^Exit ticket/ }).click();
-  await button(t, 'Write a question').click();
+  await button(t, 'Write my own').click();
   const d = t.getByRole('dialog');
   await d.getByRole('textbox', { name: /^Question/ }).first().fill('Where does virtual memory live?');
   for (const [i, v] of ['Secondary storage', 'The CPU', 'ROM'].entries()) await d.getByRole('textbox', { name: `Answer ${i + 1}`, exact: true }).fill(v);

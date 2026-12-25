@@ -79,8 +79,11 @@ function toHex(h: number, s: number, l: number) {
   };
   return f(0) + f(8) + f(4);
 }
-const mix = (hex: string, to: number, keep: number) =>
-  [0, 2, 4].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * keep + to * (1 - keep)).toString(16).padStart(2, '0')).join('');
+// Office mixes towards black or white in linear light, not in screen values.
+const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const screen = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+const mix = (hex: string, to: 0 | 1, keep: number) =>
+  [0, 2, 4].map((i) => Math.round(255 * screen(linear(parseInt(hex.slice(i, i + 2), 16) / 255) * keep + to * (1 - keep))).toString(16).padStart(2, '0')).join('');
 
 /** The colour inside a fill, line or run. `ph` stands for the theme's own. */
 export function colorOf(holder: Element | undefined, theme: Theme, ph = ''): string | undefined {
@@ -100,7 +103,7 @@ export function colorOf(holder: Element | undefined, theme: Theme, ph = ''): str
     else if (m.localName === 'lumOff') hex = toHex(h, s, Math.max(0, Math.min(1, l + k)));
     else if (m.localName === 'satMod') hex = toHex(h, Math.min(1, s * k), l);
     else if (m.localName === 'shade') hex = mix(hex, 0, k);
-    else if (m.localName === 'tint') hex = mix(hex, 255, k);
+    else if (m.localName === 'tint') hex = mix(hex, 1, k);
     else if (m.localName === 'alpha') alpha = k;
   }
   return '#' + hex.toLowerCase() + (alpha < 1 ? Math.round(alpha * 255).toString(16).padStart(2, '0') : '');
@@ -325,8 +328,8 @@ function tableOf(table: Element, f: Frame, at: Place): Shape[] {
         const body = kid(tc, 'txBody');
         const m = (n: string, or: number) => num(pr, n, or);
         out.push({
-          x, y, w: span, h: tall, rot: 0, flipH: false, flipV: false, geom: 'rect', fill: own === null ? undefined : own ?? (head ? accent : banded && r % 2 ? '#' + mix(accent.slice(1), 255, 0.2) : undefined),
-          line: lineOf(kid(pr, 'lnB'), at.theme) ?? { color: '#' + mix(accent.slice(1), 255, 0.5), width: 9525, dash: false, head: false, tail: false },
+          x, y, w: span, h: tall, rot: 0, flipH: false, flipV: false, geom: 'rect', fill: own === null ? undefined : own ?? (head ? accent : banded && r % 2 ? '#' + mix(accent.slice(1), 1, 0.2) : undefined),
+          line: lineOf(kid(pr, 'lnB'), at.theme) ?? { color: '#' + mix(accent.slice(1), 1, 0.5), width: 9525, dash: false, head: false, tail: false },
           text: body && { paras: parasOf(body, [], at.theme, { color: head && own === undefined ? '#ffffff' : '#' + (at.theme.colors[at.theme.map.tx1 ?? 'dk1'] ?? '000000'), bold: head, font: at.theme.minor }, 1), inset: [m('marL', 91440), m('marT', 45720), m('marR', 91440), m('marB', 45720)], anchor: pr?.getAttribute('anchor') ?? 't', wrap: true },
         });
       }

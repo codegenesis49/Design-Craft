@@ -312,7 +312,9 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-tasks > ol > li > div { flex: 1 1 auto; }
 .ls-rowtools { display: flex; flex: none; }
 .platform .ls-rowtools .icon-btn { padding: 7px; }
-.ls-options[open] > * + * { margin-top: 4px; }
+.platform .ls-options.panel { padding: 14px 18px; }
+.platform .ls-options > summary { margin: 0; }
+.ls-options[open] > * + * { margin-top: 14px; }
 .ls-donow { max-width: 980px; }
 .ls-donow .hw-row > label { flex: 1 1 150px; }
 

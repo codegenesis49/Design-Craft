@@ -45,16 +45,19 @@ function Editor({ loaded, types, reload }: { loaded: FullLesson; types: BlockTyp
   const now = useRef(draft);
   now.current = draft;
   const kept = useRef({ seen: loaded.updated_at, text: JSON.stringify(draft) });
+  const clash = useRef(false);
   const queue = useRef<Promise<boolean>>(Promise.resolve(true));
   const save = useCallback((): Promise<boolean> => {
     const go = async () => {
       const text = JSON.stringify(now.current);
       if (text === kept.current.text) return true;
+      if (clash.current) return false;
       const { meta, list } = now.current;
       setStatus('saving');
       try {
         const r = await lessons<LessonRow & { conflict?: boolean }>(client, 'save', { id: loaded.id, seen: kept.current.seen, ...meta, title: meta.title.trim() || 'Untitled lesson', list });
         if (r.conflict) {
+          clash.current = true;
           setStatus('conflict');
           return false;
         }
@@ -80,11 +83,11 @@ function Editor({ loaded, types, reload }: { loaded: FullLesson; types: BlockTyp
   useEffect(() => {
     const again = () => void save();
     const leaving = (e: BeforeUnloadEvent) => { if (JSON.stringify(now.current) !== kept.current.text) { void save(); e.preventDefault(); } };
-    const retry = setInterval(() => { if (JSON.stringify(now.current) !== kept.current.text && !stuck) void save(); }, 15000);
+    const retry = setInterval(() => { if (JSON.stringify(now.current) !== kept.current.text) void save(); }, 15000);
     window.addEventListener('online', again);
     window.addEventListener('beforeunload', leaving);
-    return () => { clearInterval(retry); window.removeEventListener('online', again); window.removeEventListener('beforeunload', leaving); if (!stuck) void save(); };
-  }, [save, stuck]);
+    return () => { clearInterval(retry); window.removeEventListener('online', again); window.removeEventListener('beforeunload', leaving); void save(); };
+  }, [save]);
   useEffect(() => { document.title = `${draft.meta.title || 'Lesson'} · ITCraft Lab`; }, [draft.meta.title]);
 
   // ------------------------------------------------------------- the list
