@@ -27,8 +27,18 @@ import {
   usePoll,
 } from './api';
 import { AnswerTiles } from './Tiles';
-import { AnswerBars, Board, Podium, TimerRing } from './Stage';
-import { Critter } from './Critter';
+import {
+  AnswerBars,
+  Backdrop,
+  Board,
+  Crowd,
+  Lobby,
+  Podium,
+  TimerRing,
+} from './Stage';
+import { Character, PlayerName } from './Character';
+import { cleanLook } from './look';
+import { QrCode } from '../whiteboard/common';
 import Confetti from '../celebrate/Confetti';
 import { FlameIcon } from '../celebrate/StreakFlame';
 import { SoundButton, useSound } from '../celebrate/useSound';
@@ -179,6 +189,18 @@ export function HostGame({
   // starts only when the count ends, so nobody loses answering time.
   const [count, setCount] = useState(0);
   const { play } = sound;
+  // "Question 2" fills the screen for a moment before each later question.
+  const [splash, setSplash] = useState(0);
+  useEffect(() => {
+    if (!splash) return;
+    play('whoosh');
+    const t = window.setTimeout(
+      () => void act('next').finally(() => setSplash(0)),
+      1500,
+    );
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [splash, play]);
   useEffect(() => {
     if (!count) return;
     play('count');
@@ -305,7 +327,9 @@ export function HostGame({
             type="button"
             className="primary"
             disabled={busy}
-            onClick={() => void act('next')}
+            onClick={() =>
+              last ? void act('next') : setSplash(data.index + 2)
+            }
           >
             <SkipForward size={16} /> {last ? 'Finish game' : 'Next question'}
           </button>
@@ -327,6 +351,7 @@ export function HostGame({
   );
   return (
     <div className={'live-host' + (present ? ' presenting' : '')}>
+      <Backdrop hue={splash ? splash - 1 : data.index} />
       <header className="host-bar">
         <Link to="/teacher/itcraft-live/active" className="host-back">
           <ArrowLeft size={16} /> Active games
@@ -379,19 +404,29 @@ export function HostGame({
           <b key={count}>{count}</b>
         </div>
       )}
-      {data.state === 'lobby' ? (
+      {splash > 0 ? (
+        <div className="host-splash" role="status">
+          <span>Question</span>
+          <b>{splash}</b>
+          <span>of {data.total}</span>
+        </div>
+      ) : data.state === 'lobby' ? (
         <div className="host-lobby" hidden={count > 0}>
           <div className="join-box">
-            <p>
-              Go to <b>{window.location.host || 'itcraftlab.uk'}/#/join-game</b>{' '}
-              and enter
-            </p>
-            <div className="big-pin" aria-label={`Game PIN ${data.pin}`}>
-              {data.pin.slice(0, 3)} {data.pin.slice(3)}
+            <QrCode text={joinLink(data.pin)} size={150} />
+            <div>
+              <p>
+                Go to{' '}
+                <b>{window.location.host || 'itcraftlab.uk'}/#/join-game</b> and
+                enter
+              </p>
+              <div className="big-pin" aria-label={`Game PIN ${data.pin}`}>
+                {data.pin.slice(0, 3)} {data.pin.slice(3)}
+              </div>
+              <button type="button" onClick={() => void copy()}>
+                <Copy size={16} /> Copy join link
+              </button>
             </div>
-            <button type="button" onClick={() => void copy()}>
-              <Copy size={16} /> Copy join link
-            </button>
             {notice && <small role="status">{notice}</small>}
             {data.locked && (
               <p className="live-hint">
@@ -401,36 +436,24 @@ export function HostGame({
           </div>
           <div className="lobby-players">
             <h2>
-              <Users size={20} /> {data.players.length}{' '}
+              <Users size={26} /> {data.players.length}{' '}
               {data.players.length === 1 ? 'player' : 'players'}
             </h2>
             {!data.players.length && <p>Waiting for players to join…</p>}
-            <ul className="player-cards">
-              {data.players.map((p) => (
-                <li key={p.id} data-offline={!p.connected || undefined}>
-                  <Critter name={p.nickname} size={44} />
-                  {p.nickname}
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={`Remove ${p.nickname}`}
-                    onClick={() => {
-                      if (confirm(`Remove ${p.nickname} from the game?`))
-                        void act('remove_player', { participant_id: p.id });
-                    }}
-                  >
-                    <X size={14} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Lobby
+              data={data}
+              onRemove={(player, nickname) => {
+                if (confirm(`Remove ${nickname} from the game?`))
+                  void act('remove_player', { participant_id: player });
+              }}
+            />
           </div>
         </div>
       ) : data.state === 'completed' ? (
         <div className="host-final">
           <h1>Game complete</h1>
           <Podium standings={data.leaderboard} play={play} />
-          {data.leaderboard.length > 0 && <Confetti pieces={160} delay={2100} />}
+          {data.leaderboard.length > 0 && <Confetti pieces={160} delay={2600} />}
           <Link
             className="action primary"
             to={'/teacher/itcraft-live/report/' + id}
@@ -489,12 +512,14 @@ export function HostGame({
               options={q.options}
               correct={data.state === 'answer_revealed' ? q.correct : undefined}
             />
+            {data.state !== 'answer_revealed' && <Crowd data={data} />}
+            {data.state === 'answer_revealed' && <Confetti pieces={70} />}
             {data.state === 'answer_revealed' && q.explanation && (
               <p className="live-explain">{q.explanation}</p>
             )}
             {data.state === 'answer_revealed' &&
               data.settings.leaderboard &&
-              runs && <OnFire runs={runs} />}
+              runs && <OnFire runs={runs} rows={data.leaderboard} />}
             {data.paused && (
               <p className="live-note">
                 Paused. Students cannot answer until you resume.
@@ -503,7 +528,7 @@ export function HostGame({
           </div>
         )
       )}
-      {count === 0 && controls}
+      {count === 0 && splash === 0 && controls}
       {data.state !== 'lobby' && data.state !== 'completed' && (
         <details className="host-private">
           <summary>
@@ -558,7 +583,16 @@ function Standings({
 }
 
 /** Names up to three players with three or more correct answers in a row. */
-function OnFire({ runs }: { runs: Runs }) {
+function OnFire({
+  runs,
+  rows,
+}: {
+  runs: Runs;
+  rows: HostState['leaderboard'];
+}) {
+  const looks = new Map(
+    rows.map((r) => [r.nickname, cleanLook(r.look, r.nickname)]),
+  );
   const hot = [...runs]
     .filter(([, r]) => r.streak >= 3)
     .sort((a, b) => b[1].streak - a[1].streak)
@@ -569,7 +603,12 @@ function OnFire({ runs }: { runs: Runs }) {
       <strong>On fire</strong>
       {hot.map(([name, r]) => (
         <span key={name}>
-          <Critter name={name} size={34} /> {name}
+          {looks.has(name) && (
+            <>
+              <Character look={looks.get(name)!} size={40} mood="dance" />{' '}
+              <PlayerName look={looks.get(name)!}>{name}</PlayerName>
+            </>
+          )}
           <b>
             <FlameIcon size={18} /> {r.streak} in a row
           </b>

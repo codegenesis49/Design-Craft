@@ -147,3 +147,41 @@ await as(db, learner, async () => {
   await fails(call('questions', { include_drafts: true }), /Teacher access/);
 });
 console.log('ITCraft Live: content review, hosting, joining, hidden answers, server scoring, deadlines, isolation passed');
+
+// Characters: chosen while waiting, visible to the teacher, fixed once started.
+{
+  const look = { c: 3, h: 4, a: 2, f: 1, m: 5 };
+  let g2, cy, di;
+  await as(db, teacher, async () => {
+    g2 = await call('create_game', { title: 'Characters', topic_ids: ['j277-1.3.1'], count: 5, time_limit: 20 });
+  });
+  await as(db, null, async () => {
+    cy = await call('join', { pin: g2.pin, nickname: 'Cy', look });
+    di = await call('join', { pin: g2.pin, nickname: 'Di', look: { c: '<b>' } });
+    assert.deepEqual((await call('player_state', { token: cy.token })).look, look);
+    assert.equal((await call('player_state', { token: di.token })).look, null, 'a bad look is dropped, not stored');
+    await call('set_look', { token: di.token, look: { ...look, c: 9, extra: 'x' } });
+    assert.deepEqual((await call('player_state', { token: di.token })).look, { ...look, c: 9 });
+    for (const bad of [null, {}, { ...look, c: 64 }, { ...look, c: -1 }, { ...look, c: 1.5 }, { ...look, c: '1' }])
+      await fails(call('set_look', { token: di.token, look: bad }), /from the list/);
+    await fails(call('set_look', { token: 'forged', look }), /ended|removed/);
+  });
+  let right;
+  await as(db, teacher, async () => {
+    const h = await call('host_state', { game_id: g2.id });
+    assert.deepEqual(h.leaderboard.map((x) => x.look.c).sort(), [3, 9]);
+    right = (await call('next', { game_id: g2.id })).question.correct;
+  });
+  await as(db, null, async () => {
+    await fails(call('set_look', { token: cy.token, look }), /game has started/);
+    await call('answer', { token: cy.token, position: 0, choice: right });
+    const s = await call('player_state', { token: cy.token });
+    assert.deepEqual([s.score, s.correct], [0, 0], 'the score does not give the answer away');
+  });
+  await as(db, teacher, async () => call('reveal', { game_id: g2.id }));
+  await as(db, null, async () => {
+    const s = await call('player_state', { token: cy.token });
+    assert.deepEqual([s.score, s.correct], [100, 1]);
+  });
+}
+console.log('Characters and held scores passed');

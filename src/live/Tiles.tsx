@@ -47,6 +47,7 @@ export function AnswerTiles({
   counts,
   onChoose,
   disabled,
+  waiting,
 }: {
   options: string[];
   correct?: number;
@@ -54,10 +55,12 @@ export function AnswerTiles({
   counts?: number[];
   onChoose?: (index: number) => void;
   disabled?: boolean;
+  /** The player has answered: the other tiles step back. */
+  waiting?: boolean;
 }) {
   const revealed = correct !== undefined && correct !== null;
   return (
-    <div className="live-tiles" data-count={options.length}>
+    <div className="live-tiles" data-count={options.length} data-waiting={waiting || undefined} data-revealed={revealed || undefined}>
       {options.map((text, i) => {
         const tile = TILES[i % 4];
         const right = revealed && i === correct;

@@ -110,15 +110,48 @@ try {
     watch(p);
     await p.goto(url + 'join-game?pin=' + game.pin);
     await p.getByLabel('Nickname').fill(name);
-    if (p === s1) await shot(p, '01-pupil-join');
+    if (p === s1) {
+      // Pasting: a spaced code, a whole link and a labelled code all work.
+      const pin = p.getByLabel('Game PIN');
+      await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      const spaced = `${game.pin.slice(0, 3)} ${game.pin.slice(3)}`;
+      for (const text of [spaced, ` PIN: ${spaced}\n`, `https://itcraftlab.uk/#/join-game?pin=${game.pin}`]) {
+        await pin.fill('');
+        await p.evaluate((t) => navigator.clipboard.writeText(t), text);
+        await pin.focus();
+        await p.keyboard.press('Control+V');
+        assert.equal(await pin.inputValue(), game.pin, 'pasted ' + text);
+      }
+      await p.waitForTimeout(1200);
+      await shot(p, '01-pupil-join');
+    }
     await btn(p, 'Join game').click();
     await p.getByText("You're in!").waitFor();
   }
+  // BlueFalcon builds a character; the teacher's screen receives it.
+  await btn(s1, 'Penguin').click();
+  for (const [tab, pick] of [['Colour', 'Teal'], ['Hat', 'Wizard hat'], ['Name', 'Bubbly'], ['Move', 'Backflip']]) {
+    await btn(s1, tab).click();
+    await btn(s1, pick).click();
+    if (tab === 'Hat') {
+      await s1.waitForTimeout(900);
+      await shot(s1, '01b-pupil-hats');
+    }
+  }
+  await btn(s1, 'Character').click();
+  const chosen = { c: 4, h: 4, a: 5, f: 1, m: 4 };
+  await s1.waitForTimeout(1500);
+  await shot(s1, '01c-pupil-character');
+  const stored = async () => (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'BlueFalcon').look;
+  assert.deepEqual(await stored(), chosen);
+  await s1.reload();
+  assert.equal(await btn(s1, 'Penguin').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
   const bots = [];
-  for (const nickname of ['PixelFox', 'ByteBear', 'NeonNewt', 'CodeCat', 'TurboToad'])
-    bots.push((await rpc(null, 'join', { pin: game.pin, nickname })).token);
+  const names = ['PixelFox', 'ByteBear', 'NeonNewt', 'CodeCat', 'TurboToad'];
+  for (const [i, nickname] of names.entries())
+    bots.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: [2, 9, 8, 1, 3][i], h: [1, 8, 7, 6, 3][i], a: [6, 4, 0, 2, 8][i], f: [2, 3, 6, 4, 7][i], m: i } })).token);
   await t.getByText('8 players').waitFor();
-  await t.waitForTimeout(700);
+  await t.waitForTimeout(2600);
   await shot(t, '02-host-lobby');
   await shot(s2, '03-pupil-lobby-phone');
 
@@ -148,6 +181,7 @@ try {
     await s2.getByRole('button', { name: `Answer ${letter(i % 2 ? right : wrong)}:` }).click();
     await t.getByText('8 of 8 answered').waitFor();
     if (i === 0) {
+      await t.waitForTimeout(1500);
       await shot(t, '05-host-question');
       await shot(s2, '06-pupil-answered-phone');
     }
@@ -188,9 +222,13 @@ try {
       await shot(t, '12-host-leaderboard');
     }
     await btn(t, i === 4 ? 'Finish game' : 'Next question').click();
+    if (i === 0) {
+      await t.waitForTimeout(700);
+      await shot(t, '04b-host-splash');
+    }
   }
   await t.getByRole('heading', { name: 'Game complete' }).waitFor();
-  await t.waitForTimeout(3000);
+  await t.waitForTimeout(4200);
   await shot(t, '13-host-podium');
   await s1.getByText('Best streak: 4 in a row').waitFor();
   await s2.getByRole('heading', { name: 'Game over' }).waitFor();

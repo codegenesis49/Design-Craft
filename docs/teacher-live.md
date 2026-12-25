@@ -67,19 +67,28 @@ CHROME=/usr/bin/google-chrome node scripts/review/project.cjs [--canteen]
   (`streak.ts`), sounds and tunes (`sound.ts`, all played with Web Audio, no
   files), confetti, and Ember the 3D flame (`flame3d.ts`, loaded on demand
   with a drawn version where WebGL is unavailable).
-- No database change. Pupils' streaks are counted on their own device and the
-  teacher's screen works them out from the existing `report` action. Streaks
-  never change the points.
+- Pupils' streaks are counted on their own device and the teacher's screen
+  works them out from the existing `report` action. Streaks never change the
+  points.
+- Pupils build a character in the lobby: 16 characters, 10 colours, 10 hats, 8
+  name fonts and 8 moves (`src/live/look.ts`). A look is five small numbers,
+  so nothing a pupil types or uploads reaches the big screen. The last look is
+  kept on the device. `characters3d.ts` holds the models and moves;
+  `troupe.ts` draws every character on a page with one 3D context.
+- `supabase/migrations/20261226090000_live_characters.sql` stores the look and
+  shares it with the teacher's screen. It also holds the new score back until
+  the reveal. Until it is applied, the teacher's screen gives each player a
+  character worked out from the nickname and plain name lettering.
+- The PIN box accepts a pasted code with spaces, or a whole join link.
 - Sound starts on for the teacher's screen and off for pupils. Each choice is
   remembered on that device.
-- The pupil's score is held until the reveal. The `player_state` answer still
-  includes the new total as soon as an answer is stored, so a future migration
-  should hold it back on the server too.
 - SQLCraft keeps `sqlcraft.streak.v1` with the learner's other local progress.
   A wrong submission ends the run. Weekends do not break the day streak.
-- With "reduce motion" on, Ember is a still picture and there is no confetti.
+- With "reduce motion" on, Ember and the characters are still pictures and
+  there is no confetti.
 
 ```
 CHROME=/usr/bin/google-chrome node scripts/review/live-streaks.mjs
+CHROME=/usr/bin/google-chrome node scripts/review/live-class.mjs   # 32 players; BEFORE=1 leaves the migration out
 CHROME=/usr/bin/google-chrome node scripts/review/sql-streaks.cjs
 ```

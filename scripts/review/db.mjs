@@ -5,7 +5,8 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export async function database(root = path.resolve(import.meta.dirname, '../..')) {
+// `without` names a migration to leave out, to test the site before it is applied.
+export async function database(root = path.resolve(import.meta.dirname, '../..'), without = null) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create extension if not exists pgcrypto;
@@ -25,7 +26,7 @@ export async function database(root = path.resolve(import.meta.dirname, '../..')
       $$ select coalesce(nullif(current_setting('app.role', true), ''), 'anon') $$;
   `);
   const dir = path.join(root, 'supabase/migrations');
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort())
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.sql') && !(without && f.includes(without))).sort())
     await db.exec(fs.readFileSync(path.join(dir, file), 'utf8'));
   return db;
 }

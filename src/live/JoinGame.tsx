@@ -2,9 +2,11 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CheckCircle2, Clock, XCircle, Zap } from 'lucide-react';
-import { live, PlayerState, useCountdown, usePoll } from './api';
+import { live, PlayerState, Standing, useCountdown, usePoll } from './api';
 import { AnswerTiles } from './Tiles';
-import { Critter } from './Critter';
+import { Character, PlayerName, preloadCharacters } from './Character';
+import { Picker } from './Picker';
+import { cleanLook, defaultLook, pinFrom, type Look } from './look';
 import { CountUp } from './Stage';
 import Confetti from '../celebrate/Confetti';
 import StreakFlame, { FlameIcon, preloadFlame } from '../celebrate/StreakFlame';
@@ -13,12 +15,26 @@ import { advance, noRun, praise, type Run } from '../celebrate/streak';
 import './live.css';
 
 const KEY = 'itcraft.live.player';
-type Seat = { token: string; nickname: string; title: string };
+type Seat = { token: string; nickname: string; title: string; look: Look };
+const LOOK_KEY = 'itcraft.live.look';
+
+/** The character this device used last time, or a new one for the nickname. */
+function usualLook(nickname: string) {
+  try {
+    const saved = localStorage.getItem(LOOK_KEY);
+    if (saved) return cleanLook(JSON.parse(saved), nickname);
+  } catch {
+    /* Fall back to the nickname's own character. */
+  }
+  return defaultLook(nickname);
+}
 
 function readSeat(): Seat | null {
   try {
     const seat = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-    return seat && typeof seat.token === 'string' ? seat : null;
+    return seat && typeof seat.token === 'string'
+      ? { ...seat, look: cleanLook(seat.look, String(seat.nickname)) }
+      : null;
   } catch {
     return null;
   }
@@ -82,6 +98,10 @@ export default function JoinGame({
   const [seat, setSeat] = useState<Seat | null>(readSeat);
   const [ended, setEnded] = useState('');
   const sound = useSound('pupil');
+  function sit(next: Seat) {
+    sessionStorage.setItem(KEY, JSON.stringify(next));
+    setSeat(next);
+  }
   function leave(message = '') {
     sessionStorage.removeItem(KEY);
     setSeat(null);
@@ -96,21 +116,34 @@ export default function JoinGame({
         <SoundButton sound={sound} className="live-sound" />
         {seat && (
           <span className="live-nick">
-            <Critter name={seat.nickname} size={30} /> {seat.nickname}
+            <Character look={seat.look} size={34} still />{' '}
+            <PlayerName look={seat.look}>{seat.nickname}</PlayerName>
           </span>
         )}
       </header>
       <main>
         {seat ? (
-          <Play client={client} seat={seat} leave={leave} play={sound.play} />
+          <Play
+            client={client}
+            seat={seat}
+            leave={leave}
+            play={sound.play}
+            onLook={(look) => {
+              sit({ ...seat, look });
+              try {
+                localStorage.setItem(LOOK_KEY, JSON.stringify(look));
+              } catch {
+                /* Chosen for this game only. */
+              }
+            }}
+          />
         ) : (
           <JoinForm
             client={client}
             notice={ended}
             onJoin={(s) => {
-              sessionStorage.setItem(KEY, JSON.stringify(s));
               setEnded('');
-              setSeat(s);
+              sit(s);
             }}
           />
         )}
@@ -130,10 +163,9 @@ function JoinForm({
 }) {
   const { search } = useLocation();
   const [pin, setPin] = useState(() =>
-    (new URLSearchParams(search).get('pin') || '')
-      .replace(/\D/g, '')
-      .slice(0, 6),
+    pinFrom(new URLSearchParams(search).get('pin') || ''),
   );
+  useEffect(preloadCharacters, []);
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -146,6 +178,7 @@ function JoinForm({
       );
     setBusy(true);
     setError('');
+    const look = usualLook(nickname);
     try {
       const r = await live<{ token: string; nickname: string; title: string }>(
         client,
@@ -153,9 +186,10 @@ function JoinForm({
         {
           pin,
           nickname: nickname.trim(),
+          look,
         },
       );
-      onJoin({ token: r.token, nickname: r.nickname, title: r.title });
+      onJoin({ token: r.token, nickname: r.nickname, title: r.title, look });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not join.');
     } finally {
@@ -165,7 +199,7 @@ function JoinForm({
   return (
     <form className="live-card join-card" onSubmit={submit} noValidate>
       <span className="join-critter">
-        <Critter name={nickname.trim() || 'itcraft'} size={96} />
+        <Character look={usualLook(nickname.trim())} size={110} />
       </span>
       <h1>Join a game</h1>
       <p>Enter the PIN on your teacher&apos;s screen.</p>
@@ -179,11 +213,9 @@ function JoinForm({
         <input
           inputMode="numeric"
           autoComplete="off"
-          maxLength={6}
+          // No maxLength: it would cut a pasted "437 363" or link short.
           value={pin}
-          onChange={(e) =>
-            setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
-          }
+          onChange={(e) => setPin(pinFrom(e.target.value))}
           placeholder="123456"
           className="pin-input"
         />
@@ -199,8 +231,8 @@ function JoinForm({
         />
       </label>
       <small>
-        Use a made-up nickname, not your real name. Each nickname has its own
-        character.
+        Use a made-up nickname, not your real name. You choose your character
+        next.
       </small>
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>
@@ -215,11 +247,13 @@ function Play({
   seat,
   leave,
   play,
+  onLook,
 }: {
   client: SupabaseClient | null;
   seat: Seat;
   leave: (message?: string) => void;
   play: ReturnType<typeof useSound>['play'];
+  onLook: (look: Look) => void;
 }) {
   const { data, error, refresh, setData } = usePoll(
     () => live<PlayerState>(client, 'player_state', { token: seat.token }),
@@ -235,6 +269,21 @@ function Play({
     data?.paused,
   );
   const { run, shown } = useRun(seat.token, data);
+  const { look } = seat;
+  // Sent once the pupil pauses, not on every tap.
+  const sendLook = useRef(0);
+  function choose(next: Look) {
+    onLook(next);
+    play('pop', next.c);
+    window.clearTimeout(sendLook.current);
+    sendLook.current = window.setTimeout(() => {
+      // If this fails the game still works; the big screen keeps the old one.
+      live(client, 'set_look', { token: seat.token, look: next }).catch(
+        () => undefined,
+      );
+    }, 350);
+  }
+  useEffect(() => () => window.clearTimeout(sendLook.current), []);
   useEffect(preloadFlame, []);
   const moment = !data
     ? ''
@@ -301,6 +350,10 @@ function Play({
     </div>
   );
   const q = data.question;
+  const timeLeft =
+    seconds !== null && data.time_limit
+      ? Math.min(1, seconds / data.time_limit)
+      : null;
   const connection = error && (
     <p className="live-note" role="status">
       Reconnecting… {error}
@@ -308,18 +361,17 @@ function Play({
   );
   if (data.state === 'lobby')
     return (
-      <div className="live-card centred">
+      <div className="live-card centred live-lobby">
         {connection}
-        <span className="live-hop">
-          <Critter name={data.nickname} size={130} />
-        </span>
         <h1>You&apos;re in!</h1>
         <p>
           You joined <strong>{data.title}</strong> as{' '}
           <strong>{data.nickname}</strong>.
         </p>
+        <Picker look={look} nickname={data.nickname} onChange={choose} />
         <p>
-          Look at the main screen. The game starts when your teacher is ready.
+          Find yourself on the main screen. The game starts when your teacher is
+          ready.
         </p>
         <button
           type="button"
@@ -338,9 +390,7 @@ function Play({
     return (
       <div className="live-card centred">
         {data.total > 0 && data.correct / data.total >= 0.6 && <Confetti />}
-        <span className="live-hop">
-          <Critter name={data.nickname} size={120} />
-        </span>
+        <Character look={look} size={170} mood="dance" enter />
         <h1>Game over</h1>
         <p>
           You scored <strong>{data.score}</strong> points with {data.correct}{' '}
@@ -362,6 +412,7 @@ function Play({
       <div className="live-card centred">
         {connection}
         {header}
+        <Character look={look} size={130} mood={right ? 'dance' : 'idle'} />
         <h1>Scores</h1>
         <p>
           You have <strong>{data.score}</strong> points.
@@ -381,6 +432,11 @@ function Play({
       {header}
       {q && (
         <>
+          {timeLeft !== null && (
+            <div className="live-bar" data-low={seconds! <= 5 || undefined}>
+              <i style={{ transform: `scaleX(${timeLeft})` }} />
+            </div>
+          )}
           <h1>{q.text}</h1>
           {q.code && <pre className="live-code">{q.code}</pre>}
           {revealed && (
@@ -388,7 +444,7 @@ function Play({
               className={'live-feedback ' + (right ? 'right' : 'wrong')}
               role="status"
             >
-              {right && run.streak >= 2 && <StreakFlame streak={run.streak} />}
+              <Character look={look} size={130} mood={right ? 'dance' : 'sad'} />
               <div>
                 <strong>
                   {right ? <CheckCircle2 /> : <XCircle />}
@@ -413,13 +469,18 @@ function Play({
                   </p>
                 )}
               </div>
+              {right && run.streak >= 2 && <StreakFlame streak={run.streak} />}
+              {right && <Confetti pieces={70} />}
             </div>
           )}
           {!revealed && data.answer && (
-            <p className="live-note live-locked" role="status">
-              <Critter name={data.nickname} size={40} />
-              Answer locked in. Wait for your teacher to reveal the answer.
-            </p>
+            <div className="live-locked" role="status">
+              <Character look={look} size={120} mood="dance" />
+              <p>
+                <strong>Answer locked in</strong>
+                Wait for your teacher to reveal the answer.
+              </p>
+            </div>
           )}
           {data.state === 'question_closed' && !data.answer && (
             <p className="live-note" role="status">
@@ -427,6 +488,7 @@ function Play({
             </p>
           )}
           <AnswerTiles
+            waiting={!revealed && !!data.answer}
             options={q.options}
             correct={revealed ? q.correct : undefined}
             chosen={data.answer?.choice}
@@ -445,14 +507,17 @@ function Play({
   );
 }
 
-function Top({ three }: { three: { nickname: string; points: number }[] }) {
+function Top({ three }: { three: Standing[] }) {
   return (
     <ol className="live-top">
       {three.slice(0, 3).map((s, i) => (
         <li key={s.nickname}>
           <span>{i + 1}</span>
-          <Critter name={s.nickname} size={34} />
-          {s.nickname} <strong>{s.points}</strong>
+          <Character look={cleanLook(s.look, s.nickname)} size={38} still />
+          <PlayerName look={cleanLook(s.look, s.nickname)}>
+            {s.nickname}
+          </PlayerName>{' '}
+          <strong>{s.points}</strong>
         </li>
       ))}
     </ol>
