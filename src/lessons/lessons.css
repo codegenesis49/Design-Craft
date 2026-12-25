@@ -502,6 +502,12 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-nameline { display: flex; gap: 24px; }
 .ls-nameline span { flex: 1; border-bottom: 1px solid #555; padding-bottom: 4px; }
 .ls-paper-block { display: grid; gap: 14px; margin-top: 28px; }
+/* A fixed width, so a slide is the same size on screen and on paper. */
+.ls-paper-slide { width: 640px; max-width: 100%; border: 1px solid #bbb; break-inside: avoid; }
+.ls-paper-slide :is(p, li, td, th) { color: inherit; }
+.ls-sheets { display: grid; gap: 20px; justify-content: safe center; padding: 24px 12px; overflow-x: auto; }
+.ls-sheet { width: 960px; height: 540px; box-shadow: 0 1px 8px rgb(0 0 0 / 15%); background: #fff; }
+@page slide { size: 960px 540px; margin: 0; }
 .ls-paper-task { display: grid; gap: 10px; padding: 10px 0; break-inside: avoid; }
 .ls-paper-note { padding: 10px 14px; border: 1px dashed #555; border-radius: 8px; }
 .ls-lines { display: grid; }
@@ -521,8 +527,16 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 @media print {
   .no-print, .dash-header, .dash-sidebar, .desktop-sidebar { display: none !important; }
   .ls-paper { margin: 0; padding: 0; max-width: none; box-shadow: none; }
-  .platform:has(.ls-paper), .ls-app:has(.ls-paper) { background: #fff !important; }
-  .ls-paper * { print-color-adjust: exact; }
+  .platform:has(.ls-paper, .ls-sheets), .ls-app:has(.ls-paper, .ls-sheets) { background: #fff !important; }
+  /* Kept whole, or the printer would cut slides at their unscaled height. */
+  :is(.ls-paper, .ls-sheets) .sv { contain: size layout paint; }
+  .ls-paper-block { display: block; }
+  .ls-paper-block > * + * { margin-top: 14px; }
+  .platform .ls-paper :is(h2, h3) { break-after: avoid; }
+  .ls-paper *, .ls-sheets * { print-color-adjust: exact; }
+  .ls-sheets { display: block; padding: 0; overflow: visible; }
+  .ls-sheet { page: slide; break-after: page; box-shadow: none; overflow: hidden; }
+  .ls-sheet:last-child { break-after: auto; }
 }
 
 /* Curriculum: a topic opens to its specification sections and subtopics. */
