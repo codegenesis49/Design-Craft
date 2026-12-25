@@ -2,7 +2,7 @@
 // afterwards: #/teacher/lessons/live/ID.
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Copy, EyeOff, Eye, Lock, LockOpen, MonitorUp, Pause, Play, Power, RotateCcw, SkipForward, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ClipboardList, Copy, EyeOff, Eye, Lock, LockOpen, MonitorUp, Pause, Play, Power, RotateCcw, SkipForward, Users, X } from 'lucide-react';
 import { lazyPart } from '../shared/updates';
 import { useLearning } from '../learning/session';
 import { copyText, QrCode } from '../whiteboard/common';
@@ -108,6 +108,7 @@ export default function LiveLesson() {
                 {!ended && !single && <span className="ls-row"><button type="button" className="hw-btn" disabled={at === 0 || !!busy} onClick={() => go(blocks[at - 1])}><ArrowLeft size={16} /> Previous</button>
                   <button type="button" className="action primary" disabled={!next || !!busy} onClick={() => go(next)}>Next: {next?.title ?? 'end of lesson'} <ArrowRight size={16} /></button></span>}</header>
               <TeacherBlock block={block} act={act} ended={ended} busy={busy} />
+              {block.type === 'homework' && <p><a className="hw-btn" target="_blank" rel="noopener" href={`#/teacher/assignments/new?class=${session.class_id ?? ''}&title=${encodeURIComponent(session.title.slice(0, 100) + ': homework')}`}><ClipboardList size={16} /> Set homework from this lesson</a></p>}
               {items.length > 0 && (
                 <section className="ls-results" aria-label="Live results">
                   <Summary people={people} answers={answers} items={items} />

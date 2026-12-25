@@ -12,8 +12,8 @@ const Box = ({ x, y, w, h, text, sub, tone = 1 }: { x: number; y: number; w: num
     {sub && <text x={x + w / 2} y={y + h / 2 + 16} textAnchor="middle" className="a-sub">{sub}</text>}
   </g>
 );
-const Arrow = ({ d, both }: { d: string; both?: boolean }) => <path d={d} className="a-line" markerEnd="url(#a-tip)" markerStart={both ? 'url(#a-tip)' : undefined} />;
-const Tip = () => <defs><marker id="a-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" className="a-tip" /></marker></defs>;
+const Arrow = ({ d, both }: { d: string; both?: boolean }) => <path d={d} className="a-line" markerEnd={`url(#a-tip${both ? '-small' : ''})`} markerStart={both ? 'url(#a-tip-small)' : undefined} />;
+const Tip = () => <defs><marker id="a-tip-small" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" className="a-tip" /></marker><marker id="a-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" className="a-tip" /></marker></defs>;
 
 function OsLayers() {
   return (

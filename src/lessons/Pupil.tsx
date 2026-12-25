@@ -316,7 +316,7 @@ function useUid() {
   return user?.id ?? uid;
 }
 
-function Returned({ answer, marks }: { answer?: PupilItem['answers'][number]; marks: number }) {
+export function Returned({ answer, marks }: { answer?: PupilItem['answers'][number]; marks: number }) {
   if (!answer) return null;
   return (
     <>

@@ -32,10 +32,10 @@ export default function DoNow() {
   const { start, busy: starting, error: startError } = useStart();
   const { busy, note, setNote, run } = useAction();
   const [classId, setClassId] = useState(params.get('class') ?? '');
-  const [source, setSource] = useState<Source>('topic');
+  const [source, setSource] = useState<Source>(() => SOURCES.find(([k]) => k === params.get('source'))?.[0] ?? 'topic');
   const [count, setCount] = useState(5);
   const [minutes, setMinutes] = useState(5);
-  const [at, setAt] = useState({ unit: '', topic: '', subtopic: '', spec: '', difficulty: '' });
+  const [at, setAt] = useState({ unit: params.get('unit') ?? '', topic: '', subtopic: '', spec: params.get('spec') ?? '', difficulty: '' });
   const [title, setTitle] = useState('');
   const [tasks, setTasks] = useState<Task[]>([]);
   const [briefs, setBriefs] = useState<Briefs>({});

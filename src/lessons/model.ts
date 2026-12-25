@@ -310,29 +310,30 @@ export const takesSlot = (i: Pick<PlanItem, 'kind'>) => i.kind === 'lesson' || i
 
 /**
  * Moves everything not taught by the end of `week` into the weeks after it.
- * Later lessons shift along to make room, assessments keep their week, and
- * whatever no longer fits stays in the last week, counted in `over`.
+ * Later lessons shift along only when their week is full and never come
+ * earlier. Assessments keep their week. Whatever no longer fits stays in the
+ * last week, counted in `over`.
  */
 export function carryForward(items: PlanItem[], week: number, weeks: number, perWeek: number) {
   if (week >= weeks) return { items, moved: 0, over: 0 };
-  const late = items.filter((i) => i.week <= week && i.status === 'planned' && i.kind !== 'assessment' && i.kind !== 'other');
-  if (!late.length) return { items, moved: 0, over: 0 };
-  const stays = items.filter((i) => !late.includes(i));
-  const lateIds = new Set(late.map((i) => i.id));
-  const queue = [...late, ...stays.filter((i) => i.week > week && i.status === 'planned' && takesSlot(i) && i.kind !== 'assessment')].filter(takesSlot);
-  const queued = new Set(queue.map((i) => i.id));
-  const fixed = stays.filter((i) => !queued.has(i.id));
-  const out: PlanItem[] = fixed.filter((i) => i.week <= week);
+  const late = new Set(items.filter((i) => i.week <= week && i.status === 'planned' && i.kind !== 'assessment' && i.kind !== 'other'));
+  if (!late.size) return { items, moved: 0, over: 0 };
+  const out = items.filter((i) => i.week <= week && !late.has(i));
+  let carried = [...late].filter(takesSlot);
   let over = 0;
   for (let w = week + 1; w <= weeks; w++) {
-    const here = fixed.filter((i) => i.week === w);
-    const room = w === weeks ? queue.length : Math.max(0, perWeek - here.filter(takesSlot).length);
-    const taken = queue.splice(0, room).map((i) => ({ ...i, week: w }));
-    if (w === weeks) over = Math.max(0, taken.length + here.filter(takesSlot).length - perWeek);
-    out.push(...taken, ...here);
-    if (w === week + 1) out.push(...late.filter((i) => !takesSlot(i)).map((i) => ({ ...i, week: w })));
+    const here = items.filter((i) => i.week === w);
+    const movable = (i: PlanItem) => i.status === 'planned' && takesSlot(i) && i.kind !== 'assessment';
+    const fixed = here.filter((i) => !movable(i));
+    const queue = [...carried, ...here.filter(movable)];
+    const room = Math.max(0, perWeek - fixed.filter(takesSlot).length);
+    const taken = w === weeks ? queue : queue.slice(0, room);
+    carried = queue.slice(taken.length);
+    if (w === weeks) over = Math.max(0, taken.length - room);
+    out.push(...taken.map((i) => ({ ...i, week: w })), ...fixed);
+    if (w === week + 1) out.push(...[...late].filter((i) => !takesSlot(i)).map((i) => ({ ...i, week: w })));
   }
-  return { items: out, moved: lateIds.size, over };
+  return { items: out, moved: late.size, over };
 }
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -348,3 +349,9 @@ export function addDays(iso: string, n: number) {
 }
 export const weekNow = (p: Pick<Plan, 'start_date' | 'weeks'>, today = mondayOf(new Date())) =>
   Math.round((Date.parse(today) - Date.parse(p.start_date)) / (7 * 86400_000)) + 1;
+/** The day an item falls on: a week's lessons take its teaching days in order. */
+export function planDate(p: Pick<Plan, 'start_date' | 'days'>, items: PlanItem[], item: PlanItem): string | undefined {
+  if (!takesSlot(item)) return undefined;
+  const slot = items.filter((i) => i.week === item.week && takesSlot(i)).findIndex((i) => i.id === item.id);
+  return addDays(p.start_date, (item.week - 1) * 7 + p.days[Math.min(Math.max(slot, 0), p.days.length - 1)] - 1);
+}

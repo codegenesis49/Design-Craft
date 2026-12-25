@@ -3,7 +3,7 @@
 //   node scripts/review/question-bank-server.mjs 54399 &
 //   VITE_SUPABASE_URL=http://localhost:54399 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_x npx vite --port 4260 &
 //   CHROME=... SHOTS=dir node scripts/review/lessons.cjs [part ...]
-// Parts: donow, builder, live, planner. Start the test API again before each run.
+// Parts: donow, builder, live, craft, planner. Start the test API again before each run.
 const { chromium } = require(process.env.PW ?? 'playwright-core');
 const assert = require('node:assert/strict');
 const BASE = process.env.BASE ?? 'http://localhost:4260/#';
@@ -279,6 +279,299 @@ parts.builder = async () => {
   await shot(m, '27-builder-phone');
   ok('two tabs cannot overwrite each other; lessons can be saved as templates');
   return id;
+};
+
+// A ready-made lesson taught from start to finish with three pupils.
+parts.live = async () => {
+  const classId = await classOf5();
+  const t = await person('teacher');
+  await t.goto(BASE + '/teacher/lessons?tab=library');
+  const card = t.locator('.ls-lessons li', { hasText: 'Operating systems' });
+  await card.waitFor();
+  await shot(t, '30-ready-made');
+  await card.getByRole('button', { name: 'Start lesson' }).click();
+  await t.getByRole('dialog').getByRole('combobox').selectOption({ label: '9B Computing' });
+  await t.getByRole('dialog').getByRole('button', { name: 'Start', exact: true }).click();
+  await t.waitForURL(/lessons\/live\//);
+  const id = t.url().split('/').pop();
+  const board = await t.context().newPage();
+  await board.goto(BASE + '/teacher/lessons/project/' + id);
+  const [a, b, c] = [await person('p1'), await person('p2', { width: 420, height: 860 }), await person('p3', { width: 820, height: 1100 })];
+  // One pupil comes in from the dashboard, which shows the lesson without a code.
+  await a.goto(BASE + '/dashboard');
+  await a.getByRole('link', { name: 'Join live lesson' }).waitFor();
+  await shot(a, '31-pupil-dashboard');
+  await a.getByRole('link', { name: 'Join live lesson' }).click();
+  for (const p of [b, c]) await p.goto(BASE + '/lesson/' + id);
+  for (const p of [a, b, c]) await p.getByRole('heading', { name: /Do Now: what do you remember/ }).waitFor();
+  ok('pupils join from the dashboard and by link');
+
+  const [first] = await sql(`select ends_at from (select timer->>'ends_at' as ends_at from lessons.session_blocks where session_id = '${id}' order by position limit 1) x`);
+  assert.ok(first.ends_at, 'The Do Now timer did not start by itself');
+  const clock = (p) => p.locator('.ls-clock').first().innerText().then((x) => { const [m, s] = x.match(/(\d+):(\d+)/).slice(1).map(Number); return m * 60 + s; });
+  await t.waitForTimeout(400);
+  const times = await Promise.all([t, board, a, b].map(clock));
+  assert.ok(Math.max(...times) - Math.min(...times) <= 1, 'clocks differ: ' + times);
+  await button(t, 'Pause').click();
+  await t.waitForTimeout(1200);
+  await a.waitForTimeout(4500); // the next check, when there is no realtime message
+  const held = await clock(a);
+  await a.waitForTimeout(1500);
+  assert.equal(await clock(a), held);
+  await button(t, '+1 min').click();
+  await a.waitForFunction((n) => { const m = document.querySelector('.ls-clock').innerText.match(/(\d+):(\d+)/); return m[1] * 60 + Number(m[2]) > n + 50; }, held);
+  await button(t, 'Resume').click();
+  ok('one clock on the teacher, board and pupil screens; pause and extra time reach everyone');
+
+  const next = async (name) => {
+    await button(t, /^Next: /).click();
+    for (const p of [a, c]) await p.getByRole('heading', { name, level: 1 }).waitFor();
+  };
+  await next('Learning objectives');
+  await next('What is an operating system?');
+  await shot(board, '32-board-slide');
+  await shot(a, '33-pupil-slide');
+  assert.ok(!(await board.locator('body').innerText()).includes('Misconception'));
+  assert.ok(!(await a.locator('body').innerText()).includes('Misconception'));
+  await shot(t, '34-teacher-slide');
+  await next('The functions of an operating system');
+  await next('Check: which function?');
+  await next('How memory is managed');
+  assert.equal(await a.locator('.ls-steps li').count(), 0);
+  await button(t, 'Show next step').click();
+  await button(t, 'Show next step').click();
+  await a.locator('.ls-steps li').nth(1).waitFor();
+  await board.locator('.ls-steps li').nth(1).waitFor();
+  await shot(board, '35-board-modelling');
+  await next('Why does it slow down?');
+  await button(t, 'Start', true).click();
+  await a.locator('.ls-stage h2', { hasText: 'Think' }).waitFor();
+  await button(t, 'Next stage').click();
+  await a.locator('.ls-stage h2', { hasText: 'Pair' }).waitFor();
+  await board.locator('.ls-stage h2', { hasText: 'Pair' }).waitFor();
+  await shot(board, '36-board-pair');
+  ok('slides, steps and Think, Pair, Share follow the teacher; notes stay private');
+
+  await next('Operating systems workbook');
+  // Write in the workbook, then lose the page: the work and the place are kept.
+  const box = a.locator('.ls-workbook section.panel', { hasText: 'A tablet has three apps open' }).getByRole('textbox');
+  await box.fill('The operating system gives each app its own space in RAM.');
+  await a.waitForTimeout(2200);
+  await a.reload();
+  await a.getByRole('heading', { name: 'Operating systems workbook' }).waitFor();
+  assert.equal(await a.locator('.ls-workbook section.panel', { hasText: 'A tablet has three apps open' }).getByRole('textbox').inputValue(), 'The operating system gives each app its own space in RAM.');
+  // Offline writing is sent when the connection returns.
+  await a.context().setOffline(true);
+  await a.locator('.ls-workbook section.panel', { hasText: 'A tablet has three apps open' }).getByRole('textbox').fill('The operating system gives each app its own space in RAM. It frees the space when an app closes.');
+  await a.getByText('Not saved yet').or(a.getByText('Reconnecting')).first().waitFor({ timeout: 20000 });
+  errors.length = 0;
+  await a.context().setOffline(false);
+  await a.locator('.ls-dot.on').waitFor({ timeout: 20000 });
+  for (let n = 0; n < 20 && !(await sql(`select 1 from lessons.answers where response::text like '%frees the space%'`)).length; n++) await a.waitForTimeout(500);
+  assert.equal((await sql(`select 1 from lessons.answers where response::text like '%frees the space%'`)).length, 1);
+  ok('a workbook survives a refresh and a lost connection');
+  await fits(b, 'workbook on a phone');
+  await shot(b, '37-workbook-phone');
+  await a.locator('.ls-workbook section.panel', { hasText: 'A tablet has three apps open' }).getByRole('button', { name: 'Hand in' }).click();
+  await shot(a, '38-workbook');
+  const wall = t.locator('.ls-wall li', { hasText: 'Ada' });
+  await wall.getByText('It frees the space').waitFor({ timeout: 15000 });
+  await shot(t, '39-workbook-wall');
+  await wall.getByRole('button').click();
+  const work = t.locator('.ls-pupilwork > section', { hasText: 'A tablet has three apps open' });
+  await work.getByLabel('Feedback for the pupil').fill('Good. Now say what happens when RAM is full.');
+  await work.getByRole('button', { name: 'Ask for corrections' }).click();
+  await a.getByText('Now say what happens when RAM is full').waitFor({ timeout: 15000 });
+  await shot(a, '40-corrections');
+  await a.locator('.ls-workbook section.panel', { hasText: 'A tablet has three apps open' }).getByRole('textbox').fill('Each app gets its own space in RAM. When RAM is full, data moves to virtual memory.');
+  await a.locator('.ls-workbook section.panel', { hasText: 'A tablet has three apps open' }).getByRole('button', { name: 'Hand in' }).click();
+  ok('the teacher sees every workbook live, sends one back, and the pupil improves it');
+
+  // A lab inside the lesson.
+  const lab = a.locator('.ls-workbook section.panel', { hasText: 'Which OS function?' }).first();
+  await lab.getByRole('button', { name: 'Start' }).click();
+  await a.waitForTimeout(1500);
+  await shot(a, '41-lab-in-workbook');
+
+  await button(t, 'Everyone').click();
+  await next('Exit ticket');
+  await a.getByRole('navigation', { name: 'Lesson and workbook' }).getByRole('button', { name: /workbook/ }).click();
+  await a.getByRole('heading', { name: 'Operating systems workbook' }).waitFor();
+  await next('Homework');
+  await t.getByRole('link', { name: 'Set homework from this lesson' }).waitFor();
+  await shot(t, '42-homework');
+  await button(t, 'End', true).click();
+  await button(t, 'End now').click();
+  await a.getByText('Lesson finished').waitFor({ timeout: 15000 });
+  await shot(a, '43-finished');
+  await t.getByText('Finishing workbooks').waitFor();
+  await shot(t, '44-results');
+  await a.getByRole('link', { name: 'See my answers' }).click();
+  await a.getByRole('heading', { name: 'Operating systems', exact: true }).waitFor();
+  await a.getByText('virtual memory').first().waitFor();
+  await shot(a, '45-past-lesson');
+  await a.goto(BASE + '/dashboard/lessons');
+  await a.getByText('Workbooks to finish').waitFor();
+  await shot(a, '46-pupil-lessons');
+  ok('the lesson ends with results, and the pupil can look back and finish the workbook');
+
+  // On paper.
+  const [lesson] = await sql(`select id from lessons.lessons where slug = 'j277-operating-systems'`);
+  await t.goto(BASE + '/teacher/lessons/print/' + lesson.id);
+  await t.locator('.ls-paper-task').nth(3).waitFor();
+  assert.ok(!(await t.locator('.ls-paper').innerText()).includes('Data is moved to virtual memory'));
+  await shot(t, '47-print-pupil');
+  await button(t, 'Teacher copy with answers').click();
+  await t.getByText('Data is moved to virtual memory').first().waitFor();
+  await shot(t, '48-print-answers');
+  ok('the workbook prints for pupils and, with answers, for the teacher');
+  return classId;
+};
+
+// A Craft opened from a lesson, and its result coming back.
+parts.craft = async () => {
+  const classId = await classOf5();
+  const [l] = await sql(`select id from lessons.lessons where slug = 'ks3-boolean-logic'`);
+  const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id, class_id: classId, replace: true });
+  const blocks = await sql(`select id, title from lessons.session_blocks where session_id = '${s.id}' order by position`);
+  await rpc('teacher', 'lesson_live', 'go', { id: s.id, block: blocks.find((x) => x.title === 'Demonstration: build it together').id });
+  const p = await person('p1');
+  await p.goto(BASE + '/lesson/' + s.id);
+  await p.getByText('Smart streetlight').first().waitFor();
+  await p.waitForTimeout(1500);
+  await shot(p, '50-streetlight');
+  await rpc('teacher', 'lesson_live', 'go', { id: s.id, block: blocks.find((x) => x.title === 'Independent challenge').id });
+  await p.getByRole('heading', { name: 'Independent challenge' }).waitFor();
+  const nav = p.getByRole('navigation', { name: 'Questions' });
+  await nav.getByRole('button', { name: /Question 2/ }).click();
+  const [craft] = await Promise.all([p.context().waitForEvent('page'), p.getByRole('link', { name: 'Open LogicCraft' }).click()]);
+  await craft.getByRole('heading').first().waitFor();
+  await craft.waitForTimeout(1200);
+  await shot(craft, '51-craft');
+  assert.match(craft.url(), /systemscraft\/logic\/door/);
+  // The Craft records a pass in its own progress.
+  const key = await craft.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('labs.progress') || k.includes('user')).join(' '));
+  await craft.evaluate(async () => {
+    const id = JSON.parse(localStorage.getItem('sb-localhost-auth-token')).user.id;
+    const name = Object.keys(localStorage).find((k) => k.endsWith('itcraft.labs.progress.v1')) ?? `itcraft.user.${id}.itcraft.labs.progress.v1`;
+    localStorage.setItem(name, JSON.stringify({ 'logic.door': { passed: true, best: 4, max: 4, attempts: 1 } }));
+  });
+  await craft.close();
+  await p.bringToFront();
+  await p.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await p.waitForTimeout(800);
+  await shot(p, '52-craft-result');
+  console.log('storage keys:', key);
+  await p.locator('.ls-craft .hw-tag.on').waitFor();
+  ok('LogicCraft opens from the lesson and its result comes back');
+  await rpc('teacher', 'lesson_live', 'end', { id: s.id });
+};
+
+// Planning, the curriculum library, class progress and the two dashboards.
+parts.planner = async () => {
+  const classId = await classOf5();
+  const other = await rpc('teacher', 'homework', 'save_class', { name: '9C Computing', qualification: 'ocr-j277' });
+  void other;
+  const t = await person('teacher');
+  await t.goto(BASE + '/teacher/planner');
+  await button(t, 'New half-term').first().click();
+  const d = t.getByRole('dialog');
+  await d.getByLabel('Class').selectOption({ label: '9B Computing' });
+  await d.getByLabel('Name').fill('Spring 1');
+  // Last week, so that something is late.
+  const monday = new Date(); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7);
+  await d.getByLabel('First week starts').fill(monday.toISOString().slice(0, 10));
+  await d.getByLabel('Wed').selectOption('1');
+  await shot(t, '60-plan-form');
+  await button(d, 'Make the plan').click();
+  await t.locator('.ls-weeks > li').nth(5).waitFor();
+  const week = (n) => t.locator('.ls-weeks > li').nth(n - 1);
+  const add = async (n, kind, title, lesson) => {
+    await week(n).getByRole('button', { name: /^Add/ }).click();
+    if (kind !== 'Lesson') await button(d, kind, true).click();
+    if (lesson) await d.getByLabel('Lesson to teach').selectOption({ label: lesson });
+    else await d.getByRole('textbox', { name: 'Title' }).fill(title);
+    await button(d, 'Add to the plan').click();
+    await d.waitFor({ state: 'hidden' });
+  };
+  await add(1, 'Lesson', '', 'Operating systems');
+  await add(1, 'Lesson', 'Utility software');
+  await add(2, 'Homework', 'Operating systems questions');
+  await add(6, 'Assessment', 'End of unit test');
+  await t.getByText('· Saved').waitFor();
+  await week(1).locator('ul li', { hasText: 'Utility software' }).dragTo(week(3));
+  await week(3).getByText('Utility software').waitFor();
+  await t.getByText('· Saved').waitFor();
+  await shot(t, '61-planner');
+  await button(t, 'Carry forward to this week').click();
+  await week(2).locator('ul').getByText('Operating systems', { exact: true }).waitFor();
+  await t.getByText('· Saved').waitFor();
+  await t.reload();
+  await week(2).locator('ul').getByText('Operating systems', { exact: true }).waitFor();
+  await week(3).getByText('Utility software').waitFor();
+  await week(3).getByRole('button', { name: 'Utility software: mark as taught' }).click();
+  await t.getByText('· Saved').waitFor();
+  await button(t, 'Copy to a class').click();
+  await button(d, 'Copy the plan').click();
+  await t.getByRole('heading', { name: '9C Computing: Spring 1' }).waitFor();
+  assert.equal(await t.locator('.ls-weeks ul li.done').count(), 0);
+  await t.getByText('Curriculum coverage').click();
+  await shot(t, '62-copied-plan');
+  ok('plan a half-term: add, drag, carry forward, mark taught, copy to another class with its own progress');
+  const phone = await person('teacher', { width: 420, height: 860 });
+  await phone.goto(BASE + '/teacher/planner');
+  await phone.locator('.ls-weeks > li').first().waitFor();
+  await fits(phone, 'planner on a phone');
+  await shot(phone, '63-planner-phone');
+
+  // Something for today, so the dashboard can start it.
+  const plans = await rpc('teacher', 'lessons', 'plans', { class_id: classId });
+  const today = new Date();
+  const day = ((today.getDay() + 6) % 7) + 1;
+  const [l] = await sql(`select id from lessons.lessons where slug = 'ks3-introduction-to-sql'`);
+  const start = new Date(today); start.setDate(start.getDate() - day + 1);
+  await rpc('teacher', 'lessons', 'save_plan', { id: plans[0].id, title: 'Spring 1', start_date: start.toISOString().slice(0, 10), weeks: 6, days: [day], items: [{ id: crypto.randomUUID(), week: 1, kind: 'lesson', lesson_id: l.id, title: 'Introduction to SQL', unit: 'ks3-computing', specs: ['KS3.5'] }] });
+  await t.goto(BASE + '/teacher/dashboard');
+  await t.getByRole('heading', { name: 'Today’s lessons' }).waitFor();
+  await t.waitForTimeout(800);
+  await shot(t, '64-teacher-dashboard');
+  await t.locator('section[aria-label=Today]').getByRole('button', { name: 'Start lesson' }).click();
+  await t.waitForURL(/lessons\/live\//);
+  const live = t.url().split('/').pop();
+  const p = await person('p2');
+  await p.goto(BASE + '/dashboard');
+  await p.getByRole('link', { name: 'Join live lesson' }).waitFor();
+  await shot(p, '65-pupil-dashboard');
+  await rpc('teacher', 'lesson_live', 'end', { id: live });
+  const [item] = await sql(`select status from lessons.plan_items where title = 'Introduction to SQL'`);
+  assert.equal(item.status, 'done');
+  ok('today’s lesson starts from the dashboard and is marked as taught in the plan');
+
+  await t.goto(BASE + '/teacher/lessons/class/' + classId);
+  await t.getByRole('heading', { name: 'Curriculum coverage' }).waitFor();
+  await shot(t, '66-class-progress');
+
+  await t.goto(BASE + '/teacher/curriculum');
+  await t.getByRole('heading', { name: 'Curriculum library' }).waitFor();
+  await t.getByText('1.5.1').first().waitFor();
+  await shot(t, '67-curriculum');
+  await t.getByRole('link', { name: /1\.5\.1/ }).click();
+  await t.getByText('For teachers').waitFor();
+  await shot(t, '68-topic-teacher');
+  await p.goto(BASE + '/dashboard/curriculum/ks3-computing/KS3.2');
+  await p.getByRole('heading', { name: 'A smart streetlight' }).waitFor();
+  assert.equal(await p.getByText('For teachers').count(), 0);
+  await button(p, 'Test yourself').click();
+  await button(p, /Show the meaning/).first().click();
+  await button(p, 'Try some questions').click();
+  await p.locator('.ls-practice .ls-task').waitFor();
+  await shot(p, '69-topic-pupil');
+  const v = await person('', { width: 420, height: 860 });
+  await v.goto(BASE + '/curriculum/j277-p1/1.5.1');
+  await v.getByRole('heading', { name: 'When RAM is full' }).waitFor();
+  await fits(v, 'topic on a phone');
+  await shot(v, '70-topic-phone');
+  ok('the curriculum library works for teachers, pupils and visitors, with teacher guidance kept private');
 };
 
 if (require.main === module)

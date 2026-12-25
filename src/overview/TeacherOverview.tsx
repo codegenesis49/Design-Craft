@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ClipboardList, PenLine, RefreshCw, Users, Zap } from 'lucide-react';
 import { classroomEnabled, useLearning } from '../learning/session';
@@ -7,6 +7,7 @@ import { live, type GameSummary } from '../live/api';
 import { wb, type SessionSummary } from '../whiteboard/api';
 import { lessons, summary, assignmentStats, type ClassData, type Lesson } from './metrics';
 import { useCourse, CSTopics } from './Course';
+import { lazyPart } from '../shared/updates';
 import { Revision, TeacherLinks } from './Revision';
 
 function ClassOverview({data}:{data: ClassData}) {
@@ -51,6 +52,8 @@ function HomeworkOverview() {
   </section>;
 }
 
+const Today=lazyPart(()=>import('../lessons/Today'));
+
 type Props={data?: ClassData; status:ReactNode; refresh:()=>Promise<void>};
 export function TeacherOverview({data,status,refresh}:Props) {
   const {client}=useLearning();
@@ -77,6 +80,8 @@ export function TeacherOverview({data,status,refresh}:Props) {
   const available=feed && feed.missing.length<2;
   return <div className="hub">
     <div className="hub-head"><h1>Teacher dashboard</h1><TeacherLinks/></div>
+    <Suspense fallback={null}><Today/></Suspense>
+    {!classroomEnabled && <HomeworkOverview/>}
     <section className="hub-box">
       <div className="hub-head">
         <div><h2>Lesson activity</h2><small>{feed?'Updated '+feed.at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Loading sessions…'}</small></div>
@@ -104,7 +109,7 @@ export function TeacherOverview({data,status,refresh}:Props) {
         </>:<p>No sessions started during this period. Start a whiteboard or live game, or choose a wider date range.</p>}
       </>}
     </section>
-    {!classroomEnabled ? <HomeworkOverview/> : data ? <>{status}<ClassOverview data={data}/></> : <details className="hub-info"><summary>Class assignments · setup and availability</summary>{status}</details>}
+    {!classroomEnabled ? null : data ? <>{status}<ClassOverview data={data}/></> : <details className="hub-info"><summary>Class assignments · setup and availability</summary>{status}</details>}
     {selector}
     {cs?<CSTopics teacher history={{}}/>:<Revision teacher/>}
   </div>

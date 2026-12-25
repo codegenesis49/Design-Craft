@@ -6,12 +6,13 @@ import { lazyPage } from '../shared/updates';
 
 const Pupil = lazyPage(() => import('./Pupil'));
 const Live = lazyPage(() => import('./Live'));
+const PrintPage = lazyPage(() => import('./Print'));
 const Projector = lazyPage(() => import('./Projector'));
 export default function LessonScreens() {
   const [, first, , view, id] = useLocation().pathname.split('/');
   return (
     <Suspense fallback={<p role="status">Loading your lesson…</p>}>
-      {first === 'lesson' ? <Pupil /> : view === 'project' ? <Projector key={id} /> : <Live key={id} />}
+      {first === 'lesson' ? <Pupil /> : view === 'print' ? <PrintPage key={id} /> : view === 'project' ? <Projector key={id} /> : <Live key={id} />}
     </Suspense>
   );
 }
