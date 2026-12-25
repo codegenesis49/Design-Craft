@@ -1,11 +1,10 @@
 // Operating Systems and Utility Software labs (J277 1.5).
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Printer, RotateCcw, Usb, Wand2 } from 'lucide-react';
+import { CheckCircle2, Printer, RotateCcw, Usb, Wand2 } from 'lucide-react';
 import { usePrefs } from '../shell';
 import { OS_EVENTS, OS_FUNCTIONS, osFunction, schedule, type OsFunction } from './os';
 import { FILES, UTILITIES, caesar, defragSteps, fragmentedDisk, fragments, rle, seekDistance, unrle, type Disk } from './utility';
-import { Intro, SysShell, useRecordVisit } from './common';
+import { ChallengeLink, Intro, SysShell, useRecordVisit } from './common';
 
 // ------------------------------------------------------------ Operating systems
 const PROGRAMS = [
@@ -52,7 +51,7 @@ export function OsLab() {
   }, [log]);
 
   const used = OS_MB + open.reduce((s, id) => s + PROGRAMS.find((p) => p.id === id)!.mb, 0);
-  const slices = schedule(open, 12);
+  const slices = schedule(open, 8);
 
   const login = () => {
     if (password.trim().toLowerCase() === 'pupil') {
@@ -67,8 +66,8 @@ export function OsLab() {
 
   return (
     <SysShell title="Operating Systems">
-      <Intro title="Operating Systems Lab" spec="J277 1.5.1">
-        Use the computer below. Every time you do something, the activity monitor shows which job of the operating system handled it.
+      <Intro title="Operating Systems Lab" spec="J277 1.5.1" actions={<ChallengeLink to="/systemscraft/challenges/os-functions" />}>
+        Use the computer and see which job of the operating system does the work.
       </Intro>
       <div className="sx-os">
         <div className="sx-os-screen">
@@ -260,7 +259,7 @@ export function OsLab() {
           </div>
         </div>
         <aside className="sx-card sx-monitor-panel">
-          <h3>OS activity monitor</h3>
+          <h3>What the OS is doing</h3>
           <div className="sx-ram-used" aria-label="RAM in use">
             <span>RAM</span>
             <div className="sx-bar">
@@ -294,21 +293,17 @@ export function OsLab() {
           </ol>
         </aside>
       </div>
+      <h2 className="sx-h">The five jobs of an operating system</h2>
       <div className="sx-fncards">
         {OS_FUNCTIONS.map((f) => (
-          <div key={f.id} className={`sx-fncard ${f.id}${counts[f.id] ? ' used' : ''}`}>
-            <h3>
-              {f.name} {counts[f.id] ? <span className="lx-pill ok">{counts[f.id]}</span> : null}
-            </h3>
+          <details key={f.id} name="sx-os-function" className={`sx-fncard ${f.id}${counts[f.id] ? ' used' : ''}`}>
+            <summary>
+              {f.name} {counts[f.id] ? <CheckCircle2 size={16} aria-label="seen" /> : null}
+            </summary>
             <p>{f.detail}</p>
-          </div>
+          </details>
         ))}
       </div>
-      <p>
-        <Link className="lx-btn sm" to="/systemscraft/challenges/os-functions">
-          Which OS function? (challenge)
-        </Link>
-      </p>
     </SysShell>
   );
 }
@@ -444,8 +439,8 @@ export function UtilityLab() {
   const u = UTILITIES.find((x) => x.id === tab)!;
   return (
     <SysShell title="Utility Software">
-      <Intro title="Utility Software Lab" spec="J277 1.5.2">
-        Utility software does housekeeping jobs that keep a computer running well and data safe. Try the three utilities on the specification.
+      <Intro title="Utility Software Lab" spec="J277 1.5.2" actions={<ChallengeLink to="/systemscraft/challenges/utility" />}>
+        Utility software keeps a computer running well and its data safe. Try all three.
       </Intro>
       <div className="sx-tabs" role="tablist">
         {UTILITIES.map((x) => (
@@ -459,11 +454,6 @@ export function UtilityLab() {
         {u.note && <p className="sx-small">{u.note}</p>}
         {tab === 'defrag' ? <Defrag /> : tab === 'compress' ? <Compression /> : <Encryption />}
       </div>
-      <p>
-        <Link className="lx-btn sm" to="/systemscraft/challenges/utility">
-          Pick the utility (challenge)
-        </Link>
-      </p>
     </SysShell>
   );
 }

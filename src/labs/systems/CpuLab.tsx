@@ -1,6 +1,6 @@
 // CPU Lab and Fetch–Decode–Execute simulator: an animated Von Neumann
 // processor diagram driven by the pure model in cpu.ts.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, SkipForward, StepForward } from 'lucide-react';
 import { usePrefs } from '../shell';
 import {
@@ -19,7 +19,7 @@ import {
   type Part,
   type Prediction,
 } from './cpu';
-import { Enrich, Spec, useLevel } from './common';
+import { Enrich, More, Spec, useLevel } from './common';
 
 type Fmt = 'den' | 'bin';
 
@@ -276,11 +276,10 @@ export type CpuWorkspaceProps = {
   answered?: Record<number, number>;
   programPicker?: boolean;
   onProgram?: (id: string) => void;
-  side?: ReactNode;
   initialPart?: Part;
 };
 
-export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, editable, predict = 'optional', onPredict, answered, programPicker, onProgram, side, initialPart }: CpuWorkspaceProps) {
+export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, editable, predict = 'optional', onPredict, answered, programPicker, onProgram, initialPart }: CpuWorkspaceProps) {
   const { reduced } = usePrefs();
   const { level } = useLevel();
   const enrichment = level === 'challenge';
@@ -298,6 +297,7 @@ export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, edi
   const [question, setQuestion] = useState<{ index: number; q: Prediction; choice?: number } | null>(null);
   const [score, setScore] = useState({ right: 0, asked: 0 });
   const [picked, setPicked] = useState<Part | null>(initialPart ?? null);
+  const [tab, setTab] = useState<'memory' | 'history' | 'instructions'>('memory');
 
   if (tlKey !== key) {
     timeline.current = new Timeline(initialState(memory, inputs));
@@ -312,6 +312,7 @@ export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, edi
 
   const go = useCallback(
     (target: number, ask = true) => {
+      setPicked(null);
       const t = tl.ensure(target);
       if ((predictOn || predict === 'forced') && ask && t === i + 1) {
         const q = prediction(tl.states[i], tl.states[t]);
@@ -361,10 +362,12 @@ export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, edi
     setPlaying(false);
     setQuestion(null);
     setStopAt(null);
+    setPicked(null);
   };
   const execInstruction = () => {
     setPlaying(false);
     setQuestion(null);
+    setPicked(null);
     setI(tl.endOfCycle(i));
   };
   const runCycle = () => {
@@ -415,30 +418,32 @@ export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, edi
           <button className="lx-btn sm" onClick={() => go(i + 1)} disabled={finished || !!question} aria-label="Next step" title="Next step">
             <ChevronRight size={15} /> Step
           </button>
-          <button className="lx-btn sm" onClick={runCycle} disabled={finished || !!question} title="Animate one complete fetch-decode-execute cycle">
-            <StepForward size={15} /> One cycle
-          </button>
-          <button className="lx-btn sm" onClick={execInstruction} disabled={finished || !!question} title="Jump to the end of this instruction">
-            <SkipForward size={15} /> Execute instruction
-          </button>
-          <label className="sx-speed">
-            Speed
-            <input type="range" min={1} max={6} value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Animation speed" />
-          </label>
           <span className="sx-toggles">
-            <label>
-              <input type="checkbox" checked={explain} onChange={(e) => setExplain(e.target.checked)} /> Explanations
-            </label>
-            {level !== 'ks3' && (
-              <label>
-                <input type="checkbox" checked={f === 'bin'} onChange={(e) => setF(e.target.checked ? 'bin' : 'den')} /> Binary
-              </label>
-            )}
             {predict === 'optional' && (
               <label>
                 <input type="checkbox" checked={predictOn} onChange={(e) => setPredictOn(e.target.checked)} /> Predict the next step
               </label>
             )}
+            <More label="Options">
+              <button className="lx-btn sm" onClick={runCycle} disabled={finished || !!question}>
+                <StepForward size={15} /> Play one full cycle
+              </button>
+              <button className="lx-btn sm" onClick={execInstruction} disabled={finished || !!question}>
+                <SkipForward size={15} /> Execute instruction
+              </button>
+              <label className="sx-speed">
+                Speed
+                <input type="range" min={1} max={6} value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Animation speed" />
+              </label>
+              {level !== 'ks3' && (
+                <label>
+                  <input type="checkbox" checked={f === 'bin'} onChange={(e) => setF(e.target.checked ? 'bin' : 'den')} /> Binary
+                </label>
+              )}
+              <label>
+                <input type="checkbox" checked={explain} onChange={(e) => setExplain(e.target.checked)} /> Explanations
+              </label>
+            </More>
           </span>
         </div>
         <div className="sx-stages" aria-label="Stage">
@@ -452,6 +457,8 @@ export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, edi
           {state.error && <span className="sx-error">{state.error}</span>}
         </div>
         <CpuDiagram state={state} f={f} onPick={setPicked} reduced={reduced} showEnrichment={level !== 'ks3'} speedMs={speedMs} />
+      </section>
+      <aside className="sx-cpu-side">
         {question ? (
           <div className="sx-predict" role="dialog" aria-label="Predict the next step">
             <h3>Predict: {question.q.question}</h3>
@@ -479,6 +486,16 @@ export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, edi
               </>
             )}
           </div>
+        ) : info ? (
+          <section className="sx-explain sx-info" aria-live="polite">
+            <strong>
+              {info.name} {info.enrichment ? <Enrich /> : <Spec>{info.spec}</Spec>}
+            </strong>
+            <p>{level === 'ks3' ? info.ks3 : info.text}</p>
+            <button className="lx-btn xs ghost" onClick={() => setPicked(null)}>
+              Close
+            </button>
+          </section>
         ) : (
           explain && (
             <div className={`sx-explain ${state.stage}`} aria-live="polite">
@@ -492,118 +509,116 @@ export function CpuWorkspace({ cells, onCellsChange, inputs, onInputsChange, edi
             Predictions: {score.right} of {score.asked} correct.
           </p>
         )}
-      </section>
-      <aside className="sx-cpu-side">
-        {!editable && side}
-        {info && (
-          <section className="sx-card sx-info" aria-live="polite">
-            <h3>
-              {info.name} {info.enrichment ? <Enrich /> : <Spec>{info.spec}</Spec>}
-            </h3>
-            <p>{level === 'ks3' ? info.ks3 : info.text}</p>
-            <button className="lx-btn xs ghost" onClick={() => setPicked(null)}>
-              Close
-            </button>
-          </section>
-        )}
         <section className="sx-card">
-          <h3>
-            Memory contents <small>Von Neumann: instructions and data share memory</small>
-          </h3>
-          <table className="sx-memtable">
-            <thead>
-              <tr>
-                <th>Addr</th>
-                <th>Contents</th>
-                {f === 'bin' && <th>Binary</th>}
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: MEMORY_SIZE }, (_, a) => {
-                const v = state.memory[a];
-                const text = cells[a] ?? '';
-                const d = decode(v);
-                const shown = kinds[a] === 'code' ? d.text : String(v);
-                const cls = [state.regs.pc === a && !state.halted ? 'next' : '', state.touched?.address === a ? state.touched.kind : '', errors[a] ? 'bad' : ''].join(' ');
-                return (
-                  <tr key={a} className={cls}>
-                    <td className="lx-mono">{pad2(a)}</td>
-                    <td>
-                      {editable ? (
-                        <input
-                          className="sx-cell-input"
-                          value={text}
-                          aria-label={`Address ${pad2(a)}`}
-                          placeholder="0"
-                          onChange={(e) => setCell(a, e.target.value)}
-                          title={errors[a]}
-                        />
-                      ) : (
-                        <span className="lx-mono">{shown}</span>
-                      )}
-                    </td>
-                    {f === 'bin' && <td className="lx-mono">{kinds[a] === 'code' ? `${toBinary(v >> 4, 4)} ${toBinary(v & 15, 4)}` : toBinary(v)}</td>}
-                    <td className="lx-mono">{v}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {Object.entries(errors).map(([a, e]) => (
-            <p key={a} className="sx-err">
-              {pad2(Number(a))}: {e}
-            </p>
-          ))}
-          {(onInputsChange || inputs.length > 0) && (
-            <label className="sx-inputs">
-              Input values (comma separated)
-              <input
-                defaultValue={inputs.join(', ')}
-                readOnly={!onInputsChange}
-                aria-label="Input values"
-                onBlur={(e) =>
-                  onInputsChange?.(
-                    e.target.value
-                      .split(',')
-                      .map((s) => s.trim())
-                      .filter(Boolean)
-                      .map(Number)
-                      .filter((n) => Number.isFinite(n)),
-                  )
-                }
-              />
-            </label>
-          )}
-        </section>
-        {editable && side}
-        <section className="sx-card">
-          <h3>Execution history</h3>
-          <ol className="sx-history">
-            {history.length === 0 && <li className="muted">Nothing has run yet.</li>}
-            {history.map((s, k) => (
-              <li key={k} className={`${s.stage}${k === history.length - 1 ? ' current' : ''}`}>
-                <button onClick={() => setI(k + 1)}>{s.title}</button>
-              </li>
+          <div className="sx-tabs small" role="tablist" aria-label="Simulator details">
+            {(
+              [
+                ['memory', editable ? 'Your program' : 'Memory'],
+                ['history', 'History'],
+                ['instructions', 'Instructions'],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                {label}
+              </button>
             ))}
-          </ol>
-        </section>
-        <section className="sx-card">
-          <h3>
-            Instruction set <Enrich>Educational abstraction</Enrich>
-          </h3>
-          <p className="sx-small">A made-up instruction set for learning, similar to the Little Man Computer. Real processors have hundreds of instructions.</p>
-          <table className="sx-ops">
-            <tbody>
-              {OPCODES.map((o) => (
-                <tr key={o.op}>
-                  <td className="lx-mono">{o.label}</td>
-                  {enrichment && <td className="lx-mono">{toBinary(o.code, 4)}</td>}
-                  <td>{o.meaning}</td>
-                </tr>
+          </div>
+          {tab === 'memory' && (
+            <>
+              {editable && <p className="sx-small">Type an instruction, such as LOAD 14, or a number in each box. Then press Play.</p>}
+              <table className="sx-memtable">
+                <thead>
+                  <tr>
+                    <th>Addr</th>
+                    <th>Contents</th>
+                    {f === 'bin' && <th>Binary</th>}
+                    <th>Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: MEMORY_SIZE }, (_, a) => {
+                    const v = state.memory[a];
+                    const text = cells[a] ?? '';
+                    const d = decode(v);
+                    const shown = kinds[a] === 'code' ? d.text : String(v);
+                    const cls = [state.regs.pc === a && !state.halted ? 'next' : '', state.touched?.address === a ? state.touched.kind : '', errors[a] ? 'bad' : ''].join(' ');
+                    return (
+                      <tr key={a} className={cls}>
+                        <td className="lx-mono">{pad2(a)}</td>
+                        <td>
+                          {editable ? (
+                            <input
+                              className="sx-cell-input"
+                              value={text}
+                              aria-label={`Address ${pad2(a)}`}
+                              placeholder="0"
+                              onChange={(e) => setCell(a, e.target.value)}
+                              title={errors[a]}
+                            />
+                          ) : (
+                            <span className="lx-mono">{shown}</span>
+                          )}
+                        </td>
+                        {f === 'bin' && <td className="lx-mono">{kinds[a] === 'code' ? `${toBinary(v >> 4, 4)} ${toBinary(v & 15, 4)}` : toBinary(v)}</td>}
+                        <td className="lx-mono">{v}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {Object.entries(errors).map(([a, e]) => (
+                <p key={a} className="sx-err">
+                  {pad2(Number(a))}: {e}
+                </p>
               ))}
-            </tbody>
-          </table>
+              {(onInputsChange || inputs.length > 0) && (
+                <label className="sx-inputs">
+                  Input values (comma separated)
+                  <input
+                    defaultValue={inputs.join(', ')}
+                    readOnly={!onInputsChange}
+                    aria-label="Input values"
+                    onBlur={(e) =>
+                      onInputsChange?.(
+                        e.target.value
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                          .map(Number)
+                          .filter((n) => Number.isFinite(n)),
+                      )
+                    }
+                  />
+                </label>
+              )}
+            </>
+          )}
+          {tab === 'history' && (
+            <ol className="sx-history">
+              {history.length === 0 && <li className="muted">Nothing has run yet.</li>}
+              {history.map((s, k) => (
+                <li key={k} className={`${s.stage}${k === history.length - 1 ? ' current' : ''}`}>
+                  <button onClick={() => setI(k + 1)}>{s.title}</button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {tab === 'instructions' && (
+            <>
+              <table className="sx-ops">
+                <tbody>
+                  {OPCODES.map((o) => (
+                    <tr key={o.op}>
+                      <td className="lx-mono">{o.label}</td>
+                      {enrichment && <td className="lx-mono">{toBinary(o.code, 4)}</td>}
+                      <td>{o.meaning}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="sx-small">A made-up set for learning, like the Little Man Computer. Real processors have hundreds of instructions.</p>
+            </>
+          )}
         </section>
       </aside>
     </div>

@@ -1,7 +1,8 @@
-// Shared pieces for SystemsCraft pages: shell with section navigation,
+// Shared pieces for SystemsCraft pages: shell and lab list,
 // learning level, recently opened activities and small UI helpers.
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronDown, Cpu, Gauge, HardDrive, LifeBuoy, MemoryStick, Monitor, RefreshCw, ShieldCheck, Thermometer, Wrench, type LucideIcon } from 'lucide-react';
 import { LabShell } from '../shell';
 import './systems.css';
 
@@ -56,47 +57,84 @@ export function useRecordVisit(path: string, title: string) {
   }, [path, title]);
 }
 
-export const SECTIONS: { to: string; label: string; spec: string; blurb: string }[] = [
-  { to: '/systemscraft/builder', label: 'Computer Builder', spec: 'KS3 · J277 1.1–1.2', blurb: 'Assemble a computer and switch it on.' },
-  { to: '/systemscraft/cpu', label: 'CPU Lab', spec: 'J277 1.1.1', blurb: 'Inside the processor: CU, ALU, cache and registers.' },
-  { to: '/systemscraft/fde', label: 'Fetch–Decode–Execute', spec: 'J277 1.1.1', blurb: 'Watch a program run one step at a time.' },
-  { to: '/systemscraft/performance', label: 'Performance Lab', spec: 'J277 1.1.2', blurb: 'Clock speed, cores and cache.' },
-  { to: '/systemscraft/memory', label: 'Memory Lab', spec: 'J277 1.2.1', blurb: 'RAM, ROM, cache and virtual memory.' },
-  { to: '/systemscraft/storage', label: 'Storage Lab', spec: 'J277 1.2.2', blurb: 'Magnetic, solid state and optical.' },
-  { to: '/systemscraft/embedded', label: 'Embedded Systems', spec: 'J277 1.1.3', blurb: 'Computers built for one job.' },
-  { to: '/systemscraft/os', label: 'Operating Systems', spec: 'J277 1.5.1', blurb: 'What the OS does for you.' },
-  { to: '/systemscraft/utility', label: 'Utility Software', spec: 'J277 1.5.2', blurb: 'Defragment, compress, encrypt.' },
-  { to: '/systemscraft/troubleshoot', label: 'Troubleshooting', spec: 'KS3 · J277 1.2, 1.5', blurb: 'Diagnose faulty computers.' },
-  { to: '/systemscraft/challenges', label: 'Challenges', spec: 'Assessment', blurb: 'Marked practical tasks.' },
-  { to: '/systemscraft/sandbox', label: 'Sandbox', spec: 'Free play', blurb: 'Program the CPU or build freely.' },
+export type Section = { to: string; label: string; blurb: string; icon: LucideIcon };
+/** The labs, grouped the way they are shown on the homepage. */
+export const SECTION_GROUPS: { title: string; items: Section[] }[] = [
+  {
+    title: 'Inside the computer',
+    items: [
+      { to: '/systemscraft/builder', label: 'Computer Builder', blurb: 'Put a computer together and switch it on.', icon: Wrench },
+      { to: '/systemscraft/cpu', label: 'CPU Lab', blurb: 'See what each part of the processor does.', icon: Cpu },
+      { to: '/systemscraft/fde', label: 'Fetch–Decode–Execute', blurb: 'Run a program one step at a time.', icon: RefreshCw },
+      { to: '/systemscraft/performance', label: 'Performance Lab', blurb: 'Race two processors.', icon: Gauge },
+      { to: '/systemscraft/memory', label: 'Memory Lab', blurb: 'RAM, ROM, virtual memory and cache.', icon: MemoryStick },
+      { to: '/systemscraft/storage', label: 'Storage Lab', blurb: 'Compare hard disks, SSDs and discs.', icon: HardDrive },
+    ],
+  },
+  {
+    title: 'Software and everyday systems',
+    items: [
+      { to: '/systemscraft/os', label: 'Operating Systems', blurb: 'See the jobs an OS does for you.', icon: Monitor },
+      { to: '/systemscraft/utility', label: 'Utility Software', blurb: 'Defragment, compress and encrypt.', icon: ShieldCheck },
+      { to: '/systemscraft/embedded', label: 'Embedded Systems', blurb: 'Computers built for one job.', icon: Thermometer },
+      { to: '/systemscraft/troubleshoot', label: 'Troubleshooting', blurb: 'Find out why a computer is broken.', icon: LifeBuoy },
+    ],
+  },
 ];
 
-export function SysShell({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
-  const { level, setLevel } = useLevel();
+const SYSTEMS_NAV = [
+  ['/systemscraft', 'Labs', ...SECTION_GROUPS.flatMap((g) => g.items.map((s) => s.to))],
+  ['/systemscraft/challenges', 'Challenges'],
+  ['/systemscraft/sandbox', 'Sandbox'],
+] as const satisfies readonly (readonly [string, string, ...string[]])[];
+
+export function SysShell({ title, children, wide, back = '/systemscraft' }: { title: string; children: ReactNode; wide?: boolean; back?: string }) {
   return (
-    <LabShell title="SystemsCraft" subtitle={title} accent={ACCENT} back="/systemscraft">
-      <div className="sx-subnav" role="navigation" aria-label="SystemsCraft sections">
-        <NavLink to="/systemscraft" end>
-          Home
-        </NavLink>
-        {SECTIONS.map((s) => (
-          <NavLink key={s.to} to={s.to}>
-            {s.label}
-          </NavLink>
-        ))}
-        <label className="sx-level">
-          <span className="sr-only">Learning level</span>
-          <select value={level} onChange={(e) => setLevel(e.target.value as Level)} aria-label="Learning level">
-            {LEVELS.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+    <LabShell title="SystemsCraft" subtitle={title} accent={ACCENT} nav={SYSTEMS_NAV} back={back}>
       <div className={`sx-page${wide ? ' wide' : ''}`}>{children}</div>
     </LabShell>
+  );
+}
+
+export function LevelPicker() {
+  const { level, setLevel } = useLevel();
+  return (
+    <div className="sx-levels" role="radiogroup" aria-label="Learning level">
+      {LEVELS.map((l) => (
+        <button key={l.id} role="radio" aria-checked={level === l.id} className={level === l.id ? 'on' : ''} onClick={() => setLevel(l.id)} title={l.detail}>
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A button that opens a small panel, for controls that are not needed all the time. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      box.current?.querySelector('button')?.focus();
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <div className="sx-more" ref={box}>
+      <button className="lx-btn sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {label} <ChevronDown size={14} />
+      </button>
+      {open && <div className="sx-more-panel">{children}</div>}
+    </div>
   );
 }
 
@@ -109,13 +147,25 @@ export function Spec({ children }: { children: ReactNode }) {
   return <span className="sx-spec">{children}</span>;
 }
 
-export function Intro({ title, spec, children }: { title: string; spec?: string; children: ReactNode }) {
+/** Lab heading: what to do in one or two lines, with the page's buttons on the right. */
+export function Intro({ title, spec, children, actions }: { title: string; spec?: string; children: ReactNode; actions?: ReactNode }) {
   return (
     <header className="sx-intro">
-      <h1>
-        {title} {spec && <Spec>{spec}</Spec>}
-      </h1>
-      <p>{children}</p>
+      <div>
+        <h1>
+          {title} {spec && <Spec>{spec}</Spec>}
+        </h1>
+        <p>{children}</p>
+      </div>
+      {actions && <div className="sx-row">{actions}</div>}
     </header>
+  );
+}
+
+export function ChallengeLink({ to }: { to: string }) {
+  return (
+    <Link className="lx-btn sm sx-go" to={to}>
+      Try the challenge <ArrowRight size={14} />
+    </Link>
   );
 }

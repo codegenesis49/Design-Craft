@@ -1,8 +1,9 @@
 // Renderers for SystemsCraft activities. Each takes the shared RenderProps
 // (artefact, onChange, mode, feedback, onCheck) so the same view works in
 // the Challenges page and inside a Teaching Studio assignment.
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckPanel } from '../core/CheckPanel';
+import { TaskBar } from './TaskBar';
 import type { ActivityDefinition, FeedbackPolicy, MarkResult, Mode } from '../core/activity';
 import {
   BUILD_OFFICE,
@@ -42,28 +43,16 @@ export type ViewProps<A> = {
   mode: Mode;
   feedback: FeedbackPolicy;
   onCheck: (r: MarkResult) => void;
+  /** Shown in the task's Details panel. */
+  extra?: ReactNode;
 };
-
-function Panel<A>({ def, p }: { def: ActivityDefinition<A>; p: ViewProps<A> }) {
-  return (
-    <CheckPanel
-      def={def}
-      mode={p.mode}
-      feedback={p.feedback}
-      check={() => {
-        const r = def.mark(p.artefact);
-        p.onCheck(r);
-        return r;
-      }}
-    />
-  );
-}
 
 export function QuizView({ def, items, p }: { def: ActivityDefinition<QuizArtefact>; items: QuizItem[]; p: ViewProps<QuizArtefact> }) {
   const answers = p.artefact.answers ?? {};
   const gadget = (id: string) => GADGETS.find((g) => g.id === id);
   return (
     <div className="sx-activity">
+      <TaskBar def={def} p={p} listSteps={false} />
       <section className="sx-card sx-quiz">
         {items.map((q, k) => (
           <fieldset key={q.id} className="sx-q">
@@ -82,44 +71,42 @@ export function QuizView({ def, items, p }: { def: ActivityDefinition<QuizArtefa
           </fieldset>
         ))}
       </section>
-      <Panel def={def} p={p} />
     </div>
   );
 }
 
 function BuildView(def: ActivityDefinition<BuildArtefact>, p: ViewProps<BuildArtefact>) {
-  return <BuilderWorkspace build={p.artefact.build ?? {}} onChange={(build) => p.onChange({ build })} side={<Panel def={def} p={p} />} />;
+  return (
+    <div className="sx-activity">
+      <TaskBar def={def} p={p} />
+      <BuilderWorkspace build={p.artefact.build ?? {}} onChange={(build) => p.onChange({ build })} />
+    </div>
+  );
 }
 
 function PredictView(p: ViewProps<PredictArtefact>) {
   const prog = PROGRAMS.find((x) => x.id === 'add')!;
   const answers = p.artefact.answers ?? {};
   return (
-    <CpuWorkspace
-      cells={prog.cells}
-      inputs={[]}
-      predict="forced"
-      answered={answers}
-      onPredict={(index, choice) => p.onChange({ answers: { ...answers, [index]: choice } })}
-      side={<Panel def={FDE_PREDICT} p={p} />}
-    />
+    <div className="sx-activity">
+      <TaskBar def={FDE_PREDICT} p={p} />
+      <CpuWorkspace
+        cells={prog.cells}
+        inputs={[]}
+        predict="forced"
+        answered={answers}
+        onPredict={(index, choice) => p.onChange({ answers: { ...answers, [index]: choice } })}
+      />
+    </div>
   );
 }
 
 function ProgramView(def: ActivityDefinition<CpuProgramArtefact>, tests: { inputs: number[] }[], p: ViewProps<CpuProgramArtefact>) {
   return (
-    <CpuWorkspace
-      cells={p.artefact.cells ?? {}}
-      onCellsChange={(cells) => p.onChange({ cells })}
-      inputs={tests[0].inputs}
-      editable
-      side={
-        <>
-          <Panel def={def} p={p} />
-          <p className="sx-small">Type an instruction (for example LOAD 14) or a number into each memory cell, then press Play to test with the first test inputs. Check runs every test.</p>
-        </>
-      }
-    />
+    <div className="sx-activity">
+      <TaskBar def={def} p={p} />
+      <CpuWorkspace cells={p.artefact.cells ?? {}} onCellsChange={(cells) => p.onChange({ cells })} inputs={tests[0].inputs} editable />
+    </div>
   );
 }
 
@@ -127,6 +114,7 @@ function PerformanceView(p: ViewProps<UpgradeArtefact>) {
   const choices = p.artefact.choices ?? {};
   return (
     <div className="sx-activity">
+      <TaskBar def={PERFORMANCE} p={p} listSteps={false} />
       <section className="sx-card sx-quiz">
         <p>
           Starting processor: {BASE_CPU.clock} GHz, {BASE_CPU.cores} cores, {BASE_CPU.cache} MB cache. Test ideas in the <Link to="/systemscraft/performance">Performance Lab</Link>.
@@ -147,7 +135,6 @@ function PerformanceView(p: ViewProps<UpgradeArtefact>) {
           </fieldset>
         ))}
       </section>
-      <Panel def={PERFORMANCE} p={p} />
     </div>
   );
 }
@@ -158,6 +145,7 @@ function StorageView(p: ViewProps<StorageArtefact>) {
     p.onChange({ choices: { ...choices, [id]: { ...(choices[id] ?? { because: [] }), ...v } as StorageArtefact['choices'][string] } });
   return (
     <div className="sx-activity">
+      <TaskBar def={STORAGE} p={p} />
       <section className="sx-card sx-quiz">
         {STORAGE_SET.map((s, k) => {
           const c = choices[s.id] ?? { because: [] };
@@ -196,7 +184,6 @@ function StorageView(p: ViewProps<StorageArtefact>) {
           );
         })}
       </section>
-      <Panel def={STORAGE} p={p} />
     </div>
   );
 }
@@ -205,12 +192,12 @@ function TroubleView(p: ViewProps<TroubleArtefact>) {
   const cases = p.artefact.cases ?? {};
   return (
     <div className="sx-activity">
+      <TaskBar def={TROUBLESHOOT} p={p} />
       <section className="sx-quiz">
         {TROUBLE_SET.map((f) => (
           <FaultCase key={f.id} fault={f} showResult={false} value={cases[f.id] ?? { tests: [], cause: null, fix: null }} onChange={(d) => p.onChange({ cases: { ...cases, [f.id]: d } })} />
         ))}
       </section>
-      <Panel def={TROUBLESHOOT} p={p} />
     </div>
   );
 }

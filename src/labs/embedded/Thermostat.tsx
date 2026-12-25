@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Flame, Pause, Play, RotateCcw, Snowflake } from 'lucide-react';
-import { CheckPanel } from '../core/CheckPanel';
+import { TaskBar } from '../systems/TaskBar';
 import { DayChart } from '../core/Chart';
 import { useFramePlayback } from '../core/playback';
 import { clock } from '../core/sim';
@@ -62,12 +62,15 @@ export function ThermostatActivity({
   mode,
   feedback,
   onCheck,
+  extra,
 }: {
   artefact: ThermostatConfig;
   onChange: (c: ThermostatConfig) => void;
   mode: Mode;
   feedback: FeedbackPolicy;
   onCheck?: (r: MarkResult) => void;
+  /** Shown in the task's Details panel. */
+  extra?: ReactNode;
 }) {
   const { reduced } = usePrefs();
   const [ran, setRan] = useState<ThermostatConfig | null>(null);
@@ -79,7 +82,9 @@ export function ThermostatActivity({
   const changed = ran && JSON.stringify({ ...ran, ipo: 0, purpose: 0 }) !== JSON.stringify({ ...c, ipo: 0, purpose: 0 });
   const log = trace?.log.filter((l) => !f || l.t <= f.t).slice(-6) ?? [];
   return (
-    <div className="em-layout">
+    <div className="sx-activity">
+      <TaskBar def={THERMOSTAT} p={{ artefact: c, onChange, mode, feedback, onCheck: (r) => onCheck?.(r), extra }} />
+      <div className="em-layout">
       <section className="em-config">
         <h3>1. Inputs, processes and outputs</h3>
         <ul className="em-parts">
@@ -144,20 +149,17 @@ export function ThermostatActivity({
           ))}
           {!log.length && <li>Run the simulation to see each decision the thermostat makes.</li>}
         </ol>
+        <h3>3. Embedded systems</h3>
+        <p className="em-q">{PURPOSE.question}</p>
+        <div className="cc-options" role="radiogroup" aria-label={PURPOSE.question}>
+          {PURPOSE.options.map((o, i) => (
+            <label key={o}>
+              <input type="radio" name="purpose" checked={c.purpose === i} onChange={() => set({ purpose: i })} /> {o}
+            </label>
+          ))}
+        </div>
       </section>
-      <CheckPanel def={THERMOSTAT} mode={mode} feedback={feedback} check={() => { const r = THERMOSTAT.mark(c); onCheck?.(r); return r; }}>
-        <section>
-          <h3>3. Embedded systems</h3>
-          <p className="em-q">{PURPOSE.question}</p>
-          <div className="cc-options" role="radiogroup" aria-label={PURPOSE.question}>
-            {PURPOSE.options.map((o, i) => (
-              <label key={o}>
-                <input type="radio" name="purpose" checked={c.purpose === i} onChange={() => set({ purpose: i })} /> {o}
-              </label>
-            ))}
-          </div>
-        </section>
-      </CheckPanel>
+      </div>
     </div>
   );
 }

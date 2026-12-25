@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Search, XCircle } from 'lucide-react';
 import { FAULTS, markFault, type Diagnosis, type Fault } from './faults';
-import { Intro, Spec, SysShell, useLevel, useRecordVisit } from './common';
+import { ChallengeLink, Intro, Spec, SysShell, useLevel, useRecordVisit } from './common';
 
 export function FaultCase({ fault, value, onChange, showResult = true }: { fault: Fault; value: Diagnosis; onChange: (d: Diagnosis) => void; showResult?: boolean }) {
   const [checked, setChecked] = useState(false);
@@ -35,7 +35,6 @@ export function FaultCase({ fault, value, onChange, showResult = true }: { fault
               );
             })}
           </div>
-          <p className="sx-small">Tests used: {value.tests.length}. Good technicians collect evidence before deciding.</p>
         </div>
       </div>
       <div className="sx-diagnose">
@@ -90,15 +89,14 @@ export function TroubleshootLab() {
   const f = FAULTS.find((x) => x.id === id) ?? list[0];
   return (
     <SysShell title="Troubleshooting">
-      <Intro title="Troubleshooting" spec="KS3 · J277 1.2, 1.5">
-        You are on the IT support desk. Pick a ticket, run tests to gather evidence, then choose the cause and the fix.
+      <Intro title="Troubleshooting" spec="KS3 · J277 1.2, 1.5" actions={<ChallengeLink to="/systemscraft/challenges/troubleshoot" />}>
+        You are on the IT support desk. Pick a ticket, run some tests, then choose the cause and the fix.
       </Intro>
       <div className="sx-trouble">
         <nav className="sx-ticket-list" aria-label="Tickets">
           {list.map((x) => (
             <button key={x.id} className={x.id === id ? 'on' : ''} onClick={() => setId(x.id)}>
-              <strong>{x.title}</strong>
-              <small>{x.spec}</small>
+              {x.title}
             </button>
           ))}
         </nav>
