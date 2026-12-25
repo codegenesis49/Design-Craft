@@ -440,6 +440,8 @@ parts.craft = async () => {
   await p.getByText('Smart streetlight').first().waitFor();
   await p.waitForTimeout(1500);
   await shot(p, '50-streetlight');
+  const canvas = await p.locator('.ls-lab .lc-editor svg').last().boundingBox();
+  assert.ok(canvas.width > 450, 'the circuit canvas is wide enough to build in');
   await rpc('teacher', 'lesson_live', 'go', { id: s.id, block: blocks.find((x) => x.title === 'Independent challenge').id });
   await p.getByRole('heading', { name: 'Independent challenge' }).waitFor();
   const nav = p.getByRole('navigation', { name: 'Questions' });
@@ -449,19 +451,23 @@ parts.craft = async () => {
   await craft.waitForTimeout(1200);
   await shot(craft, '51-craft');
   assert.match(craft.url(), /systemscraft\/logic\/door/);
-  // The Craft records a pass in its own progress.
-  const key = await craft.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('labs.progress') || k.includes('user')).join(' '));
-  await craft.evaluate(async () => {
-    const id = JSON.parse(localStorage.getItem('sb-localhost-auth-token')).user.id;
-    const name = Object.keys(localStorage).find((k) => k.endsWith('itcraft.labs.progress.v1')) ?? `itcraft.user.${id}.itcraft.labs.progress.v1`;
-    localStorage.setItem(name, JSON.stringify({ 'logic.door': { passed: true, best: 4, max: 4, attempts: 1 } }));
+  // A real check of an unfinished circuit is recorded by LogicCraft and comes back as "keep trying".
+  await craft.getByRole('button', { name: 'Check my work' }).click();
+  await craft.waitForTimeout(600);
+  await p.bringToFront();
+  await p.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await p.locator('.ls-craft .hw-tag.off').waitFor();
+  // Then a pass, written where LogicCraft has just saved.
+  await craft.evaluate(() => {
+    const name = Object.keys(localStorage).find((k) => k.endsWith('itcraft.labs.progress.v1'));
+    const all = JSON.parse(localStorage.getItem(name));
+    localStorage.setItem(name, JSON.stringify({ ...all, 'logic.door': { ...all['logic.door'], passed: true, best: 4, max: 4 } }));
   });
   await craft.close();
   await p.bringToFront();
   await p.evaluate(() => window.dispatchEvent(new Event('focus')));
   await p.waitForTimeout(800);
   await shot(p, '52-craft-result');
-  console.log('storage keys:', key);
   await p.locator('.ls-craft .hw-tag.on').waitFor();
   ok('LogicCraft opens from the lesson and its result comes back');
   await rpc('teacher', 'lesson_live', 'end', { id: s.id });

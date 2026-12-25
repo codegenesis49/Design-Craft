@@ -37,13 +37,13 @@
 .hw label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; align-content: start; }
 .hw :is(input:not([type='checkbox'], [type='radio']), select, textarea) { width: 100%; padding: 9px 11px; min-height: 42px; border: 1px solid var(--ink-soft); border-radius: 8px; background: var(--surface); color: var(--ink); font: 400 15px/1.4 inherit; font-family: inherit; }
 .hw textarea { min-height: 84px; resize: vertical; }
-.hw button:not(.ep-app *, .icon-btn, .hw-quiet, .action), .hw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: 600 14px/1.3 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
-.hw button:not(.ep-app *, .action):hover:not(:disabled), .hw-btn:hover { border-color: var(--primary); }
+.hw button:not(.ep-app *, .lx-app *, .icon-btn, .hw-quiet, .action), .hw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: 600 14px/1.3 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
+.hw button:not(.ep-app *, .lx-app *, .action):hover:not(:disabled), .hw-btn:hover { border-color: var(--primary); }
 .hw .hw-btn.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; }
 .hw .action { gap: 7px; }
 .hw button:disabled { opacity: 0.55; cursor: default; }
-.hw button[aria-pressed='true']:not(.ep-app *) { background: var(--active); border-color: var(--primary); color: var(--primary); }
-.hw button.danger:not(.ep-app *) { color: #b3261e; }
+.hw button[aria-pressed='true']:not(.ep-app *, .lx-app *) { background: var(--active); border-color: var(--primary); color: var(--primary); }
+.hw button.danger:not(.ep-app *, .lx-app *) { color: #b3261e; }
 .platform[data-theme='dark'] .hw button.danger { color: #f5a39c; }
 .hw .hw-quiet { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--primary); font: 600 14px/1.4 inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .hw :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
