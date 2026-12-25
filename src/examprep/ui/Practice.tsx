@@ -1,3 +1,4 @@
+import { startDesignTools } from '../designToolsStart';
 import { useMemo } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { findItems, getItem, getTopic, specs } from '../bank';
@@ -104,6 +105,11 @@ function Session({ store }: { store: Store }) {
       });
     // A spec-point session runs like a paper: Section A recall first, then
     // the scenario questions with their parts kept together.
+    if (course === 'j836-r050' && !sub && !kind && !tag && !set && !style &&
+        (topic === 'r050-ta1' || spec === '1.1') && list.every(i => i.topic === 'r050-ta1')) {
+      const ordered = (spec ? sortPaper(list) : sortItems(list)).map(i => i.id);
+      return startDesignTools(ordered);
+    }
     if (spec) return sortPaper(list).map((i) => i.id);
     return sortItems(list).map((i) => i.id);
     // The question list is fixed when the session opens.

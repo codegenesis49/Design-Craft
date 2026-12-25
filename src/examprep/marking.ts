@@ -268,7 +268,11 @@ export function markTable(item: TableItem, value: unknown): Outcome {
               : `${answer ? 'That does not fit. ' : 'Not answered. '}Answer: ${cell.bank[0]}`,
         });
       } else if ('bank' in cell) {
-        const ok = cell.bank.some((b) => sameAnswer(b, answer));
+        const ok = cell.bank.some((b) =>
+          item.id === 'ks3.select.7' && (b === '=' || b === "'Puzzle'")
+            ? answer === b
+            : sameAnswer(b, answer),
+        );
         rowBankOk = rowBankOk && ok;
         if (ok) score++;
         else if (answer && item.traps?.[answer]) tags.add(item.traps[answer]);

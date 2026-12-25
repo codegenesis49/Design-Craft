@@ -1,3 +1,4 @@
+import { startDesignTools } from '../designToolsStart';
 // A Quick Marks test: which questions it asks, what was answered and how it
 // went. Every test keeps its own answers, so a new one always starts blank and
 // an old one never changes. Pure functions; saving is in ./store.ts.
@@ -128,6 +129,11 @@ export function choose({ pool, attempts, filters, seed, avoid = [] }: Choice): s
   const mixed = shuffle(picked, seed + ':order');
   const easy = mixed.findIndex((id) => pool.find((i) => i.id === id)?.difficulty === 1);
   if (easy > 0) mixed.unshift(...mixed.splice(easy, 1));
+  if (!avoid.length && (filters.source === 'topic' || filters.source === 'spec') &&
+      (filters.topic === 'r050-ta1' || filters.spec === '1.1') &&
+      list.every(i => i.topic === 'r050-ta1' && !attempts[i.id]?.length)) {
+    return startDesignTools(mixed, list.map(i => i.id));
+  }
   return mixed;
 }
 
