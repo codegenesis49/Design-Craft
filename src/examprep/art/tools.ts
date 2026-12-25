@@ -113,7 +113,7 @@ export function ideaMap(o: { centre: string; branches: Branch[]; title: string; 
     b.subs.forEach((s, k) => {
       const sx = x + dx * (b.subs.length > 2 && k === 1 ? 144 : k === 0 ? 144 : -14), sy = y + dy * (k === 0 ? 12 : 66) - (b.subs.length === 1 ? dy * 24 : 0);
       links += `<path d="M${x} ${y}L${sx} ${sy}" stroke="${dark}" stroke-width="1.800"/>`;
-      put(s, sx, sy, 128, 28, { fill: '#fff', line: dark, size: 12, round: 14, width: 1.4 });
+      put(s, sx, sy, 128, wrap(s, 118, 12).length > 1 ? 38 : 28, { fill: '#fff', line: dark, size: 12, round: 14, width: 1.4 });
     });
     put(b.name, x, y, 124, 40, { fill: soft, line: dark, size: 14, bold: true });
   });

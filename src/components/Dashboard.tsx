@@ -1,8 +1,8 @@
 import { useWorkspace } from '../data/workspace';
 import { Link } from 'react-router-dom';
-import { Network, GitBranch, LayoutTemplate, Image, Palette, ArrowRight, FileCheck2, Clock3 } from 'lucide-react';
+import { Network, GitBranch, LayoutTemplate, Image, ArrowRight, FileCheck2 } from 'lucide-react';
 import { PROJECT_BRIEF, SavedRecord } from '../types';
-import { stepTitles, totalSteps } from './journeySteps';
+import { totalSteps } from './journeySteps';
 import { toolNames } from '../data/projects';
 
 const AVAILABLE = [
@@ -32,74 +32,26 @@ const AVAILABLE = [
   },
 ];
 
-const UPCOMING = [
-  { title: 'Mood Boards', icon: <Palette size={22} />, desc: 'Explore colours, fonts, imagery and the visual theme of a solution.' },
-];
-
 function progressOf(r: SavedRecord): number {
   if (r.completionStatus === 'complete') return 100;
   if (r.completionStatus === 'not-started') return 0;
   return Math.round((r.maxStep / (totalSteps(r.moduleId) - 1)) * 100);
 }
 
-export default function Dashboard() {
+/** The first DesignCraft course: one hospital brief, taken through all four tools. */
+export default function GuidedProject() {
   const { lessons: dataService } = useWorkspace();
 
   const records = dataService.listAll();
-  const inProgress = records.filter((r) => r.completionStatus === 'in-progress');
   const saved = records.filter((r) => r.completionStatus !== 'not-started');
 
   return (
-    <div className="page">
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow">Design Lab</div>
-          <h1>Plan an IT solution like a professional designer</h1>
-          <p className="muted" style={{ maxWidth: 560 }}>
-            In the Design Lab, you will learn when different design tools should be used, explore their
-            advantages and disadvantages, and create your own designs for a realistic IT project.
-          </p>
-          <p className="small muted" style={{ maxWidth: 560 }}>
-            Explore the other labs above or open Projects to see how a design can become a working application.
-          </p>
-        </div>
-        <div className="hero-side card card-pad">
-          <div className="eyebrow">Current project</div>
-          <h3>Hospital self-service appointments</h3>
-          <p className="small muted" style={{ marginBottom: 0 }}>{PROJECT_BRIEF}</p>
-        </div>
-      </section>
-      <div className="note project-actions"><strong>Keep every design</strong><span>Create and reopen your own projects, including mood boards.</span><Link className="btn btn-primary" to="/designcraft/projects">My Projects</Link><Link className="btn btn-secondary" to="/resources">Visual examples</Link><Link className="btn btn-secondary" to="/assessment">End-of-module assessment</Link></div>
-
-      {inProgress.length > 0 && (
-        <>
-          <div className="section-title">
-            <h2>Continue learning</h2>
-          </div>
-          <div className="grid-modules">
-            {inProgress.map((r) => (
-              <div key={r.moduleId} className="card module-card">
-                <span className="badge badge-amber"><Clock3 size={12} /> In progress</span>
-                <h3 style={{ margin: 0 }}>{toolNames[r.moduleId]}</h3>
-                <p className="small muted" style={{ margin: 0 }}>
-                  Next up: {stepTitles(r.moduleId)[Math.min(r.maxStep, totalSteps(r.moduleId) - 1)]}
-                </p>
-                <div className="progress-track" aria-label={`Progress ${progressOf(r)}%`}>
-                  <div className="progress-fill" style={{ width: `${progressOf(r)}%` }} />
-                </div>
-                <Link to={`/lab/${r.moduleId}`} className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>
-                  Resume lesson <ArrowRight size={15} />
-                </Link>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
+    <>
       <div className="section-title">
-        <h2>Design-tool lessons</h2>
-        <span className="muted small">Available now</span>
+        <h2>Hospital project</h2>
+        <span className="muted small">A longer guided project, one design tool at a time</span>
       </div>
+      <p className="muted" style={{ maxWidth: 760 }}>{PROJECT_BRIEF}</p>
       <div className="grid-modules">
         {AVAILABLE.map((m) => {
           const rec = records.find((r) => r.moduleId === m.id)!;
@@ -119,44 +71,19 @@ export default function Dashboard() {
               <div className="progress-track" aria-label={`Progress ${pct}%`}>
                 <div className="progress-fill" style={{ width: `${pct}%` }} />
               </div>
-              <div className="small muted">{pct}% of the lesson journey</div>
+              <div className="small muted">{pct}% of the steps</div>
               <Link to={`/lab/${m.id}`} className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>
-                {pct === 0 ? 'Start lesson' : pct === 100 ? 'Review lesson' : 'Continue'} <ArrowRight size={15} />
+                {pct === 0 ? 'Start' : pct === 100 ? 'Look back' : 'Continue'} <ArrowRight size={15} />
               </Link>
             </div>
           );
         })}
       </div>
 
-      <div className="section-title">
-        <h2>Mood boards</h2>
-        <span className="muted small">Create now in My Projects; a guided lesson is coming later</span>
-      </div>
-      <div className="grid-modules">
-        {UPCOMING.map((m) => (
-          <div key={m.title} className="card module-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="glyph">{m.icon}</span>
-              <span className="badge badge-teal">Project editor available</span>
-            </div>
-            <h3 style={{ margin: 0 }}>{m.title}</h3>
-            <p className="small muted" style={{ margin: 0 }}>{m.desc}</p>
-            <Link className="btn btn-primary" to="/designcraft/projects">Create a mood board</Link>
-            <Link className="btn btn-secondary" to="/resources?tool=moodboard">Examples and MCQs</Link>
-          </div>
-        ))}
-      </div>
-
-      <div className="section-title">
-        <h2>Saved work</h2>
-      </div>
+      {saved.length > 0 && <>
+      <h3 style={{ margin: '20px 0 10px' }}>My hospital project so far</h3>
       <div className="card">
-        {saved.length === 0 ? (
-          <div className="card-pad muted small">
-            Nothing saved yet. Start the Mind Maps lesson to begin building evidence for the hospital project.
-          </div>
-        ) : (
-          saved.map((r) => (
+        {saved.map((r) => (
             <div className="saved-row" key={r.moduleId}>
               <FileCheck2 size={18} color="var(--primary-deep)" aria-hidden="true" />
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -173,9 +100,9 @@ export default function Dashboard() {
               <Link className="btn btn-secondary btn-sm" to={`/evidence/${r.moduleId}`}>Evidence</Link>
               <Link className="btn btn-ghost btn-sm" to={`/lab/${r.moduleId}`}>Open</Link>
             </div>
-          ))
-        )}
+        ))}
       </div>
-    </div>
+      </>}
+    </>
   );
 }

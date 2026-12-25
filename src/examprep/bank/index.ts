@@ -49,6 +49,9 @@ export let specs = bundled.specs;
 let byId = new Map([...bundledCsItems, ...allItems].map((i) => [i.id, i]));
 
 /** `extra` holds items reachable by id only, such as J277 paper questions. */
+/** Practice papers open without an account (a switch in the database). */
+export let openAccess = false;
+export const setOpen = (open: boolean) => { openAccess = open; };
 export function setBank(data: BankData, extra: Item[] = []) {
   // A question already opened is kept unless a newer version was published.
   const kept = (i: Item) => {

@@ -1,6 +1,6 @@
 import { useWorkspace } from '../data/workspace';
 import { useCallback, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ReactFlowProvider } from '@xyflow/react';
 import { Project, ProjectTool, toolNames, backupAll, downloadJSON } from '../data/projects';
 import { SavedRecord } from '../types';
@@ -9,7 +9,11 @@ import FlowchartBuilder from './FlowchartBuilder';
 import LayoutBuilder from './LayoutBuilder';
 import MoodBoardBuilder from './MoodBoardBuilder';
 import { LearningResources } from './LearningResources';
-import { SaveWarningContext } from './builderShared';
+import { ChecklistPanel, SaveWarningContext } from './builderShared';
+import { checkDesign, passed, useDesignActivities } from '../data/designActivities';
+import { ReadLesson, useCentralLesson } from './DesignLesson';
+import { safeFrom } from './DesignHome';
+import { CheckResult } from '../types';
 
 const noop = () => {};
 const message = (e:unknown) => e instanceof Error ? e.message : 'Saving failed. Download a backup and check that browser storage is available.';
@@ -47,6 +51,24 @@ export default function Projects() {
     {!projects.length&&!error&&<p>No projects yet. Create one above. Recognised existing lesson work is copied here once, without changing the lesson. These copies are separate from your ongoing guided lessons.</p>}
   </div>;
 }
+const backTo=(from:string)=>from.includes('/curriculum/')?'Back to the lesson':from==='/designcraft/challenges'?'Challenges':from==='/designcraft/templates'?'Templates':'Back';
+/** What to make, and a check against it. The check never changes the design. */
+function ChallengePanel({project,onPassed}:{project:Project;onPassed:()=>void}) {
+  const {list}=useDesignActivities();
+  const [results,setResults]=useState<CheckResult[]>();
+  const a=list.find(x=>x.id===project.challenge);
+  // An edit makes the last check out of date.
+  const art=project.record.artifactData;
+  const checked=useRef(art);
+  const shown=results&&checked.current===art?results:undefined;
+  if(!a||project.tool==='moodboard')return null;
+  const check=()=>{const r=checkDesign(a,art);checked.current=art;setResults(r);if(passed(r))onPassed();};
+  return <details className="card card-pad dc-challenge no-print" open><summary>Your challenge</summary>
+    <p>{a.brief}</p><ol>{a.tasks.map(t=><li key={t}>{t}</li>)}</ol>
+    <div className="project-actions"><button type="button" className="btn btn-primary" onClick={check}>Check my design</button><ReadLesson tool={project.tool} at={a.lesson}/></div>
+    <div role="status">{shown&&<><p><strong>{passed(shown)?'Your design has everything the challenge asks for.':'Not finished yet. Look at the points with a cross.'}</strong></p><ChecklistPanel results={shown}/><p className="small muted">This checks what is in your design. Ask someone to read it and check that it makes sense.</p></>}</div>
+  </details>;
+}
 export function ProjectEditor() {
   const {id}=useParams();
   return <ProjectEditorBody key={id} id={id || ''}/>;
@@ -56,17 +78,21 @@ function ProjectEditorBody({id}:{id:string}) {
   const [error,setError]=useState('');
   const [project,setProject]=useState<Project|undefined>(()=>{try{return workspace.projects.get(id);}catch{return undefined;}});
   const latest=useRef(project);
-  const update=useCallback((patch:Partial<SavedRecord>)=>{
+  const [params]=useSearchParams();
+  const from=safeFrom(params.get('from'));
+  const central=useCentralLesson(project?.tool ?? 'moodboard');
+  const update=useCallback((patch:Partial<SavedRecord>,more:Partial<Project>={})=>{
     if(!latest.current)return;
-    const next={...latest.current,record:{...latest.current.record,...patch}};
+    const next={...latest.current,...more,record:{...latest.current.record,...patch}};
     latest.current=next;
     try{const saved=workspace.projects.save(next);latest.current=saved;setProject(saved);setError('');}catch(e){setProject(next);setError(message(e));}
   },[]);
   if(!project)return <div className="page"><h1>Project unavailable</h1><p>It may have been deleted, or this browser cannot read its stored data. No data has been reset.</p><Link to="/designcraft/projects">Back to My Projects</Link></div>;
-  return <div className="page" style={{maxWidth:'none'}}><div className="section-title"><Link className="btn btn-secondary" to="/designcraft/projects">← My Projects</Link><h1>{project.name}</h1><span className="badge badge-blue">{toolNames[project.tool]}</span><button className="btn btn-secondary" onClick={()=>downloadJSON({format:'designcraft-project',version:1,project:latest.current},`${project.name}.json`)}>Download editable project</button></div>
+  return <div className="page" style={{maxWidth:'none'}}><div className="section-title"><Link className="btn btn-secondary" to={from||'/designcraft/projects'}>← {from?backTo(from):'My Projects'}</Link><h1>{project.name}</h1><span className="badge badge-blue">{toolNames[project.tool]}</span><button className="btn btn-secondary" onClick={()=>downloadJSON({format:'designcraft-project',version:1,project:latest.current},`${project.name}.json`)}>Download editable project</button></div>
     {error&&<div className="feedback bad" role="alert">Not saved to this browser: {error} Your current design is still open. Download it now.<button className="btn btn-secondary" onClick={()=>update({})}>Retry save</button></div>}
+    {project.challenge&&<ChallengePanel project={project} onPassed={()=>{if(!latest.current?.checkedAt)update({},{checkedAt:new Date().toISOString()});}}/>}
     {project.tool==='mindmap'&&<label>Mind-map type <select className="text-input" style={{width:'auto',display:'inline-block'}} value={project.record.selectedMindMapType || 'library'} onChange={e=>update({selectedMindMapType:e.target.value as SavedRecord['selectedMindMapType']})}><option value="library">Library / reference</option><option value="tunnel">Tunnel timeline</option><option value="presentation">Presentation</option></select></label>}
     <SaveWarningContext.Provider value={error}><ReactFlowProvider>{project.tool==='mindmap'?<MindMapBuilder record={project.record} update={update} onStatus={noop}/>:project.tool==='flowchart'?<FlowchartBuilder record={project.record} update={update} onStatus={noop}/>:project.tool==='moodboard'?<MoodBoardBuilder record={project.record} update={update}/>:<LayoutBuilder moduleId={project.tool} record={project.record} update={update} onStatus={noop}/>}</ReactFlowProvider></SaveWarningContext.Provider>
-    <details className="card card-pad" style={{marginTop:20}}><summary>Examples and learning resources</summary><LearningResources tool={project.tool}/></details>
+    {central===null&&<details className="card card-pad" style={{marginTop:20}}><summary>Examples and learning resources</summary><LearningResources tool={project.tool}/></details>}
   </div>;
 }

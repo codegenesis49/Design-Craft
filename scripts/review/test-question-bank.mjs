@@ -7,6 +7,8 @@ import path from 'node:path';
 import { database, signUp, signUpTeacher, signInAnonymously, as } from './db.mjs';
 
 const db = await database();
+// The limits below apply when open access is off; test-open-access.mjs covers it on.
+await db.query('update qbank.settings set open_access = false');
 const dir = path.resolve(import.meta.dirname, '../../supabase/migrations');
 const one = async (sql, args = []) => Object.values((await db.query(sql, args)).rows[0])[0];
 const counts = () => one(`select jsonb_build_object('questions', (select count(*) from qbank.questions),
@@ -234,7 +236,7 @@ assert.equal(await as(db, null, () => one('select count(*)::int from public.exam
 await adm('set_status', { entity: 'flashcard', ids: [card.id], status: 'published' });
 const made = await adm('save_flashcard', { card: { ...card, id: '', front: 'New?', status: 'draft' } });
 assert.equal(made.published, false);
-assert.deepEqual((await adm('history', { entity: 'flashcard', id: card.id })).map((h) => h.action), ['published', 'unpublished', 'edited', 'imported']);
+assert.deepEqual((await adm('history', { entity: 'flashcard', id: card.id })).map((h) => h.action), ['published', 'unpublished', 'edited', 'edited', 'imported']);
 assert.equal(await one(`select count(*)::int from qbank.questions where id = $1`, [card.id]), 0);
 ok('Flashcards can be edited, published and restored, and stay separate from questions');
 

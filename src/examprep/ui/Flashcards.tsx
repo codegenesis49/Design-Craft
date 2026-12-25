@@ -4,6 +4,7 @@
 // Left and Right move, B bookmarks.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { LessonDrawer } from './Help';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +15,7 @@ import {
   RotateCcw,
   Shuffle,
   X,
+  BookOpen,
 } from 'lucide-react';
 import { topics, R050_SPEC } from '../bank';
 import {
@@ -392,6 +394,7 @@ function Study({ store, cs = false }: { store: Store; cs?: boolean }) {
     unsure: 0,
     got: 0,
   });
+  const [reading, setReading] = useState(false);
   const requeued = useRef(new Set<string>());
   const input = useRef<HTMLInputElement>(null);
   const done = i >= cards.length;
@@ -439,6 +442,7 @@ function Study({ store, cs = false }: { store: Store; cs?: boolean }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (reading) return; // the lesson is open over the card
       const inField = (e.target as HTMLElement)?.tagName === 'INPUT';
       if (done) return;
       if (inField) {
@@ -623,6 +627,16 @@ function Study({ store, cs = false }: { store: Store; cs?: boolean }) {
               Show answer <kbd>Space</kbd>
             </button>
           )
+        )}
+        <button type="button" className="ep-btn ghost small" onClick={() => setReading(true)}>
+          <BookOpen size={16} aria-hidden="true" /> Read the lesson
+        </button>
+        {reading && (
+          <LessonDrawer
+            at={{ unit: c.qualification === 'j277' ? `j277-p${c.topic.slice(0, 1)}` : c.qualification, spec: c.spec, about: `${c.front} ${c.back}` }}
+            back="Back to the card"
+            onClose={() => setReading(false)}
+          />
         )}
         <div className="ep-fc-nav">
           <button

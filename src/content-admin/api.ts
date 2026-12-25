@@ -1,5 +1,6 @@
 // Calls to public.question_admin. The database checks the administrator role
 // on every call; nothing here is a security control.
+import { forgetDesigns } from '../data/designActivities';
 import { createContext, useContext } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { expireLearning } from '../examprep/content/learning';
@@ -79,7 +80,8 @@ export type Revision = {
     | 'flashcard'
     | 'term'
     | 'diagram'
-    | 'page';
+    | 'page'
+    | 'practical';
   entity_id: string;
   version: number;
   action: string;
@@ -134,6 +136,8 @@ export type PageSummary = {
     status: 'draft' | 'published';
     version: number;
     sections: string[];
+    /** What a question names to open a section, and what it is called. */
+    places?: [id: string, name: string][];
   } | null;
   questions: number;
   unhinted: number;
@@ -146,7 +150,7 @@ export type PageSummary = {
 const CHANGES = /^(save_|set_|import|release_feedback)/;
 /** Terminology, diagrams and lesson pages have their own function. */
 const LEARNING =
-  /^(terms|diagrams|pages?|save_(term|diagram|page)|set_(term|page)_status)$/;
+  /^(terms|term_uses|blocks|diagrams|pages?|save_(term|diagram|page)|set_(term|page)_status)$/;
 
 export async function callAdmin<T>(
   client: SupabaseClient | null,
@@ -155,16 +159,17 @@ export async function callAdmin<T>(
 ): Promise<T> {
   if (!client) throw new Error('Sign-in is not available on this copy.');
   const learning = LEARNING.test(action);
-  const { data, error } = await client.rpc(learning ? 'learning_admin' : 'question_admin', {
-    action,
-    payload,
-  });
+  // DesignCraft's challenges and templates.
+  const design = /^(save_practical|set_practical_status)$/.test(action);
+  const { data, error } = design
+    ? await client.rpc('design_admin', { action: action === 'save_practical' ? 'save' : 'status', payload })
+    : await client.rpc(learning ? 'learning_admin' : 'question_admin', { action, payload });
   if (error) {
     // P0001: our own messages. 23xxx: a field breaks a table rule.
     if (error.code === 'P0001') throw new Error(error.message);
     if (error.code === 'PGRST202' || error.code === '42883')
       throw new Error(
-        learning
+        design || learning
           ? 'Terminology, diagrams and lesson pages have not been set up in the database yet. Apply the Quick Marks migrations first.'
           : 'The question bank has not been set up in the database yet. Apply the three question bank migrations first.',
       );
@@ -172,7 +177,8 @@ export async function callAdmin<T>(
       throw new Error('The database refused a value: ' + error.message);
     throw new Error('Could not reach the question bank. Try again.');
   }
-  if (CHANGES.test(action)) {
+  if (design) forgetDesigns(client);
+  else if (CHANGES.test(action)) {
     if (learning) expireLearning();
     else expireBank();
   }

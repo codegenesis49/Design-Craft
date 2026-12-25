@@ -350,7 +350,7 @@ function Attempt({ first }: { first: Work }) {
             <QuestionArea>
               {questions.map(({ q, item }) =>
                 work.results ? (
-                  <AnswerReview key={item.id} item={item} number={n[item.id]} saved={work.responses[q.position]} context={item.context ? contexts[item.context] : undefined} />
+                  <AnswerReview key={item.id} revise item={item} number={n[item.id]} saved={work.responses[q.position]} context={item.context ? contexts[item.context] : undefined} />
                 ) : (
                   <Given key={item.id} prompt={item.prompt} number={n[item.id]} answered={answered(item, responses[q.position]?.value)} />
                 ),

@@ -1,10 +1,12 @@
-import { ArtifactData, ModuleId, SavedRecord, newRecord } from '../types';
+import { ArtifactData, MindMapType, ModuleId, SavedRecord, newRecord } from '../types';
 import { KVStore } from './dataService';
 
 export type ProjectTool = ModuleId | 'moodboard';
 export const toolNames: Record<ProjectTool, string> = { mindmap: 'Mind map', flowchart: 'Flowchart', visualisation: 'Visualisation diagram', wireframe: 'Wireframe', moodboard: 'Mood board' };
 export const projectKey = 'designcraft.projects.v1';
-export interface Project { id: string; name: string; tool: ProjectTool; createdAt: string; updatedAt: string; record: SavedRecord; }
+export interface Project { id: string; name: string; tool: ProjectTool; createdAt: string; updatedAt: string; record: SavedRecord;
+  /** The DesignCraft challenge it answers, and when it first passed the checks. */
+  challenge?: string; checkedAt?: string; }
 interface Collection { version: 1; projects: Project[]; migrated: string[]; }
 const modules: ModuleId[] = ['mindmap', 'flowchart', 'visualisation', 'wireframe'];
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -27,7 +29,7 @@ export function validRecord(r: any): r is SavedRecord {
   return r && r.schemaVersion === 1 && modules.includes(r.moduleId) && Number.isInteger(r.maxStep) && r.maxStep >= 0 && (r.artifactData == null || validArtifact(r.artifactData)) && [null,'guided','supported','independent'].includes(r.supportLevel) && [null,'library','tunnel','presentation'].includes(r.selectedMindMapType);
 }
 export function validProject(p: any): p is Project {
-  return p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 160 && Object.keys(toolNames).includes(p.tool) && typeof p.createdAt === 'string' && typeof p.updatedAt === 'string' && validRecord(p.record) && p.record.moduleId === (p.tool === 'moodboard' ? 'visualisation' : p.tool);
+  return p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.length <= 160 && Object.keys(toolNames).includes(p.tool) && typeof p.createdAt === 'string' && typeof p.updatedAt === 'string' && (p.challenge === undefined || typeof p.challenge === 'string') && (p.checkedAt === undefined || typeof p.checkedAt === 'string') && validRecord(p.record) && p.record.moduleId === (p.tool === 'moodboard' ? 'visualisation' : p.tool);
 }
 export class ProjectStore {
   constructor(private storage: KVStore) {}
@@ -58,10 +60,10 @@ export class ProjectStore {
     return c.projects.sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   get(id: string) { return this.list().find(p => p.id === id); }
-  create(name: string, tool: ProjectTool, brief = '') {
+  create(name: string, tool: ProjectTool, brief = '', from: { start?: ArtifactData | null; mapType?: MindMapType | null; challenge?: string } = {}) {
     this.list();
     const now = new Date().toISOString();
-    const p: Project = {id:crypto.randomUUID(), name:name.trim().slice(0,160) || `Untitled ${toolNames[tool]}`, tool, createdAt:now, updatedAt:now, record:{...newRecord(tool === 'moodboard' ? 'visualisation' : tool), supportLevel:'independent', selectedMindMapType:tool === 'mindmap' ? 'library' : null, customBrief:brief || 'Create your own design. Choose a purpose and organise your ideas clearly.', artifactData:{nodes:[],edges:[]}}};
+    const p: Project = {id:crypto.randomUUID(), name:name.trim().slice(0,160) || `Untitled ${toolNames[tool]}`, tool, createdAt:now, updatedAt:now, ...(from.challenge ? {challenge:from.challenge} : {}), record:{...newRecord(tool === 'moodboard' ? 'visualisation' : tool), supportLevel:'independent', selectedMindMapType:tool === 'mindmap' ? from.mapType ?? 'library' : null, customBrief:brief || 'Create your own design. Choose a purpose and organise your ideas clearly.', artifactData:from.start ? clone(from.start) : {nodes:[],edges:[]}}};
     const c = this.read(); c.projects.push(p); this.write(c); return p;
   }
   save(p: Project) {

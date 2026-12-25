@@ -2,7 +2,9 @@
 // PGlite behind the few REST addresses the site calls. Test accounts only.
 //   node scripts/review/question-bank-server.mjs [port]
 // Sign-in tokens are the role names below. Used by question-bank.cjs.
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { database, signUp, signUpTeacher, signInAnonymously, as } from './db.mjs';
 
 const port = Number(process.argv[2] ?? 54399);
@@ -95,6 +97,20 @@ async function answer(req, url, body, raw) {
     const blob = [...form.values()].find((v) => typeof v !== 'string');
     files.set(path, { type: blob.type, bytes: Buffer.from(await blob.arrayBuffer()) });
     return { Key: 'lesson-files/' + path, path };
+  }
+  // Public pictures: only what this session uploaded, so the lessons' own
+  // pictures are tested with the copies that ship with the site.
+  const picture = /^\/storage\/v1\/object\/(public\/)?question-assets\/([A-Za-z0-9/._-]+)$/.exec(url.pathname);
+  if (picture) {
+    if (req.method === 'POST') {
+      if (token !== 'admin') throw new Error('new row violates row-level security policy');
+      const form = await new Response(raw, { headers: { 'content-type': req.headers['content-type'] } }).formData();
+      const blob = [...form.values()].find((v) => typeof v !== 'string');
+      files.set('question-assets/' + picture[2], { type: blob.type, bytes: Buffer.from(await blob.arrayBuffer()) });
+      return { Key: 'question-assets/' + picture[2] };
+    }
+    if (!files.has('question-assets/' + picture[2])) throw new Error('No such picture');
+    return files.get('question-assets/' + picture[2]);
   }
   const rpc = RPC.exec(url.pathname);
   if (rpc) {

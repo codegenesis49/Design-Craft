@@ -12,13 +12,15 @@ import { mock02 } from '../content/new-papers/mock-02';
 import { specials01 } from '../content/new-papers/specials-01';
 import { pages } from '../content/quick-marks/pages';
 import { questions as quickMarks } from '../content/quick-marks/questions';
+import { questions as ta6 } from '../content/curriculum/ta6-questions';
+import { questions as ta1 } from '../content/curriculum/ta1-questions';
 
 const dir = process.argv[2] ?? 'dist';
 const text = fs.readdirSync(dir, { recursive: true }).map(String)
   .filter((f) => /\.(js|json|html|css|map)$/.test(f) && !f.includes('pyodide'))
   .map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n')
   .replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
-const items = [...source.items, ...sourceCsItems, ...quickRecall, ...independent02.items, ...mock02.items, ...specials01.items, ...quickMarks];
+const items = [...source.items, ...sourceCsItems, ...quickRecall, ...independent02.items, ...mock02.items, ...specials01.items, ...quickMarks, ...ta6, ...ta1];
 // Flashcards and command-word pages stay in the app, and share some stock phrases.
 const bank = path.resolve(import.meta.dirname, '../../src/examprep/bank');
 const open = fs.readdirSync(bank).map((f) => fs.readFileSync(path.join(bank, f), 'utf8')).join('\n');

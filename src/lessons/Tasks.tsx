@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { challenges, pathway } from '../sqlcraft/challenges';
 import { bankList, lessons, message, VARIANTS, type Bank, type Body, type Brief } from './api';
+import { useDesignActivities } from '../data/designActivities';
 import { craftName, craftPicks, CRAFTS } from './crafts';
 import { move, OWN_TYPES, type Draft, type OwnQuestion as Own, type Task } from './model';
 import { OwnQuestion } from './OwnQuestion';
@@ -175,8 +176,9 @@ function ActivityPicker({ bank, onAdd, onClose }: { bank?: Bank; onAdd: (t: Task
 }
 export function CraftPicker({ onAdd, onClose }: { onAdd: (t: Task) => void; onClose: () => void }) {
   const [craft, setCraft] = useState('');
+  const { list: designs } = useDesignActivities();
   const [find, setFind] = useState('');
-  const picks = useMemo(() => craftPicks(craft).filter((p) => p.title.toLowerCase().includes(find.trim().toLowerCase())), [craft, find]);
+  const picks = useMemo(() => craftPicks(craft, designs).filter((p) => p.title.toLowerCase().includes(find.trim().toLowerCase())), [craft, find, designs]);
   const groups = [...new Set(picks.map((p) => p.group))];
   return (
     <Dialog title={craft ? craftName(craft) : 'Open a Craft'} onClose={onClose} wide>

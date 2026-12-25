@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { database, signUp, signUpTeacher, signInAnonymously, as } from './db.mjs';
 
-const db = await database();
+const db = await database(undefined, '20261228');
 const one = async (sql, args = []) => Object.values((await db.query(sql, args)).rows[0])[0];
 const ok = (name) => console.log('✓ ' + name);
 const call = (fn, action, payload = {}) => one(`select public.${fn}($1, $2)`, [action, JSON.stringify(payload)]);

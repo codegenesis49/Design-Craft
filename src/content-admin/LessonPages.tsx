@@ -2,13 +2,21 @@
 // that every question has reading, hints and flashcards behind it.
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, History as HistoryIcon, Plus, Trash2 } from 'lucide-react';
-import { TopicSection, type Section } from '../lessons/TopicBody';
-import { reason, useAdmin, type PageRow, type PageSummary } from './api';
-import { Area, Check, discard, Lines, locked, Modal, Select, StatusPill, Text, useUnsaved } from './controls';
+import { LessonQuestions, LessonTerms, slug, TopicSections, type Section } from '../lessons/TopicBody';
+import '../lessons/read.css';
+import { reason, useAdmin, type PageRow, type PageSummary, type TermRow } from './api';
+import { BlockList } from './Blocks';
+import { Area, Check, discard, Lines, locked, Modal, plain, Select, StatusPill, Text, useUnsaved } from './controls';
 import { HistoryPanel } from './History';
 import { useFigureOptions } from './kinds';
 
 type Row = { unit: string; spec: string };
+/** Drafts a page is made of are published with it. */
+type Published = { questions?: number; terms?: number; activities?: number };
+const withIt = (r: Published) => {
+  const list = ([['questions', 'question'], ['terms', 'term'], ['activities', 'DesignCraft activity']] as const).flatMap(([k, name]) => (r[k] ? [`${r[k]} ${r[k] === 1 ? name : name === 'DesignCraft activity' ? 'DesignCraft activities' : name + 's'}`] : []));
+  return list.length ? ` Published with it: ${list.join(', ')}.` : '';
+};
 export function LessonPages({ open }: { open?: string }) {
   const { call, course, say } = useAdmin();
   const [rows, setRows] = useState<PageSummary[]>();
@@ -28,7 +36,7 @@ export function LessonPages({ open }: { open?: string }) {
     async ({ unit, spec }: Row, title = '') => {
       try {
         const p = await call<PageRow | null>('page', { unit, spec });
-        setEdit(p ?? { unit, spec, title, body: { intro: '', sections: [{ heading: '', text: '' }], vocab: [], links: [] }, guidance: {}, status: 'draft', version: 0 });
+        setEdit(p ?? { unit, spec, title, body: { intro: '', sections: [{ heading: '', text: '', blocks: [] }], vocab: [], links: [] }, guidance: {}, status: 'draft', version: 0 });
       } catch (e) {
         setError(reason(e));
       }
@@ -45,8 +53,8 @@ export function LessonPages({ open }: { open?: string }) {
   }, [open, show]);
   async function publish(to: 'draft' | 'published') {
     try {
-      const { changed } = await call<{ changed: number }>('set_page_status', { ids: picked, status: to });
-      say(`${changed} ${changed === 1 ? 'page is' : 'pages are'} now ${to === 'published' ? 'published' : 'hidden from students'}.`);
+      const r = await call<Published & { changed: number }>('set_page_status', { ids: picked, status: to });
+      say(`${r.changed} ${r.changed === 1 ? 'page is' : 'pages are'} now ${to === 'published' ? 'published' : 'hidden from students'}.${withIt(r)}`);
       setPicked([]);
       await load();
     } catch (e) {
@@ -112,6 +120,15 @@ function PageEditor({ page, onClose, onSaved }: { page: PageRow; onClose: () => 
   useUnsaved(dirty);
   const body = (b: Partial<PageRow['body']>) => setP({ ...p, body: { ...p.body, ...b } });
   const list = p.body.sections;
+  const [terms, setTerms] = useState<TermRow[]>([]);
+  const { course } = useAdmin();
+  useEffect(() => {
+    let live = true;
+    call<TermRow[]>('terms', { course }).then((t) => live && setTerms(t)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [call, course]);
   const put = (i: number, s: Partial<Section>) => body({ sections: list.map((x, n) => (n === i ? { ...x, ...s } : x)) });
   const move = (i: number, by: number) => {
     const next = [...list];
@@ -122,7 +139,16 @@ function PageEditor({ page, onClose, onSaved }: { page: PageRow; onClose: () => 
     setBusy(true);
     setError('');
     try {
-      await call('save_page', { page: { ...p, status }, expected: page.version || null });
+      // A section keeps the ID it was given first, so links survive a new heading.
+      const used = new Set(list.flatMap((s) => s.id ?? []));
+      const sections = list.map((s) => {
+        if (s.id || !s.blocks) return s;
+        let id = slug(s.heading) || 'section';
+        for (let n = 2; used.has(id); n++) id = `${slug(s.heading) || 'section'}-${n}`;
+        used.add(id);
+        return { id, ...s };
+      });
+      await call('save_page', { page: { ...p, body: { ...p.body, sections }, status }, expected: page.version || null });
       say(status === 'published' ? 'Saved. Students read this version from now on.' : 'Saved as a draft. Students do not see it.');
       await onSaved();
     } catch (e) {
@@ -144,37 +170,47 @@ function PageEditor({ page, onClose, onSaved }: { page: PageRow; onClose: () => 
         </div>
         {error && <p className="ca-alert" role="alert">{error}</p>}
         {preview ? (
-          <div className="ep-reading">
-            <p>{p.body.intro}</p>
-            {list.map((s, i) => <TopicSection key={i} section={s} />)}
-          </div>
+          <LessonTerms.Provider value={terms}><LessonQuestions.Provider value={(q) => <p className="ca-note"><b>{q.title}</b> Question <a href={`#/content-admin/questions?course=${course}&edit=${q.id}`} target="_blank" rel="noreferrer">{q.id}</a> opens here.</p>}>
+            <div className="ep-reading">
+              <p>{p.body.intro}</p>
+              <TopicSections sections={list} />
+            </div>
+          </LessonQuestions.Provider></LessonTerms.Provider>
         ) : (
           <div className="ca-grid">
             <Text wide label="Title" value={p.title} onChange={(title) => setP({ ...p, title })} />
             <Area label="Introduction" rows={2} value={p.body.intro} onChange={(intro) => body({ intro })} />
+            <Check label="Read together with the rest of its topic area, as one lesson" checked={!!p.body.continuous} onChange={(continuous) => body({ continuous: continuous || undefined })} />
             {list.map((s, i) => (
-              <fieldset className="ca-rows wide ca-section" key={i}>
-                <legend>Section {i + 1}</legend>
+              <details className="ca-panel wide ca-section" key={s.id ?? 'new' + i} open={list.length < 4 || !s.heading || undefined}>
+                <summary>{i + 1}. {s.group ? s.group + ': ' : ''}{s.heading || 'New section'}</summary>
                 <div className="ca-actions">
                   <button type="button" className="ca-icon" aria-label={`Move section ${i + 1} up`} disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
                   <button type="button" className="ca-icon" aria-label={`Move section ${i + 1} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
-                  <button type="button" className="ca-icon" aria-label={`Remove section ${i + 1}`} disabled={list.length < 2} onClick={() => body({ sections: list.filter((_, n) => n !== i) })}><Trash2 size={16} aria-hidden="true" /></button>
+                  <button type="button" className="ca-icon" aria-label={`Remove section ${i + 1}`} disabled={list.length < 2} onClick={() => window.confirm(`Remove “${s.heading || 'this section'}” from the page? History keeps the saved version.`) && body({ sections: list.filter((_, n) => n !== i) })}><Trash2 size={16} aria-hidden="true" /></button>
                 </div>
-                <Text label="Heading" hint="Questions find the section by this heading." value={s.heading} onChange={(heading) => put(i, { heading })} />
-                <Area label="Text" rows={5} hint="Leave a blank line between paragraphs. Start a line with “- ” for a list." value={s.text} onChange={(text) => put(i, { text })} />
-                <Select label="Diagram" none="None" options={[...figures, ...(s.art && !figures.some((f) => f[0] === s.art) ? [[s.art, s.art] as [string, string]] : [])]} value={s.art ?? ''} onChange={(art) => put(i, { art: art || undefined })} />
-                <Lines
-                  label="Table"
-                  hint="Optional. One row per line, with | between the columns. The first line is the headings."
-                  rows={3}
-                  {...cells}
-                  value={s.table ? [s.table.head, ...s.table.rows] : []}
-                  onChange={(t) => put(i, { table: t.length ? { head: t[0], rows: t.slice(1) } : undefined })}
-                />
-              </fieldset>
+                <div className="ca-grid">
+                  <Text label="Heading" hint={s.id ? `Links and questions find it as “${s.id}”.` : 'Questions find the section by this heading.'} value={s.heading} onChange={(heading) => put(i, { heading })} />
+                  <Text label="Lesson" hint="Only when one page holds several lessons, such as Mind maps in 1.1." value={s.group} onChange={(group) => put(i, { group: group || undefined })} />
+                  <Check label="Show in the list of contents" checked={s.nav !== false} onChange={(on) => put(i, { nav: on ? undefined : false })} />
+                  <Check label="Half width, beside the next half" checked={!!s.half} onChange={(half) => put(i, { half: half || undefined })} />
+                  {(!s.blocks || !!s.text) && <Area label="Text" rows={5} hint="Leave a blank line between paragraphs. Start a line with “- ” for a list." value={s.text} onChange={(text) => put(i, { text })} />}
+                  {(!s.blocks || !!s.art) && <Select label="Diagram" none="None" options={[...figures, ...(s.art && !figures.some((f) => f[0] === s.art) ? [[s.art, s.art] as [string, string]] : [])]} value={s.art ?? ''} onChange={(art) => put(i, { art: art || undefined })} />}
+                  {(!s.blocks || !!s.table) && <Lines
+                    label="Table"
+                    hint="Optional. One row per line, with | between the columns. The first line is the headings."
+                    rows={3}
+                    {...cells}
+                    value={s.table ? [s.table.head, ...s.table.rows] : []}
+                    onChange={(t) => put(i, { table: t.length ? { head: t[0], rows: t.slice(1) } : undefined })}
+                  />}
+                </div>
+                <BlockList blocks={s.blocks ?? []} terms={terms} figures={figures} onChange={(blocks) => put(i, { blocks: blocks.length || s.blocks ? blocks : undefined })} />
+              </details>
             ))}
-            <button type="button" className="ep-btn small" onClick={() => body({ sections: [...list, { heading: '', text: '' }] })}><Plus size={16} aria-hidden="true" /> Add section</button>
-            <Lines label="Key words" hint="One per line: word | meaning" rows={5} {...pair} value={p.body.vocab} onChange={(vocab) => body({ vocab })} />
+            <button type="button" className="ep-btn small" onClick={() => body({ sections: [...list, { heading: '', text: '', blocks: [] }] })}><Plus size={16} aria-hidden="true" /> Add section</button>
+            <Lines label="Key words from Terminology" hint="One term ID per line." rows={4} {...plain} value={p.body.words ?? []} onChange={(words) => body({ words: words.length ? words : undefined })} />
+            <Lines label="Other key words" hint="One per line: word | meaning" rows={5} {...pair} value={p.body.vocab} onChange={(vocab) => body({ vocab })} />
             {(['misconceptions', 'teaching'] as const).map((k) => (
               <Lines key={k} label={k === 'teaching' ? 'Teaching ideas (teachers only)' : 'Common misconceptions (teachers only)'} hint="One per line." rows={3} read={(x) => x} write={(x: string) => x} value={guide(p.guidance, k)} onChange={(v) => setP({ ...p, guidance: { ...p.guidance, [k]: v } })} />
             ))}

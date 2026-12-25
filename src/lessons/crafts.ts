@@ -5,6 +5,8 @@ import { CHALLENGES as LOGIC } from '../labs/logic/challenges';
 import { SCENARIOS } from '../labs/logic/scenarios';
 import { CHALLENGES as CODE } from '../labs/code/challenges';
 import { pathway } from '../sqlcraft/challenges';
+import type { DesignActivity } from '../data/designActivities';
+import { toolNames } from '../data/projects';
 
 export type CraftPick = { craft: string; ref: string; title: string; route: string; group: string; marks: number };
 export const CRAFTS: { id: string; name: string; note: string }[] = [
@@ -27,7 +29,8 @@ const TIER = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Ad
 const page = (craft: string, group: string, list: [string, string][]): CraftPick[] =>
   list.map(([route, title]) => ({ craft, ref: route, title, route, group, marks: 1 }));
 
-export function craftPicks(craft: string): CraftPick[] {
+/** DesignCraft's challenges are kept in the database, so they are passed in. */
+export function craftPicks(craft: string, designs: DesignActivity[] = []): CraftPick[] {
   switch (craft) {
     case 'logiccraft':
       return [
@@ -49,7 +52,12 @@ export function craftPicks(craft: string): CraftPick[] {
       ]);
     case 'networkcraft': return page(craft, 'Activities', [['/networkcraft', 'NetworkCraft']]);
     case 'formcraft': return page(craft, 'Activities', [['/formcraft', 'FormCraft']]);
-    case 'designcraft': return page(craft, 'Tools', [['/lab/mindmap', 'Mind maps'], ['/lab/flowchart', 'Flowcharts'], ['/lab/visualisation', 'Visualisation diagrams'], ['/lab/wireframe', 'Wireframes'], ['/designcraft', 'DesignCraft home']]);
+    case 'designcraft':
+      return [
+        ...designs.filter((d) => d.kind === 'challenge' && d.status === 'published').map((d) => ({ craft, ref: d.id, title: d.title, route: `/designcraft/new?challenge=${d.id}`, group: `${toolNames[d.tool]} challenges`, marks: 1 })),
+        ...page(craft, 'Hospital project', [['/lab/mindmap', 'Mind maps'], ['/lab/flowchart', 'Flowcharts'], ['/lab/visualisation', 'Visualisation diagrams'], ['/lab/wireframe', 'Wireframes']]),
+        ...page(craft, 'Editor', [['/designcraft', 'Blank canvas'], ['/designcraft/templates', 'Templates']]),
+      ];
     case 'cybercraft': return page(craft, 'Missions', [
       ['cybercraft/ransomware.html', 'Ransomware investigation'], ['cybercraft/virus.html', 'Operation Copycat (virus)'], ['cybercraft/worm.html', 'Operation Outbreak (worm)'],
       ['cybercraft/firewall.html', 'Operation Gatekeeper (firewall)'], ['cybercraft/spyware.html', 'Operation Shadow Watch (spyware)'],
@@ -90,6 +98,11 @@ export function craftProgress(s: Store, craft: string, ref: string): { done: boo
   if (craft === 'codecraft' && ref.startsWith('code.')) {
     const lab = read(s, 'itcraft.labs.progress.v1')?.[ref];
     return { done: !!lab?.passed, share: lab?.max ? lab.best / lab.max : 0, detail: lab ? `Best ${lab.best} out of ${lab.max} in ${lab.attempts} ${lab.attempts === 1 ? 'try' : 'tries'}` : '' };
+  }
+  if (craft === 'designcraft' && ref.startsWith('dc-')) {
+    const mine = (read(s, 'designcraft.projects.v1')?.projects ?? []).filter((p: any) => p?.challenge === ref);
+    const done = mine.some((p: any) => p.checkedAt);
+    return { done, share: done ? 1 : 0, detail: done ? 'Design checked: everything is there' : mine.length ? 'Started' : '' };
   }
   return null;
 }

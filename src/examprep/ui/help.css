@@ -62,3 +62,13 @@
   .ep-help-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
   .ep-help-row > * { flex: none; }
 }
+
+/* Tick one column in each row */
+.ep-ticks td { text-align: center; }
+.ep-ticks .ep-tick { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--ep-line); border-radius: 10px; background: var(--ep-card); color: var(--ep-primary); font-size: 1.25em; font-weight: 700; cursor: pointer; }
+.ep-ticks .ep-tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.ep-ticks .ep-tick:hover, .ep-ticks .ep-tick.on { border-color: var(--ep-primary); }
+.ep-ticks .ep-tick.on { background: var(--ep-soft); }
+.ep-ticks .ep-tick:has(:focus-visible) { outline: 3px solid var(--ep-primary); outline-offset: 2px; }
+.ep-ticks .ep-tick.good { border-color: var(--ep-good); background: var(--ep-good-bg); color: var(--ep-good); }
+.ep-ticks .ep-tick.bad { border-color: var(--ep-bad); background: var(--ep-bad-bg); color: var(--ep-bad); }

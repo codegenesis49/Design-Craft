@@ -123,6 +123,7 @@ export type Extras = {
   terms?: string[]; // terminology ids shown beside the question
   simpler?: string; // id of an easier question on the same idea
   cards?: string[]; // flashcard ids
+  define?: string[]; // terminology ids whose definitions are shown with the feedback
   replaces?: string[];
 };
 
@@ -157,6 +158,8 @@ export type ChoiceItem = ItemBase & {
   options: string[];
   answer: number;
   why: string;
+  /** What each option shows about the learner's thinking; '' for none. */
+  whys?: string[];
   /** Wrong option index -> misconception tag. */
   traps?: Record<number, string>;
 };
@@ -167,6 +170,7 @@ export type MultiItem = ItemBase & {
   options: string[];
   answers: number[];
   why: string;
+  whys?: string[];
   traps?: Record<number, string>;
 };
 
@@ -238,6 +242,8 @@ export type LabelItem = ItemBase & {
 export type CategoriseItem = ItemBase & {
   kind: 'categorise';
   categories: string[];
+  /** Shown as a tick table: one row for each card, one tick in each row. */
+  grid?: boolean;
   /** category -1: a distractor that belongs in none of the categories. */
   cards: { text: string; category: number; why: string }[];
   traps?: Record<string, string>;

@@ -37,8 +37,10 @@ import { Questions } from './Questions';
 import { Scenarios, Structure } from './Setup';
 import { LogicChallenges } from './LogicChallenges';
 import { Usage } from './Usage';
+import { Access } from './Access';
 import { Diagrams } from './Diagrams';
 import { LessonPages } from './LessonPages';
+import { Practicals } from './Practicals';
 import { Terminology } from './Terminology';
 
 const ROOT = '/content-admin';
@@ -50,6 +52,7 @@ const TABS = [
   ['terms', 'Terminology'],
   ['diagrams', 'Diagrams'],
   ['pages', 'Lesson pages'],
+  ['practicals', 'DesignCraft'],
   ['logiccraft', 'LogicCraft'],
   ['coverage', 'Coverage'],
   ['import', 'Import'],
@@ -190,7 +193,7 @@ function Dashboard() {
         {admin && (
           <AdminContext.Provider value={admin}>
             <Routes>
-              <Route path={ROOT + '/questions'} element={<Questions />} />
+              <Route path={ROOT + '/questions'} element={<><Access /><Questions /></>} />
               <Route path={ROOT + '/papers'} element={<Papers />} />
               <Route
                 path={ROOT + '/flashcards'}
@@ -231,6 +234,7 @@ function Dashboard() {
                 path={ROOT + '/history'}
                 element={<HistoryPage onOpen={openRevision} />}
               />
+              <Route path={ROOT + '/practicals'} element={<Practicals open={params.get('edit') ?? undefined} />} />
               <Route
                 path={ROOT + '/terms'}
                 element={<Terminology open={params.get('edit') ?? undefined} />}
