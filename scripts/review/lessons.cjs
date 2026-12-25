@@ -467,7 +467,7 @@ parts.live = async () => {
   const card = t.locator('.ml-card', { hasText: 'Operating systems' });
   await card.waitFor();
   await shot(t, '30-ready-made');
-  await card.getByRole('button', { name: 'Start lesson' }).click();
+  await card.getByRole('button', { name: 'Present' }).click();
   await t.getByRole('dialog').getByRole('combobox').selectOption({ label: '9B Computing' });
   await t.getByRole('dialog').getByRole('button', { name: 'Start', exact: true }).click();
   await t.waitForURL(/lessons\/live\//);
@@ -765,7 +765,14 @@ parts.looks = async () => {
   const [l] = await sql(`select id from lessons.lessons where slug = 'j277-operating-systems'`);
   const mine = await rpc('teacher', 'lessons', 'duplicate', { id: l.id, kind: 'lesson', title: 'Operating systems' });
   const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id, class_id: classId, replace: true });
+  const box = (id, y, words, more = {}) => ({ id, k: 'shape', x: 80, y, w: 900, h: 60, p: [{ r: [{ t: words, s: 24, c: '@text' }] }], ...more });
+  const slides = await rpc('teacher', 'lessons', 'save', { title: 'Slides in every look', kind: 'lesson', minutes: 50, list: [
+    { type: 'slide', title: 'Keys', minutes: 2, content: { canvas: { v: 1, w: 1280, h: 720, bg: { c: '@bg' }, o: [box('a', 60, 'What is a primary key?'), box('b', 160, 'A unique identifier', { st: 1 })] } }, notes: { teacher: 'Wait for hands.', asks: [{ q: 'Name one', a: 'StudentID' }] } },
+    { type: 'exit_ticket', title: 'Exit', minutes: 3, content: {}, tasks: [own('Which is a key?', ['StudentID', 'Name'], 0, 'It is unique.')], settings: { hold: true } },
+  ] });
+  const taught = await rpc('teacher', 'lesson_live', 'start', { lesson: slides.id });
   const pages = [
+    ['teacher', '/teacher/lessons/edit/' + slides.id, 'editor'], ['teacher', '/teacher/lessons/live/' + taught.id, 'present'], ['teacher', '/teacher/lessons/project/' + taught.id, 'slideboard'], ['teacher', '/teacher/lessons/print/' + slides.id, 'print'],
     ['teacher', '/teacher', 'dash'], ['teacher', '/teacher/do-now', 'donow'], ['teacher', '/teacher/lessons', 'lessons'],
     ['teacher', '/teacher/lessons/edit/' + mine.id, 'builder'], ['teacher', '/teacher/planner', 'planner'],
     ['teacher', '/teacher/lessons/class/' + classId, 'class'], ['teacher', '/teacher/curriculum/j277-p1/1.5.1', 'topic'],
@@ -787,7 +794,7 @@ parts.looks = async () => {
       await p.waitForLoadState('networkidle').catch(() => {});
       await p.waitForTimeout(900);
       await shot(p, `8-${look}-${name}`);
-      if (theme === 'dark') assert.ok(await p.evaluate(() => { const c = getComputedStyle([...document.querySelectorAll('main, .platform, .ls-app')].at(-1)).color.match(/[\d.]+/g); return Number(c[0]) > 150; }), name + ' is not dark');
+      if (theme === 'dark' && name !== 'print') assert.ok(await p.evaluate(() => { const c = getComputedStyle([...document.querySelectorAll('main, .platform, .ls-app')].at(-1)).color.match(/[\d.]+/g); return Number(c[0]) > 150; }), name + ' is not dark');
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (over > 1) wide.push(`${name} by ${over}px`);
       // Text that is close in lightness to what is behind it.

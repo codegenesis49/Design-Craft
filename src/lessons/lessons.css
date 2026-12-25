@@ -301,7 +301,7 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-dialog > div { display: grid; gap: 16px; padding: 22px clamp(16px, 3vw, 28px); }
 .ls-dialog > div > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ls-dialog p { margin: 0; }
-.ls-sticky { position: sticky; bottom: -22px; margin-inline: -4px !important; padding: 14px 4px 20px; background: var(--surface); border-top: 1px solid var(--border); }
+.ls-sticky { position: sticky; bottom: 0; margin: 0 -4px -22px !important; padding: 12px 4px 14px; background: var(--surface); border-top: 1px solid var(--border); }
 .ls-fields { display: grid; gap: 14px; border: 0; padding: 0; min-width: 0; }
 .hw :is(fieldset) { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hw legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; padding: 0; }
@@ -501,7 +501,7 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-paper p { white-space: pre-wrap; margin: 0; }
 .ls-nameline { display: flex; gap: 24px; }
 .ls-nameline span { flex: 1; border-bottom: 1px solid #555; padding-bottom: 4px; }
-.ls-paper-block { display: grid; gap: 14px; margin-top: 28px; }
+.ls-paper-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 28px; }
 /* A fixed width, so a slide is the same size on screen and on paper. */
 .ls-paper-slide { width: 640px; max-width: 100%; border: 1px solid #bbb; break-inside: avoid; }
 .ls-paper-slide :is(p, li, td, th) { color: inherit; }

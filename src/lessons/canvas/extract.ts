@@ -29,7 +29,7 @@ export function draftFor(prompt: string, answer = '', options: string[] = []): D
   if (a && a.split(' ').length <= 3 && !/^(explain|describe|discuss|why|how (?!many|much))/i.test(q)) return { ...emptyDraft('short'), prompt: q, accept: a.replace(/\s*\(.*?\)\s*$/, '').split(/\s*\/\s*/).join(' / ') };
   return { ...emptyDraft('written'), prompt: q, model: a, points: a, marks: /^(explain|describe|discuss|compare|evaluate)/i.test(q) ? 2 : 1 };
 }
-const check = (d: Draft, answer: string) => (!answer ? 'No answer was found on the slide. Add one.' : d.type === 'written' ? 'You mark this one, with the model answer beside it.' : d.type === 'short' ? 'Marked automatically. Add other answers you would accept.' : '');
+const check = (d: Draft, answer: string) => (!answer ? 'No answer was found. Add one if you can.' : d.type === 'written' ? 'You mark this one, with the model answer beside it.' : d.type === 'short' ? 'Marked automatically. Add other answers you would accept.' : '');
 
 /** From lines of text: a Word file, a PDF page or a slide kept as a picture. */
 export function fromLines(lines: string[]): Found[] {
