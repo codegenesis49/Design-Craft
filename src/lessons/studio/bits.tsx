@@ -18,7 +18,10 @@ export function Menu({ label, name, children, className = '', side = 'left', dis
       const r = pop.getBoundingClientRect();
       if (r.right > window.innerWidth - 8) pop.style.transform = `translateX(${window.innerWidth - 8 - r.right}px)`;
       if (r.left < 8) pop.style.transform = `translateX(${8 - r.left}px)`;
-      pop.style.maxHeight = side === 'up' ? `${button.current!.getBoundingClientRect().top - 16}px` : `${window.innerHeight - r.top - 12}px`;
+      const above = button.current!.getBoundingClientRect().top - 16, below = window.innerHeight - r.top - 12;
+      const up = side === 'up' || (r.height > below && above > below);
+      if (up) Object.assign(pop.style, { top: 'auto', bottom: 'calc(100% + 6px)' });
+      pop.style.maxHeight = `${up ? above : below}px`;
     }
     return () => document.removeEventListener('pointerdown', away, true);
   }, [open, side]);

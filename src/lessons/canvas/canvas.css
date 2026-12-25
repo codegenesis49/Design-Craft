@@ -34,8 +34,8 @@ svg.sv-fill:not(.sv-line) { width: 100%; height: 100%; }
 .se-stage:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .se-stage .sv { overflow: visible; }
 .se-stage .sv-page { overflow: visible; }
-.se-hint { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; color: #6b7280; border: 1.5px dashed #9aa3b2; border-radius: 6px; font-family: Inter, sans-serif; overflow: hidden; }
-.se-hint span { opacity: 0.9; line-height: 1.2; }
+.se-hint { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; border: 1.5px dashed #9aa3b2; border-radius: 6px; font-family: Inter, sans-serif; overflow: hidden; }
+.se-hint span { opacity: 0.68; line-height: 1.2; }
 .se-step { position: absolute; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #b91c1c; color: #fff; font: 700 15px Inter, sans-serif; pointer-events: none; }
 .se-pick { position: absolute; outline: 1.5px solid #2563eb; pointer-events: none; }
 .se-pick.locked { outline-style: dashed; outline-color: #b45309; }

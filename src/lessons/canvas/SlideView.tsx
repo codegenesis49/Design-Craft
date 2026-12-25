@@ -160,7 +160,7 @@ export const SlideView = memo(function SlideView({ canvas, design, steps, number
         <Back canvas={canvas} design={design} />
         <Furniture canvas={canvas} design={design} number={number} />
         {c.o.map((o) => <Thing key={o.id} o={o} d={design} number={number} link={links} editing={editing?.id === o.id ? editing.cell ?? true : undefined} />)}
-        {hints && canvas.o.map((o) => o.k === 'shape' && o.hint && !o.p?.some((p) => p.r.some((r) => r.t)) ? <div key={'h' + o.id} className="se-hint" style={{ ...place(o), ...textBox(o) }}><span style={{ fontSize: (o.p?.[0]?.r[0]?.s ?? 18) * PX }}>{o.hint}</span></div> : null)}
+        {hints && canvas.o.map((o) => o.k === 'shape' && o.hint && !o.p?.some((p) => p.r.some((r) => r.t)) ? <div key={'h' + o.id} className="se-hint" style={{ ...place(o), ...textBox(o), color: paint(o.p?.[0]?.r[0]?.c ?? '@text', design) }}><span style={{ fontSize: (o.p?.[0]?.r[0]?.s ?? 18) * PX }}>{o.hint}</span></div> : null)}
         {children}
       </div>
     </div>
