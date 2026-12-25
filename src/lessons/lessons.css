@@ -38,7 +38,7 @@
 .ls-inline { display: inline-flex !important; align-items: center; gap: 8px; }
 .ls-inline input, .ls-inline select { width: auto !important; max-width: 260px; }
 .ls-inline input[type='number'] { width: 84px !important; }
-.ls-centre { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 48px 24px !important; }
+.platform .ls-centre { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 48px 24px !important; }
 .ls-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ls-upload:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
 .hw label.ls-upload { display: inline-flex; font-size: 14px; }
@@ -79,10 +79,10 @@
 
 /* pupil page */
 .ls-main { width: 100%; max-width: 900px; margin: 0 auto; padding: 24px clamp(12px, 2.5vw, 24px) 80px; }
-.ls-main > .panel, .ls-main .panel { padding: clamp(16px, 2.6vw, 28px); }
+.platform .ls-main .panel { padding: clamp(16px, 2.6vw, 28px); }
 .ls-activity-head h1 { font-size: clamp(24px, 3vw, 32px); }
 .ls-join { width: 100%; max-width: 440px; margin: 0 auto; padding: 48px 16px; }
-.ls-join .panel { padding: 26px; }
+.platform .ls-join .panel { padding: 26px; }
 .ls-code-input { font-size: 30px !important; letter-spacing: 0.12em; text-align: center; font-weight: 700 !important; }
 .ls-foot { text-align: center; padding: 0 16px 40px; }
 .ls-steps-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -177,8 +177,8 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-sequence .done i { background: var(--good-bg); color: var(--good); border-color: transparent; }
 .ls-sequence small { display: block; font-weight: 400; color: var(--ink-soft); }
 .ls-stagearea { display: grid; gap: 18px; padding: 18px clamp(12px, 2.4vw, 30px) 80px; max-width: 1320px; width: 100%; margin: 0 auto; }
-.ls-live .panel { padding: 18px 20px; }
-.ls-timerbar.panel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 12px 16px !important; }
+.platform.ls-live .panel { padding: 18px 20px; }
+.platform .ls-timerbar.panel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 12px 16px !important; }
 .ls-timerbar > div[role='group'] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ls-remaining { font-size: 15px; }
 .ls-remaining small { display: inline-block; margin-left: 8px; color: var(--warn); font-weight: 700; }
@@ -187,8 +187,8 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-review-head h2 { flex: 1 1 200px; font-size: 21px; }
 .ls-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
 .ls-two.notes { grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); }
-.ls-two > .panel, .ls-responses .panel { display: grid; gap: 14px; align-content: start; }
-.ls-private { background: color-mix(in srgb, #d98a00 7%, var(--surface)) !important; border-style: dashed !important; }
+.platform .ls-two > .panel, .platform .ls-responses .panel { display: grid; gap: 14px; align-content: start; }
+.platform .ls-private.panel { background: color-mix(in srgb, #d98a00 7%, var(--surface)); border-style: dashed; }
 .ls-private p { white-space: pre-wrap; }
 .ls-review, .ls-results, .ls-responses, .ls-boardpanel, .ls-pupilwork { display: grid; gap: 16px; }
 .ls-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(206px, 1fr)); gap: 8px; }
@@ -239,7 +239,7 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-app .ls-growth p { font-size: 14.5px; margin-top: 6px; }
 .ls-responses ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .ls-responses li.picked { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
-.ls-responses .panel { padding: 14px 16px; }
+.platform .ls-responses .panel { padding: 14px 16px; }
 .ls-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ls-markform { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .ls-markform label { flex: 0 1 120px; }
@@ -316,6 +316,56 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-donow { max-width: 980px; }
 .ls-donow .hw-row > label { flex: 1 1 150px; }
 
+/* my lessons and the builder */
+.ls-lessons { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.platform .ls-lessons .panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 20px; }
+.ls-lessons li > div { flex: 1 1 320px; }
+.ls-lessons h2 { font-size: 18px !important; margin: 0; }
+.ls-lessons h2 a { color: inherit; text-decoration: none; }
+.ls-lessons h2 a:hover { text-decoration: underline; }
+.ls-lessons p { margin: 4px 0 0; }
+.ls-filter { align-items: center; }
+.ls-filter .grow { flex: 1 1 200px; }
+.ls-files { list-style: none; padding: 0; margin: 0; }
+.ls-files li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.ls-files li > small { flex: 1; }
+.ls-slides { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.hw .ls-slides label { padding: 8px; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; font-weight: 500; }
+.hw .ls-slides label.on { border-color: var(--primary); background: var(--active); }
+.hw .ls-slides label:not(.on) img { opacity: 0.5; }
+.ls-slides img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--border); display: block; background: #fff; }
+.ls-titleedit { flex: 1 1 340px; display: grid; gap: 2px; justify-items: start; }
+.hw input.ls-name:not([type='checkbox'], [type='radio']) { font-size: 24px; font-weight: 700; border-color: transparent; background: transparent; padding: 4px 8px; margin-left: -9px; }
+.hw input.ls-name:is(:hover, :focus):not([type='checkbox'], [type='radio']) { border-color: var(--border); background: var(--surface); }
+.platform .ls-length.panel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 18px; }
+.ls-meter.over i { background: #cf4a3f; }
+.ls-build { display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.platform .ls-order.panel { display: grid; gap: 14px; padding: 12px; }
+.ls-order ol { list-style: none; padding: 0; margin: 0; }
+.ls-order li { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border-radius: 10px; }
+.ls-order li > svg { flex: none; color: var(--ink-soft); cursor: grab; }
+.ls-order li.on { background: var(--active); }
+.ls-order li.moving { opacity: 0.4; }
+.ls-order li:is(.before, .after)::before { content: ''; position: absolute; left: 0; right: 0; top: -2px; height: 4px; border-radius: 4px; background: var(--primary); }
+.ls-order li.after::before { top: auto; bottom: -2px; }
+.hw .ls-order .ls-pickblock:not(.x) { flex: 1 1 200px; display: grid; justify-content: stretch; justify-items: start; gap: 0; text-align: left; border: 0; background: none; padding: 5px 6px; font-weight: 500; }
+.ls-order .ls-rowtools { width: 100%; justify-content: flex-end; }
+.ls-min { flex: 0 0 110px !important; }
+.hw .grow { flex: 1 1 220px; }
+.hw textarea.short { min-height: 58px; }
+.hw textarea.ls-codebox { font-family: ui-monospace, Consolas, monospace; }
+.ls-addmore { gap: 4px 14px !important; }
+.platform .ls-private.panel { padding: 16px 18px; display: grid; gap: 12px; }
+.ls-optrow.top { align-items: flex-start; }
+.ls-stagerow input:first-child { flex: 0 1 110px; }
+.ls-stagerow input[type='number'] { flex: 0 0 82px; }
+.ls-palette ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.hw .ls-palette button { display: grid; align-content: start; justify-content: stretch; justify-items: start; gap: 2px; width: 100%; height: 100%; text-align: left; font-weight: 400; padding: 12px 14px; }
+.ls-plain { padding-left: 1.4em; display: grid; gap: 8px; }
+
+@media (max-width: 1000px) {
+  .ls-build { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
   .ls-layout, .ls-two.notes { grid-template-columns: minmax(0, 1fr); }
   .ls-sequence { position: static; min-height: 0; max-height: none; border-right: 0; border-bottom: 1px solid var(--border); padding: 8px; overflow-x: auto; }

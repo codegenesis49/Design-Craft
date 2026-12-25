@@ -140,7 +140,7 @@ http
     const raw = Buffer.concat(chunks);
     try {
       const out = await answer(req, new URL(req.url, 'http://localhost'), raw.toString(), raw);
-      if (out?.bytes) {
+      if (Buffer.isBuffer(out?.bytes)) {
         res.setHeader('content-type', out.type);
         res.end(out.bytes);
         return;

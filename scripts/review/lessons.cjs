@@ -197,6 +197,90 @@ parts.donow = async () => {
   return { t, board, pupils, s };
 };
 
+const FIX = require('node:path').join(__dirname, 'fixtures');
+parts.builder = async () => {
+  await classOf5();
+  const t = await person('teacher');
+  await t.goto(BASE + '/teacher/lessons');
+  await button(t, 'From PowerPoint or PDF').click();
+  await t.locator('.ls-dialog input[type=file]').setInputFiles(FIX + '/deck.pptx');
+  await t.getByText('4 of 4 slides chosen').waitFor();
+  await t.getByText(/Slide 4: A chart/).waitFor();
+  await t.waitForTimeout(800);
+  await shot(t, '20-slides-pptx');
+  await button(t, /Make a lesson/).click();
+  await t.getByRole('textbox', { name: 'Lesson title' }).waitFor();
+  assert.equal(await t.getByRole('textbox', { name: 'Lesson title' }).inputValue(), 'deck');
+  await t.getByRole('textbox', { name: 'Lesson title' }).fill('Memory lesson');
+  assert.equal(await t.locator('.ls-order li').count(), 4);
+  await button(t, 'Slides').click();
+  await t.locator('.ls-dialog input[type=file]').setInputFiles(FIX + '/deck.pdf');
+  await t.getByText('4 of 4 slides chosen').waitFor();
+  await t.waitForTimeout(500);
+  await shot(t, '21-slides-pdf');
+  await button(t, 'None').click();
+  await t.locator('.ls-slides input').nth(1).check();
+  await button(t, /Add to lesson \(1\)/).click();
+  ok('PowerPoint and PDF slides become activities; a chart that cannot be drawn is reported');
+
+  // Activities of each kind, reorder by dragging and by button.
+  await button(t, 'Add activity').click();
+  await shot(t, '22-palette');
+  await t.getByRole('dialog').getByRole('button', { name: /^Think, Pair, Share/ }).click();
+  await t.getByLabel('Question', { exact: true }).fill('Why would an operating system move data out of RAM?');
+  await button(t, 'Add activity').click();
+  await t.getByRole('dialog').getByRole('button', { name: /^Exit ticket/ }).click();
+  await button(t, 'Write a question').click();
+  const d = t.getByRole('dialog');
+  await d.getByRole('textbox', { name: /^Question/ }).first().fill('Where does virtual memory live?');
+  for (const [i, v] of ['Secondary storage', 'The CPU', 'ROM'].entries()) await d.getByRole('textbox', { name: `Answer ${i + 1}`, exact: true }).fill(v);
+  await shot(t, '23-own-question');
+  await d.getByRole('button', { name: /^(Save|Add)/ }).last().click();
+  await t.getByText('Where does virtual memory live?').waitFor();
+  const first = await t.locator('.ls-order li').first().innerText();
+  await t.locator('.ls-order li').first().dragTo(t.locator('.ls-order li').nth(2), { targetPosition: { x: 80, y: 40 } });
+  assert.notEqual(await t.locator('.ls-order li').first().innerText(), first);
+  await t.locator('.ls-pickblock').last().click();
+  await t.locator('.ls-order li.on').getByRole('button', { name: /up$/ }).click();
+  await t.locator('.ls-order li.on').getByRole('button', { name: /^Duplicate/ }).click();
+  await t.locator('.ls-order li.on').getByRole('button', { name: /^Remove/ }).click();
+  await button(t, 'Undo').click();
+  const minutes = t.getByLabel('Minutes', { exact: true }).last();
+  await minutes.fill('60');
+  await t.getByText(/too long/).waitFor();
+  await shot(t, '24-builder-over');
+  await minutes.fill('4');
+  await t.getByText('All changes saved').waitFor();
+  await t.reload();
+  await t.locator('.ls-order li').first().waitFor();
+  assert.equal(await t.locator('.ls-order li').count(), 8);
+  await shot(t, '25-builder');
+  ok('activities can be added, dragged, moved, copied, removed and restored, and the lesson warns when it is too long');
+
+  // A second tab cannot overwrite the first.
+  const id = t.url().split('/').pop();
+  const tab = await t.context().newPage();
+  await tab.goto(BASE + '/teacher/lessons/edit/' + id);
+  await tab.getByRole('textbox', { name: 'Lesson title' }).fill('From the second tab');
+  await tab.getByText('All changes saved').waitFor();
+  await t.getByRole('textbox', { name: 'Lesson title' }).fill('From the first tab');
+  await t.getByText(/changed in another tab/).waitFor();
+  await button(t, 'Open the newer version').click();
+  await t.waitForFunction(() => document.querySelector('.ls-name')?.value === 'From the second tab');
+  await tab.close();
+  await t.goto(BASE + '/teacher/lessons');
+  await button(t, /as a template$/).first().click();
+  await t.getByText('Saved as a template.').waitFor();
+  await shot(t, '26-my-lessons');
+  const m = await person('teacher', { width: 420, height: 860 });
+  await m.goto(BASE + '/teacher/lessons/edit/' + id);
+  await m.locator('.ls-order li').first().waitFor();
+  await fits(m, 'builder on a phone');
+  await shot(m, '27-builder-phone');
+  ok('two tabs cannot overwrite each other; lessons can be saved as templates');
+  return id;
+};
+
 if (require.main === module)
   (async () => {
     browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});

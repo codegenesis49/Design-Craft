@@ -153,7 +153,7 @@ export function BlockContent({ block, big = false }: { block: PublicBlock; big?:
           {c.links!.map((l, i) =>
             l.path ? (
               <button key={i} type="button" className="hw-btn" onClick={() => void openFile(client, l.path!, l.title)}><Download size={16} /> {l.title}</button>
-            ) : (
+            ) : /^(https?:\/\/|#\/)/i.test(l.url ?? '') && (
               <a key={i} className="hw-btn" href={l.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> {l.title}</a>
             ),
           )}
