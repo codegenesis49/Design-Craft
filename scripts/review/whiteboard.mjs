@@ -180,7 +180,7 @@ try {
   const t = await context(true);
   await t.goto(url + 'teacher/dashboard');
   await t.getByRole('link', { name: 'Digital Whiteboard' }).first().click();
-  await t.getByRole('heading', { name: /Create Whiteboard/ }).waitFor();
+  await t.getByRole('heading', { name: /Create whiteboard/ }).waitFor();
   await t.getByLabel(/Session title/).fill('Year 11 Computer Science');
   await t.getByText('More options').click();
   await t.getByLabel('Topic').fill('Network protocols and TCP/IP layering');
@@ -192,7 +192,7 @@ try {
     '',
   );
   assert.match(code, /^\d{6}$/);
-  await btn(t, 'Show QR code and join instructions').click();
+  await btn(t, 'Invite pupils').click();
   await t.locator('.wb-qr svg').waitFor();
   await shot(t, '04-join-instructions');
   await t.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
@@ -206,7 +206,7 @@ try {
       .first()
       .click();
     await p
-      .getByRole('link', { name: /Join Whiteboard/ })
+      .getByRole('link', { name: /Join whiteboard/ })
       .first()
       .click();
     await p.getByLabel('Code').fill(code);
@@ -244,16 +244,16 @@ try {
   await bad.getByText(/already uses that name/).waitFor();
   const dee = await join('Dee R');
 
-  // Quick Whiteboard: a blank board is already open.
+  // Quick whiteboard: a blank board is already open.
   await ada.getByText('Listen to your teacher').waitFor();
   await shot(bo, '05-pupil-blank-board-phone');
   await ada.getByLabel('Your answer').fill('TCP splits data into packets');
   await bo.getByLabel('Your answer').fill('IP addresses packets');
-  await btn(ada, 'Show My Answer').click();
+  await btn(ada, 'Show my answer').click();
   await ada
     .getByText('Your answer has been submitted. Wait for your teacher')
     .waitFor();
-  await btn(bo, 'Show My Answer').click();
+  await btn(bo, 'Show my answer').click();
   await bo.getByText('Your answer has been submitted').waitFor();
   await frame(t, 'Ada L').getByText('TCP splits data into packets').waitFor();
   await frame(t, 'Bo K').getByText('IP addresses packets').waitFor();
@@ -261,7 +261,7 @@ try {
   await shot(t, '06-teacher-quick-whiteboard');
 
   // Teacher-published question with a protected model answer.
-  await btn(t, 'New Question').click();
+  await btn(t, 'New question').click();
   await t
     .getByLabel('Question', { exact: true })
     .fill('Which TCP/IP layer is responsible for IP addressing and routing?');
@@ -286,9 +286,9 @@ try {
   await bo.getByLabel('Your answer').fill('The Transport layer');
   await cy.getByLabel('Your answer').fill('Internet layer');
   await Promise.all([
-    btn(ada, 'Show My Answer').click(),
-    btn(bo, 'Show My Answer').click(),
-    btn(cy, 'Show My Answer').click(),
+    btn(ada, 'Show my answer').click(),
+    btn(bo, 'Show my answer').click(),
+    btn(cy, 'Show my answer').click(),
   ]);
   await t.getByText('3/4').waitFor();
   await shot(t, '08-teacher-grid-question');
@@ -325,7 +325,7 @@ try {
     .fill(
       'The Network (Internet) layer, because it routes packets using IP addresses',
     );
-  await btn(bo, 'Show My Answer').click();
+  await btn(bo, 'Show my answer').click();
   await t
     .locator('.wb-kicker', { hasText: 'Revised answer 1 · submitted' })
     .waitFor();
@@ -333,17 +333,17 @@ try {
   await shot(t, '10-teacher-original-vs-revised');
 
   // Lock boards: Dee cannot type.
-  await btn(t, 'Lock Boards').click();
+  await btn(t, 'Lock boards').click();
   await dee.getByText('Boards are locked').waitFor();
   assert.equal(
     await dee.getByLabel('Your answer').getAttribute('readonly'),
     '',
   );
-  await btn(t, 'Unlock Boards').click();
+  await btn(t, 'Unlock boards').click();
   await dee.getByText('Boards are locked').waitFor({ state: 'detached' });
 
   // Teacher-controlled reveal.
-  await btn(t, 'Reveal Answer').click();
+  await btn(t, 'Reveal answer').click();
   for (const p of [ada, bo, dee])
     await p
       .getByText('The Network layer, also known as the Internet layer.')
@@ -371,7 +371,7 @@ try {
     .fill('The destination IP address');
   await cy
     .locator('.wb-board-card.followup')
-    .getByRole('button', { name: 'Show My Answer' })
+    .getByRole('button', { name: 'Show my answer' })
     .click();
   await t
     .locator('.wb-followup-card')
@@ -414,7 +414,7 @@ try {
   await t.getByLabel('What you see').selectOption('show_me');
   await t.getByText('Saved. Applies from the next board.').waitFor();
   await t.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await btn(t, 'Quick Whiteboard').click();
+  await btn(t, 'Quick whiteboard').click();
   await dee.getByText('Listen to your teacher').waitFor();
   await dee.getByLabel('Your answer').fill('Packet switching');
   await dee.waitForTimeout(1800);
@@ -424,11 +424,11 @@ try {
     await dee.getByLabel('Your answer').inputValue(),
     'Packet switching',
   );
-  await btn(dee, 'Show My Answer').click();
+  await btn(dee, 'Show my answer').click();
   await frame(t, 'Dee R')
-    .getByText('Hidden until you show responses')
+    .getByText('Hidden until you show answers')
     .waitFor();
-  await btn(t, 'Show Responses').click();
+  await btn(t, 'Show answers').click();
   await frame(t, 'Dee R').getByText('Packet switching').waitFor();
 
   // A full class: 30 more pupils join and answer at once (server calls).
@@ -469,7 +469,7 @@ try {
   await t.getByLabel('What you see').selectOption('live');
   await t.getByText('Saved. Applies from the next board.').waitFor();
   await t.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await btn(t, 'New Question').click();
+  await btn(t, 'New question').click();
   await t.getByRole('radio', { name: 'Multiple choice' }).click();
   await t
     .getByLabel('Question', { exact: true })
@@ -529,15 +529,15 @@ try {
     'shared display is anonymous',
   );
   await Promise.all([
-    btn(ada, 'Show My Answer').click(),
-    btn(bo, 'Show My Answer').click(),
+    btn(ada, 'Show my answer').click(),
+    btn(bo, 'Show my answer').click(),
   ]);
   await frame(t, 'Ada L').getByText('Correct (auto)').waitFor();
   await frame(t, 'Bo K').getByText('Incorrect (auto)').waitFor();
   await shot(t, '18-teacher-mcq-live');
   await shot(ada, '19-pupil-shared-display');
   await t.getByLabel('Show model answer once revealed').click();
-  await btn(t, 'Reveal Answer').click();
+  await btn(t, 'Reveal answer').click();
   await ada
     .locator('.wb-board-card')
     .getByText('Correct', { exact: true })
@@ -557,7 +557,7 @@ try {
 
   // Timer on every screen, red once it runs out, and an extension challenge
   // for pupils who finished in time, shown beside their answer.
-  await btn(t, 'Quick Whiteboard').click();
+  await btn(t, 'Quick whiteboard').click();
   await ada.getByText('Listen to your teacher').waitFor();
   await t.getByLabel('Timer length').selectOption('60');
   await btn(t, 'Start timer').click();
@@ -568,8 +568,8 @@ try {
   await ada.getByLabel('Your answer').fill('A router joins networks');
   await bo.getByLabel('Your answer').fill('It forwards packets');
   await Promise.all([
-    btn(ada, 'Show My Answer').click(),
-    btn(bo, 'Show My Answer').click(),
+    btn(ada, 'Show my answer').click(),
+    btn(bo, 'Show my answer').click(),
   ]);
   await t.getByText('2/34').waitFor();
   await shot(t, '21-teacher-timer');
@@ -586,10 +586,10 @@ try {
     .fill('Late answer');
   await cy
     .locator('.wb-split-main')
-    .getByRole('button', { name: 'Show My Answer' })
+    .getByRole('button', { name: 'Show my answer' })
     .click();
   await t.getByText('3/34').waitFor();
-  await t.getByRole('button', { name: 'Extension challenge (2)' }).click();
+  await t.getByRole('button', { name: 'Extension (2)' }).click();
   await t
     .getByLabel('Extension challenge question')
     .fill('Explain how a router decides where to send a packet.');

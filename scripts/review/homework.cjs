@@ -172,7 +172,7 @@ const PASSWORD = 'a-test-password';
   await shot(p, '13-whiteboard-join');
   await button(p, 'Join').click();
   await p.getByLabel('Your answer').fill('A star topology uses one central switch.');
-  await button(p, 'Show My Answer').click();
+  await button(p, 'Show my answer').click();
   await p.getByText('Your answer has been submitted').waitFor();
   await p.goto(BASE + '/dashboard/whiteboards');
   await link(p, /Networks starter/).click();

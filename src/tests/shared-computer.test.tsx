@@ -79,17 +79,17 @@ it('asks before giving a new tab the last pupil’s whiteboard seat', () => {
   show();
   expect(screen.getByRole('heading').textContent).toBe('Are you Ada L?');
   fireEvent.click(screen.getByRole('button', { name: /someone else/ }));
-  expect(screen.getByRole('heading').textContent).toBe('Join Whiteboard');
+  expect(screen.getByRole('heading').textContent).toBe('Join whiteboard');
   expect(localStorage.getItem('itcraft.wb.seat')).toBeNull();
 });
 
 it('returns to the board after a refresh, and forgets a seat from an earlier lesson', () => {
   sessionStorage.setItem('itcraft.wb.seat', seat(Date.now()));
   show();
-  expect(screen.queryByRole('heading', { name: 'Join Whiteboard' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Join whiteboard' })).toBeNull();
   cleanup();
   sessionStorage.clear();
   localStorage.setItem('itcraft.wb.seat', seat(Date.now() - 4 * 3600_000));
   show();
-  expect(screen.getByRole('heading').textContent).toBe('Join Whiteboard');
+  expect(screen.getByRole('heading').textContent).toBe('Join whiteboard');
 });

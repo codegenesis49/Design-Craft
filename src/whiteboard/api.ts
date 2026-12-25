@@ -230,7 +230,7 @@ export const VISIBILITY_LABEL: Record<Visibility, string> = {
   show_me: 'Show Me (hidden until you show them)',
 };
 export const REVEAL_LABEL: Record<RevealPolicy, string> = {
-  teacher: 'When I select Reveal Answer',
+  teacher: 'When I select Reveal answer',
   all_submitted: 'When every connected pupil has submitted',
   individual: 'To each pupil straight after they submit',
 };

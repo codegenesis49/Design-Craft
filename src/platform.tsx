@@ -191,12 +191,17 @@ function PublicLayout({
               </Link>
             ) : (
               <>
-                <Link to="/login" state={state}>
-                  Sign in
-                </Link>
-                <Link className="action primary" to="/register" state={state}>
-                  Create account
-                </Link>
+                {/* A page never links to itself: its own form is right there. */}
+                {!['/login', '/sign-in'].includes(pathname) && (
+                  <Link to="/login" state={state}>
+                    Sign in
+                  </Link>
+                )}
+                {pathname !== '/register' && (
+                  <Link className="action primary" to="/register" state={state}>
+                    Create account
+                  </Link>
+                )}
               </>
             )}
           </nav>
@@ -211,7 +216,8 @@ function PublicLayout({
           <nav aria-label="Footer">
             <Link to="/about">About</Link>
             <Link to="/privacy">Privacy</Link>
-            <Link to="/contact">Contact us</Link>
+            {/* The start page has its own Contact us section just above. */}
+            {pathname !== '/' && <Link to="/contact">Contact us</Link>}
           </nav>
         </div>
       </footer>

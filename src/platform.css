@@ -224,6 +224,18 @@
   align-items: center;
   gap: 24px;
 }
+.site-header nav {
+  gap: 12px;
+  font-size: 14px;
+}
+.site-header nav > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.site-header nav > a:not(.action, .join-game) {
+  padding-inline: 8px;
+}
 .public-layout nav a:not(.action) {
   color: var(--ink);
 }
@@ -348,7 +360,7 @@
 .dash-header .brand {
   margin-right: 8px;
 }
-.dash-header .theme-toggle {
+.dash-header .colour-toggle {
   margin-left: auto;
 }
 .account-menu {

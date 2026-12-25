@@ -65,11 +65,20 @@
 .platform .start-body h2 {
   font-size: 24px;
 }
+.platform .start-body .cards {
+  margin-block: 0;
+}
+.platform .start-body .feature {
+  gap: 16px;
+  padding: 20px;
+}
+.platform .start-body .feature p {
+  font-size: 14px;
+}
 .tool-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin-top: 20px;
 }
 .platform a.tool-card {
   display: grid;
@@ -98,9 +107,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px 48px;
-  background: var(--active);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 32px;
+  padding: 24px;
 }
 .start-contact > div:first-child {
   flex: 1 1 320px;
