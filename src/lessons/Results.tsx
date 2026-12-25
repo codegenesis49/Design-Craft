@@ -49,8 +49,10 @@ export function Summary({ people, answers, items }: { people: Person[]; answers:
   const working = all.filter((p) => p.state === 'working').length;
   const marks = all.reduce((s, p) => s + p.marks, 0);
   const marked = all.reduce((s, p) => s + p.marked, 0);
-  const waiting = items.reduce((s, i) => s + itemStats(i, people, answers).waiting, 0);
-  const stats: [string, string][] = [[String(people.length), 'taking part'], [String(finished), 'finished'], [String(working), 'still working'], [marked ? percent(marks / marked) : '–', 'accuracy']];
+  const scored = items.filter((i) => i.marks > 0);
+  const waiting = scored.reduce((s, i) => s + itemStats(i, people, answers).waiting, 0);
+  const stats: [string, string][] = [[String(people.length), 'taking part'], [String(finished), 'finished'], [String(working), 'still working']];
+  if (scored.length) stats.push([marked ? percent(marks / marked) : '–', 'accuracy']);
   if (waiting) stats.push([String(waiting), 'to mark']);
   return <dl className="ls-stats">{stats.map(([n, t]) => <div key={t}><dd>{n}</dd><dt>{t}</dt></div>)}</dl>;
 }

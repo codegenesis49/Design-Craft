@@ -91,6 +91,15 @@ create table if not exists lessons.ink (
 
 -- ----------------------------------------------------------------- helpers
 
+-- A poll has no right answer, so there is nothing to mark or count.
+create or replace function lessons.poll_marks() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (select 1 from lessons.session_blocks b where b.id = new.block_id and b.type = 'poll') then new.marks := 0; end if;
+  return new;
+end $$;
+create or replace trigger poll_marks before insert on lessons.items for each row execute function lessons.poll_marks();
+
 create or replace function lessons.my_email() returns text
 language sql stable security definer set search_path = '' as $$
   select lower(u.email) from auth.users u where u.id = auth.uid() and u.email_confirmed_at is not null;
@@ -526,6 +535,11 @@ begin
       end if;
     end if;
     return out;
+
+  when 'sessions' then
+    return (select coalesce(jsonb_agg(x || jsonb_build_object('mode', z.mode, 'to_mark', (select count(*) from lessons.answers a join lessons.items i on i.id = a.item_id
+        where a.session_id = z.id and a.status = 'submitted' and a.auto_marks is null and a.teacher_marks is null and i.marks > 0)) order by n), '[]')
+      from jsonb_array_elements(lessons.live_base(action, p)) with ordinality o(x, n) join lessons.sessions z on z.id = (x ->> 'id')::uuid);
 
   when 'mine' then
     -- Lessons set before this pupil joined the class.

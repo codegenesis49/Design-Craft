@@ -213,7 +213,7 @@ function Taught() {
         <div className="panel hw-scroll ls-pupils"><table>
           <thead><tr><th scope="col">Lesson</th><th scope="col">Class</th><th scope="col">Date</th><th scope="col">Pupils</th><th scope="col">To mark</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{data.map((s) => (
-            <tr key={s.id}><th scope="row"><Link to={'/teacher/lessons/live/' + s.id}>{s.title}</Link>{s.status === 'active' && <span className="hw-tag on">Live now</span>}</th><td>{s.class ?? 'No class'}</td><td>{day(s.started_at)}</td><td>{s.people}</td><td>{s.to_mark || ''}</td>
+            <tr key={s.id}><th scope="row"><Link to={'/teacher/lessons/live/' + s.id}>{s.title}</Link>{s.status === 'active' && <span className="hw-tag on">Live now</span>}{s.mode === 'set' && <span className="hw-tag">Set to do alone</span>}</th><td>{s.class ?? 'No class'}</td><td>{day(s.started_at)}</td><td>{s.people}</td><td>{s.to_mark || ''}</td>
               <td>{s.status === 'ended' && <button type="button" className="icon-btn" aria-label={`Delete results of ${s.title}`} disabled={!!busy} onClick={() => { if (confirm(`Delete “${s.title}” and every pupil’s answers from it? This cannot be undone.`)) void run('delete', () => lessonLive(client, 'delete_session', { id: s.id }), 'Results deleted.').then(load); }}><Trash2 size={17} /></button>}</td></tr>
           ))}</tbody></table></div>
       )}

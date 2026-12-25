@@ -83,7 +83,7 @@ export function writeQuestions(b: Block, titles: string[]): Canvas {
   const o: Obj[] = [top(b.title)];
   titles.slice(0, n).forEach((q, i) => {
     const t = b.tasks[i], y = 140 + i * step;
-    const a = t?.kind === 'own' ? answerOf((t.q as { draft?: Draft }).draft ?? ({ type: 'match' } as Draft)) : '';
+    const a = b.type !== 'poll' && t?.kind === 'own' ? answerOf((t.q as { draft?: Draft }).draft ?? ({ type: 'match' } as Draft)) : '';
     o.push({ id: uid(), k: 'shape', x: 48, y, w: a ? 700 : 1184, h: step - 10, an: 'm', p: [para(`${i + 1}.  ${q.split('\n')[0].slice(0, 400)}`, { s, c: '@text' })] });
     if (a && a.length < 240) o.push({ id: uid(), k: 'shape', x: 764, y: y + 4, w: 468, h: step - 18, an: 'm', geom: 'roundRect', rad: 0.14, fill: '@good', st: i + 1, p: [para(a, { s: a.length > 60 ? 14 : 18, b: 1, c: '@bg' })] });
   });

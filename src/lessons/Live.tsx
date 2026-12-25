@@ -72,7 +72,7 @@ export default function LiveLesson() {
     <Screen title={session.title} className="ls-live">
       <header className="ls-bar">
         <Link className="icon-btn" to="/teacher/lessons" aria-label="Back to My lessons"><ArrowLeft size={18} /></Link>
-        <div className="ls-title"><strong>{session.title}</strong><small>{[session.class ?? 'No class', ended ? 'Finished' : `${people.length} joined`].join(' · ')}</small></div>
+        <div className="ls-title"><strong>{session.title}</strong><small>{[session.class ?? 'No class', session.mode === 'set' && session.work_until ? `Finish by ${new Date(session.work_until).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}` : ended ? 'Finished' : `${people.length} joined`].join(' · ')}</small></div>
         {!ended && <button type="button" className="ls-codebtn" onClick={() => setDialog('join')} aria-label={`Join code ${session.code}. Show joining instructions`}><small>Code</small> <b>{spaced(session.code)}</b></button>}
         <span className="ls-space" />
         {!ended && !single && <Remaining data={data} block={block} offset={offset} />}

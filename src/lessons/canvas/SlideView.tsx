@@ -155,7 +155,7 @@ export const SlideView = memo(function SlideView({ canvas, design, steps, number
   const { box, k } = useScale(canvas.w);
   const c = steps === undefined ? canvas : canvasAt(canvas, steps);
   return (
-    <div ref={box} className={'sv ' + className} style={{ aspectRatio: `${canvas.w} / ${canvas.h}` }} role={label ? 'group' : undefined} aria-label={label} aria-roledescription={label ? 'slide' : undefined}>
+    <div ref={box} className={'sv own-scale ' + className} style={{ aspectRatio: `${canvas.w} / ${canvas.h}` }} role={label ? 'group' : undefined} aria-label={label} aria-roledescription={label ? 'slide' : undefined}>
       <div className="sv-page" style={{ width: canvas.w, height: canvas.h, transform: `scale(${k})`, visibility: k ? undefined : 'hidden' }}>
         <Back canvas={canvas} design={design} />
         <Furniture canvas={canvas} design={design} number={number} />
@@ -176,5 +176,5 @@ export function LazySlide(p: SlideProps) {
     o.observe(ref.current);
     return () => o.disconnect();
   }, [near]);
-  return near ? <SlideView {...p} links={false} /> : <div ref={ref} className={'sv ' + (p.className ?? '')} style={{ aspectRatio: `${p.canvas.w} / ${p.canvas.h}` }} />;
+  return near ? <SlideView {...p} links={false} /> : <div ref={ref} className={'sv own-scale ' + (p.className ?? '')} style={{ aspectRatio: `${p.canvas.w} / ${p.canvas.h}` }} />;
 }

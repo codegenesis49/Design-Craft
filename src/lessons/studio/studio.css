@@ -169,3 +169,5 @@
 }
 .st-mynotes summary { cursor: pointer; font-weight: 600; }
 .st-app .st-mynotes p { white-space: pre-wrap; max-height: 40vh; overflow: auto; font-size: 14px; }
+
+@media (max-width: 760px) { .st-foot.hw { flex-wrap: wrap; gap: 8px 12px; padding: 6px 0; } .st-foot > * { white-space: nowrap; } .st-foot .st-gap { display: none; } }

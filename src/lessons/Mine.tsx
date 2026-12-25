@@ -26,7 +26,9 @@ function useMine(live = false) {
     document.addEventListener('visibilitychange', look);
     return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', look); };
   }, [live, load]);
-  return state;
+  // A set lesson is listed by its date until that date has passed.
+  const { data } = state;
+  return { ...state, data: data && { ...data, previous: data.previous.filter((s) => !data.set?.some((x) => x.id === s.id)) } };
 }
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 type Earlier = MineRow['previous'][number];
@@ -48,7 +50,7 @@ const SetWork = ({ list }: { list?: MineRow['set'] }) => <>{list?.map((s) => (
 export function ClassroomNow() {
   const { data } = useMine(true);
   if (!data) return null;
-  const books = data.previous.filter((s) => s.workbook_open && !data.set?.some((x) => x.id === s.id));
+  const books = data.previous.filter((s) => s.workbook_open);
   const past = data.previous.filter((s) => s.status === 'ended').slice(0, 3);
   const later = data.today.filter((t) => t.status !== 'done');
   return (
@@ -76,7 +78,7 @@ const Feedback = ({ f }: { f: MineRow['feedback'][number] }) => (
 export default function MyLessons() {
   const { data, error } = useMine(true);
   useEffect(() => { document.title = 'My lessons · ITCraft Lab'; }, []);
-  const books = data?.previous.filter((s) => s.workbook_open && !data.set?.some((x) => x.id === s.id)) ?? [];
+  const books = data?.previous.filter((s) => s.workbook_open) ?? [];
   return (
     <div className="hw"><header className="hw-head"><h1>My lessons</h1><Link className="hw-btn" to="/lesson">Join with a code</Link></header>
       {error && <p role="status">{error}</p>}

@@ -120,7 +120,9 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   }, [client, loaded.id]);
   const stuck = status === 'conflict';
   useEffect(() => {
-    if (stuck || doc === kept.current.doc) return;
+    if (stuck) return;
+    // Undone back to what is already saved.
+    if (doc === kept.current.doc) return setStatus((s) => (s === 'waiting' ? 'saved' : s));
     setStatus((s) => (s === 'offline' || s === 'error' ? s : 'waiting'));
     const t = setTimeout(() => void save(), 1200);
     return () => clearTimeout(t);
@@ -182,6 +184,10 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
     api.current?.look({ a, ...(a ? { u: 1 } : { u: undefined }) });
   }
   // A new slide goes after the one being looked at.
+  const isBare = (c?: Canvas) => !!c && !c.bg.img && c.o.every((o) => o.k === 'shape' && (o.role === 'title' || (!!o.hint && !lengthOf(o.p ?? []))));
+  const writeOut = (b: Block): Block => ({ ...b, content: { ...b.content, canvas: writeQuestions(b, b.tasks.map((t) => describe(t, briefs, bank).title)) } });
+  /** A new activity's slide shows its questions, unless the teacher has put something on it. */
+  const tasksDone = () => { if (block?.tasks.length && isBare(canvas)) put(writeOut(block)); setOpen(''); };
   const fromLayout = (t: SlideTemplate | Block) => {
     const b = 'make' in t ? blockFrom(t) : cloneBlock(t);
     if (open === 'relayout' && block) {
@@ -286,8 +292,8 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
       {(open === 'layout' || open === 'relayout') && <LayoutPicker design={design} title={open === 'layout' ? 'Add a slide' : 'Use a layout'} note={open === 'relayout' ? 'Your words move into the new layout. Undo brings the old one back.' : undefined} onPick={fromLayout} onClose={() => setOpen('')} />}
       {open === 'activity' && <AddActivity canConvert={!!canvas} onClose={() => setOpen('')} onConvert={(a) => { setAdding(a); setOpen('convert'); }} onNew={(a) => { insert([newActivity(a)], list.length ? index : -1); setTab('activity'); setOpen(a.use === 'questions' || a.use === 'tasks' ? 'tasks' : ''); }} />}
       {open === 'convert' && block && <Convert block={block} design={design} start={adding} onClose={() => setOpen('')} onDone={(a, r) => { put(become(block, a, r)); setTab('activity'); setOpen(''); setNote(`This slide is now a ${a.name}. Your slide has not changed.`); }} />}
-      {open === 'tasks' && block && <TasksDialog block={block} briefs={briefs} onBriefs={(b) => setBriefs((x) => ({ ...x, ...b }))} onChange={(tasks) => put({ ...block, tasks })} unit={meta.unit} spec={meta.specs[0]} onClose={() => setOpen('')}
-        onWrite={canvas ? () => { if (canvas.o.filter((o) => o.k !== 'shape' || lengthOf(o.p ?? [])).length < 3 || confirm('Replace what is on this slide with the questions?')) { put({ ...block, content: { ...block.content, canvas: writeQuestions(block, block.tasks.map((t) => describe(t, briefs, bank).title)) } }); setOpen(''); } } : undefined} />}
+      {open === 'tasks' && block && <TasksDialog block={block} briefs={briefs} onBriefs={(b) => setBriefs((x) => ({ ...x, ...b }))} onChange={(tasks) => put({ ...block, tasks })} unit={meta.unit} spec={meta.specs[0]} onClose={tasksDone}
+        onWrite={canvas ? () => { if (canvas.o.filter((o) => o.k !== 'shape' || lengthOf(o.p ?? [])).length < 3 || confirm('Replace what is on this slide with the questions?')) { put(writeOut(block)); setOpen(''); } } : undefined} />}
       {open === 'theme' && <ThemeDialog design={design} imported={imported} onApply={onTheme} onClose={() => setOpen('')} />}
       {open === 'import' && <ImportDialog verb="Add to the lesson" onClose={() => setOpen('')} onDone={(blocks, name) => { insert(blocks, list.length ? index : -1); if (meta.title === 'Untitled lesson') setMeta({ title: name.slice(0, 120) }); setOpen(''); }} />}
       {open === 'templates' && <Dialog title="Lesson structures" onClose={() => setOpen('')} wide><p>The slides are added after the one you are on. Fill in the prompts, and delete what you do not need.</p><ul className="st-activities">{LESSONS.map((l) => <li key={l.id}><button type="button" onClick={() => { insert(lessonBlocks(l), list.length ? index : -1); if (!list.length) setMeta({ minutes: l.minutes }); setOpen(''); }}><b>{l.name}</b><small>{l.about} {l.slides.length} slides, {l.minutes} min.</small></button></li>)}</ul></Dialog>}
