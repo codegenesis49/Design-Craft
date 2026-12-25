@@ -1,0 +1,308 @@
+// Lessons, Do Now starters, live sessions and plans. Everything goes through
+// three server functions (supabase/migrations/20261225*), which check who is
+// asking. A pupil's browser never receives notes, answer keys that have not
+// been released, or another pupil's work.
+import { useCallback, useEffect, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { QuestionRow, ScenarioRow } from '../examprep/content/map';
+import type { Block, LessonKind, Task, Timer } from './model';
+
+export type Body = QuestionRow & { context?: ScenarioRow };
+
+export type LessonRow = {
+  id: string;
+  kind: LessonKind;
+  title: string;
+  summary: string;
+  year_group: string;
+  course: string | null;
+  unit: string | null;
+  specs: string[];
+  minutes: number;
+  status: string;
+  version: number;
+  library: boolean;
+  updated_at: string;
+  blocks: number;
+  planned: number;
+  taught?: string | null;
+};
+export type Brief = {
+  id: string;
+  unit: string;
+  topic: string;
+  subtopic: string;
+  spec: string;
+  kind: string;
+  label: string;
+  marks: number;
+  difficulty: number;
+  prompt: string;
+  scenario: boolean;
+  family: string | null;
+  variant: string | null;
+  asked_at?: string | null;
+};
+export type FullLesson = LessonRow & { list: Block[]; bank: Record<string, Brief> };
+export type BlockType = {
+  type: string;
+  label: string;
+  grp: string;
+  response: 'none' | 'board' | 'tasks' | 'work';
+  minutes: number;
+  hint: string;
+};
+export type ActivityRow = { id: string; version: number; lab: string; title: string; summary: string; minutes: number; marks: number };
+export type Bank = {
+  courses: { id: string; title: string }[];
+  units: { id: string; course: string; code: string; title: string }[];
+  topics: { id: string; unit: string; code: string; title: string }[];
+  subtopics: { id: string; topic: string; code: string; title: string }[];
+  specs: { unit: string; topic: string; code: string; title: string }[];
+  types: { kind: string; label: string }[];
+  questions: Brief[];
+  families: { id: string; title: string; objective: string; misconception: string }[];
+  activities: ActivityRow[];
+};
+export type Slide = { path: string; width: number; height: number; title?: string; notes?: string; hidden?: boolean; missing?: string[] };
+export type Resource = { id: string; name: string; kind: 'pptx' | 'pdf' | 'image' | 'file'; path: string; bytes: number; slides: Slide[]; created_at: string };
+export type QueueRow = {
+  id: string;
+  kind: 'retrieval' | 'reteach';
+  class_id: string | null;
+  class: string | null;
+  title: string;
+  unit: string | null;
+  spec: string | null;
+  task: Task;
+  question: string | null;
+  created_at: string;
+};
+
+export type SessionInfo = {
+  id: string;
+  kind: 'do_now' | 'lesson';
+  title: string;
+  code: string;
+  status: 'active' | 'ended';
+  class_id: string | null;
+  class: string | null;
+  lesson_id: string | null;
+  minutes: number;
+  started_at: string;
+  ended_at: string | null;
+  work_until: string | null;
+  guests: boolean;
+  join_locked: boolean;
+};
+export type SessionRow = SessionInfo & { people: number; answers: number; to_mark: number };
+export type LiveBlock = Block & {
+  timer: Timer;
+  locked: boolean;
+  answers_out: boolean;
+  model_out: boolean;
+  steps: number;
+  opened_at: string | null;
+  done_at: string | null;
+};
+export type ItemKind = 'question' | 'sql' | 'activity' | 'craft' | 'file' | 'design';
+export type Extra = { example?: string; help?: string; stretch?: boolean; starter?: unknown };
+export type LiveItem = {
+  id: string;
+  block: string;
+  position: number;
+  kind: ItemKind;
+  body: any;
+  extra: Extra;
+  marks: number;
+  source: string | null;
+  family: string | null;
+  unit: string | null;
+  spec: string | null;
+  role: 'main' | 'variant';
+  variant: string | null;
+  parent: string | null;
+  round: number;
+  open: boolean | null;
+  revealed: boolean;
+  explained: boolean;
+  reteach: boolean;
+  retrieval: boolean;
+  taught_at: string | null;
+};
+export type Answer = {
+  item: string;
+  user: string;
+  attempt: number;
+  response: any;
+  status: 'draft' | 'submitted';
+  auto_in: boolean;
+  auto: number | null;
+  teacher: number | null;
+  comment: string;
+  returned: boolean;
+  at: string | null;
+};
+export type Person = { id: string; name: string; guest: boolean; online: boolean };
+export type View = {
+  item?: string;
+  counts?: boolean;
+  blank?: boolean;
+  terms?: string[];
+  responses?: { item: string; user: string; attempt: number }[];
+};
+export type LiveState = {
+  rev: number;
+  server_time: string;
+  people: Person[];
+  answers: Answer[];
+  session: SessionInfo & { current: string | null; view: View; board: string | null; board_open: boolean; topic: string };
+  absent: string[];
+  blocks: LiveBlock[];
+  items: LiveItem[];
+};
+
+export type PupilAnswer = {
+  attempt: number;
+  response: any;
+  status: 'draft' | 'submitted';
+  comment: string;
+  returned: boolean;
+  submitted_at: string | null;
+  marks?: number | null;
+};
+export type PupilItem = {
+  id: string;
+  kind: ItemKind;
+  marks: number;
+  role: 'main' | 'variant';
+  parent: string | null;
+  round: number;
+  extra: Extra;
+  closed: boolean;
+  shown: boolean;
+  explained: boolean;
+  body: any;
+  answers: PupilAnswer[];
+};
+export type PublicBlock = {
+  id: string;
+  type: string;
+  title: string;
+  instructions: string;
+  content: Block['content'] & { step_count?: number };
+  timer: Timer;
+  locked?: boolean;
+  show: 'all' | 'projector' | 'teacher';
+  model?: string | null;
+};
+export type PupilBlock = PublicBlock & { answers?: string; can_edit?: boolean; support?: 'none' | 'full'; items?: PupilItem[] };
+export type PupilState = {
+  stamp: string;
+  server_time: string;
+  teacher: boolean;
+  topic: string;
+  id: string;
+  title: string;
+  kind: 'do_now' | 'lesson';
+  status: 'active' | 'ended';
+  class: string | null;
+  name: string;
+  work_until: string | null;
+  step: number;
+  steps: number;
+  focus: string | null;
+  board: boolean;
+  block: PupilBlock | null;
+  workbooks: PupilBlock[];
+};
+export type Mine = {
+  today: { title: string; kind: string; class: string; status: string }[];
+  live: { id: string; title: string; kind: string; class: string; started_at: string }[];
+  previous: {
+    id: string; title: string; kind: string; at: string; class: string | null; status: string;
+    workbook: boolean; workbook_open: boolean; work_until: string | null; returned: number; comments: number;
+  }[];
+  feedback: { session: string; title: string; task: string; comment: string; returned: boolean; at: string }[];
+};
+
+export type ClassReport = {
+  specs: { unit: string; spec: string; title: string; rate: number; answers: number; last: string }[];
+  pupils: { id: string; name: string; rate: number | null; answers: number; support: boolean; weakest: string | null }[];
+  coverage: { unit: string; spec: string; title: string; state: 'taught' | 'planned' | 'none' }[];
+};
+export type Home = {
+  live: SessionInfo[];
+  today: { id: string; title: string; kind: string; class_id: string; class: string; lesson_id: string | null; status: string; plan: string }[];
+  next: { title: string; date: string; class: string } | null;
+  to_mark: number;
+  queue: number;
+  classes: {
+    id: string; name: string; rate: number | null; taught: number; points: number;
+    support: { id: string; name: string; rate: number; weakest: string | null }[];
+    weakest: { title: string; rate: number } | null;
+  }[];
+};
+
+export const NOT_READY = 'Lessons have not been set up on the server yet.';
+const OFFLINE = 'Could not reach the server. Check your connection and try again.';
+
+async function call<T>(client: SupabaseClient | null, fn: string, args: object): Promise<T> {
+  if (!client) throw new Error('Lessons are unavailable on this deployment.');
+  const { data, error } = await client.rpc(fn, args);
+  if (error) {
+    if (error.code === 'PGRST202' || (/(not find|does not exist)/.test(error.message) && error.message.includes(fn))) throw new Error(NOT_READY);
+    throw new Error(error.code === 'P0001' ? error.message : OFFLINE);
+  }
+  if (data && typeof data === 'object' && 'join_error' in data) throw new Error(String(data.join_error));
+  return data as T;
+}
+export const lessons = <T = unknown>(client: SupabaseClient | null, action: string, payload: object = {}) =>
+  call<T>(client, 'lessons', { action, payload });
+export const lessonLive = <T = unknown>(client: SupabaseClient | null, action: string, payload: object = {}) =>
+  call<T>(client, 'lesson_live', { action, payload });
+export const curriculum = <T = unknown>(client: SupabaseClient | null, unit?: string, spec?: string) =>
+  call<T>(client, 'curriculum', { unit: unit ?? null, spec: spec ?? null });
+
+export const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');
+export const isOffline = (e: unknown) => message(e) === OFFLINE;
+
+/** Loads once and again on request. */
+export function useLoad<T>(run: () => Promise<T>, key: string) {
+  const [data, setData] = useState<T>();
+  const [error, setError] = useState('');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const go = useCallback(run, [key]);
+  const load = useCallback(async () => {
+    try {
+      setData(await go());
+      setError('');
+    } catch (e) {
+      setError(message(e));
+    }
+  }, [go]);
+  useEffect(() => {
+    setData(undefined);
+    void load();
+  }, [load]);
+  return { data, error, load, setData };
+}
+export const useLessons = <T>(client: SupabaseClient | null, action: string, payload: object = {}) =>
+  useLoad<T>(() => lessons<T>(client, action, payload), action + JSON.stringify(payload));
+
+// ------------------------------------------------------------------- files
+export const BUCKET = 'lesson-files';
+const links = new Map<string, { url: string; until: number }>();
+/** A link to a private file that works for an hour. */
+export async function fileUrl(client: SupabaseClient | null, path: string) {
+  const kept = links.get(path);
+  if (kept && kept.until > Date.now()) return kept.url;
+  const { data, error } = (await client?.storage.from(BUCKET).createSignedUrl(path, 3600)) ?? { data: null, error: new Error() };
+  if (error || !data) throw new Error('This file could not be opened.');
+  links.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60_000 });
+  return data.signedUrl;
+}
+export async function upload(client: SupabaseClient | null, path: string, file: Blob, type = file.type) {
+  const { error } = (await client?.storage.from(BUCKET).upload(path, file, { contentType: type })) ?? { error: new Error() };
+  if (error) throw new Error('The file could not be uploaded. Check your connection and that it is under 40 MB.');
+}

@@ -259,7 +259,8 @@ begin
     i.unit_id := q.unit_id; i.spec_ref := q.spec_ref; i.marks := q.marks;
   elsif t ->> 'kind' = 'own' then
     perform lessons.check_question(t -> 'q');
-    body := (t -> 'q') || jsonb_build_object('id', 'own-' || i.id);
+    -- draft is the teacher's editing form, answers included.
+    body := ((t -> 'q') - 'draft') || jsonb_build_object('id', 'own-' || i.id);
     i.marks := (body ->> 'marks')::int; i.unit_id := nullif(body ->> 'unit', ''); i.spec_ref := nullif(body ->> 'spec', '');
   elsif t ->> 'kind' = 'activity' then
     select * into a from labs.activities x where x.id = t ->> 'id' order by x.version desc limit 1;
@@ -995,6 +996,7 @@ language sql stable security definer set search_path = '' as $$
       join lessons.session_blocks b on b.session_id = s.id and b.opened_at is not null and coalesce(b.settings ->> 'show', 'all') = 'all'
      where m.user_id = auth.uid() and not m.removed
        and (b.content #>> '{slide,path}' = path or b.content ->> 'image' = path
+            or exists (select 1 from lessons.items i where i.block_id = b.id and i.body -> 'assets' @> jsonb_build_array(jsonb_build_object('src', 'lesson:' || path)))
             or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(b.content -> 'links') = 'array' then b.content -> 'links' else '[]' end) f where f ->> 'path' = path)))
     or exists (select 1 from lessons.sessions s where s.teacher_id = auth.uid() and split_part(path, '/', 1) = 'work' and s.id::text = split_part(path, '/', 2));
 $$;

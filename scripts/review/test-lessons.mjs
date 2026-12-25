@@ -51,7 +51,7 @@ const own = { kind: 'choice', prompt: 'Which is an operating system?', marks: 1,
 await assert.rejects(les(teacher, 'save', { title: 'x', list: [{ type: 'do_now', tasks: [{ kind: 'own', q: { ...own, content: { options: ['a'] } } }] }] }), /Which is an operating/);
 await assert.rejects(les(teacher, 'save', { title: 'x', list: [{ type: 'nope' }] }), /Unknown activity/);
 const list = [
-  { type: 'do_now', title: 'Do Now', minutes: 5, tasks: [{ kind: 'bank', question: q1.id }, { kind: 'bank', question: q2.id }, { kind: 'own', q: own }], notes: { teacher: 'SECRET NOTE' }, settings: { autolock: true, autostart: true } },
+  { type: 'do_now', title: 'Do Now', minutes: 5, tasks: [{ kind: 'bank', question: q1.id }, { kind: 'bank', question: q2.id }, { kind: 'own', q: { ...own, draft: { why: 'DRAFT KEY' } } }], notes: { teacher: 'SECRET NOTE' }, settings: { autolock: true, autostart: true } },
   { type: 'slide', title: 'What an OS does', content: { text: 'It manages hardware.', slide: { path: `${teacher}/r1/slide-1.webp` } }, notes: { teacher: 'SECRET NOTE', model: 'MODEL TEXT' } },
   { type: 'modelling', title: 'Paging', content: { steps: [{ text: 'one' }, { text: 'two' }] } },
   { type: 'think_pair_share', title: 'TPS', minutes: 2.5, content: { stages: [{ title: 'Think', seconds: 30 }, { title: 'Pair', seconds: 60 }, { title: 'Share', seconds: 60 }] } },
@@ -95,7 +95,7 @@ assert.equal(doNow.timer.state, 'running');
 const items = T.items.filter((i) => i.block === doNow.id);
 let A = await live(ada, 'state', { id: s.id });
 const raw = JSON.stringify(A);
-for (const word of ['SECRET NOTE', 'MODEL TEXT', '"answer"', '"why"', '"traps"', 'Linux manages', '"provenance"', 'Exit question', 'Workbook question']) assert.ok(!raw.includes(word), word);
+for (const word of ['SECRET NOTE', 'MODEL TEXT', '"answer"', '"why"', '"traps"', 'Linux manages', '"provenance"', 'DRAFT KEY', 'Exit question', 'Workbook question']) assert.ok(!raw.includes(word), word);
 assert.equal(A.block.items.length, 3);
 assert.deepEqual(Object.keys(await live(ada, 'state', { id: s.id, stamp: A.stamp })).sort(), ['server_time', 'stamp', 'teacher']);
 const right = (i) => String(i.body.answer.answer), wrong = (i) => String((i.body.answer.answer + 1) % i.body.content.options.length);
