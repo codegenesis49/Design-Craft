@@ -163,7 +163,7 @@ const ok = (value, what) => (checks++, value ? undefined : problems.push('failed
   async function guest() {
     const host = await person();
     await visit(host, '/whiteboard');
-    await host.getByRole('button', { name: /Create Whiteboard/ }).click();
+    await host.getByRole('button', { name: /Create whiteboard/ }).click();
     await host.waitForURL(/host\/whiteboard\/host/);
     await host.waitForTimeout(1500);
     const code = /\b(\d{3})\s?(\d{3})\b/.exec(await host.locator('body').innerText());
