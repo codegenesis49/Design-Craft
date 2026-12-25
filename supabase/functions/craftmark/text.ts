@@ -61,9 +61,7 @@ export function words(text: string): string[] {
 
 /** Content stems: the words that carry meaning. */
 export function stems(text: string): Set<string> {
-  const out = new Set<string>();
-  for (const w of words(canon(text))) if (!STOP.has(w) && w.length > 2) out.add(stem(w));
-  return out;
+  return new Set(concepts(text));
 }
 
 /** Splits an answer into sentences. */
@@ -167,6 +165,12 @@ export function spansFor(points: { id: string; tag?: string }[], model: string):
 
 /** Splits "Amount: sent to whole year groups; far more responses" into its ideas. */
 export function indicativeIdeas(line: string): { label: string; ideas: string[] } {
+  if (line.includes('→')) {
+    const [left, right] = line.split('→');
+    const label = left.split(/\s+/).slice(0, 4).join(' ').replace(/[:,]$/, '');
+    const ideas = [left, ...right.split(/\s*[,;]\s*/)].map((x) => x.trim()).filter((x) => words(x).length >= 2);
+    return { label, ideas };
+  }
   const m = /^([^:]{2,40}):\s*(.*)$/.exec(line.trim());
   const label = m ? m[1].trim() : '';
   const body = m ? m[2] : line;
@@ -230,4 +234,112 @@ export function hash(s: string): string {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+
+// ------------------------------------------------------------ meaning, cheaply
+//
+// Words that mean the same thing in GCSE IT answers share one concept, so
+// "stops dodgy requests" and "blocks suspicious traffic" overlap. Answers are
+// then turned into a fixed-length vector from concepts, word pairs and
+// spelling-tolerant fragments. It runs in microseconds anywhere: no model to
+// download, no server limits.
+const GROUPS: string[][] = [
+  ['block', 'stop', 'prevent', 'filter', 'deny', 'reject', 'refuse', 'ban', 'protect', 'defend', 'guard'],
+  ['attacker', 'hacker', 'criminal', 'cybercriminal', 'intruder', 'scammer', 'fraudster', 'attack', 'bad actor'],
+  ['unavailable', 'down', 'offline', 'crash', 'inaccessible', 'overload', 'overwhelm', 'flood', 'cannot access', 'cant access', 'not work', 'stop working', 'go down'],
+  ['slow', 'lag', 'delay', 'slower'],
+  ['money', 'income', 'revenue', 'profit', 'sale', 'financial', 'finance', 'earning', 'pay', 'payment', 'fine'],
+  ['user', 'member', 'customer', 'client', 'visitor', 'people', 'person', 'genuine user', 'legitimate user', 'real user', 'authorised user'],
+  ['website', 'site', 'webpage', 'web page', 'server', 'web server', 'booking system', 'online system'],
+  ['illegal', 'unlawful', 'crime', 'offence', 'against the law', 'prosecute', 'law', 'computer misuse act', 'break the law'],
+  ['permission', 'authorisation', 'authorization', 'consent', 'allow', 'authorise', 'authorize', 'unauthorised', 'unauthorized'],
+  ['access', 'log in', 'login', 'get into', 'break into', 'enter', 'sign in', 'gain entry'],
+  ['data', 'information', 'record', 'file', 'detail', 'personal data', 'personal information'],
+  ['steal', 'theft', 'leak', 'copy', 'take', 'stolen', 'misuse', 'sell'],
+  ['password', 'passcode', 'pin', 'credential', 'login detail', 'username'],
+  ['reputation', 'trust', 'image', 'brand', 'confidence', 'bad press', 'name'],
+  ['fast', 'quick', 'quickly', 'speed', 'rapid', 'instant', 'faster', 'quicker', 'immediately', 'straight away', 'at once', 'same time'],
+  ['cheap', 'cost less', 'save money', 'low cost', 'free', 'cheaper', 'saving'],
+  ['easy', 'simple', 'convenient', 'user friendly', 'easier', 'straightforward'],
+  ['many', 'more', 'lots', 'large number', 'lot', 'loads', 'every', 'all', 'whole', 'mass'],
+  ['error', 'mistake', 'wrong', 'incorrect', 'invalid', 'typo', 'inaccurate'],
+  ['check', 'compare', 'verify', 'validate', 'match', 'same', 'identical', 'confirm'],
+  ['spread', 'replicate', 'copy itself', 'self replicate', 'propagate', 'infect'],
+  ['network', 'lan', 'wan', 'internet', 'connection'],
+  ['install', 'download', 'run', 'open', 'execute', 'plug in', 'click'],
+  ['trick', 'deceive', 'fool', 'manipulate', 'pretend', 'impersonate', 'fake', 'pose', 'claim', 'lie'],
+  ['monitor', 'watch', 'track', 'log', 'inspect', 'examine', 'scan', 'analyse', 'analyze', 'look at'],
+  ['traffic', 'request', 'packet', 'incoming', 'outgoing', 'data coming'],
+  ['rule', 'policy', 'criteria', 'setting', 'list'],
+  ['anonymous', 'anonymity', 'private', 'privacy', 'hidden identity', 'no name'],
+  ['honest', 'truthful', 'true', 'open up', 'opinion'],
+  ['screen', 'display', 'monitor size', 'size'],
+  ['big', 'large', 'larger', 'bigger', 'huge'],
+  ['small', 'tiny', 'smaller', 'cramped', 'squash'],
+  ['button', 'icon', 'link', 'menu', 'control'],
+  ['layout', 'design', 'interface', 'hci', 'look'],
+  ['learn', 'familiar', 'know', 'used to', 'recognise', 'remember'],
+  ['attach', 'attachment', 'document', 'pdf', 'report'],
+  ['keep', 'save', 'store', 'permanent', 'forward', 'print'],
+  ['reenter', 're enter', 'type again', 'enter again', 'retype', 'try again', 'ask again'],
+  ['host', 'host file', 'attach to a file', 'needs a file', 'attaches itself'],
+  ['standalone', 'on its own', 'by itself', 'itself', 'independent', 'without help', 'automatically'],
+  ['training', 'train', 'teach', 'educate', 'awareness'],
+  ['phone', 'call', 'telephone', 'ring', 'caller'],
+  ['email', 'e mail', 'message', 'mail'],
+  ['booking', 'book', 'class', 'reserve', 'session'],
+  ['weakness', 'vulnerability', 'flaw', 'loophole', 'hole', 'bug'],
+];
+const CONCEPT = new Map<string, string>();
+const PHRASES: [RegExp, string][] = [];
+for (const g of GROUPS) {
+  const head = g[0];
+  for (const w of g) {
+    const c = canon(w);
+    if (c.includes(' ')) PHRASES.push([new RegExp(`\\b${c.replace(/ /g, '\\s+')}\\b`, 'g'), ` _${head} `]);
+    else CONCEPT.set(stem(c), head);
+  }
+}
+PHRASES.sort((a, b) => b[0].source.length - a[0].source.length);
+
+/** Content words of a text as concepts (or stems when no concept fits). */
+export function concepts(text: string): string[] {
+  let t = ` ${canon(text)} `;
+  for (const [re, rep] of PHRASES) t = t.replace(re, rep);
+  const out: string[] = [];
+  for (const w of t.split(/\s+/)) {
+    if (!w) continue;
+    if (w.startsWith('_')) { out.push(w.slice(1)); continue; }
+    if (STOP.has(w) || w.length < 3) continue;
+    const s = stem(w);
+    out.push(CONCEPT.get(s) ?? s);
+  }
+  return out;
+}
+
+export const DIM = 384;
+function h32(s: string, seed: number): number {
+  let h = 2166136261 ^ seed;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+/** A normalised meaning vector built from concepts, word pairs and word fragments. */
+export function lexVec(text: string): number[] {
+  const v = new Array(DIM).fill(0);
+  const add = (f: string, w: number) => {
+    const h = h32(f, 7);
+    v[h % DIM] += (h & 0x80000000 ? -1 : 1) * w;
+  };
+  const cs = concepts(text);
+  cs.forEach((c, i) => {
+    add('u:' + c, 1);
+    if (i > 0) add('b:' + cs[i - 1] + '_' + c, 0.45);
+    if (c.length >= 5) {
+      const g = `#${c}#`;
+      const n = g.length - 3;
+      for (let k = 0; k < n; k++) add('g:' + g.slice(k, k + 4), 0.3 / Math.sqrt(n));
+    }
+  });
+  const norm = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+  return v.map((x) => x / norm);
 }

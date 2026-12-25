@@ -93,8 +93,8 @@ export const POINT_FEATURES = ['sim_ref', 'sim_model', 'keywords', 'neighbours',
 
 /** Before any training: a hand-set starting point in the raw feature space. */
 export const DEFAULT_POINT = {
-  w: [25, 18, 3, 4, 0, 0.8, -0.4, 0.4, 8],
-  b: -(25 + 18) * 0.855 - 3 * 0.3,
+  w: [5, 3, 3, 4, 0, 0.8, -0.3, 0.4, 2],
+  b: -(5 + 3) * 0.35 - 3 * 0.3,
 };
 
 function refsOf(scheme: Scheme, prefix: string): Vec[] {
@@ -265,7 +265,8 @@ export const LEVEL_FEATURES = ['areas_covered', 'ideas_covered', 'model_covered'
 export const DEFAULT_LEVEL = {
   w: [0.32, 0.14, 0.1, 0.12, 0.08, 0.08, 0.14, 0.06, 0.6, 0],
   b: -0.02,
-  tau: 0.865,
+  tau: 0.3,
+  scale: 0.06,
   sd: 0.14,
 };
 
@@ -301,7 +302,7 @@ export function levelFeatures(q: Question, scheme: Scheme, a: Answer, scenario: 
 }
 
 function levelStatic(q: Question, scheme: Scheme, a: Answer, scenario: unknown, tau: number): LevelRow {
-  const hit = (m: number) => 1 / (1 + Math.exp(-(m - tau) / 0.012));
+  const hit = (m: number) => 1 / (1 + Math.exp(-(m - tau) / DEFAULT_LEVEL.scale));
   const lines = q.answer?.indicative ?? [];
   const areas: LevelRow['areas'] = [];
   let ideaSum = 0, ideaN = 0;
@@ -364,7 +365,7 @@ export function levelOf(q: Question, marks: number): Level | null {
 
 // ------------------------------------------------------------------- short
 
-export const DEFAULT_SHORT = { hi: 0.92, lo: 0.84 };
+export const DEFAULT_SHORT = { hi: 0.8, lo: 0.45 };
 
 // ----------------------------------------------------------------- predict
 
@@ -376,7 +377,7 @@ export type Params = {
   trained: boolean;
 };
 export const DEFAULT_PARAMS: Params = {
-  version: 'craftmark-1 (untrained)',
+  version: 'craftmark-lex-1 (untrained)',
   point: { w: DEFAULT_POINT.w, b: DEFAULT_POINT.b },
   level: { w: DEFAULT_LEVEL.w, b: DEFAULT_LEVEL.b, tau: DEFAULT_LEVEL.tau, sd: DEFAULT_LEVEL.sd },
   short: DEFAULT_SHORT,
@@ -491,7 +492,7 @@ export function predictShort(q: Question, scheme: Scheme, a: Answer, params: Par
         const v = scheme.get(`rej:${k}`);
         if (v) rej = Math.max(rej, dot(a.segVecs[si], v));
       });
-      if (rej >= Math.max(best, 0.93)) { out.push({ text, verdict: 'wrong', how: 'Closest to a rejected answer' }); conf *= 0.9; return; }
+      if (rej >= Math.max(best, 0.85)) { out.push({ text, verdict: 'wrong', how: 'Closest to a rejected answer' }); conf *= 0.9; return; }
       if (best >= params.short.hi) { g = bg; how = `Same meaning (${best.toFixed(2)})`; p = 0.9; }
       else if (best < params.short.lo) { out.push({ text, verdict: 'wrong', how: 'Not on the mark scheme' }); conf *= 0.85; return; }
       else { out.push({ text, verdict: 'unsure', how: `Close to “${groups[bg]?.[0] ?? ''}” (${best.toFixed(2)})`, group: bg }); unsure++; conf *= 0.5; return; }
