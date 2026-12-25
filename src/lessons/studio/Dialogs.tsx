@@ -81,7 +81,8 @@ export function Convert({ block, design, start, onDone, onClose }: { block: Bloc
       {!a ? <ul className="st-activities">{ACTIVITIES.filter((x) => x.convert).map((x) => <li key={x.id}><button type="button" onClick={() => { setA(x); setHold(x.id !== 'do_now'); }}><b>{x.name}</b><small>{x.note}</small></button></li>)}</ul> : (
         <>
           <div className="st-review">
-            <div>{block.content.canvas && <SlideView canvas={block.content.canvas} design={design} />}<p className="ls-soft">Your slide does not change. Its answers stay hidden until you click.</p></div>
+            <div>{block.content.canvas && <SlideView canvas={block.content.canvas} design={design} />}<p className="ls-soft">Your slide does not change. Its answers stay hidden until you click.</p>
+              {(block.notes.teacher || block.notes.expect) && <details className="st-mynotes"><summary>Your notes for this slide</summary><p>{[block.notes.teacher, block.notes.expect].filter(Boolean).join('\n\n')}</p></details>}</div>
             <div className="st-found">
               {talk ? <p>The class talks about what is on the slide. {a.id === 'think_pair_share' ? 'The board moves through Think, Pair and Share by itself.' : 'You control the time.'}</p>
                 : rows.length ? <p>{rows.length === 1 ? 'One question was' : `${rows.length} questions were`} found. Tick the ones pupils should answer, and check each answer.</p> : <p>No questions were found on this slide. Add them here.</p>}
@@ -101,7 +102,7 @@ export function Convert({ block, design, start, onDone, onClose }: { block: Bloc
             </div>
           </div>
           <p className="ls-row ls-sticky"><button type="button" className="hw-btn" onClick={() => setA(undefined)}>Choose a different activity</button>
-            <button type="button" className="action primary" disabled={!!bad || (!talk && !chosen.length)} onClick={() => onDone(a, { minutes, hold, autostart: auto, ...(board ? { asks: chosen.map(toAsk) } : talk ? {} : { tasks: chosen.map((r) => ownTask(r.draft)) }) })}><Check size={16} /> {bad ? `${bad} to finish` : `Make it a ${a.name}`}</button></p>
+            <button type="button" className="action primary" disabled={!!bad || (!talk && !chosen.length)} onClick={() => onDone(a, { minutes, hold, autostart: auto, ...(board ? { asks: chosen.map(toAsk) } : talk ? {} : { tasks: chosen.map((r) => ownTask(r.draft)) }) })}><Check size={16} /> {bad ? `${bad} to finish` : `Use as ${a.name}`}</button></p>
           {edit !== undefined && <OwnQuestion draft={rows[edit]?.draft} onClose={() => setEdit(undefined)} onSave={(q) => { const draft = (q as { draft?: Draft }).draft!; setRows(edit < rows.length ? rows.map((r, n) => (n === edit ? { ...r, draft, check: '' } : r)) : [...rows, { on: true, draft, check: '' }]); setEdit(undefined); }} />}
         </>
       )}
@@ -111,7 +112,7 @@ export function Convert({ block, design, start, onDone, onClose }: { block: Bloc
 function Answer({ d, board, onChange }: { d: Draft; board: boolean; onChange: (d: Draft) => void }) {
   if (d.type === 'truefalse' && !board) return <label>Answer<select value={d.right[0] === 1 ? 1 : 0} onChange={(e) => onChange({ ...d, right: [Number(e.target.value)] })}><option value={0}>True</option><option value={1}>False</option></select></label>;
   if (d.type === 'short') return <label>{board ? 'Expected answer' : 'Answers you accept, with other wordings after a slash'}<input value={d.accept} onChange={(e) => onChange({ ...d, accept: e.target.value })} /></label>;
-  if (d.type === 'written') return <label>{board ? 'Expected answer' : 'Model answer'}<textarea className="short" value={d.model} onChange={(e) => onChange({ ...d, model: e.target.value, points: e.target.value })} /></label>;
+  if (d.type === 'written') return <label>{board ? 'Expected answer' : 'Model answer (optional)'}<textarea className="short" value={d.model} onChange={(e) => onChange({ ...d, model: e.target.value, points: e.target.value })} /></label>;
   const a = answerOf(d);
   return a ? <p className="ls-soft"><b>Answer:</b> {a}</p> : null;
 }

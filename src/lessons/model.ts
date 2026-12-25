@@ -213,7 +213,6 @@ export function draftProblem(d: Draft): string {
     case 'match': return d.pairs.filter(([a, b]) => a.trim() && b.trim()).length >= 2 ? '' : 'Add at least two pairs.';
     case 'categorise': return d.categories.filter((c) => c.trim()).length < 2 ? 'Name at least two groups.' : d.cards.filter((c) => c.text.trim()).length < 2 ? 'Add at least two cards.' : '';
     case 'diagram': return !d.image ? 'Add the diagram.' : lines(d.labels).length ? '' : 'Write the answer for each label.';
-    case 'written': return d.model.trim() ? '' : 'Write a model answer.';
     default: return '';
   }
 }

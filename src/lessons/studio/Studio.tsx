@@ -17,7 +17,7 @@ import { uploadPicture } from '../OwnQuestion';
 import { StartButton } from '../StartButton';
 import { describe, useBank, type Briefs } from '../Tasks';
 import { Dialog, Picture, Screen, ThemeControls } from '../ui';
-import { become, asSlide, newActivity, writeQuestions, type Activity } from './activities';
+import { become, asSlide, isPlain, newActivity, writeQuestions, type Activity } from './activities';
 import { Menu, Tool } from './bits';
 import { AddActivity, Convert, LayoutPicker, TasksDialog, ThemeDialog } from './Dialogs';
 import { Assign, Details, Share, Versions, type Meta } from './Extras';
@@ -274,7 +274,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
               : <div className="st-form hw"><section className="panel"><p className="ls-row"><span className="ls-soft">{types.find((t) => t.type === block.type)?.label}</span><button type="button" className="hw-btn" onClick={() => put({ ...block, content: asSlide(block) })}>Make this an editable slide</button></p>
                 <BlockEditor key={block.id} block={block} type={types.find((t) => t.type === block.type)} briefs={briefs} unit={meta.unit} spec={meta.specs[0]} onBriefs={(b) => setBriefs((x) => ({ ...x, ...b }))} onChange={(b) => put(b, 'form')} /></section></div>}
             <footer className="st-foot hw"><span>Slide {index + 1} of {list.length}</span>{canvas && <><label className="ls-tick"><input type="checkbox" checked={steps} onChange={(e) => setSteps(e.target.checked)} /> Show click numbers{clicks(canvas) > 0 && ` (${clicks(canvas)})`}</label>
-              <span className="st-gap" /><label className="ls-inline">Zoom <select value={zoom} onChange={(e) => setZoom(Number(e.target.value))}><option value={0}>Fit</option>{[0.5, 0.75, 1, 1.5, 2].map((z) => <option key={z} value={z}>{z * 100}%</option>)}</select></label></>}
+              <span className="st-gap" />{isPlain(block) && !block.notes.asks?.length && <><button type="button" className="hw-btn st-turn" onClick={() => { setAdding(undefined); setOpen('convert'); }}><Sparkles size={15} /> Turn this slide into an activity</button><span className="st-gap" /></>}<label className="ls-inline">Zoom <select value={zoom} onChange={(e) => setZoom(Number(e.target.value))}><option value={0}>Fit</option>{[0.5, 0.75, 1, 1.5, 2].map((z) => <option key={z} value={z}>{z * 100}%</option>)}</select></label></>}
               <Tool name={panel ? 'Hide the panel' : 'Show the panel'} on={panel} onClick={() => setPanel(!panel)}><PanelRight size={17} /></Tool></footer>
           </main>}
         {panel && !book && block && <Panel tab={tab} onTab={setTab} block={block} index={index} types={types} briefs={briefs} design={design} sel={sel} editing={editing} api={api} textApi={textApi} onBlock={put} onCanvas={setCanvas}

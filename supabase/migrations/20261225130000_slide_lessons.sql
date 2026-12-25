@@ -433,7 +433,10 @@ begin
   when 'go' then
     s := lessons.session((p ->> 'id')::uuid);
     if (p ->> 'block')::uuid is distinct from s.current_block then perform lessons.count_time(s); end if;
+    -- On a slide the teacher explains first, then asks. Without one, boards open at once as before.
+    update lessons.session_blocks z set type = 'slide' where z.id = (p ->> 'block')::uuid and z.session_id = s.id and z.type = 'whiteboard' and z.content ? 'canvas' returning * into b;
     out := lessons.live_base(action, p);
+    update lessons.session_blocks z set type = 'whiteboard' where z.id = b.id;
     -- A clock never runs down while pupils are still waiting for the task.
     update lessons.session_blocks z set timer = z.timer || '{"state":"idle"}' where z.id = (p ->> 'block')::uuid and z.held and z.timer ->> 'state' = 'running';
     return out;
@@ -500,6 +503,11 @@ begin
     out := lessons.live_base(action, p);
     s := lessons.session((p ->> 'id')::uuid);
     select * into b from lessons.session_blocks z where z.id = s.current_block;
+    -- A poll has no right answer to give away, so its totals can be shown at once.
+    if b.type = 'poll' and jsonb_typeof(out -> 'item') = 'object' then
+      out := jsonb_set(out, '{item,choices}', (select coalesce(jsonb_object_agg(q.v, q.c), '{}') from (select z.response ->> 'value' v, count(*) c from lessons.answers z
+        where z.item_id = (out -> 'item' ->> 'id')::uuid and z.status = 'submitted' and z.response ->> 'value' is not null group by 1) q));
+    end if;
     return out || jsonb_build_object('design', s.design, 'step', (select count(*) from lessons.session_blocks z where z.session_id = s.id and z.position <= b.position),
         'ink', (select z.strokes from lessons.ink z where z.block_id = s.current_block and coalesce(b.settings ->> 'show', 'all') <> 'teacher'))
       || case when b.held then '{"items":0}'::jsonb else '{}' end;

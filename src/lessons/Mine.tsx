@@ -5,11 +5,13 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, MessageSquareText, Printer, Radio } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { lessonLive, useLoad, type Mine as MineRow, type PupilBlock } from './api';
+import type { Design } from './canvas/doc';
 import { Returned } from './Pupil';
 import { TaskView } from './TaskView';
 import { BlockContent } from './ui';
 import '../homework/homework.css';
 import './lessons.css';
+import './present.css';
 
 const EVERY = 20_000;
 function useMine(live = false) {
@@ -38,11 +40,15 @@ function LiveNow({ live }: { live: MineRow['live'] }) {
   return <>{live.map((l) => <section key={l.id} className="ls-joinnow" role="status"><Radio size={24} aria-hidden="true" /><div><b>{l.title}</b><small>{l.class}</small></div><Link className="action primary" to={'/lesson/' + l.id}>Join live lesson</Link></section>)}</>;
 }
 
+const SetWork = ({ list }: { list?: MineRow['set'] }) => <>{list?.map((s) => (
+  <li key={s.id}><Link className="hw-line" to={'/lesson/' + s.id}><BookOpen size={18} aria-hidden="true" /><div><b>{s.title}</b><small>{[s.class, `Finish by ${day(s.due)}`, s.tasks > 0 && `${s.done} of ${s.tasks} done`].filter(Boolean).join(' · ')}</small></div>{s.tasks > 0 && s.done >= s.tasks && <span className="hw-tag on">Done</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
+))}</>;
+
 /** For the dashboard. Silent until lessons are set up on the server. */
 export function ClassroomNow() {
   const { data } = useMine(true);
   if (!data) return null;
-  const books = data.previous.filter((s) => s.workbook_open);
+  const books = data.previous.filter((s) => s.workbook_open && !data.set?.some((x) => x.id === s.id));
   const past = data.previous.filter((s) => s.status === 'ended').slice(0, 3);
   const later = data.today.filter((t) => t.status !== 'done');
   return (
@@ -55,9 +61,10 @@ export function ClassroomNow() {
           {!later.length && !past.length && <p>Your lessons appear here after your teacher starts one.</p>}
           <p><Link to="/dashboard/lessons">See all lessons</Link> · <Link to="/lesson">Join with a code</Link></p></section>
         <section className="panel"><h2>Workbooks and feedback</h2>
+          {!!data.set?.length && <ul className="hw-list"><SetWork list={data.set} /></ul>}
           {books.length > 0 && <ul className="hw-list">{books.slice(0, 4).map((s) => <Work key={s.id} s={s} />)}</ul>}
           {data.feedback.slice(0, 3).map((f, i) => <Feedback key={i} f={f} />)}
-          {!books.length && !data.feedback.length && <p>Nothing to finish. Feedback from your teacher appears here.</p>}</section>
+          {!books.length && !data.set?.length && !data.feedback.length && <p>Nothing to finish. Feedback from your teacher appears here.</p>}</section>
       </div>
     </div>
   );
@@ -69,13 +76,14 @@ const Feedback = ({ f }: { f: MineRow['feedback'][number] }) => (
 export default function MyLessons() {
   const { data, error } = useMine(true);
   useEffect(() => { document.title = 'My lessons · ITCraft Lab'; }, []);
-  const books = data?.previous.filter((s) => s.workbook_open) ?? [];
+  const books = data?.previous.filter((s) => s.workbook_open && !data.set?.some((x) => x.id === s.id)) ?? [];
   return (
     <div className="hw"><header className="hw-head"><h1>My lessons</h1><Link className="hw-btn" to="/lesson">Join with a code</Link></header>
       {error && <p role="status">{error}</p>}
       {!data && !error && <p role="status">Loading your lessons…</p>}
       {data && <>
         <LiveNow live={data.live} />
+        {!!data.set?.length && <section className="panel"><h2>Set for you</h2><ul className="hw-list"><SetWork list={data.set} /></ul></section>}
         {books.length > 0 && <section className="panel"><h2>Workbooks to finish</h2><ul className="hw-list">{books.map((s) => <Work key={s.id} s={s} />)}</ul></section>}
         {data.feedback.length > 0 && <section className="panel"><h2>Teacher feedback</h2>{data.feedback.map((f, i) => <Feedback key={i} f={f} />)}</section>}
         <section className="panel"><h2>Previous lessons</h2>{data.previous.length ? <ul className="hw-list">{data.previous.map((s) => <Row key={s.id} s={s} />)}</ul> : <p>Lessons you take part in while signed in appear here.</p>}</section>
@@ -84,7 +92,7 @@ export default function MyLessons() {
   );
 }
 
-type Past = { id: string; title: string; at: string; class: string | null; status: string; blocks: PupilBlock[] };
+type Past = { id: string; title: string; at: string; class: string | null; status: string; design?: Design; blocks: PupilBlock[] };
 export function PastLesson() {
   const { id = '' } = useParams();
   const { client } = useLearning();
@@ -100,7 +108,7 @@ export function PastLesson() {
       {!blocks.length && <p>There is nothing to look back at in this lesson.</p>}
       {blocks.map((b) => (
         <section className="panel" key={b.id}><h2>{b.title}</h2>
-          <BlockContent block={{ ...b, instructions: '' }} />
+          <BlockContent block={{ ...b, instructions: '' }} design={data.design} />
           {b.items?.map((i, n) => {
             const last = i.answers[i.answers.length - 1];
             const tries = i.answers.length;

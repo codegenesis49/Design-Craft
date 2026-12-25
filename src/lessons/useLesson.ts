@@ -32,7 +32,8 @@ export function useLesson(client: SupabaseClient | null, id: string) {
   useEffect(() => {
     if (!data?.items) return;
     const t = window.setTimeout(async () => {
-      const marks = unmarked(data.items, data.answers, support);
+      const polls = new Set(data.blocks.filter((b) => b.type === 'poll').map((b) => b.id)); // no right answer
+      const marks = unmarked(data.items.filter((i) => !polls.has(i.block)), data.answers, support);
       const items = new Map(data.items.map((i) => [i.id, i]));
       const queries: Answer[] = data.answers.filter((a) => items.get(a.item)?.kind === 'sql' && a.status === 'submitted' && given(a) === null && isAnswered(items.get(a.item)!, a.response));
       if (queries.length) {

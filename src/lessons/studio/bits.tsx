@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { paint, TOKENS, type Design } from '../canvas/doc';
 
-export function Menu({ label, name, children, className = '', side = 'left', disabled, title }: { label: ReactNode; name: string; children: (close: () => void) => ReactNode; className?: string; side?: 'left' | 'right'; disabled?: boolean; title?: string }) {
+export function Menu({ label, name, children, className = '', side = 'left', disabled, title }: { label: ReactNode; name: string; children: (close: () => void) => ReactNode; className?: string; side?: 'left' | 'right' | 'up'; disabled?: boolean; title?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -18,10 +18,10 @@ export function Menu({ label, name, children, className = '', side = 'left', dis
       const r = pop.getBoundingClientRect();
       if (r.right > window.innerWidth - 8) pop.style.transform = `translateX(${window.innerWidth - 8 - r.right}px)`;
       if (r.left < 8) pop.style.transform = `translateX(${8 - r.left}px)`;
-      pop.style.maxHeight = `${window.innerHeight - r.top - 12}px`;
+      pop.style.maxHeight = side === 'up' ? `${button.current!.getBoundingClientRect().top - 16}px` : `${window.innerHeight - r.top - 12}px`;
     }
     return () => document.removeEventListener('pointerdown', away, true);
-  }, [open]);
+  }, [open, side]);
   return (
     <div ref={box} className="st-menu" onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); close(); button.current?.focus(); } }}>
       <button ref={button} type="button" className={className} aria-expanded={open} aria-haspopup="true" aria-label={name} title={title} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(!open)}>{label}</button>

@@ -29,6 +29,19 @@ export function Bar({ stats, total }: { stats: ReturnType<typeof itemStats>; tot
   );
 }
 
+/** A poll has no right answer, so it shows only how many chose each one. */
+export function Polls({ items, people, answers, onShow, showing }: { items: LiveItem[]; people: Person[]; answers: Index; onShow?: (id?: string) => void; showing?: string }) {
+  return <ol className="ls-cards">{items.map((i) => {
+    const options: string[] = i.body.content?.options ?? [];
+    const got = people.map((p) => answers.get(keyOf(i.id, p.id, i.round))).filter((a) => a?.status === 'submitted' || a?.response);
+    const count = options.map((_, n) => got.filter((a) => a!.response?.value === n).length);
+    const most = Math.max(1, ...count);
+    return <li key={i.id} className="panel ls-poll"><b>{nameOf(i)}</b>
+      {options.length ? <ul className="ls-choices">{options.map((o, n) => <li key={n}><span>{o}</span><i style={{ width: `${(count[n] / most) * 100}%` }} /><b>{count[n]}</b></li>)}</ul> : <ul>{got.slice(0, 30).map((a, n) => <li key={n}>{answerText(i, a!.response, 'none')}</li>)}</ul>}
+      <p className="ls-row"><span className="ls-soft">{got.length} of {people.length} voted</span>{onShow && <button type="button" className="hw-btn" aria-pressed={showing === i.id} onClick={() => onShow(showing === i.id ? undefined : i.id)}>{showing === i.id ? 'On the board' : 'Show on the board'}</button>}</p></li>;
+  })}</ol>;
+}
+
 type Shared = { people: Person[]; answers: Index; support: Support };
 export function Summary({ people, answers, items }: { people: Person[]; answers: Index; items: LiveItem[] }) {
   const all = people.map((p) => progressOf(p.id, items, answers));
