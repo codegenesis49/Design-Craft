@@ -8,10 +8,14 @@ const b = (v: Signal | undefined) => truthy(v);
 /** Inputs that are addressed by their own id unless given a variable. */
 const SELF_ADDRESSED = new Set(['switch', 'button']);
 
+/** Variables that were renamed after circuits using them had been saved. */
+const RENAMED = new Map([['amara', 'stoneA'], ['finn', 'stoneB']]);
+const current = (v: string) => RENAMED.get(v) ?? v;
+
 /** The environment variable an input component reads. */
 export function varOf(n: { id: string; type: string; props?: Record<string, Signal | string> }) {
   const t = COMPONENTS[n.type];
-  return String(n.props?.var ?? (SELF_ADDRESSED.has(n.type) ? n.id : (t?.senses ?? n.id)));
+  return current(String(n.props?.var ?? (SELF_ADDRESSED.has(n.type) ? n.id : (t?.senses ?? n.id))));
 }
 
 /**
@@ -29,7 +33,7 @@ const source = (d: SensorDef): ComponentType => ({
   senses: d.senses,
   description: `${d.description} ${d.meaning}; ${d.zero}.`,
   evaluate: (_i, { props, env }) => {
-    const v = String(props.var ?? (SELF_ADDRESSED.has(d.type) ? '' : d.senses));
+    const v = current(String(props.var ?? (SELF_ADDRESSED.has(d.type) ? '' : d.senses)));
     return { out: v && v in env ? readDevice(d, env[v], props) : b(props.on as Signal) };
   },
 });

@@ -2,7 +2,7 @@
 // at (0,0) so a sprite is placed with translate(x, groundY). Walking motion is
 // CSS (switched off with reduced motion); wheels turn with the distance
 // travelled, so they stay in step with the world clock.
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export const mix = (a: string, b: string, t: number) => {
   const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -106,9 +106,12 @@ export function CarTop({ x, y, rot = 0, colour = '#2563eb' }: { x: number; y: nu
   );
 }
 
-export function Dog({ walking, wag = true, eating = false, ...p }: At & { wag?: boolean; eating?: boolean }) {
+export type Coat = { body: string; ear: string; snout: string; collar: string };
+
+export function Dog({ walking, wag = true, eating = false, coat, children, ...p }: At & { wag?: boolean; eating?: boolean; coat?: Coat; children?: ReactNode }) {
+  const colours = coat && ({ '--dog-body': coat.body, '--dog-ear': coat.ear, '--dog-snout': coat.snout } as CSSProperties);
   return (
-    <g transform={place(p)} className={`sp-dog${walking ? ' walking' : ''}${wag ? ' wag' : ''}${eating ? ' eating' : ''}`}>
+    <g transform={place(p)} className={`sp-dog${walking ? ' walking' : ''}${wag ? ' wag' : ''}${eating ? ' eating' : ''}`} style={colours}>
       <path className="sp-dog-tail" d="M-30,-40 q-16,-10 -14,-26" />
       <g className="sp-leg a"><rect x="-24" y="-22" width="8" height="22" rx="3" /></g>
       <g className="sp-leg b"><rect x="-12" y="-22" width="8" height="22" rx="3" /></g>
@@ -121,8 +124,9 @@ export function Dog({ walking, wag = true, eating = false, ...p }: At & { wag?: 
         <circle cx="55" cy="-46" r="3" className="sp-eye" />
         <circle cx="37" cy="-55" r="2" className="sp-eye" />
         <path d="M24,-60 q-10,10 -4,24 q8,-4 10,-18 Z" className="sp-dog-ear" />
+        {children}
       </g>
-      <rect x="22" y="-42" width="6" height="8" rx="2" fill="#dc2626" />
+      <rect x="22" y="-42" width="6" height="8" rx="2" fill={coat?.collar ?? '#dc2626'} />
     </g>
   );
 }

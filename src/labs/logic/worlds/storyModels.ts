@@ -1,6 +1,6 @@
 // Pure world models for the story scenes: traffic light (with the duck
-// family), traffic light timer, zebra crossing, train barrier and castle
-// door. Same contract as models.ts; positions are in scene units (800 × 480).
+// family), traffic light timer, zebra crossing, train barrier, castle
+// rescue and corridor at night. Same contract as models.ts; positions are in scene units (800 × 480).
 import { toward, walkTo, type WorldDef } from './kit';
 
 // A signal takes a moment to travel through the circuit, so a wrong output is
@@ -275,53 +275,98 @@ export const trainWorld: WorldDef<TrainState> = {
 };
 
 // ---------------------------------------------------------------------------
-// Castle door: Amara and Finn stand on the stones, the door lifts and Biscuit
-// the puppy runs out. In the harder challenge a dragon must stay asleep.
+// Castle rescue: Bella and Max, two dogs, stand on the stones, the gate lifts
+// and their friend Biscuit runs out. When the gate drops, Biscuit is caged
+// again. In the harder challenge a dragon must stay asleep.
 
-export const CASTLE = { stones: { amara: 270, finn: 400 }, start: { amara: 70, finn: 150 }, door: 565, dragon: 712, meet: 480 };
-type Friend = 'amara' | 'finn';
-export type CastleState = { t: number; x: Record<Friend, number>; goal: Record<Friend, number>; awake: boolean; door: number; puppy: number; stuck: number; wrong: number };
+export const CASTLE = { stones: { stoneA: 170, stoneB: 405 }, start: { stoneA: 40, stoneB: 303 }, door: 575, dragon: 712, meet: 500 };
+type Stone = 'stoneA' | 'stoneB';
+export type CastleState = { t: number; x: Record<Stone, number>; goal: Record<Stone, number>; awake: boolean; door: number; puppy: number; stuck: number; wrong: number };
 
-const onStone = (s: CastleState, f: Friend) => Math.abs(s.x[f] - CASTLE.stones[f]) < 12;
+const onStone = (s: CastleState, f: Stone) => Math.abs(s.x[f] - CASTLE.stones[f]) < 12;
 
 export const castleWorld: WorldDef<CastleState> = {
   noticeAt: 'top',
   initial: () => ({ t: 0, x: { ...CASTLE.start }, goal: { ...CASTLE.start }, awake: false, door: 0, puppy: CASTLE.door, stuck: 0, wrong: 0 }),
   step(s, out, dt) {
-    const x = { amara: walkTo(s.x.amara, s.goal.amara, 170, dt), finn: walkTo(s.x.finn, s.goal.finn, 170, dt) };
-    const door = toward(s.door, out.door ? 1 : 0, dt * (out.door ? 0.9 : 1.6));
-    // Biscuit runs out once the door is high enough, and stays rescued.
-    const puppy = door > 0.75 || s.puppy < CASTLE.door - 20 ? walkTo(s.puppy, CASTLE.meet, 130, dt) : s.puppy;
-    const one = onStone(s, 'amara') !== onStone(s, 'finn');
-    return { ...s, t: s.t + dt, x, door, puppy, stuck: one && !out.door ? s.stuck + dt : 0, wrong: out.door && (s.awake || !(onStone(s, 'amara') && onStone(s, 'finn'))) ? s.wrong + dt : 0 };
+    const x = { stoneA: walkTo(s.x.stoneA, s.goal.stoneA, 170, dt), stoneB: walkTo(s.x.stoneB, s.goal.stoneB, 170, dt) };
+    // Biscuit is out only while the circuit holds the gate up. When the output
+    // drops to 0, Biscuit scampers back in and the gate falls behind.
+    const puppy = out.door ? (s.door > 0.75 ? walkTo(s.puppy, CASTLE.meet, 130, dt) : s.puppy) : walkTo(s.puppy, CASTLE.door, 320, dt);
+    const held = !out.door && puppy < CASTLE.door;
+    const door = held ? s.door : toward(s.door, out.door ? 1 : 0, dt * (out.door ? 0.9 : 1.6));
+    const one = onStone(s, 'stoneA') !== onStone(s, 'stoneB');
+    return { ...s, t: s.t + dt, x, door, puppy, stuck: one && !out.door && door === 0 ? s.stuck + dt : 0, wrong: out.door && (s.awake || !(onStone(s, 'stoneA') && onStone(s, 'stoneB'))) ? s.wrong + dt : 0 };
   },
-  sense: (s) => ({ amara: onStone(s, 'amara'), finn: onStone(s, 'finn'), awake: s.awake }),
+  sense: (s) => ({ stoneA: onStone(s, 'stoneA'), stoneB: onStone(s, 'stoneB'), awake: s.awake }),
   set(s, id, value) {
     if (id === 'awake') return { ...s, awake: value };
-    if (id !== 'amara' && id !== 'finn') return s;
+    if (id !== 'stoneA' && id !== 'stoneB') return s;
     const at = value ? CASTLE.stones[id] : CASTLE.start[id];
     return { ...s, x: { ...s.x, [id]: at }, goal: { ...s.goal, [id]: at } };
   },
   controls: (s) => {
-    const walk = (f: Friend, name: string, stone: string) => {
+    const walk = (f: Stone, name: string, stone: string) => {
       const going = s.goal[f] === CASTLE.stones[f];
       return { id: f, label: going ? `${name} steps off stone ${stone}` : `${name} steps on stone ${stone}`, uses: [f], pressed: going, apply: (x: CastleState) => ({ ...x, goal: { ...x.goal, [f]: x.goal[f] === CASTLE.stones[f] ? CASTLE.start[f] : CASTLE.stones[f] } }) };
     };
     return [
-      walk('amara', 'Amara', 'A'),
-      walk('finn', 'Finn', 'B'),
+      walk('stoneA', 'Bella', 'A'),
+      walk('stoneB', 'Max', 'B'),
       { id: 'awake', label: s.awake ? 'Sing the dragon to sleep' : 'Wake the dragon', uses: ['awake'], pressed: s.awake, apply: (x) => ({ ...x, awake: !x.awake }) },
       { id: 'again', label: 'Play again', apply: () => castleWorld.initial() },
     ];
   },
-  notice(s) {
-    const both = onStone(s, 'amara') && onStone(s, 'finn');
-    if (s.wrong > GRACE && s.awake) return 'Oh no! The door opened while the dragon was awake.';
-    if (s.wrong > GRACE && !both) return 'The door opened without both friends on the stones. The magic is not right yet.';
-    if (s.puppy === CASTLE.meet) return 'Hooray! Biscuit is free.';
-    if (both && s.awake) return 'The dragon is watching, so the door stays shut. Shhh!';
-    if (s.stuck > 0.8) return 'The door creaks but will not move. One friend is not enough.';
+  notice(s, out) {
+    const both = onStone(s, 'stoneA') && onStone(s, 'stoneB');
+    if (s.wrong > GRACE && s.awake) return 'Oh no! The gate opened while the dragon was awake.';
+    if (s.wrong > GRACE && !both) return 'The gate opened without both dogs on the stones. The magic is not right yet.';
+    if (s.puppy === CASTLE.meet) return 'Woof! Biscuit is free, as long as the gate stays open.';
+    if (!out.door && (s.puppy < CASTLE.door || s.door > 0.1)) return 'The gate is closing, so Biscuit is caged again.';
+    if (both && s.awake) return 'The dragon is watching, so the gate stays shut. Shhh!';
+    if (s.stuck > 0.8) return 'The gate rattles but will not move. One dog is not enough.';
     return null;
   },
-  busy: (s) => s.x.amara !== s.goal.amara || s.x.finn !== s.goal.finn || (s.door > 0 && s.door < 1) || (s.puppy < CASTLE.door && s.puppy !== CASTLE.meet) || (s.stuck > 0 && s.stuck < 1) || (s.wrong > 0 && s.wrong < 2),
+  busy: (s) => s.x.stoneA !== s.goal.stoneA || s.x.stoneB !== s.goal.stoneB || (s.door > 0 && s.door < 1) || (s.puppy < CASTLE.door && s.puppy !== CASTLE.meet) || (s.stuck > 0 && s.stuck < 1) || (s.wrong > 0 && s.wrong < 2),
+};
+
+// ---------------------------------------------------------------------------
+// Corridor at night: a child walks from the bedroom to the bathroom past a
+// movement sensor. Without the night-light they step on a toy brick.
+
+export const CORRIDOR = { bed: 110, bath: 690, zone: { from: 235, to: 575 }, brick: 470, speed: 95 };
+export type CorridorState = { t: number; child: { x: number; goal: number }; cat: number | null; dark: number; ouch: number; idle: number };
+const inZone = (x: number) => x > CORRIDOR.zone.from && x < CORRIDOR.zone.to;
+
+export const corridorWorld: WorldDef<CorridorState> = {
+  noticeAt: 'top',
+  initial: () => ({ t: 0, child: { x: CORRIDOR.bed, goal: CORRIDOR.bed }, cat: null, dark: 0, ouch: 0, idle: 0 }),
+  step(s, out, dt) {
+    const x = walkTo(s.child.x, s.child.goal, CORRIDOR.speed, dt);
+    const cat = s.cat === null || s.cat > 860 ? null : s.cat + 120 * dt;
+    const crossed = x !== s.child.x && (s.child.x - CORRIDOR.brick) * (x - CORRIDOR.brick) <= 0;
+    const ouch = crossed && !out.led ? 1.8 : Math.max(0, s.ouch - dt);
+    const motion = inZone(x) || (cat !== null && inZone(cat));
+    return { ...s, t: s.t + dt, child: { ...s.child, x }, cat, ouch, dark: motion && !out.led ? s.dark + dt : 0, idle: out.led && !motion ? s.idle + dt : 0 };
+  },
+  sense: (s) => ({ motion: inZone(s.child.x) || (s.cat !== null && inZone(s.cat)) }),
+  set(s, id, value) {
+    if (id !== 'motion') return s;
+    const x = value ? 380 : CORRIDOR.bed;
+    return { ...s, child: { x, goal: x }, cat: null };
+  },
+  controls: (s) => {
+    const back = s.child.goal === CORRIDOR.bath;
+    return [
+      { id: 'child', label: back ? 'Child goes back to bed' : 'Child walks to the bathroom', uses: ['motion'], apply: (x) => ({ ...x, child: { ...x.child, goal: x.child.goal === CORRIDOR.bath ? CORRIDOR.bed : CORRIDOR.bath } }) },
+      { id: 'cat', label: 'Cat wanders past', uses: ['motion'], pressed: s.cat !== null, apply: (x) => (x.cat === null ? { ...x, cat: -40 } : x) },
+    ];
+  },
+  notice(s) {
+    if (s.ouch > 0) return 'Ouch! It was too dark to see the toy brick.';
+    if (s.dark > GRACE) return 'Someone is moving in the dark. The night-light should come on.';
+    if (s.idle > GRACE) return 'The night-light is on but nobody is moving.';
+    return null;
+  },
+  busy: (s) => s.child.x !== s.child.goal || s.cat !== null || s.ouch > 0 || (s.dark > 0 && s.dark < 2) || (s.idle > 0 && s.idle < 2),
 };

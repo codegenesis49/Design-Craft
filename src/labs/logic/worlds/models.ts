@@ -11,7 +11,7 @@ import { street, shop, greenhouse, type StreetState, type ShopState, type GreenS
 
 export type { Control, Outputs, WorldDef } from './kit';
 import { clamp, toward, walkTo, type Control, type Outputs, type WorldDef } from './kit';
-import { castleWorld, sequenceWorld, trafficWorld, trainWorld, zebraWorld } from './storyModels';
+import { castleWorld, corridorWorld, sequenceWorld, trafficWorld, trainWorld, zebraWorld } from './storyModels';
 
 // ---------------------------------------------------------------------------
 // Home (beginner challenges): a person walks to a wall switch and presses it.
@@ -773,4 +773,5 @@ export const WORLDS: Record<EnvId, WorldDef<any>> = {
   zebra: zebraWorld,
   trainbarrier: trainWorld,
   castle: castleWorld,
+  corridor: corridorWorld,
 };

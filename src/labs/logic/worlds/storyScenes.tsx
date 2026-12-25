@@ -1,17 +1,21 @@
 // The story scenes: traffic light with a duck family, traffic light timer,
-// zebra crossing, train barrier and castle door. Like scenes.tsx, they only
+// zebra crossing, train barrier, castle rescue and corridor. Like scenes.tsx, they only
 // draw the world state and the outputs of the pupil's circuit. Every
 // character is original.
 import type { ReactNode } from 'react';
 import { Hidden, Sky, Svg, W, type SceneProps } from './stage';
-import { Car, Cloud, Dog, Person, Sensor, WallSwitch } from './sprites';
+import { Car, Cat, Cloud, Dog, Person, Sensor, WallSwitch, type Coat } from './sprites';
 import {
-  CASTLE, PHASES, TRAFFIC, TRAIN, ZEBRA, duckY, sequenceLamps, timers,
-  type CastleState, type Lamps, type RoadCar, type SequenceState, type TrafficState, type TrainState, type ZebraState,
+  CASTLE, CORRIDOR, PHASES, TRAFFIC, TRAIN, ZEBRA, duckY, sequenceLamps, timers,
+  type CastleState, type CorridorState, type Lamps, type RoadCar, type SequenceState, type TrafficState, type TrainState, type ZebraState,
 } from './storyModels';
 
 const CAR_COLOURS = ['#dc2626', '#2563eb', '#f59e0b', '#7c3aed', '#0d9488'];
-const SKINS = { amara: '#8d5524', finn: '#f2c9a0' };
+const COATS: Record<'bella' | 'max' | 'biscuit', Coat> = {
+  bella: { body: '#f5deb3', ear: '#d6a05c', snout: '#fff7e6', collar: '#ec4899' },
+  max: { body: '#64748b', ear: '#334155', snout: '#e2e8f0', collar: '#0d9488' },
+  biscuit: { body: '#c2691c', ear: '#78350f', snout: '#fcd34d', collar: '#dc2626' },
+};
 
 // ---------------------------------------------------------------------------
 // Props
@@ -447,7 +451,7 @@ export function TrainBarrier({ state: s, outputs, cond, uses, hideOutputs, reduc
 }
 
 // ---------------------------------------------------------------------------
-// Castle door
+// Castle rescue
 
 function Dragon({ awake, t, reduced }: { awake: boolean; t: number; reduced: boolean }) {
   const breath = reduced ? 0 : Math.sin(t * (awake ? 5 : 1.8)) * 0.03;
@@ -482,36 +486,37 @@ export function Castle({ state: s, outputs, cond, uses, hideOutputs, reduced }: 
   const y = 410;
   const lift = hideOutputs ? 0 : s.door;
   const rescued = s.puppy === CASTLE.meet;
+  const back = !outputs.door;
   const running = s.puppy < CASTLE.door && !rescued;
   const wobble = !reduced && s.stuck > 0 && s.stuck < 0.8 ? Math.sin(s.t * 40) * 1.5 : 0;
-  const stone = (f: 'amara' | 'finn', letter: string) =>
+  const stone = (f: 'stoneA' | 'stoneB', letter: string) =>
     uses(f) && (
       <g transform={`translate(${CASTLE.stones[f]},${y})`}>
-        {cond[f] && <ellipse cx="0" cy="-6" rx="60" ry="30" className="ws-stoneglow" />}
-        <rect x="-42" y={cond[f] ? -3 : -10} width="84" height="16" rx="5" className={`ws-stone${cond[f] ? ' on' : ''}`} />
+        {cond[f] && <ellipse cx="0" cy="-6" rx="72" ry="32" className="ws-stoneglow" />}
+        <rect x="-52" y={cond[f] ? -3 : -10} width="104" height="16" rx="5" className={`ws-stone${cond[f] ? ' on' : ''}`} />
         <text x="0" y="38" textAnchor="middle" className="ws-stoneletter">{letter}</text>
       </g>
     );
-  const friend = (f: 'amara' | 'finn') => {
-    const at = { x: s.x[f], y: cond[f] ? y - 3 : y, scale: 1.3, walking: !reduced && s.x[f] !== s.goal[f], flip: s.goal[f] < s.x[f] };
-    return f === 'amara' ? (
-      <Person {...at} colour="#a21caf" hair="#1c1917" skin={SKINS.amara} legs="#701a75" arm={rescued ? 1 : 0}>
-        <path d="M-10,-52 H10 L20,-10 Q0,-3 -20,-10 Z" fill="#c026d3" />
-        <path d="M-17,-19 Q0,-12 17,-19" stroke="#fde047" strokeWidth="3" fill="none" />
-        <path d="M-12,-92 q-9,16 -4,28 q7,-2 8,-14 Z" fill="#1c1917" />
-        <path d="M-10,-97 L-11,-113 L-5,-105 L0,-116 L5,-105 L11,-113 L10,-97 Z" fill="#facc15" stroke="#ca8a04" strokeWidth="1" />
-      </Person>
+  const friend = (f: 'stoneA' | 'stoneB') => {
+    const at = { x: s.x[f], y: cond[f] ? y - 3 : y, scale: 1.12, walking: !reduced && s.x[f] !== s.goal[f], flip: s.goal[f] < s.x[f], wag: !reduced };
+    return f === 'stoneA' ? (
+      <Dog {...at} coat={COATS.bella}>
+        {/* a bow */}
+        <path d="M30,-66 l-13,-8 v14 Z M30,-66 l13,-8 v14 Z" fill="#ec4899" />
+        <circle cx="30" cy="-66" r="4" fill="#be185d" />
+      </Dog>
     ) : (
-      <Person {...at} colour="#0d9488" hair="#c2410c" skin={SKINS.finn} legs="#44403c" arm={rescued ? 1 : 0}>
-        <path d="M-12,-92 l-3,-13 l8,5 l3,-10 l6,8 l8,-7 l3,16 Z" fill="#c2410c" />
-        <rect x="-11" y="-46" width="22" height="5" fill="#78350f" />
-        <path d="M-9,-72 L10,-46" stroke="#78350f" strokeWidth="4" />
-      </Person>
+      <Dog {...at} coat={COATS.max}>
+        {/* a bandana */}
+        <path d="M18,-40 L42,-33 L24,-18 Z" fill="#0d9488" />
+        <circle cx="37" cy="-55" r="6.5" fill="#f8fafc" />
+        <circle cx="38" cy="-55" r="2.4" fill="#0f172a" />
+      </Dog>
     );
   };
   return (
     <Svg
-      label={`Castle hall. ${cond.amara ? 'Amara is on stone A.' : 'Stone A is empty.'} ${cond.finn ? 'Finn is on stone B.' : 'Stone B is empty.'} ${uses('awake') ? `The dragon is ${cond.awake ? 'awake' : 'asleep'}.` : ''} Door ${hideOutputs ? 'hidden' : s.door > 0.9 ? 'open' : s.door > 0 ? 'moving' : 'shut'}.`}
+      label={`Castle hall. ${cond.stoneA ? 'Bella is on stone A.' : 'Stone A is empty.'} ${cond.stoneB ? 'Max is on stone B.' : 'Stone B is empty.'} ${uses('awake') ? `The dragon is ${cond.awake ? 'awake' : 'asleep'}.` : ''} Gate ${hideOutputs ? 'hidden' : s.door > 0.9 ? 'open' : s.door > 0 ? 'moving' : 'shut'}. Biscuit is ${s.puppy < CASTLE.door ? 'out' : 'in the cage'}.`}
       bg="#c7bfd6"
     >
       <rect x="-400" y="-400" width={W + 800} height="900" fill="#c7bfd6" />
@@ -545,40 +550,28 @@ export function Castle({ state: s, outputs, cond, uses, hideOutputs, reduced }: 
       ))}
       <rect x="-400" y={y - 6} width={W + 800} height="500" fill="#8b80a5" />
       <rect x="-400" y={y - 6} width={W + 800} height="7" fill="#a89fc0" />
-      {/* doorway: the room behind, then the door that lifts */}
-      <g transform={`translate(${CASTLE.door + 10},${y - 6})`}>
+      {/* doorway: the cage behind, then the barred gate that lifts */}
+      <g transform={`translate(${CASTLE.door},${y - 6})`}>
         <clipPath id="ws-castledoor"><path d="M-64,0 V-150 a64,58 0 0 1 128,0 V0 Z" /></clipPath>
         <path d="M-78,0 V-152 a78,72 0 0 1 156,0 V0 Z" fill="#6b6085" />
         <g clipPath="url(#ws-castledoor)">
-          <rect x="-70" y="-220" width="140" height="220" fill="#fef3c7" />
-          <circle cx="0" cy="-90" r="90" fill="#fde68a" />
+          <rect x="-70" y="-220" width="140" height="220" fill="#8f86a8" />
+          <circle cx="0" cy="-70" r="86" fill="#c9bfe0" />
           <rect x="-70" y="-14" width="140" height="14" fill="#d6b48a" />
-          {s.puppy === CASTLE.door && <Dog x={-4} y={0} scale={0.9} flip walking={false} wag={!reduced} />}
+          {s.puppy === CASTLE.door && <Dog x={2} y={-6} scale={1} flip walking={false} wag={!reduced} coat={COATS.biscuit} />}
           <g transform={`translate(${wobble},${-lift * 192})`}>
-            <rect x="-66" y="-212" width="132" height="212" fill="#92400e" />
-            {[-44, -22, 0, 22, 44].map((x) => <rect key={x} x={x - 1} y="-212" width="3" height="212" fill="#713f12" />)}
-            <rect x="-66" y="-158" width="132" height="13" fill="#475569" />
-            <rect x="-66" y="-48" width="132" height="13" fill="#475569" />
-            {/* a little barred window, so Biscuit can peep out */}
-            <rect x="-24" y="-128" width="48" height="42" rx="6" fill="#fde68a" stroke="#475569" strokeWidth="5" />
-            {s.puppy === CASTLE.door && lift < 0.2 && (
-              <g transform="translate(0,-96)">
-                <circle r="13" fill="#b45309" />
-                <ellipse cx="-13" cy="0" rx="5" ry="10" fill="#78350f" />
-                <ellipse cx="13" cy="0" rx="5" ry="10" fill="#78350f" />
-                <circle cx="-5" cy="-3" r="2.2" fill="#0f172a" />
-                <circle cx="5" cy="-3" r="2.2" fill="#0f172a" />
-                <ellipse cx="0" cy="4" rx="4" ry="3" fill="#0f172a" />
-              </g>
-            )}
-            <path d="M-8,-128 V-86 M8,-128 V-86" stroke="#475569" strokeWidth="4" />
-            <circle cx="46" cy="-76" r="8" fill="none" stroke="#fbbf24" strokeWidth="4" />
+            {/* bars, so Biscuit can always be seen */}
+            {[-55, -33, -11, 11, 33, 55].map((x) => <path key={x} d={`M${x - 4},-212 V-10 L${x},0 L${x + 4},-10 V-212 Z`} fill="#475569" />)}
+            {[-160, -104, -26].map((h) => <rect key={h} x="-66" y={h} width="132" height="9" fill="#334155" />)}
+            <rect x="-13" y="-114" width="26" height="24" rx="5" fill="#fbbf24" stroke="#b45309" strokeWidth="2" />
+            <circle cx="0" cy="-104" r="3.5" fill="#78350f" />
+            <path d="M0,-103 v7" stroke="#78350f" strokeWidth="3" />
           </g>
         </g>
         {hideOutputs && <Hidden x={0} y={-160} />}
       </g>
-      {stone('amara', 'A')}
-      {stone('finn', 'B')}
+      {stone('stoneA', 'A')}
+      {stone('stoneB', 'B')}
       {uses('awake') && (
         <>
           <Dragon awake={!!cond.awake} t={s.t} reduced={reduced} />
@@ -591,12 +584,95 @@ export function Castle({ state: s, outputs, cond, uses, hideOutputs, reduced }: 
           )}
         </>
       )}
-      {s.puppy < CASTLE.door && <Dog x={s.puppy} y={y + 26} scale={0.85} flip walking={running && !reduced} wag={!reduced} />}
-      {friend('amara')}
-      {friend('finn')}
-      {s.puppy === CASTLE.door && lift < 0.2 && <text x={CASTLE.door + 10} y="176" textAnchor="middle" className="ws-tag">Woof! Help!</text>}
+      {s.puppy < CASTLE.door && <Dog x={s.puppy} y={y - 6 + 32 * Math.min(1, (CASTLE.door - s.puppy) / 45)} scale={1} flip={!back} walking={running && !reduced} wag={!reduced} coat={COATS.biscuit} />}
+      {friend('stoneA')}
+      {friend('stoneB')}
+      {s.puppy === CASTLE.door && lift < 0.2 && <text x={CASTLE.door} y="176" textAnchor="middle" className="ws-tag">Woof! Help!</text>}
       {rescued && !reduced && Array.from({ length: 14 }, (_, i) => <rect key={i} x={250 + ((i * 47) % 330)} y={150 + ((i * 61) % 170)} width="8" height="8" rx="2" transform={`rotate(${i * 31} ${250 + ((i * 47) % 330)} ${150 + ((i * 61) % 170)})`} fill={['#f472b6', '#facc15', '#34d399', '#60a5fa'][i % 4]} />)}
-      {rescued && <text x="330" y="262" textAnchor="middle" className="ws-tag">Biscuit!</text>}
+      {rescued && <text x="400" y="290" textAnchor="middle" className="ws-tag">Woof woof!</text>}
+    </Svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Corridor at night
+
+export function Corridor({ state: s, outputs, cond, uses, hideOutputs, reduced }: SceneProps<CorridorState>) {
+  const y = 404;
+  const lit = !!outputs.led && !hideOutputs;
+  const lampX = 405;
+  const door = (x: number, label: string, colour: string) => (
+    <g transform={`translate(${x},${y})`}>
+      <rect x="-62" y="-248" width="124" height="248" rx="4" fill="#f5efe6" />
+      <rect x="-52" y="-238" width="104" height="238" fill={colour} />
+      <rect x="-38" y="-222" width="76" height="86" rx="4" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="4" />
+      <rect x="-38" y="-118" width="76" height="96" rx="4" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="4" />
+      <circle cx="38" cy="-122" r="6" fill="#fbbf24" />
+      <rect x="-44" y="-196" width="88" height="28" rx="6" fill="#fffbeb" />
+      <text x="0" y="-177" textAnchor="middle" className="sp-label">{label}</text>
+    </g>
+  );
+  const walking = !reduced && s.child.x !== s.child.goal;
+  return (
+    <Svg label={`Corridor at night. ${cond.motion ? 'Someone is moving in the corridor.' : 'Nobody is in the corridor.'} LED night-light ${hideOutputs ? 'hidden' : lit ? 'on' : 'off'}.`} bg="#8fa3cf">
+      <rect x="-400" y="-400" width={W + 800} height="900" fill="#b9c4e6" />
+      {Array.from({ length: 34 }, (_, i) => <rect key={i} x={i * 48 - 400} y="-400" width="22" height="900" fill="#c7d0ec" />)}
+      <rect x="-400" y="300" width={W + 800} height={y - 300} fill="#eef1fa" />
+      <rect x="-400" y="296" width={W + 800} height="8" fill="#fff" />
+      {/* moonlit window */}
+      <g transform="translate(215,96)">
+        <rect width="112" height="136" rx="6" fill="#14203a" />
+        <circle cx="76" cy="40" r="17" fill="#f8f1d4" />
+        <circle cx="84" cy="35" r="14" fill="#14203a" />
+        {[[22, 26], [34, 92], [88, 98], [16, 62]].map(([a, b]) => <circle key={b} cx={a} cy={b} r="2" fill="#fff" />)}
+        <path d="M56,0 V136 M0,68 H112" stroke="#fff" strokeWidth="6" />
+        <rect width="112" height="136" rx="6" fill="none" stroke="#fff" strokeWidth="9" />
+      </g>
+      {/* family picture */}
+      <g transform="translate(476,112)">
+        <rect width="104" height="80" rx="4" fill="#fffbeb" stroke="#92400e" strokeWidth="7" />
+        <path d="M8,72 Q36,34 58,60 Q76,40 96,72 Z" fill="#65a30d" />
+        <circle cx="76" cy="26" r="9" fill="#f59e0b" />
+      </g>
+      {door(CORRIDOR.bed - 10, 'Bedroom', '#7c3aed')}
+      {door(CORRIDOR.bath + 10, 'Bathroom', '#0d9488')}
+      {/* floor and rug */}
+      <rect x="-400" y={y - 8} width={W + 800} height="8" fill="#fff" />
+      <rect x="-400" y={y} width={W + 800} height="500" fill="#a16207" />
+      {Array.from({ length: 18 }, (_, i) => <line key={i} x1={i * 90 - 400} y1={y} x2={i * 90 - 440} y2="500" stroke="#854d0e" strokeWidth="2" />)}
+      <path d={`M190,${y + 6} H620 L640,${y + 46} H170 Z`} fill="#be185d" />
+      <path d={`M204,${y + 13} H606 L618,${y + 39} H192 Z`} fill="none" stroke="#fbcfe8" strokeWidth="3" />
+      {/* the pool of light, behind the people so they stay clear */}
+      <defs>
+        <radialGradient id="ws-ledpool" gradientUnits="userSpaceOnUse" cx={lampX} cy="270" r="380">
+          <stop offset="0" stopColor="#fff3b0" stopOpacity="0.85" />
+          <stop offset="0.5" stopColor="#fde68a" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect x="-400" y="-400" width={W + 800} height="1000" fill="url(#ws-ledpool)" opacity={lit ? 1 : 0} className="ws-fade" pointerEvents="none" />
+      {/* a toy brick somebody forgot */}
+      <g transform={`translate(${CORRIDOR.brick},${y + 18})`}>
+        <rect x="-13" y="-13" width="26" height="14" rx="2" fill="#ef4444" />
+        <rect x="-9" y="-18" width="7" height="6" rx="1" fill="#ef4444" />
+        <rect x="3" y="-18" width="7" height="6" rx="1" fill="#ef4444" />
+      </g>
+      {s.cat !== null && <Cat x={s.cat} y={y + 22} scale={1.1} walking={!reduced} />}
+      <Person x={s.child.x} y={y + 22} scale={1.35} walking={walking} colour="#38bdf8" hair="#1c1917" skin="#8d5524" legs="#38bdf8" flip={s.child.goal < s.child.x}>
+        <path d="M-7,-62 h3 M3,-56 h3 M-5,-46 h3" stroke="#fde047" strokeWidth="4" strokeLinecap="round" />
+      </Person>
+      {/* the night */}
+      <rect x="-400" y="-400" width={W + 800} height="1000" fill="#0b1230" opacity={lit ? 0.06 : 0.58} className="ws-fade" pointerEvents="none" />
+      {uses('motion') && <path d={`M${lampX},118 L${CORRIDOR.zone.from},${y} L${CORRIDOR.zone.to},${y} Z`} className={`ws-zone${cond.motion ? ' hit' : ''}`} />}
+      {uses('motion') && <Sensor x={lampX} y={112} hit={!!cond.motion} kind="pir" label="Movement sensor" />}
+      {/* dome-shaped LED night-light */}
+      <g transform={`translate(${lampX},274)`}>
+        <rect x="-42" y="0" width="84" height="11" rx="5" fill="#64748b" />
+        <path d="M-34,0 a34,34 0 0 1 68,0 Z" className={`ws-nightled${lit ? ' on' : ''}`} />
+        <text y="-44" textAnchor="middle" className="sp-label">LED night-light</text>
+        {hideOutputs && <Hidden x={0} y={-4} />}
+      </g>
+      {s.ouch > 0 && <text x={s.child.x} y={y - 136} textAnchor="middle" className="ws-tag">Ouch!</text>}
     </Svg>
   );
 }
