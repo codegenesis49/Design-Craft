@@ -580,6 +580,61 @@ parts.planner = async () => {
   ok('the curriculum library works for teachers, pupils and visitors, with teacher guidance kept private');
 };
 
+// Dark mode, a page colour and phones, on every new screen.
+parts.looks = async () => {
+  const classId = await classOf5();
+  const [l] = await sql(`select id from lessons.lessons where slug = 'j277-operating-systems'`);
+  const mine = await rpc('teacher', 'lessons', 'duplicate', { id: l.id, kind: 'lesson', title: 'Operating systems' });
+  const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id, class_id: classId, replace: true });
+  const pages = [
+    ['teacher', '/teacher', 'dash'], ['teacher', '/teacher/do-now', 'donow'], ['teacher', '/teacher/lessons', 'lessons'],
+    ['teacher', '/teacher/lessons/edit/' + mine.id, 'builder'], ['teacher', '/teacher/planner', 'planner'],
+    ['teacher', '/teacher/lessons/class/' + classId, 'class'], ['teacher', '/teacher/curriculum/j277-p1/1.5.1', 'topic'],
+    ['teacher', '/teacher/lessons/live/' + s.id, 'live'], ['teacher', '/teacher/lessons/project/' + s.id, 'board'],
+    ['p1', '/dashboard', 'pupil'], ['p1', '/lesson/' + s.id, 'lesson'],
+  ];
+  for (const [look, size, theme, tint] of [['dark', { width: 1360, height: 900 }, 'dark', ''], ['phone', { width: 375, height: 800 }, 'light', 'blue']]) {
+    const people = { teacher: await person('teacher', size), p1: await person('p1', size) };
+    for (const p of Object.values(people)) {
+      if (tint) await p.context().addInitScript((c) => location.protocol === 'about:' || localStorage.setItem('itcraft.tint', c), tint);
+      if (theme !== 'dark') continue;
+      await p.goto(BASE + (p === people.p1 ? '/dashboard' : '/teacher'));
+      await p.locator('.theme-toggle').first().click();
+    }
+    const wide = [];
+    for (const [who, path, name] of pages) {
+      const p = people[who];
+      await p.goto(BASE + path);
+      await p.waitForLoadState('networkidle').catch(() => {});
+      await p.waitForTimeout(900);
+      await shot(p, `8-${look}-${name}`);
+      if (theme === 'dark') assert.ok(await p.evaluate(() => { const c = getComputedStyle([...document.querySelectorAll('main, .platform, .ls-app')].at(-1)).color.match(/[\d.]+/g); return Number(c[0]) > 150; }), name + ' is not dark');
+      const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (over > 1) wide.push(`${name} by ${over}px`);
+      // Text that is close in lightness to what is behind it.
+      const faint = await p.evaluate(() => {
+        const rgb = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return c.startsWith('color(') ? [m[0] * 255, m[1] * 255, m[2] * 255, m[3] ?? 1] : [m[0], m[1], m[2], m[3] ?? 1]; };
+        const lum = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const out = [];
+        for (const e of document.querySelectorAll('main *')) {
+          if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !e.getClientRects().length || e.closest('svg, :disabled, .sr-only, [aria-disabled=true], .ls-paper')) continue;
+          let b = e, bg = null;
+          while (b && !bg) { const st = getComputedStyle(b); if (st.backgroundImage !== 'none') break; const c = rgb(st.backgroundColor); if (c[3] > 0.9) bg = c; b = b.parentElement; }
+          if (!bg) continue;
+          const [x, y] = [lum(rgb(getComputedStyle(e).color)), lum(bg)].sort((a, c) => c - a);
+          const r = (x + 0.05) / (y + 0.05);
+          if (r < 4.4) out.push(`${e.className || e.tagName} "${e.textContent.trim().slice(0, 30)}" ${r.toFixed(1)}`);
+        }
+        return [...new Set(out)].slice(0, 6);
+      });
+      if (faint.length) console.log(`${look} ${name}: faint`, faint);
+    }
+    assert.deepEqual(wide, [], look);
+    ok(`${look}: every new screen fits`);
+  }
+  await rpc('teacher', 'lesson_live', 'end', { id: s.id });
+};
+
 if (require.main === module)
   (async () => {
     browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});

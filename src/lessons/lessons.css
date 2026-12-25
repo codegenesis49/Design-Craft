@@ -392,6 +392,8 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
   .ls-board > aside { grid-row: 1; justify-items: start; }
 }
 @media (max-width: 620px) {
+  /* Names stay whole; a wide table scrolls inside its own box. */
+  .hw .hw-scroll table:not(.ep-app *) { min-width: 520px; }
   .ls-task .ep-match { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.6rem; }
   .ls-task .ep-match-item { padding: .55rem .6rem; font-size: .88em; overflow-wrap: break-word; hyphens: auto; }
   .ls-tasks > ol > li { flex-wrap: wrap; }

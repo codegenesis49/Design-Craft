@@ -2,6 +2,9 @@
 //   npx vite build --outDir /tmp/dist && npx vite-node scripts/review/check-bundle.ts /tmp/dist
 import fs from 'node:fs';
 import path from 'node:path';
+import { families } from '../content/lessons/families';
+import { rowsOf } from '../content/lessons/kit';
+import { library } from '../content/lessons/lessons';
 import { source, sourceCsItems } from '../content/source';
 import { quickRecall } from '../content/quick-recall';
 import { independent02 } from '../content/new-papers/independent-02';
@@ -25,6 +28,15 @@ for (const i of items) {
     for (const run of [(part ?? '').split(/['"`\\\n$]/).sort((a, b) => b.length - a.length)[0]])
       if (run.length >= 45 && text.includes(run) && !open.includes(run)) found.add(`${i.id}: ${run.slice(0, 90)}`);
 }
+// Ready-made lessons and question families live in the database too.
+const lessonText = [...families.flatMap(rowsOf).map((q) => q.prompt),
+  ...library.flatMap((l) => l.list.flatMap((b) => [...Object.values(b.notes ?? {}), ...b.tasks.flatMap((t) => (t.kind === 'own' ? [t.q.prompt] : []))]))];
+// LogicCraft's own quiz, which is part of the app, asks one of the same questions.
+const logic = fs.readFileSync(path.resolve(import.meta.dirname, '../../src/labs/logic/challenges.ts'), 'utf8');
+for (const t of lessonText) {
+  const run = String(t).split(/['"`\\\n$]/).sort((a, b) => b.length - a.length)[0];
+  if (run.length >= 45 && text.includes(run) && !logic.includes(run)) found.add(`lesson: ${run.slice(0, 90)}`);
+}
 for (const f of found) console.error(f);
-console.log(found.size ? `${found.size} leaks` : `✓ none of ${items.length} questions is in the build`);
+console.log(found.size ? `${found.size} leaks` : `✓ none of ${items.length} questions, or ${lessonText.length} lesson notes and questions, is in the build`);
 process.exitCode = found.size ? 1 : 0;
