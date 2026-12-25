@@ -3,7 +3,7 @@
 //   node scripts/review/question-bank-server.mjs 54399 &
 //   VITE_SUPABASE_URL=http://localhost:54399 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_x npx vite --port 4260 &
 //   CHROME=... SHOTS=dir node scripts/review/lessons.cjs [part ...]
-// Parts: donow, builder, slides, live, craft, planner, looks. Start the test API again before each run.
+// Parts: donow, builder, tools, slides, live, craft, planner, looks. Start the test API again before each run.
 const { chromium } = require(process.env.PW ?? 'playwright-core');
 const assert = require('node:assert/strict');
 const BASE = process.env.BASE ?? 'http://localhost:4260/#';
@@ -37,6 +37,7 @@ async function person(role, viewport = { width: 1360, height: 900 }) {
     p.setDefaultTimeout(10000);
     p.on('pageerror', (e) => errors.push(`${role}: ${e.message}`));
     p.on('response', async (r) => r.status() >= 400 && !/websocket/.test(r.url()) && errors.push(`${role}: ${r.url().split('/').pop()} ${(await r.text().catch(() => '')).slice(0, 200)}`));
+    p.on('console', (m) => /Content Security Policy|Refused to/.test(m.text()) && errors.push(m.text().slice(0, 200)));
     p.on('dialog', (d) => d.accept());
   });
   return ctx.newPage();
@@ -349,6 +350,99 @@ parts.builder = async () => {
   await fits(m, 'editor on a phone');
   await shot(m, '28-editor-phone');
   return id;
+};
+
+// The rest of the slide tools: many objects at once, clipboard, picture, tables,
+// lists, reveals, sections, sharing and earlier versions.
+parts.tools = async () => {
+  const shape = (id, x, y) => ({ id, k: 'shape', x, y, w: 160, h: 90, fill: '#cde', p: [{ r: [{ t: id, s: 20 }] }] });
+  const l = await rpc('teacher', 'lessons', 'save', { title: 'Tools', kind: 'lesson', minutes: 50, list: [
+    { type: 'slide', title: 'One', minutes: 2, content: { canvas: { v: 1, w: 1280, h: 720, bg: { c: '#ffffff' }, o: [shape('red', 100, 100), shape('green', 420, 240), shape('blue', 900, 420)] } } },
+    { type: 'slide', title: 'Two', minutes: 2, content: { canvas: { v: 1, w: 1280, h: 720, bg: { c: '#ffffff' }, o: [] } } }] });
+  const t = await person('teacher', { width: 1366, height: 768 });
+  await t.goto(BASE + '/teacher/lessons/edit/' + l.id);
+  const r = await t.locator('.se-stage .sv').boundingBox();
+  const k = r.width / 1280;
+  const at = (x, y) => [r.x + x * k, r.y + y * k];
+  const o = async (n = 1) => { await t.waitForTimeout(1500); await t.locator('.st-title').getByText('Saved', { exact: true }).waitFor(); return (await sql(`select content -> 'canvas' -> 'o' as o from lessons.blocks where lesson_id = '${l.id}' order by position`))[n - 1].o; };
+  const pick = (list, id) => list.find((x) => x.id === id);
+  await t.mouse.click(...at(180, 145));
+  for (const p of [[500, 285], [980, 465]]) { await t.keyboard.down('Shift'); await t.mouse.click(...at(...p)); await t.keyboard.up('Shift'); }
+  await button(t, 'Align tops').or(button(t, /^(Align )?top/i)).first().click();
+  let now = await o();
+  assert.equal(new Set(now.map((x) => Math.round(x.y))).size, 1, 'tops do not line up');
+  await button(t, 'Space out across').click();
+  await button(t, 'Group (Ctrl+G)').click();
+  now = await o();
+  assert.ok(Math.abs((pick(now, 'green').x - pick(now, 'red').x) - (pick(now, 'blue').x - pick(now, 'green').x)) < 2, 'gaps differ');
+  assert.ok(now[0].g && now.every((x) => x.g === now[0].g));
+  await t.keyboard.press('Escape');
+  await t.mouse.click(...at(180, 145));
+  const was = pick(await o(), 'blue').x;
+  await t.keyboard.press('ArrowRight');
+  now = await o();
+  assert.ok(pick(now, 'blue').x > was, 'a group did not move together');
+  await t.keyboard.press('Control+c');
+  await t.locator('.st-thumb > button').nth(1).click();
+  await t.locator('.se-stage').click({ position: { x: 20, y: 20 } });
+  await t.keyboard.press('Control+v');
+  assert.equal((await o(2)).length, 3);
+  await t.keyboard.press('Delete');
+  assert.equal((await o(2)).length, 0);
+  ok('several objects line up, space out, group, move together, and copy to another slide');
+
+  const insert = async (name) => { await button(t, 'Insert').click(); await t.locator('.st-pop').getByRole('button', { name, exact: true }).click(); };
+  await t.locator('input[type=file][accept="image/png,image/jpeg,image/webp"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await t.waitForTimeout(800);
+  await insert('Table');
+  await button(t, 'Row').first().click();
+  await insert('Text box');
+  await t.keyboard.type('First point');
+  await t.keyboard.press('Enter');
+  await t.keyboard.type('Second point');
+  await t.keyboard.press('Escape');
+  await button(t, 'Bullets').click();
+  await button(t, 'Bold (Ctrl+B)').click();
+  await insert('Answer that appears on a click');
+  await t.keyboard.press('Escape');
+  await insert('Code'); await insert('Maths'); await insert('Arrow');
+  const two = await o(2);
+  assert.deepEqual(two.map((x) => x.k), ['image', 'table', 'shape', 'shape', 'code', 'math', 'line']);
+  assert.equal(two[1].cells.length, 5);
+  assert.ok(two[2].p.length === 2 && two[2].p.every((p) => p.bu && p.r.every((x) => x.b)));
+  assert.equal(two[3].st, 1);
+  await shot(t, '95-tools');
+  await t.reload();
+  await t.locator('.st-thumb > button').nth(1).click();
+  await t.locator('.se-stage').getByText('Second point').waitFor();
+  ok('pictures, tables, lists, code, maths, arrows and click answers can be added and are kept');
+
+  await t.locator('.st-thumb > button').first().click();
+  await t.getByLabel('Starts a section called').fill('Retrieval');
+  await t.locator('.st-section', { hasText: 'Retrieval' }).click();
+  assert.equal(await t.locator('.st-thumb').count(), 0);
+  await t.locator('.st-section').click();
+  await button(t, 'More', true).click();
+  await t.locator('.st-pop').getByRole('button', { name: 'Share with a colleague' }).click();
+  const d = t.getByRole('dialog');
+  await d.getByLabel('Colleague’s email').fill('colleague@example.test');
+  await button(d, 'Share', true).click();
+  await d.getByText('colleague@example.test').waitFor();
+  await button(d, 'Close').click();
+  await o();
+  const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id });
+  await rpc('teacher', 'lesson_live', 'end', { id: s.id });
+  await t.getByRole('textbox', { name: 'Lesson title' }).fill('Changed after teaching');
+  await o();
+  await button(t, 'More', true).click();
+  await t.locator('.st-pop').getByRole('button', { name: 'Earlier versions' }).click();
+  await d.getByText('Tools', { exact: true }).waitFor();
+  await d.getByRole('button', { name: 'Restore' }).click();
+  await t.waitForFunction(() => document.querySelector('.st-title input')?.value === 'Tools');
+  await button(t, 'Preview').click();
+  await button(t, 'Close preview').waitFor();
+  await shot(t, '96-preview');
+  ok('sections fold, a lesson can be shared, and the version that was taught can be brought back');
 };
 
 // Teaching from slides: click reveals, whiteboard questions, freeze, drawing,
