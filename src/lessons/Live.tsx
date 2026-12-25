@@ -91,7 +91,7 @@ export default function LiveLesson() {
             <section className="ls-boardpanel">
               <header className="ls-row hw"><h2>Class whiteboard</h2><Terms view={session.view} project={project} />
                 <button type="button" className="hw-btn primary" onClick={() => void act('board', 'board', { op: 'close' })}><X size={16} /> Close whiteboard</button></header>
-              <p className="ls-soft">The board view shows only the responses you choose with Project, without names.</p>
+              <p className="ls-soft">The board view shows only the answers you add to the class screen.</p>
               <Suspense fallback={<p role="status">Opening the whiteboard…</p>}><Whiteboard client={client} board={session.board} /></Suspense>
             </section>
           ) : person ? (

@@ -1,5 +1,6 @@
 import { ColourMenu } from '../reading/colour';
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Moon, PenLine, Sun } from 'lucide-react';
 import qrcode from 'qrcode-generator';
@@ -15,6 +16,24 @@ export function Logo({ to = '/whiteboard' }: { to?: string }) {
       </span>
       <span>Digital Whiteboard</span>
     </Link>
+  );
+}
+
+/** A question. A long scenario in front of it is set smaller, so both fit. */
+export function QuestionText({
+  text,
+  mark = (t) => t,
+}: {
+  text: string;
+  mark?: (text: string) => ReactNode;
+}) {
+  const cut = text.length > 160 ? text.lastIndexOf('\n\n') : -1;
+  if (cut < 0) return <>{mark(text)}</>;
+  return (
+    <>
+      <span className="wb-context">{mark(text.slice(0, cut).trim())}</span>
+      {mark(text.slice(cut).trim())}
+    </>
   );
 }
 

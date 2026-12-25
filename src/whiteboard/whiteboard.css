@@ -325,6 +325,16 @@
   font-weight: 800;
   white-space: pre-wrap;
 }
+.wb-context {
+  display: block;
+  margin-bottom: 0.8em;
+  font-size: 0.62em;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.wb-bank-text .wb-context {
+  font-size: 0.95em;
+}
 .wb-board {
   position: relative;
 }
@@ -403,6 +413,7 @@
 }
 .wb-answer p {
   margin: 0;
+  white-space: pre-wrap;
 }
 .wb-original summary {
   cursor: pointer;
@@ -491,9 +502,6 @@
   gap: 14px;
   padding: 0 16px 24px;
 }
-.wb-layout.with-panel {
-  grid-template-columns: minmax(0, 1fr) 340px;
-}
 .wb-main {
   display: grid;
   gap: 12px;
@@ -533,6 +541,7 @@
 }
 .wb-key p {
   margin: 4px 0;
+  white-space: pre-wrap;
 }
 .wb-summary {
   display: grid;
@@ -674,56 +683,86 @@
   border: 2px dashed var(--wb-line);
   border-radius: 16px;
 }
-.wb-panel {
+/* One pupil's board, as large as the screen allows */
+.wb-dialog.full {
+  width: min(100%, 1500px);
+  height: calc(100vh - 32px);
+  height: calc(100dvh - 32px);
+  max-height: none;
+}
+.wb-dialog:focus {
+  outline: none;
+}
+.wb-screen {
   display: grid;
-  gap: 12px;
-  align-content: start;
-  position: sticky;
-  top: 76px;
-  max-height: calc(100vh - 88px);
-  overflow: auto;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 320px;
+  gap: 14px 22px;
+  height: 100%;
 }
-.wb-panel > * {
-  background: var(--wb-surface);
-  border: 1px solid var(--wb-line);
-  border-radius: 14px;
-  padding: 12px 14px;
-}
-.wb-panel h2,
-.wb-panel h3 {
-  margin: 0;
-  font-size: 17px;
-}
-.wb-pupil-panel {
-  display: grid;
-  gap: 10px;
-}
-.wb-pupil-panel header {
+.wb-screen > header {
+  grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding-right: 48px;
 }
-.wb-pupil-panel header button {
-  margin-left: auto;
-}
-.wb-panel-q {
+.wb-screen > header h2 {
   margin: 0;
-  font-weight: 700;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.wb-screen .wb-size {
+  align-items: center;
+}
+.wb-screen > header .wb-size {
+  margin-left: 12px;
+}
+.wb-screen-board,
+.wb-screen-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+  overflow: auto;
+  min-width: 0;
+  /* Room for focus rings inside the scrolling column. */
+  padding: 4px;
+}
+.wb-screen-answer {
+  background: var(--wb-board);
+  border: 2px solid var(--wb-line);
+  border-radius: 16px;
+  padding: 16px 18px;
+  min-height: 38vh;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wb-screen-answer.older {
+  min-height: 0;
+}
+.wb-screen-answer.empty {
+  color: var(--wb-soft);
+}
+.wb-screen ol.wb-choices {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+.wb-screen .wb-choice {
+  cursor: default;
+}
+.wb-screen .wb-choice > span:not(.wb-chip) {
+  flex: 1;
+}
+.wb-screen-tools > .wb-manage,
+.wb-screen-tools p {
+  margin: 0;
 }
 .wb-attempt {
   display: grid;
   gap: 4px;
-}
-.wb-enlarged {
-  background: var(--wb-board);
-  border: 1px solid var(--wb-line);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 18px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 260px;
-  overflow: auto;
 }
 .wb-assess {
   display: flex;
@@ -763,8 +802,7 @@
   display: grid;
   gap: 6px;
 }
-.wb-composer,
-.wb-projection-controls {
+.wb-composer {
   display: grid;
   gap: 8px;
 }
@@ -772,13 +810,69 @@
   width: 100%;
   box-sizing: border-box;
 }
+.wb-probes .wb-btn {
+  white-space: normal;
+  text-align: left;
+}
 .wb-probes {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.wb-projection-controls label {
+.wb-menu {
+  position: relative;
+}
+.wb-menu-list {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  min-width: 100%;
+  padding: 6px;
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-line);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(8 12 24 / 18%);
+}
+.wb-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wb-menu-list button:hover:not(:disabled) {
+  background: var(--wb-chip);
+}
+.wb-menu-list button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.wb-class {
+  display: grid;
+  gap: 12px;
+}
+.wb-class :is(h2, h3, p) {
+  margin: 0;
+}
+.wb-class h3 {
+  font-size: 16px;
+}
+.wb-class section {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px solid var(--wb-line);
+  border-radius: 14px;
 }
 .wb-followups h2 {
   font-size: 17px;
@@ -1131,12 +1225,13 @@
   clip: rect(0 0 0 0);
 }
 @media (max-width: 1000px) {
-  .wb-layout.with-panel {
-    grid-template-columns: minmax(0, 1fr);
+  .wb-screen {
+    grid-template: none / minmax(0, 1fr);
+    height: auto;
   }
-  .wb-panel {
-    position: static;
-    max-height: none;
+  .wb-screen-board,
+  .wb-screen-tools {
+    overflow: visible;
   }
 }
 /* The session title and code matter more than the name of the tool. */
@@ -1259,6 +1354,85 @@
 }
 .wb-verdict.wrong {
   color: var(--wb-bad);
+}
+
+/* Teacher: choosing from the question bank */
+.wb-bank {
+  display: grid;
+  gap: 10px;
+}
+.wb-bank > p {
+  margin: 0;
+}
+.wb-bank-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+}
+.wb-bank-filters :is(select, input) {
+  width: 100%;
+  min-width: 0;
+}
+.wb-bank-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.wb-bank-list > li {
+  border: 1px solid var(--wb-line);
+  border-radius: 10px;
+  min-width: 0;
+}
+.wb-bank-list > li.open {
+  border-color: var(--wb-primary);
+}
+.wb-bank-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.wb-bank-item:hover {
+  background: var(--wb-chip);
+}
+.wb-bank-item small {
+  color: var(--wb-soft);
+}
+.wb-bank-list > li.open .wb-bank-item span {
+  display: none;
+}
+.wb-bank-list > li > p {
+  margin: 0;
+  padding: 0 12px 12px;
+}
+.wb-bank-preview {
+  display: grid;
+  gap: 10px;
+  padding: 4px 12px 12px;
+}
+.wb-bank-preview p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.wb-bank-preview ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.wb-bank-text {
+  font-weight: 700;
+  white-space: pre-wrap;
 }
 
 /* Teacher: question editor options table */
@@ -1444,14 +1618,6 @@
   gap: 6px;
   align-items: center;
 }
-.wb-share {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
 /* Clock and countdown */
 .wb-clock {
   display: inline-flex;

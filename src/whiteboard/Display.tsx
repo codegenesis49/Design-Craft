@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Display } from './api';
+import { QuestionText } from './common';
 
 const LETTERS = 'ABCDEF';
 
@@ -24,7 +25,11 @@ export function DisplayView({
   return (
     <div className={'wb-display' + (compact ? ' compact' : '')}>
       <h1 className="wb-projector-q">
-        {r.question ? mark(r.question) : 'Write your answer on your whiteboard.'}
+        {r.question ? (
+          <QuestionText text={r.question} mark={mark} />
+        ) : (
+          'Write your answer on your whiteboard.'
+        )}
       </h1>
       {r.options && r.options.length > 0 && (
         <ol className="wb-display-options">

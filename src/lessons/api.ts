@@ -264,6 +264,18 @@ export const lessonLive = <T = unknown>(client: SupabaseClient | null, action: s
 export const curriculum = <T = unknown>(client: SupabaseClient | null, unit?: string, spec?: string) =>
   call<T>(client, 'curriculum', { unit: unit ?? null, spec: spec ?? null });
 
+let kept: { client: SupabaseClient; bank: Promise<Bank>; at: number } | undefined;
+/** The question bank's list, fetched once and shared by every picker. */
+export function bankList(client: SupabaseClient | null): Promise<Bank> {
+  if (!client) return lessons<Bank>(client, 'bank');
+  if (!kept || kept.client !== client || Date.now() - kept.at > 10 * 60_000) {
+    const mine = { client, bank: lessons<Bank>(client, 'bank'), at: Date.now() };
+    mine.bank.catch(() => { if (kept === mine) kept = undefined; });
+    kept = mine;
+  }
+  return kept.bank;
+}
+
 export const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');
 export const isOffline = (e: unknown) => message(e) === OFFLINE;
 

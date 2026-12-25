@@ -14,10 +14,28 @@ Tagline: Think. Respond. Discuss. Improve.
 | `/teacher/whiteboard/project/:id` | teachers (full screen) | Classroom display for the projector |
 | `/teacher/whiteboard/report/:id` | teachers | Session record (printable) |
 
-Entry points: a "Whiteboards" card in the homepage tool grid and a
-"Whiteboards" link in the site header (both open `/whiteboard`, where pupils
-join and teachers create), the teacher sidebar and a card on the teacher
-dashboard.
+Entry points: the "Whiteboards" button in the site header (opens
+`/whiteboard`, where pupils join and teachers create), the teacher sidebar and
+a card on the teacher dashboard.
+
+## The teacher's screen
+
+- **New question** has two sources: "Write my own" and "Question bank". The
+  bank is the same one ExamPrep and lessons use, read through the teacher-only
+  `lessons` function (`bank` and `question`), so no question text is in the
+  app. `bank.ts` fits a question to a board: choice becomes tiles; several
+  right answers become letters to write; short and written answers bring their
+  model answer; a scenario goes in front of the question. Tables, matching,
+  labelling and questions with pictures are left out. Guests who host write
+  their own.
+- **Opening a pupil's board** shows it full size, like the pupil's own screen,
+  with the marking tools beside it, and follows live writing. There is no side
+  panel. Ticking boards offers a follow-up for all of them.
+- **Show to class** puts the class screen on every pupil's device or in a
+  window for the projector, and sets what it includes.
+- Lock, clear, hide answers and the extension challenge are under **More**.
+
+Checks: `scripts/review/whiteboard-bank.cjs` and `scripts/review/whiteboard.mjs`.
 
 ## Architecture
 
@@ -71,9 +89,9 @@ Same pattern as ITCraft Live:
 - Live writing is the default for new sessions; pupils are told their board
   is visible as they type and may be shown to the class without their name.
   The teacher can put any visible board on the display, submitted or not.
-- "Share to pupils' screens" pushes the class display (question, options,
+- "Show on pupils' screens" pushes the class display (question, options,
   chosen boards, and the answer and per-option counts once revealed and
-  "Show model answer" is on) to every pupil's device. It is the same data as
+  "Include the model answer" is on) to every pupil's device. It is the same data as
   the projector minus the join code; it is not a screen share.
 - Timer (migration `20261216150000_whiteboard_timer.sql`): each round can
   carry a countdown (`timer` action: start, add, stop). Every screen shows

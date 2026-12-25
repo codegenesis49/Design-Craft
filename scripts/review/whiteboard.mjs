@@ -137,6 +137,13 @@ async function context(asTeacher, viewport = { width: 1440, height: 900 }) {
   return page;
 }
 const btn = (p, name) => p.getByRole('button', { name, exact: true }).first();
+// The "More" and "Timer" lists, the class screen settings, and closing a dialog.
+const menu = async (p, list, item) => {
+  await btn(p, list).click();
+  await p.locator('.wb-menu-list').getByRole('button', { name: item }).click();
+};
+const closeDialog = (p) =>
+  p.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 const shot = (p, name) =>
   p
     .screenshot({ path: `${SHOTS}/${name}.png` })
@@ -302,7 +309,7 @@ try {
     .getByLabel('Private feedback to Bo K')
     .fill('Which layer deals with IP addresses?');
   await btn(t, 'Send feedback').click();
-  await t.getByText('Feedback sent privately.').waitFor();
+  await t.getByText('Feedback sent privately.').first().waitFor();
   await t
     .getByLabel('Request a revision')
     .fill('Think about routing between networks.');
@@ -331,15 +338,16 @@ try {
     .waitFor();
   await t.locator('.wb-kicker', { hasText: 'Original answer' }).waitFor();
   await shot(t, '10-teacher-original-vs-revised');
+  await closeDialog(t);
 
   // Lock boards: Dee cannot type.
-  await btn(t, 'Lock boards').click();
+  await menu(t, 'More', 'Lock boards');
   await dee.getByText('Boards are locked').waitFor();
   assert.equal(
     await dee.getByLabel('Your answer').getAttribute('readonly'),
     '',
   );
-  await btn(t, 'Unlock boards').click();
+  await menu(t, 'More', 'Unlock boards');
   await dee.getByText('Boards are locked').waitFor({ state: 'detached' });
 
   // Teacher-controlled reveal.
@@ -352,6 +360,7 @@ try {
 
   // Individual follow-up only reaches Cy.
   await frame(t, 'Cy P').getByRole('checkbox').check();
+  await btn(t, 'Ask a follow-up').click();
   await t
     .locator('#wb-followup')
     .fill(
@@ -383,11 +392,15 @@ try {
   await frame(t, 'Ada L')
     .getByRole('button', { name: /Ada L's whiteboard/ })
     .click();
-  await btn(t, 'Add to display (anonymous)').click();
+  await btn(t, 'Add to class screen').click();
+  await btn(t, 'Take off class screen').waitFor();
+  await closeDialog(t);
   await frame(t, 'Cy P')
     .getByRole('button', { name: /Cy P's whiteboard/ })
     .click();
-  await btn(t, 'Add to display (anonymous)').click();
+  await btn(t, 'Add to class screen').click();
+  await btn(t, 'Take off class screen').waitFor();
+  await closeDialog(t);
   const proj = await t.context().newPage();
   await proj.goto(
     url + 'teacher/whiteboard/project/' + t.url().split('/').pop(),
@@ -425,9 +438,7 @@ try {
     'Packet switching',
   );
   await btn(dee, 'Show my answer').click();
-  await frame(t, 'Dee R')
-    .getByText('Hidden until you show answers')
-    .waitFor();
+  await frame(t, 'Dee R').getByText('Hidden until you show answers').waitFor();
   await btn(t, 'Show answers').click();
   await frame(t, 'Dee R').getByText('Packet switching').waitFor();
 
@@ -509,14 +520,18 @@ try {
   await frame(t, 'Cy P')
     .getByRole('button', { name: /Cy P's whiteboard/ })
     .click();
-  await btn(t, 'Clear display')
-    .click()
-    .catch(() => {});
-  await btn(t, 'Show live board on display (anonymous)').click();
-  await t.getByLabel(/Share to pupils/).click();
+  await btn(t, 'Add to class screen').click();
+  await btn(t, 'Take off class screen').waitFor();
+  await shot(t, '18a-teacher-open-board-mcq');
+  await closeDialog(t);
+  await btn(t, 'Show to class').click();
+  await shot(t, '18b-show-to-class');
+  await btn(t, 'Show on pupils’ screens').click();
   await t
-    .getByText('Your class display is now on every pupil’s device.')
+    .getByText('Your class screen is now on every pupil’s device.')
     .waitFor();
+  await closeDialog(t);
+  await btn(t, 'Showing to class').waitFor();
   const shared = ada.locator('.wb-shared');
   await shared
     .getByText('Which device forwards packets between different networks?')
@@ -536,7 +551,9 @@ try {
   await frame(t, 'Bo K').getByText('Incorrect (auto)').waitFor();
   await shot(t, '18-teacher-mcq-live');
   await shot(ada, '19-pupil-shared-display');
-  await t.getByLabel('Show model answer once revealed').click();
+  await btn(t, 'Showing to class').click();
+  await t.getByLabel('Include the model answer once revealed').click();
+  await closeDialog(t);
   await btn(t, 'Reveal answer').click();
   await ada
     .locator('.wb-board-card')
@@ -552,15 +569,16 @@ try {
   );
   await bo.locator('.wb-shared .wb-display-count').first().waitFor();
   await shot(bo, '20-pupil-mcq-feedback-phone');
-  await t.getByLabel(/Share to pupils/).click();
+  await btn(t, 'Showing to class').click();
+  await btn(t, 'Stop showing').click();
+  await closeDialog(t);
   await ada.locator('.wb-shared').waitFor({ state: 'detached' });
 
   // Timer on every screen, red once it runs out, and an extension challenge
   // for pupils who finished in time, shown beside their answer.
   await btn(t, 'Quick whiteboard').click();
   await ada.getByText('Listen to your teacher').waitFor();
-  await t.getByLabel('Timer length').selectOption('60');
-  await btn(t, 'Start timer').click();
+  await menu(t, 'Timer', '1 minute');
   await t.getByText('Timer started on every screen.').waitFor();
   for (const p of [ada, bo, cy]) await p.locator('.wb-countdown').waitFor();
   await btn(t, '+30s').click();
@@ -589,7 +607,7 @@ try {
     .getByRole('button', { name: 'Show my answer' })
     .click();
   await t.getByText('3/34').waitFor();
-  await t.getByRole('button', { name: 'Extension (2)' }).click();
+  await menu(t, 'More', /early finishers \(2\)/);
   await t
     .getByLabel('Extension challenge question')
     .fill('Explain how a router decides where to send a packet.');
