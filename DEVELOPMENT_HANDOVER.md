@@ -1,9 +1,7 @@
 # Development handover: Do Now, lessons, workbooks and planning
 
 Last updated: 25 December 2026.
-Branch: `feature/integrated-lessons`, local only, based on `main` at `d231947` (PR 32).
-
-**Nothing here is live.** Nothing has been pushed or deployed, no preview has been made, and no migration has been applied to the production database. No existing data was changed or deleted.
+**Live since 25 December 2026, 07:30 UTC.** Pull request 33, merged into `main` as `4604a07`. All four migrations are applied to the production database and the `lessons-retention` clean-up is scheduled. No existing data was changed or deleted.
 
 ## Where to find things
 
@@ -43,8 +41,7 @@ Branch: `feature/integrated-lessons`, local only, based on `main` at `d231947` (
 
 ## Remaining
 
-- **Akpan's review**, especially the wording of the 68 new questions, three lessons and seven Read and Learn pages. The content migration publishes them.
-- **Going live** (steps below). Not started.
+- **Akpan's review**, especially the wording of the 68 new questions, three lessons and seven Read and Learn pages. They are already published.
 - **More Read and Learn pages.** Seven topics have one. The other topics show questions and links, or "Coming soon".
 - **More question families.** Ten exist. Other bank questions work, but have no matched variants until they are put in a family.
 - **Craft results.** LogicCraft activities, CodeCraft lab activities and SQLCraft challenges report back by themselves. For the other Crafts the pupil ticks "I have finished this activity".
@@ -64,14 +61,11 @@ Apply in this order. All four can be run twice safely.
 - Existing classes, question bank, homework, whiteboard and accounts are reused.
 - Every new table has row level security and no direct access. The website uses only the functions above. Teacher notes and answers are left out of what pupils and the board receive.
 - The content file is generated. Edit `scripts/content/lessons/`, then run `npx vite-node scripts/content/lessons/build.ts`. It only adds missing rows, so it will not undo later edits, and it will not update rows that already exist.
-- A session and its answers are kept for one year after it ends, once the clean-up job below is scheduled.
+- A session and its answers are kept for one year after it ends.
 
-## Going live, once Akpan agrees
+## Still to check on the live site
 
-1. Back up the database, then apply the four migrations in order.
-2. Schedule the clean-up once: `select cron.schedule('lessons-retention', '50 3 * * *', 'select lessons.purge()');`
-3. Push the branch, open a pull request and merge. Apply the migrations first: without them the new pages say lessons have not been set up, and the curriculum page falls back to the earlier one.
-4. Check on the live site: start a Do Now, join as a pupil on another device, open the board, end the lesson.
+Start a Do Now, join as a pupil on another device, open the board and end the lesson. This needs a teacher sign-in.
 
 Pupil sign-up emails still need SMTP in Supabase. This was already open. Pupils can join a lesson by code without an account.
 
@@ -99,7 +93,7 @@ The top of `scripts/review/lessons.cjs` says how to start the test server. Resta
 
 ## Continuing the work
 
-1. Get the branch from `integrated-lessons.bundle`: `git fetch integrated-lessons.bundle feature/integrated-lessons:feature/integrated-lessons`. The patches in `patches/` also apply with `git am` on `d231947`.
+1. Start a new branch from `main`.
 2. `npm install`, then `node scripts/copy-pyodide.mjs`.
 3. Read `src/lessons/model.ts` (what a lesson is), `api.ts` (calls and types), `marking.ts` (marks and patterns). Pages are named after what they show: `DoNow`, `Builder`, `Live`, `Projector`, `Pupil`, `Review`, `Planner`, `Curriculum`.
 4. A new activity type needs a row in `lessons.block_types`. A new kind of task needs `TaskView.tsx`, `Tasks.tsx`, `marking.ts` and the item rules in `lessons_live.sql`.
