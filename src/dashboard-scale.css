@@ -1,0 +1,106 @@
+/* One type scale for every page inside the signed-in dashboard, taken from the
+   Dashboard page itself. Tool styles load later and set their own sizes, so
+   .dash-content is repeated to win without !important.
+   Embedded tools and printed papers keep their own sizes; anything else that
+   should (a slide canvas, for example) can use the class own-scale. */
+.dash-content {
+  --size-title: 32px;
+  --size-heading: 22px;
+  --size-subheading: 18px;
+  --size-text: 15.5px;
+  --size-small: 14.5px;
+  --size-label: 13px;
+  --control-height: 46px;
+  --card-padding: clamp(16px, 2vw, 26px);
+  --card-radius: 16px;
+  font-size: var(--size-text);
+}
+.dash-content.dash-content.dash-content {
+  & h1:not(.own-scale *, .ep-app *, .lx-app *, .ls-paper *) {
+    font-size: var(--size-title);
+  }
+  & h2:not(.own-scale *, .ep-app *, .lx-app *, .ls-paper *) {
+    font-size: var(--size-heading);
+  }
+  & h3:not(.own-scale *, .ep-app *, .lx-app *, .ls-paper *) {
+    font-size: var(--size-subheading);
+  }
+  & small:not(.own-scale *, .ep-app *, .lx-app *, .ls-paper *),
+  & :is(.feature p, .stat span, .qual-cards span, .lab-status, .wb-muted) {
+    font-size: var(--size-small);
+  }
+  & :is(.overline, .pill, .wb-chip, .topic-row .count, .project-link span) {
+    font-size: var(--size-label);
+  }
+  & :is(.hw label, .hw legend, .ls-tick, .learning table, .wb-table, .wb-field,
+    .lab-action, .project-link a, .live-subnav a, .live-summary dl, .live-hint,
+    .live-preview, .ls-quick b):not(.own-scale *, .ep-app *, .lx-app *, .ls-paper *) {
+    font-size: var(--size-text);
+  }
+
+  /* Buttons and form fields */
+  & :is(button, .action, .hw-btn, .section-heading a):not(
+      .own-scale *, .ep-app *, .lx-app *, .ls-paper *, .ls-codebtn) {
+    font-size: var(--size-text);
+  }
+  & :is(.action, .hw-btn, .learning button, .segments button, .chips button, .hw button):not(
+      .own-scale *, .ep-app *, .lx-app *, .icon-btn, .hw-quiet, .ls-tickbox,
+      .ls-planitem, .ls-codebtn, .row-actions *) {
+    min-height: var(--control-height);
+    border-radius: 9px;
+  }
+  & .row-actions button {
+    min-height: 38px;
+    font-size: var(--size-small);
+  }
+  & :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea):not(
+      .own-scale *, .ep-app *, .lx-app *, .ls-name, .ls-code-input) {
+    min-height: var(--control-height);
+    font-size: var(--size-text);
+    border-radius: 9px;
+  }
+
+  & .learning label:not(.checkline, .own-scale *) {
+    font-weight: 600;
+    & :is(input, select, textarea) {
+      font-weight: 400;
+    }
+  }
+
+  /* Sits inside an ExamPrep answer card, but is the teacher's own form. */
+  & .hw-mark {
+    & :is(label, input, button) {
+      font-size: var(--size-text);
+      border-radius: 9px;
+    }
+    & button {
+      min-height: var(--control-height);
+      padding: 8px 15px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+    }
+  }
+
+  /* Cards */
+  & :is(.panel, .hw-card, .hw-scroll, .hw-bar):not(.own-scale *, .ep-app *, .lx-app *) {
+    border-radius: var(--card-radius);
+  }
+  & .panel:not(.own-scale *, .ep-app *, .lx-app *, li, .feature, .stat, .lab-card,
+      .learn-links *, .ls-options, .ls-read) {
+    padding: var(--card-padding);
+  }
+  & .ls-donow {
+    max-width: none;
+  }
+  & .live-summary dl {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .dash-content {
+    --size-title: 27px;
+    --size-heading: 20px;
+  }
+}

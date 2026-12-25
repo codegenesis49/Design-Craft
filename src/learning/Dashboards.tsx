@@ -896,7 +896,13 @@ export function Teacher() {
       </Suspense>
     );
   if (page === 'projects') return <ProjectLibrary />;
-  if (page === 'challenges') return <ChallengeLinks />;
+  if (page === 'challenges')
+    return (
+      <section>
+        <h1>Challenges</h1>
+        <ChallengeLinks />
+      </section>
+    );
   if (page === 'resources') return <Curriculum />;
   if (page === 'settings')
     return (
@@ -925,7 +931,7 @@ export function Teacher() {
   if (!data)
     return (
       <div className="learning">
-        <h1>Teacher dashboard</h1>
+        <h1>{page === 'live' ? 'Live Monitor' : 'Teacher dashboard'}</h1>
         <div className="cards">
           <OpenWhiteboard />
           <HostLiveGame />

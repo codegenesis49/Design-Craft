@@ -36,6 +36,7 @@ import './platform.css';
 import { useLearning, home, teacher } from './learning/session';
 import { Teacher, Guest } from './learning/Dashboards';
 import './learning/learning.css';
+import './dashboard-scale.css';
 import { TEACHER_NOTICE } from './auth/TeacherAuth';
 
 // Shown once to a learner account that tried the teacher sign-in. Learner
