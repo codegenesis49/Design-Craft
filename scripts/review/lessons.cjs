@@ -3,7 +3,7 @@
 //   node scripts/review/question-bank-server.mjs 54399 &
 //   VITE_SUPABASE_URL=http://localhost:54399 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_x npx vite --port 4260 &
 //   CHROME=... SHOTS=dir node scripts/review/lessons.cjs [part ...]
-// Parts: donow, builder, live, craft, planner. Start the test API again before each run.
+// Parts: donow, builder, live, craft, planner, looks. Start the test API again before each run.
 const { chromium } = require(process.env.PW ?? 'playwright-core');
 const assert = require('node:assert/strict');
 const BASE = process.env.BASE ?? 'http://localhost:4260/#';
