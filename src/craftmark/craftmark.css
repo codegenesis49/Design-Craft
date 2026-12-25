@@ -1,0 +1,36 @@
+.cm-suggest { border: 1px solid #c7d2fe; background: #eef2ff; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 0.95rem; }
+.cm-suggest.released { border-color: #bbf7d0; background: #f0fdf4; }
+.cm-suggest-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.cm-suggest-head span { color: #475569; }
+.cm-suggest-head button { margin-left: auto; }
+.cm-points { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.cm-points li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 8px; align-items: start; }
+.cm-points li > span { font-weight: 700; }
+.cm-points li.yes > span { color: #15803d; }
+.cm-points li.no > span { color: #b91c1c; }
+.cm-points li.maybe > span { color: #b45309; }
+.cm-points small { display: block; color: #475569; margin-top: 2px; }
+.cm-points em { font-style: normal; color: #64748b; font-variant-numeric: tabular-nums; }
+.cm-notes { color: #92400e; margin: 8px 0 0; }
+
+.cm-page { display: grid; gap: 18px; }
+.cm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.cm-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+.cm-card b { display: block; font-size: 1.6rem; }
+.cm-card small { color: #64748b; }
+.cm-section { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+.cm-section h2 { font-size: 1.15rem; margin: 0 0 10px; }
+.cm-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cm-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.cm-table th, .cm-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+.cm-answer { white-space: pre-wrap; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+.cm-item { border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 12px; }
+.cm-item:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.cm-muted { color: #64748b; }
+.cm-tag { font-size: 0.78rem; padding: 2px 8px; border-radius: 99px; background: #f1f5f9; }
+.cm-tag.starter { background: #fef3c7; }
+.cm-tag.teacher { background: #dcfce7; }
+.cm-tag.exemplar { background: #e0e7ff; }
+.cm-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.cm-tabs button[aria-pressed='true'] { background: #1e3a8a; color: #fff; }
+textarea.cm-input { width: 100%; min-height: 90px; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; }

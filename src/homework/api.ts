@@ -2,6 +2,7 @@
 // server function (supabase/migrations/20261222110000_homework.sql), which
 // checks who is asking and enforces the link's expiry with its own clock.
 import { useCallback, useEffect, useState } from 'react';
+import type { Suggestion } from '../craftmark/api';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PaperRow, QuestionRow, ScenarioRow } from '../examprep/content/map';
 
@@ -47,6 +48,8 @@ export type Saved = {
   auto_marks?: number | null;
   teacher_marks?: number | null;
   comment?: string;
+  /** The auto-marker's verdict on a written or short answer (teachers only). */
+  ai_suggestion?: Suggestion | null;
 };
 export type PupilRow = {
   id: string;

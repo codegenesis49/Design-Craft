@@ -37,6 +37,7 @@ import { Questions } from './Questions';
 import { Scenarios, Structure } from './Setup';
 import { LogicChallenges } from './LogicChallenges';
 import { Usage } from './Usage';
+import { AutoMarking } from './AutoMarking';
 
 const ROOT = '/content-admin';
 const TABS = [
@@ -46,6 +47,7 @@ const TABS = [
   ['scenarios', 'Scenarios'],
   ['logiccraft', 'LogicCraft'],
   ['coverage', 'Coverage'],
+  ['auto-marking', 'Auto-marking'],
   ['import', 'Import'],
   ['history', 'History'],
   ['structure', 'Qualifications'],
@@ -186,6 +188,7 @@ function Dashboard() {
             <Routes>
               <Route path={ROOT + '/questions'} element={<Questions />} />
               <Route path={ROOT + '/papers'} element={<Papers />} />
+              <Route path={ROOT + '/auto-marking'} element={<AutoMarking />} />
               <Route
                 path={ROOT + '/flashcards'}
                 element={<Flashcards open={params.get('edit') ?? undefined} />}

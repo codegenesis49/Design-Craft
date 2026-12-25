@@ -14,6 +14,7 @@ import { LabShell } from '../labs/shell';
 import { LAB_NAMES, renderActivity } from '../labs/studio/renderers';
 import { ActivityResult } from './Results';
 import { homework, KIND, message, timeLeft, when, type HomeworkItem, type Me, type Peek, type Work } from './api';
+import { runModel } from '../craftmark/api';
 import { contextsOf, numbers, questionsOf, toItem, total } from './marks';
 import { remember } from '../auth/pending';
 import { NameForm } from './NameForm';
@@ -207,6 +208,9 @@ function Attempt({ first }: { first: Work }) {
     try {
       await flush();
       const w = await homework<Work>(client, 'submit', { attempt: work.attempt });
+      // Ask the auto-marker to mark written answers now. If this fails, the
+      // scheduled check marks them within a minute, so the pupil is not held up.
+      if (client) void runModel(client, { action: 'mark_attempt', attempt: work.attempt }).catch(() => undefined);
       setWork(w);
       setResponses(values(w));
       setAsking(false);

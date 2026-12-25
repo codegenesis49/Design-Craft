@@ -10,6 +10,8 @@ import {
 } from './api';
 import { awarded, contextsOf, numbers, questionsOf, toItem, total, unrecorded } from './marks';
 import { AnswerReview, QuestionArea } from './Review';
+import { runModel } from '../craftmark/api';
+import { SuggestionPanel } from '../craftmark/SuggestionPanel';
 import './homework.css';
 
 const state = (p: PupilRow) =>
@@ -34,6 +36,19 @@ export function HomeworkResults({ id }: { id: string }) {
     if (!marks.length) return;
     marks.forEach((m) => tried.current.add(m.attempt + m.position));
     homework(client, 'mark', { id, marks }).then(load, (e) => setNotice(message(e)));
+  }, [data, client, id, load]);
+
+  // Written and short answers that have not been auto-marked yet (for example
+  // handed in a moment ago): ask the model once, then read the results again.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!data || !client || asked.current) return;
+    const written = new Set(data.items.filter((i) => i.kind === 'question' && ['written', 'short'].includes((i.body as { kind?: string })?.kind ?? '')).map((i) => String(i.position)));
+    const waiting = data.pupils.some((p) => p.submitted_at && Object.entries(p.responses).some(([pos, r]) =>
+      written.has(pos) && r.response && !r.ai_suggestion && r.auto_marks == null && r.teacher_marks == null));
+    if (!waiting) return;
+    asked.current = true;
+    runModel(client, { action: 'mark_set', set: id }).then(load, () => undefined);
   }, [data, client, id, load]);
 
   async function run(action: string, payload: object, done: string) {
@@ -202,13 +217,18 @@ function MarkForm({ pupil, item, saved, save }: { pupil: PupilRow; item: Homewor
   const [marks, setMarks] = useState(String(awarded(saved) ?? ''));
   const [comment, setComment] = useState(saved?.comment ?? '');
   const auto = saved?.auto_marks;
+  const ai = saved?.ai_suggestion;
   useEffect(() => setMarks(String(awarded(saved) ?? '')), [saved?.auto_marks, saved?.teacher_marks]);
   return (
+    <>
+    {ai && <SuggestionPanel s={ai} onUse={(m) => setMarks(String(m))} />}
     <form className="hw-row hw-mark" onSubmit={(e) => {
       e.preventDefault();
-      // The mark is only the teacher's own when it differs from the automatic one.
+      // The mark is only the teacher's own when it differs from the automatic
+      // one. A mark confirmed on an auto-marked written answer is kept as the
+      // teacher's, because it teaches the auto-marker.
       const m = marks === '' ? null : Number(marks);
-      void save({ attempt: pupil.attempt!, position: item.position, marks: m === auto && saved?.teacher_marks == null ? null : m, comment });
+      void save({ attempt: pupil.attempt!, position: item.position, marks: m === auto && saved?.teacher_marks == null && !ai ? null : m, comment });
     }}>
       <label>Marks out of {item.marks}
         <input type="number" min={0} max={item.marks} step={1} value={marks} onChange={(e) => setMarks(e.target.value)} />
@@ -218,5 +238,6 @@ function MarkForm({ pupil, item, saved, save }: { pupil: PupilRow; item: Homewor
       </label>
       <button>Save mark</button>
     </form>
+    </>
   );
 }
