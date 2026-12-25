@@ -248,7 +248,7 @@ export function AuthGate({
   // teacher's own workspace around them.
   const lessonScreen =
     /^\/lesson(\/|$)/.test(location.pathname) ||
-    /^\/teacher\/lessons\/(live|project|print)\/[\w-]+$/.test(location.pathname);
+    /^\/teacher\/lessons\/(live|project|print|edit)\/[\w-]+$/.test(location.pathname);
   if (authPage && user && !(restored && verificationError)) {
     const kept = teacher(user) ? null : recall();
     return (

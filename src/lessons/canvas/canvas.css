@@ -26,3 +26,29 @@ svg.sv-fill { width: 100%; height: 100%; }
 .sv-head { position: absolute; left: 48px; top: 14px; font-size: 17px; }
 .sv-foot { position: absolute; left: 48px; right: 48px; bottom: 14px; display: flex; justify-content: space-between; font-size: 17px; }
 .sv-logo { position: absolute; right: 32px; top: 18px; height: 52px; max-width: 220px; object-fit: contain; }
+
+/* Editing: the frame, handles and guides around the chosen object. */
+.se-desk { container-type: size; flex: 1; min-height: 0; overflow: auto; display: grid; place-items: safe center; padding: 0; }
+.se-size { width: 100%; }
+.se-stage { position: relative; outline: none; touch-action: none; user-select: none; box-shadow: 0 1px 3px rgb(0 0 0 / 18%), 0 8px 24px rgb(0 0 0 / 10%); }
+.se-stage:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.se-stage .sv { overflow: visible; }
+.se-stage .sv-page { overflow: visible; }
+.se-hint { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; color: #6b7280; border: 1.5px dashed #9aa3b2; border-radius: 6px; font-family: Inter, sans-serif; overflow: hidden; }
+.se-hint span { opacity: 0.9; line-height: 1.2; }
+.se-step { position: absolute; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #b91c1c; color: #fff; font: 700 15px Inter, sans-serif; pointer-events: none; }
+.se-pick { position: absolute; outline: 1.5px solid #2563eb; pointer-events: none; }
+.se-pick.locked { outline-style: dashed; outline-color: #b45309; }
+.se-frame { position: absolute; pointer-events: none; }
+.se-handle { position: absolute; box-sizing: border-box; background: #fff; border: 2px solid #2563eb; border-radius: 3px; pointer-events: auto; }
+.se-handle::after { content: ''; position: absolute; inset: -8px; }
+.se-handle.nw { left: 0; top: 0; cursor: nwse-resize; } .se-handle.n { left: 50%; top: 0; cursor: ns-resize; } .se-handle.ne { left: 100%; top: 0; cursor: nesw-resize; }
+.se-handle.e { left: 100%; top: 50%; cursor: ew-resize; } .se-handle.se { left: 100%; top: 100%; cursor: nwse-resize; } .se-handle.s { left: 50%; top: 100%; cursor: ns-resize; }
+.se-handle.sw { left: 0; top: 100%; cursor: nesw-resize; } .se-handle.w { left: 0; top: 50%; cursor: ew-resize; }
+.se-handle.turn { left: 50%; border-radius: 50%; cursor: grab; }
+.se-band { position: absolute; border: 1px solid #2563eb; background: rgb(37 99 235 / 12%); pointer-events: none; }
+.se-guide { position: absolute; background: #db2777; pointer-events: none; }
+.se-stage .sv-obj { cursor: move; }
+.se-cell { position: absolute; z-index: 2; background: #fff; outline: 3px solid #2563eb; }
+.sv-typing { user-select: text; cursor: text; outline: none; }
+.sv-raw { position: absolute; box-sizing: border-box; z-index: 2; padding: 16px 20px; border: 3px solid #2563eb; background: #fff; color: #111827; font-family: Consolas, Menlo, monospace; line-height: 1.4; resize: none; user-select: text; }

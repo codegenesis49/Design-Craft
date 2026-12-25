@@ -1,7 +1,7 @@
 import type { Settings } from './model';
 
 /** How an activity behaves in class. Only the choices that apply are shown. */
-export function SettingsForm({ settings: s, onChange, type, tasks = true }: { settings: Settings; onChange: (s: Settings) => void; type: string; tasks?: boolean }) {
+export function SettingsForm({ settings: s, onChange, type, tasks = true, only }: { settings: Settings; onChange: (s: Settings) => void; type: string; tasks?: boolean; /** The editor sets the timer and who sees it elsewhere. */ only?: 'answers' }) {
   const set = (p: Partial<Settings>) => onChange({ ...s, ...p });
   const book = type === 'workbook';
   return (
@@ -18,8 +18,8 @@ export function SettingsForm({ settings: s, onChange, type, tasks = true }: { se
           <label className="ls-tick"><input type="checkbox" checked={s.support === 'full'} onChange={(e) => set({ support: e.target.checked ? 'full' : 'none' })} /> Give support: word banks and sentence starters</label>
         </>
       )}
-      <label className="ls-tick"><input type="checkbox" checked={!!s.autostart} onChange={(e) => set({ autostart: e.target.checked })} /> Start the timer as soon as this activity opens</label>
-      {type !== 'do_now' && (
+      {!only && <label className="ls-tick"><input type="checkbox" checked={!!s.autostart} onChange={(e) => set({ autostart: e.target.checked })} /> Start the timer as soon as this activity opens</label>}
+      {!only && type !== 'do_now' && (
         <label>Who sees this activity?
           <select value={s.show ?? 'all'} onChange={(e) => set({ show: e.target.value as Settings['show'] })}>
             <option value="all">Pupils and the board</option><option value="projector">The board only</option><option value="teacher">Only me</option>

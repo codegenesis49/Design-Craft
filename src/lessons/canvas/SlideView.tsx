@@ -75,7 +75,9 @@ function LineArt({ o, d }: { o: LineObj; d?: Design }) {
   );
 }
 function Img({ o, d }: { o: ImageObj; d?: Design }) {
-  const { url, failed } = useFile(o.src);
+  const local = o.src.startsWith('blob:'); // while a file is being checked, before it is uploaded
+  const kept = useFile(local ? undefined : o.src);
+  const { url, failed } = local ? { url: o.src, failed: false } : kept;
   const [l, t, r, b] = o.crop ?? [0, 0, 0, 0];
   const w = 100 / Math.max(0.01, 1 - l - r), h = 100 / Math.max(0.01, 1 - t - b);
   return (
@@ -127,7 +129,7 @@ function Furniture({ canvas: c, design: d, number }: { canvas: Canvas; design?: 
   </>;
 }
 function Back({ canvas: c, design: d }: { canvas: Canvas; design?: Design }) {
-  return <><i className="sv-back" style={{ background: c.bg.grad ? gradCss(c.bg.grad, d) : paint(c.bg.c ?? '@bg', d) }} />{c.bg.img && <Picture className="sv-back" src={'lesson:' + c.bg.img} alt="" />}</>;
+  return <><i className="sv-back" style={{ background: c.bg.grad ? gradCss(c.bg.grad, d) : paint(c.bg.c ?? '@bg', d) }} />{c.bg.img && <Picture className="sv-back" src={(c.bg.img.startsWith('blob:') ? '' : 'lesson:') + c.bg.img} alt="" />}</>;
 }
 
 /** How much smaller than life the slide is drawn. */
