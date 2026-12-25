@@ -756,7 +756,11 @@ begin
         if k = 0 then perform lessons.fail('This pupil has not started that task.'); end if;
       end if;
     end loop;
-    perform whiteboard.nudge(s.class_topic, 'marks');
+    -- Automatic marks arrive with the pupil's next check, so a class handing in
+    -- together does not make every device ask again for every answer.
+    if exists (select 1 from jsonb_array_elements(p -> 'marks') z where not coalesce((z ->> 'auto')::boolean, false)) then
+      perform whiteboard.nudge(s.class_topic, 'marks');
+    end if;
     return jsonb_build_object('saved', true);
 
   when 'settings' then

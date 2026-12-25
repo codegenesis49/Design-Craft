@@ -42,6 +42,7 @@ import { validActivity } from '../sqlcraft/preferences';
 const TeacherLive = lazyPage(() => import('../live/TeacherLive'));
 const Classes = lazyPage(() => import('../homework/Classes'));
 const Assignments = lazyPage(() => import('../homework/Assignments'));
+const LessonPages = lazyPage(() => import('../lessons/TeacherPages'));
 const TeacherWhiteboard = lazyPage(() => import('../whiteboard/TeacherHome'));
 
 function OpenWhiteboard() {
@@ -886,6 +887,12 @@ export function Teacher() {
     return (
       <Suspense fallback={<p role="status">Loading ITCraft Live…</p>}>
         <TeacherLive />
+      </Suspense>
+    );
+  if (page === 'do-now' || page === 'lessons' || page === 'planner' || page === 'curriculum')
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <LessonPages />
       </Suspense>
     );
   if (page === 'projects') return <ProjectLibrary />;

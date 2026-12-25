@@ -173,6 +173,8 @@ export const emptyDraft = (type: OwnType = 'choice'): Draft => ({
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 const alternatives = (s: string) => s.split('/').map((x) => x.trim()).filter(Boolean);
 const unique = (list: string[]) => [...new Set(list)];
+/** Alphabetical, so the order says nothing about which answer goes where. */
+const sorted = (list: string[]) => unique(list).sort((a, b) => a.localeCompare(b));
 
 export function draftProblem(d: Draft): string {
   if (!d.prompt.trim()) return 'Write the question.';
@@ -201,7 +203,7 @@ function tableOf(d: Draft, columns: string[], cells: ({ given: string } | { answ
     content: {
       columns,
       rows: cells.map((r) => r.map((c) => ('given' in c ? c : { bank: [] }))),
-      ...(d.typed ? {} : { bank: unique([...answers, ...extra]) }),
+      ...(d.typed ? {} : { bank: sorted([...answers, ...extra]) }),
       reuse: unique(answers).length < answers.length,
     },
     answer: { rows: cells.map((r) => r.map((c) => ('given' in c ? c : { bank: c.answers }))) },
@@ -258,8 +260,8 @@ export function draftToQuestion(d: Draft, at: { course?: string; unit?: string; 
     }
     case 'match': {
       const pairs = d.pairs.filter(([a, b]) => a.trim() && b.trim());
-      const right = unique(pairs.map(([, b]) => b.trim()));
-      return { ...base, marks: pairs.length, kind: 'match', content: { left: pairs.map(([a]) => a.trim()), right: [...right, ...lines(d.extra)], many: right.length < pairs.length },
+      const right = sorted([...pairs.map(([, b]) => b.trim()), ...lines(d.extra)]);
+      return { ...base, marks: pairs.length, kind: 'match', content: { left: pairs.map(([a]) => a.trim()), right, many: unique(pairs.map(([, b]) => b.trim())).length < pairs.length },
         answer: { pairs: pairs.map(([, b]) => right.indexOf(b.trim())), why: d.why.trim() } };
     }
     case 'categorise': {

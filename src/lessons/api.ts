@@ -306,3 +306,29 @@ export async function upload(client: SupabaseClient | null, path: string, file: 
   const { error } = (await client?.storage.from(BUCKET).upload(path, file, { contentType: type })) ?? { error: new Error() };
   if (error) throw new Error('The file could not be uploaded. Check your connection and that it is under 40 MB.');
 }
+
+/** The classroom screen: only what the teacher has chosen to show. */
+export type Projection = {
+  rev: number;
+  server_time: string;
+  topic: string;
+  title: string;
+  status: 'active' | 'ended';
+  class: string | null;
+  code: string | null;
+  guests: boolean;
+  people: number;
+  blank: boolean;
+  terms: string[];
+  board: string | null;
+  block: PublicBlock;
+  items: number;
+  finished: number;
+  item: (Pick<PupilItem, 'id' | 'kind' | 'marks' | 'role' | 'round' | 'shown' | 'explained' | 'body'> & { submitted: number; number: number; choices: Record<string, number> | null }) | null;
+  responses: { label: string; response: any; item: { id: string; kind: ItemKind; marks: number; body: any } }[];
+};
+export type Variant = { id: string; prompt: string; difficulty: number; variant: string | null; family: boolean; seen: boolean; used: boolean; kind?: string; marks?: number };
+export const VARIANTS: Record<string, string> = {
+  original: 'Original question', wording: 'Alternative wording', scenario: 'Different scenario', easier: 'Easier version',
+  harder: 'Harder version', misconception: 'Misconception version', application: 'Application question',
+};
