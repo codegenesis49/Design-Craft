@@ -1,8 +1,9 @@
 // What a lesson is made of, and the pure rules around it: timings, planning
 // and turning a teacher's question into the question bank's shape.
 import type { QuestionRow } from '../examprep/content/map';
+import { copyCanvas, type Canvas } from './canvas/doc';
 
-export type LessonKind = 'lesson' | 'starter' | 'template';
+export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide';
 export type Stage = { title: string; text: string; seconds: number };
 export type Timer = {
   stages: Stage[];
@@ -38,7 +39,14 @@ export type Content = {
   criteria?: string[];
   links?: { title: string; url?: string; path?: string }[];
   slide?: { resource: string; index: number; path: string; width: number; height: number };
+  /** An editable slide. */
+  canvas?: Canvas;
+  /** The file and slide it came from, so the original can be found again. */
+  from?: { resource: string; index: number };
+  cards?: { front: string; back: string }[];
 };
+/** A question on a slide that the class answers on whiteboards. */
+export type Ask = { q: string; a: string; st?: number };
 export type Settings = {
   /** teacher: only when released. on_submit: straight away. at_end: when the activity closes. */
   answers?: 'teacher' | 'on_submit' | 'at_end';
@@ -48,6 +56,20 @@ export type Settings = {
   autostart?: boolean;
   support?: 'none' | 'full';
   show?: 'all' | 'projector' | 'teacher';
+  /** Left out when the lesson is taught. */
+  hidden?: boolean;
+  /** Pupils get the tasks when the teacher launches them, not on arrival. */
+  hold?: boolean;
+  /** Moves on by itself when the time is up. */
+  advance?: boolean;
+  /** Starts a named section of the lesson here. */
+  section?: string;
+};
+export type Notes = {
+  teacher?: string; model?: string; vocab?: string; ask?: string; expect?: string; misconceptions?: string; next?: string; marking?: string; adapt?: string; extend?: string;
+  asks?: Ask[];
+  /** The words on a slide kept as a picture. */
+  words?: string;
 };
 export type Block = {
   id: string;
@@ -58,7 +80,7 @@ export type Block = {
   content: Content;
   tasks: Task[];
   /** Only the teacher sees these. */
-  notes: { teacher?: string; model?: string };
+  notes: Notes;
   settings: Settings;
 };
 
@@ -84,9 +106,9 @@ export function newBlock(type: string, label: string, minutes: number): Block {
     settings: type === 'do_now' ? { autostart: true } : type === 'workbook' ? { support: 'full' } : {},
   };
 }
-export const cloneBlock = (b: Block): Block => ({ ...structuredClone(b), id: crypto.randomUUID() });
+export const cloneBlock = (b: Block): Block => ({ ...structuredClone(b), id: crypto.randomUUID(), ...(b.content.canvas ? { content: { ...structuredClone(b.content), canvas: copyCanvas(b.content.canvas) } } : {}) });
 
-export const totalMinutes = (list: Pick<Block, 'minutes'>[]) => Math.round(list.reduce((s, b) => s + Number(b.minutes || 0), 0) * 10) / 10;
+export const totalMinutes = (list: (Pick<Block, 'minutes'> & { settings?: Settings })[]) => Math.round(list.reduce((s, b) => s + (b.settings?.hidden ? 0 : Number(b.minutes || 0)), 0) * 10) / 10;
 export const mins = (n: number) => `${Math.round(n * 10) / 10} min`;
 
 export function move<T>(list: T[], from: number, to: number): T[] {

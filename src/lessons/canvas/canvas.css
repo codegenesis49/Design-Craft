@@ -1,0 +1,28 @@
+/* A slide keeps its own look: none of the page's text rules reach inside. */
+.sv { position: relative; overflow: hidden; width: 100%; background: #fff; }
+.sv-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; line-height: 1.2; letter-spacing: normal; text-align: left; font-weight: 400; }
+.sv-page :is(p, div, span, i, em, a, code, pre) { letter-spacing: normal; word-spacing: normal; }
+.sv-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sv-obj { position: absolute; display: block; text-decoration: none; }
+.sv-fill { position: absolute; inset: 0; box-sizing: border-box; overflow: visible; width: auto; height: auto; }
+svg.sv-fill { width: 100%; height: 100%; }
+.sv-line { overflow: visible; }
+.sv-text { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow-wrap: break-word; }
+.sv-p { position: relative; flex: none; min-width: 0; }
+.sv-p[data-bu]::before { content: attr(data-bu); position: absolute; left: var(--bu-x, 0); color: var(--bu-c); white-space: pre; }
+.sv-img { position: absolute; inset: 0; overflow: hidden; display: block; }
+.sv-img img { position: absolute; max-width: none; }
+.sv-table { display: grid; width: 100%; }
+.sv-row { display: contents; }
+.sv-row > div { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; margin: 0 -1px -1px 0; overflow-wrap: break-word; white-space: pre-wrap; }
+.sv-code { position: absolute; inset: 0; margin: 0; padding: 16px 20px; box-sizing: border-box; overflow: hidden; border-radius: 10px; background: #f4f6fa; color: #16202e; border: 1px solid #ccd5e2; font-family: Consolas, Menlo, "Courier New", monospace; line-height: 1.4; white-space: pre-wrap; }
+.sv-code code { font: inherit; background: none; color: inherit; padding: 0; }
+.sv-code.dark { background: #101826; color: #e8eef8; border-color: #101826; }
+.sv-math { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.sv-math math { font-size: 1em; }
+.sv-art { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; }
+.sv-art svg { width: 100%; height: 100%; }
+.sv-missing { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; border: 3px dashed #6b7280; background: #f3f4f6; color: #374151; font: 600 20px Inter, sans-serif; text-align: center; }
+.sv-head { position: absolute; left: 48px; top: 14px; font-size: 17px; }
+.sv-foot { position: absolute; left: 48px; right: 48px; bottom: 14px; display: flex; justify-content: space-between; font-size: 17px; }
+.sv-logo { position: absolute; right: 32px; top: 18px; height: 52px; max-width: 220px; object-fit: contain; }
