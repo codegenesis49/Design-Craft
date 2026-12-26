@@ -264,7 +264,7 @@ function signTexture(text: string, colour: string) {
   });
 }
 
-type Runner = { rig: Rig; stride: number };
+type Runner = { rig: Rig; stride: number; cheering?: number };
 const COINS = 110;
 const SLOT = 9;
 const SLOTS = 22;
@@ -459,9 +459,9 @@ export function createWorld(canvas: HTMLCanvasElement, looks: { me: Look; rivals
 
   // ---- Runners
   const cast = (look: Look): Runner => {
-    const rig = buildCharacter(look);
+    const rig = buildCharacter(look, look !== looks.me);
     rig.pose(0, { mood: 'idle', enter: false, still: true });
-    rig.root.scale.setScalar(0.86);
+    rig.root.scale.setScalar(rig.human ? 1 : 0.86);
     scene.add(rig.root);
     return { rig, stride: Math.random() * 6 };
   };
@@ -477,8 +477,23 @@ export function createWorld(canvas: HTMLCanvasElement, looks: { me: Look; rivals
     r.stride += o.dt * (5 + o.speed * 0.72) * moving;
     const swing = Math.sin(r.stride);
     const air = o.y > 0.05;
-    r.rig.root.position.set(o.x, shadowY, o.z);
     const slide = o.slide;
+    if (r.rig.human) {
+      // People have recorded movements. One stride is one turn of `stride`.
+      const mood = o.cheer ? 'cheer' : slide > 0.3 ? 'sit' : moving > 0.15 || air ? 'run' : 'idle';
+      if (o.cheer && !r.cheering) r.cheering = o.clock;
+      if (!o.cheer) r.cheering = 0;
+      const t = mood === 'cheer' ? o.clock - r.cheering! : mood === 'run' ? (air ? 0.25 : (r.stride / (Math.PI * 2)) * 0.667) : o.clock;
+      r.rig.pose(t, { mood, enter: false, still: false });
+      r.rig.root.position.set(o.x, shadowY, o.z);
+      // A slide is feet first, leaning well back.
+      root.position.set(0, o.y - slide * 0.04, -slide * 0.3);
+      root.rotation.set(o.cheer ? 0 : slide * 1.1 - 0.08 * moving * (1 - slide), 0, -o.bank);
+      pivot.rotation.set(0, Math.PI, 0);
+      shadow.scale.setScalar(Math.max(0.3, 0.7 - o.y * 0.2));
+      return;
+    }
+    r.rig.root.position.set(o.x, shadowY, o.z);
     const hop = o.cheer ? Math.abs(Math.sin(o.clock * 6)) * 0.7 : air ? 0 : Math.abs(Math.cos(r.stride)) * 0.17 * moving;
     root.position.set(0, (o.y + hop) / 0.86, 0);
     root.scale.set(1 + slide * 0.12, 1 - slide * 0.48, 1 + slide * 0.12);

@@ -3,11 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../celebrate/motion';
 import { PlayerName } from './Character';
 import type { GiftKind } from './gifts';
-import type { Look } from './look';
+import { isPerson, type Look } from './look';
 
 const load = () => import('./gifts3d');
-/** Fetches the 3D part early, so a celebration starts on time. */
-export const preloadGifts = () => void load().catch(() => undefined);
+/** Fetches the 3D part and its star early, so a celebration starts on time. */
+export const preloadGifts = (look?: Look) =>
+  void load()
+    .then((): unknown => (look && isPerson(look) ? import('./humans').then(({ fetchHuman }) => fetchHuman(look)) : undefined))
+    .catch(() => undefined);
 
 /**
  * A full-screen 3D celebration that plays once over the page. It never takes
@@ -44,9 +47,10 @@ export default function Gift({
       load()
         .then(({ playGift }) => {
           if (gone || !box.current) return;
-          stop = playGift(box.current, kind, star.current, () => setPhase('over'));
-          setPhase('playing');
-          started.current?.();
+          stop = playGift(box.current, kind, star.current, () => setPhase('over'), () => {
+            setPhase('playing');
+            started.current?.();
+          });
         })
         // No 3D on this computer: the message on the page is enough.
         .catch(() => !gone && setPhase('over'));

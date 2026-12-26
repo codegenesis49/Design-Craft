@@ -8,7 +8,7 @@ import '@fontsource/orbitron/latin-800.css';
 import '@fontsource/permanent-marker/latin-400.css';
 import { useReducedMotion } from '../celebrate/motion';
 import { Critter } from './Critter';
-import { FONTS, fontOf, type Look } from './look';
+import { FONTS, PEOPLE, fontOf, isPerson, personOf, type Look } from './look';
 import type { Acting, Mood } from './characters3d';
 
 const load = () => import('./troupe');
@@ -44,6 +44,9 @@ export function Character({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [flat, setFlat] = useState(false);
+  // People take a moment to fetch. Their photo stands in until then.
+  const [here, setHere] = useState(false);
+  const face = isPerson(look) ? `/people/${PEOPLE[personOf(look)].id}/face.webp` : null;
   const reduced = useReducedMotion();
   const calm = still || reduced;
   const acting: Acting = { mood, enter: enter && !calm, still: calm, gaze, heat };
@@ -54,6 +57,7 @@ export function Character({
   const { c, h, a, m } = look;
   useEffect(() => {
     let gone = false;
+    setHere(false);
     load()
       .then(({ join }) => {
         if (gone || !canvas.current) return;
@@ -61,7 +65,7 @@ export function Character({
           ...latest.current,
           // A changed hat should not drop in from the sky again.
           enter: latest.current.enter && !arrived.current,
-        });
+        }, (ok) => !gone && (ok ? setHere(true) : setFlat(true)));
         arrived.current = true;
       })
       // No 3D on this computer: the drawn character stands in.
@@ -77,7 +81,8 @@ export function Character({
   }, [mood, calm, heat, gaze?.[0], gaze?.[1]]);
   return (
     <span className={'character ' + className} style={{ width: size, height: size }} aria-hidden="true">
-      {flat ? <Critter name={`${c} ${h}`} size={size} /> : <canvas ref={canvas} />}
+      {face && (flat || !here) && <img src={face} alt="" />}
+      {!flat ? <canvas ref={canvas} /> : !face && <Critter name={`${c} ${h}`} size={size} />}
     </span>
   );
 }

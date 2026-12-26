@@ -1,10 +1,11 @@
 // The game characters, modelled in code: rounded toy shapes, a face, arms and
-// feet, and an optional hat. No model or texture files. People are built in
-// people3d.ts; this file gives everyone a face, a hat and their acting.
-import { CircleGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, type Material, type Object3D } from 'three';
+// feet, and an optional hat. No model or texture files. People are realistic
+// models instead, in humans.ts.
+import { CircleGeometry, CylinderGeometry, Group, Mesh, type Material, type Object3D } from 'three';
 import { flames } from './flames3d';
 import { INK, Kit, flat, ink, mix, paint, shape, white } from './kit3d';
-import { person } from './people3d';
+import { buildHuman } from './humans';
+import { addExtra } from './outfit3d';
 import { COLOURS, isPerson, type Look } from './look';
 
 export type Plan = {
@@ -16,16 +17,6 @@ export type Plan = {
   ears: { x: number; y: number };
   arms?: { x: number; y: number; z?: number } | null;
   feet?: { x: number; z: number; colour?: string } | null;
-  /** Holds the face and hat, when they are not on the body. */
-  head?: Group;
-  /** Turns and nods the head. */
-  neck?: Group;
-  mouth?: { y: number; z: number };
-  /** Colour of eyebrows that always show. Others only frown when they mean it. */
-  brows?: string;
-  hands?: string;
-  /** Head coverings take the place of a hat. */
-  covered?: boolean;
 };
 
 export type Paints = { main: Material; dark: Material; light: Material; hex: string };
@@ -288,79 +279,6 @@ const BUILD: Builder[] = [
   },
 ];
 
-function addExtra(k: Kit, a: number, plan: Plan, main: string) {
-  const { y, r, z = 0 } = plan.top;
-  const gold = paint('#ffcb2e', 0.22, 0.25);
-  // Hats sit a little into the head, so no gap shows on a round one.
-  const base = y - 0.12;
-  const contrast = main === COLOURS[0].hex ? '#3b8cff' : '#f0424f';
-  // Glasses and headphones go with anything; hats do not go over a hijab.
-  if (plan.covered && ![4, 6, 10].includes(a)) return;
-  switch (a) {
-    case 1: // Cap
-      k.put(shape('dome', () => new SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2)), paint(contrast), [0, base - 0.06, z], [r + 0.16, 0.46, r + 0.16]);
-      k.ball(paint(mix(contrast, '#000000', 0.25)), [0, base - 0.02, z + r + 0.24], [0.4, 0.055, 0.36]);
-      k.ball(white(), [0, base + 0.4, z], [0.07, 0.05, 0.07]);
-      break;
-    case 2: // Crown
-      k.tube(gold, [0, base + 0.12, z], r + 0.02, r - 0.04, 0.24);
-      for (let i = 0; i < 7; i++) {
-        const t = (i / 7) * Math.PI * 2 + Math.PI / 2;
-        k.cone(gold, [Math.cos(t) * r * 0.9, base + 0.36, z + Math.sin(t) * r * 0.9], 0.12, 0.3, undefined, 4);
-        k.ball(paint(['#f0424f', '#3b8cff', '#45c45a'][i % 3], 0.2, 0.3), [Math.cos(t) * r, base + 0.13, z + Math.sin(t) * r], [0.06, 0.06, 0.06]);
-      }
-      break;
-    case 3: // Party hat
-      k.cone(paint('#8a5cff'), [0, base + 0.42, z], r * 0.86, 0.96);
-      for (let i = 0; i < 3; i++) k.ring(paint('#ffd43b'), [0, base + 0.16 + i * 0.24, z], r * (0.72 - i * 0.215), 0.035, undefined, [Math.PI / 2, 0, 0]);
-      k.ball(paint('#ff6fb5'), [0, base + 0.92, z], [0.13, 0.13, 0.13]);
-      break;
-    case 4: { // Headphones
-      const { x, y: ey } = plan.ears;
-      const h = y - ey + 0.1;
-      k.put(shape('band-half', () => new TorusGeometry(1, 0.075, 10, 30, Math.PI)), paint(INK, 0.3, 0), [0, ey, 0], [x + 0.06, h, 1]);
-      for (const s of [-1, 1]) {
-        k.tube(paint(contrast), [s * (x + 0.05), ey, 0.02], 0.28, 0.28, 0.2, [0, 0, Math.PI / 2]);
-        k.tube(paint(INK, 0.3, 0), [s * (x - 0.05), ey, 0.02], 0.23, 0.23, 0.16, [0, 0, Math.PI / 2]);
-      }
-      break;
-    }
-    case 5: // Wizard hat
-      k.tube(paint('#4338ca'), [0, base + 0.05, z], r + 0.4, r + 0.44, 0.07);
-      k.cone(paint('#4f46e5'), [0, base + 0.5, z], r + 0.02, 0.94);
-      k.cone(paint('#4f46e5'), [0.1, base + 0.98, z], 0.12, 0.36, [0, 0, -0.8]);
-      for (const [x, dy, dz] of [[-0.16, 0.34, 0.3], [0.16, 0.5, 0.19], [0, 0.18, 0.44]])
-        k.ball(paint('#ffe14d', 0.3, 0.6), [x, base + dy, z + dz], [0.06, 0.06, 0.04]);
-      break;
-    case 6: { // Sunglasses
-      const f = plan.face;
-      const w = Math.max(f.gap, 0.27);
-      for (const s of [-1, 1]) k.box(paint('#14122a', 0.08, 0), [s * w, f.y, f.z + 0.15], [0.5, 0.34, 0.09], 0.044, [0, s * 0.18, 0]);
-      k.box(paint('#14122a', 0.08, 0), [0, f.y + 0.09, f.z + 0.16], [0.24, 0.07, 0.07], 0.03);
-      for (const s of [-1, 1]) k.box(flat('#ffffff', 0.55), [s * w - 0.1, f.y + 0.06, f.z + 0.203], [0.07, 0.16, 0.012], 0, [0, s * 0.18, -0.5]);
-      break;
-    }
-    case 7: // Bow
-      for (const s of [-1, 1]) k.cone(paint('#ff4f9a'), [s * 0.2, base + 0.12, z + 0.2], 0.2, 0.36, [0, 0, s * (Math.PI / 2)], 16, [0.2, 0.36, 0.12]);
-      k.ball(paint('#d92f7c'), [0, base + 0.12, z + 0.24], [0.1, 0.1, 0.1]);
-      break;
-    case 8: // Top hat
-      k.tube(paint('#2b2743', 0.3, 0), [0, base + 0.06, z], r + 0.28, r + 0.28, 0.07);
-      k.tube(paint('#2b2743', 0.3, 0), [0, base + 0.42, z], r + 0.02, r - 0.06, 0.7);
-      k.tube(paint(contrast), [0, base + 0.18, z], r - 0.015, r - 0.03, 0.16);
-      break;
-    case 10: { // Glasses
-      const f = plan.face;
-      const w = Math.max(f.gap, 0.24);
-      for (const s of [-1, 1]) k.ring(ink(), [s * w, f.y, f.z + 0.13], 0.2, 0.028, undefined, [0, s * 0.18, 0]);
-      k.box(ink(), [0, f.y + 0.03, f.z + 0.16], [0.12, 0.05, 0.05], 0.02);
-      break;
-    }
-    case 9: // Halo
-      k.ring(paint('#ffe877', 0.2, 0.9), [0, base + 0.5, z], 0.4, 0.065, undefined, [Math.PI / 2 - 0.25, 0, 0]);
-  }
-}
-
 export type Mood =
   | 'idle'
   | 'dance'
@@ -374,7 +292,9 @@ export type Mood =
   /** The jump for a right answer, then the pupil's own move. */
   | 'cheer'
   /** Running on the spot, for games that move the character themselves. */
-  | 'run';
+  | 'run'
+  /** Sitting, for riding things. */
+  | 'sit';
 
 export type Acting = {
   mood: Mood;
@@ -385,6 +305,8 @@ export type Acting = {
   gaze?: [number, number] | null;
   /** Flames round the feet: 1 orange, 2 blue, 3 cosmic. */
   heat?: number;
+  /** Seen from the waist up, so the fire has to burn higher. */
+  close?: boolean;
 };
 
 export type Rig = {
@@ -398,9 +320,13 @@ export type Rig = {
     feet: Object3D[];
     eyes: Group[];
     shadow: Object3D;
-    /** People only: turns at the neck. */
-    head?: Group;
+    /** A person's head, once they have been fetched. */
+    head?: Object3D;
   };
+  /** People move like people: their arms and feet are not in `limbs`. */
+  human?: boolean;
+  /** People are fetched. Until this settles there is nothing to see. */
+  ready?: Promise<void>;
 };
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -408,7 +334,8 @@ const ease = (k: number) => k * k * (3 - 2 * k);
 const { sin, cos, abs, PI, floor } = Math;
 
 /** Builds one character. `pose(t)` sets it for `t` seconds after it appeared. */
-export function buildCharacter(look: Look): Rig {
+export function buildCharacter(look: Look, small = false): Rig {
+  if (isPerson(look)) return buildHuman(look, small);
   const hex = COLOURS[look.h].hex;
   const paints: Paints = {
     hex,
@@ -424,9 +351,8 @@ export function buildCharacter(look: Look): Rig {
   root.add(pivot);
   pivot.add(body);
   const k = new Kit(body);
-  const plan = isPerson(look) ? person(k, paints, look) : BUILD[look.c](k, paints);
-  const head = plan.head ?? body;
-  addExtra(new Kit(head), look.a, plan, hex);
+  const plan = BUILD[look.c](k, paints);
+  addExtra(new Kit(body), look.a, plan, hex);
 
   // ---- Face
   const { face } = plan;
@@ -438,7 +364,7 @@ export function buildCharacter(look: Look): Rig {
     const eye = new Group();
     eye.position.set(s * face.gap, face.y, face.z);
     eye.rotation.y = s * face.gap * 0.7;
-    head.add(eye);
+    body.add(eye);
     const e = new Kit(eye);
     if (face.look === 'glow') e.ball(paint('#6df7e0', 0.3, 1), [0, 0, 0.01], [0.13, 0.18, 0.04]);
     else {
@@ -453,8 +379,8 @@ export function buildCharacter(look: Look): Rig {
     eyes.push(eye);
   }
   // Frogs keep their eyes on top, so the mouth sits well below them.
-  const my = plan.mouth ? plan.mouth.y : look.c === 3 ? 1.12 : look.c === 11 ? 1.02 : look.c === 10 ? 0.96 : look.c === 14 ? 1.31 : face.y - (face.look === 'one' ? 0.46 : 0.32);
-  const mz = plan.mouth ? plan.mouth.z : look.c === 3 ? 0.76 : look.c === 2 ? 0.8 : look.c === 6 ? 0.98 : look.c === 7 ? 0.84 : look.c === 10 ? 0.87 : look.c === 14 ? 0.9 : face.z + 0.05;
+  const my = look.c === 3 ? 1.12 : look.c === 11 ? 1.02 : look.c === 10 ? 0.96 : look.c === 14 ? 1.31 : face.y - (face.look === 'one' ? 0.46 : 0.32);
+  const mz = look.c === 3 ? 0.76 : look.c === 2 ? 0.8 : look.c === 6 ? 0.98 : look.c === 7 ? 0.84 : look.c === 10 ? 0.87 : look.c === 14 ? 0.9 : face.z + 0.05;
   const lip = face.look === 'glow' ? paint('#6df7e0', 0.3, 1) : ink();
   const happy = new Group();
   const glad = new Group();
@@ -467,14 +393,14 @@ export function buildCharacter(look: Look): Rig {
   new Kit(upset).ring(lip, [0, my - 0.1, mz], 0.12, 0.032, PI);
   new Kit(oh).ball(lip, [0, my, mz], [0.075, 0.085, 0.05]);
   // Beaks and long noses already say enough.
-  if (look.c !== 4 && look.c !== 2) head.add(happy, glad, upset, oh);
+  if (look.c !== 4 && look.c !== 2) body.add(happy, glad, upset, oh);
 
   // ---- Eyebrows and a drop of sweat, for acting
   const brows = face.look === 'glow' ? [] : (face.look === 'one' ? [0] : [-1, 1]).map((s) => {
-    const brow = new Kit(head).pill(plan.brows ? paint(plan.brows) : ink(), [s * face.gap * 1.05, 0, face.z + (plan.brows ? 0.05 : 0.1)], 0.032, 0.17, [0, 0, PI / 2]);
+    const brow = new Kit(body).pill(ink(), [s * face.gap * 1.05, 0, face.z + 0.1], 0.032, 0.17, [0, 0, PI / 2]);
     return { brow, s };
   });
-  const sweat = new Kit(head).ball(paint('#7fd4ff', 0.15, 0.4), [face.gap + 0.32, face.y, face.z], [0.07, 0.11, 0.07]);
+  const sweat = new Kit(body).ball(paint('#7fd4ff', 0.15, 0.4), [face.gap + 0.32, face.y, face.z], [0.07, 0.11, 0.07]);
 
   // ---- Arms and feet
   const arms = plan.arms
@@ -482,7 +408,6 @@ export function buildCharacter(look: Look): Rig {
         const arm = new Group();
         arm.position.set(s * plan.arms!.x, plan.arms!.y, plan.arms!.z ?? 0.1);
         new Kit(arm).pill(look.c === 13 || look.c === 14 ? ink() : paints.main, [0, -0.2, 0], look.c === 13 || look.c === 14 ? 0.07 : 0.13, 0.26);
-        if (plan.hands) new Kit(arm).ball(paint(plan.hands), [0, -0.42, 0.01], [0.125, 0.135, 0.125]);
         if (look.c === 13 || look.c === 14) new Kit(arm).ball(white(), [0, -0.42, 0], [0.14, 0.14, 0.14]);
         body.add(arm);
         return { arm, s, z: arm.position.z };
@@ -599,6 +524,8 @@ export function buildCharacter(look: Look): Rig {
         const s = sin(t * 13);
         return [{ y: abs(cos(t * 13)) * 0.14, stride: s, left: 0.25, right: 0.25, leftUp: s * 1.1, rightUp: -s * 1.1, lean: s * 0.04, flip: 0.12 }, 'happy'];
       }
+      case 'sit':
+        return [{ left: 0.9, right: 2.5 + sin(t * 13) * 0.4 }, 'glad'];
       case 'sad': {
         // Down for a moment, a breath, then up again and ready to go.
         const up = ease(clamp((t - 2.3) / 0.5));
@@ -637,6 +564,7 @@ export function buildCharacter(look: Look): Rig {
     hope: [{ left: -0.55, right: -0.55, leftUp: 1.75, rightUp: 1.75, gx: 0.4, gy: 0.7, worry: 0.2 }, 'happy'],
     sad: [{ squash: 0.08, nod: 0.25, left: 0.06, right: 0.06, gy: -0.6, worry: 0.5, wide: 0.75 }, 'upset'],
     run: [{ stride: 1, leftUp: 1, rightUp: -1 }, 'happy'],
+    sit: [{ left: 2.5, right: 2.5 }, 'glad'],
   };
   const KEYS = Object.keys(REST) as (keyof Pose)[];
   const TURN = PI * 2;
@@ -667,15 +595,12 @@ export function buildCharacter(look: Look): Rig {
 
     root.position.set(p.x, p.y, 0);
     root.scale.set(1 + p.squash * 0.6, 1 - p.squash, 1 + p.squash * 0.6).multiplyScalar(Math.max(0.001, 1 - p.away));
-    if (plan.neck) {
-      pivot.rotation.set(p.flip, p.turn + gx * 0.12, p.lean);
-      plan.neck.rotation.set(p.nod - gy * 0.2, gx * 0.32, p.tilt);
-    } else pivot.rotation.set(p.flip + p.nod * 0.5 - gy * 0.1, p.turn + gx * 0.3, p.lean + p.tilt * 0.5);
+    pivot.rotation.set(p.flip + p.nod * 0.5 - gy * 0.1, p.turn + gx * 0.3, p.lean + p.tilt * 0.5);
     const blink = !still && t % 3.1 > 2.97 ? 0.1 : 1;
     for (const e of eyes) e.scale.set(p.wide > 1 ? p.wide : 1, p.wide * blink, 1);
     for (const i of irises) i.position.set(gx * size * 0.3, gy * size * 0.32, 0);
     for (const { brow, s } of brows) {
-      brow.visible = !!plan.brows || p.worry > 0.1 || p.brow > 0.06;
+      brow.visible = p.worry > 0.1 || p.brow > 0.06;
       brow.position.y = face.y + size * 1.2 + 0.09 + p.brow;
       brow.rotation.z = PI / 2 - s * p.worry;
     }
@@ -691,7 +616,7 @@ export function buildCharacter(look: Look): Rig {
       const up = s < 0 ? p.leftUp : p.rightUp;
       arm.rotation.set(-up, 0, s * (s < 0 ? p.left : p.right));
       // Shoulders come forward, so a raised hand reaches past the tummy.
-      arm.position.z = z + clamp(up / 1.6) * (plan.head ? 0.16 : 0.5);
+      arm.position.z = z + clamp(up / 1.6) * 0.5;
     }
     feet.forEach((f, i) => {
       const s = i ? 1 : -1;
@@ -702,5 +627,5 @@ export function buildCharacter(look: Look): Rig {
     shadow.scale.setScalar(0.35 + clamp(1 - p.y / 2.6) * 0.55);
     fire(t, heat, still, mood === 'cheer');
   }
-  return { root: holder, pose, limbs: { root, pivot, arms, feet, eyes, shadow, head: plan.neck } };
+  return { root: holder, pose, limbs: { root, pivot, arms, feet, eyes, shadow } };
 }

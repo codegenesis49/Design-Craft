@@ -187,7 +187,7 @@ export function HostGame({
   const [music, toggleMusic] = useMusic();
   const runs = useRuns(client, id, data);
   useGameSound(data, seconds, sound, music);
-  useEffect(preloadGifts, []);
+  useEffect(() => preloadGifts(), []);
   // The winner's treasure is for a game that ends on this screen, not for one
   // that is opened again later.
   const watched = useRef(false);

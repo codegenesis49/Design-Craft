@@ -130,7 +130,7 @@ try {
   }
   // BlueFalcon builds a character; the teacher's screen receives it.
   // RedPanda builds a person, which the server stores as the same five numbers.
-  for (const pick of ['Afro', 'Skin tone 5', 'Black hair']) await btn(s2, pick).click();
+  for (const pick of ['Afro and hoodie']) await btn(s2, pick).click();
   await s2.waitForTimeout(900);
   await shot(s2, '01d-pupil-person');
   await btn(s2, 'Hat').click();
@@ -155,7 +155,7 @@ try {
   await btn(s1, 'Creatures').click();
   assert.equal(await btn(s1, 'Penguin').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
   const panda = (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'RedPanda').look;
-  assert.equal(panda.c, 16 + 2 * 6 + 4, 'the teacher gets the person');
+  assert.equal(panda.c, 16 + 5, 'the teacher gets the person');
   assert.equal(panda.a, 10);
   const bots = [];
   const names = ['PixelFox', 'ByteBear', 'NeonNewt', 'CodeCat', 'TurboToad'];
@@ -224,10 +224,14 @@ try {
     }
     if (i === 2) {
       // Three in a row: a rocket on the pupil's screen and on the big one.
-      await Promise.all([s1.locator('.gift[data-playing]').waitFor(), t.locator('.gift[data-playing]').waitFor()]);
-      await t.waitForTimeout(1300);
-      await shot(t, '07b-host-rocket');
-      await shot(s1, '07c-pupil-rocket');
+      // Each screen starts when its 3D part is ready, so each has its own picture.
+      await Promise.all(
+        [[t, '07b-host-rocket'], [s1, '07c-pupil-rocket']].map(async ([page, name]) => {
+          await page.locator('.gift[data-playing]').waitFor({ timeout: 20000 });
+          await page.waitForTimeout(1300);
+          await shot(page, name);
+        }),
+      );
       assert.equal(await calm.locator('.gift').count(), 0, 'no full-screen celebration with reduced motion');
       await s1.locator('.gift').waitFor({ state: 'detached' });
     }

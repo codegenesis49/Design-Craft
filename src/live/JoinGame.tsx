@@ -297,7 +297,10 @@ function Play({
   const seen = useRef('');
   const right = !!data?.answer?.correct;
   const [gift, setGift] = useState<{ kind: GiftKind; title: string } | null>(null);
-  useEffect(preloadGifts, []);
+  const playing = !!data && data.state !== 'lobby';
+  useEffect(() => {
+    if (playing) preloadGifts(look);
+  }, [playing, look]);
   const won =
     !!data?.score && data.leaderboard?.[0]?.nickname === data.nickname;
   useEffect(() => {

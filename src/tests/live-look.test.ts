@@ -1,13 +1,14 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CHARACTERS,
-  CLOTH,
   COLOURS,
   EXTRAS,
-  HAIR,
+  FONTS,
   MOVES,
-  SKINS,
-  STYLES,
+  OWN_CLOTHES,
+  PEOPLE,
+  PEOPLE_MOVES,
   asPerson,
   cleanLook,
   defaultLook,
@@ -36,11 +37,11 @@ describe('game PIN box', () => {
 describe('character looks', () => {
   const valid = (l: ReturnType<typeof randomLook>) =>
     [
-      [l.h, COLOURS],
       [l.a, EXTRAS],
       [l.m, MOVES],
     ].every(([n, list]) => (list as readonly unknown[])[n as number] !== undefined) &&
     [l.c, l.f].every((n) => Number.isInteger(n) && n >= 0 && n < 64) &&
+    (l.h < COLOURS.length || (isPerson(l) && l.h === OWN_CLOTHES)) &&
     CHARACTERS.length === 16;
 
   it('gives the same nickname the same character every time', () => {
@@ -65,26 +66,32 @@ describe('character looks', () => {
 describe('people', () => {
   const start = { c: 4, h: 3, a: 2, f: 5, m: 1 };
   it('fits every person into the numbers the server accepts', () => {
-    const seen = new Set<string>();
-    SKINS.forEach((_, skin) =>
-      STYLES.forEach((_, style) =>
-        HAIR.forEach((_, hair) => {
-          const look = asPerson(start, { skin, style, hair });
-          expect(isPerson(look)).toBe(true);
-          expect(personOf(look)).toEqual({ skin, style, hair });
-          expect(fontOf(look)).toBe(5);
-          for (const n of Object.values(look)) expect(n).toBeLessThanOrEqual(63);
-          expect(cleanLook(look, 'x')).toEqual(look);
-          seen.add(JSON.stringify(look));
-        }),
-      ),
-    );
-    expect(seen.size).toBe(6 * 8 * 8);
-    expect(CLOTH).toHaveLength(HAIR.length);
+    PEOPLE.forEach((_, n) => {
+      const look = asPerson(start, n);
+      expect(isPerson(look)).toBe(true);
+      expect(personOf(look)).toBe(n);
+      for (const v of Object.values(look)) expect(v).toBeLessThanOrEqual(63);
+      expect(cleanLook(look, 'x')).toEqual(look);
+    });
+    expect(PEOPLE_MOVES).toHaveLength(MOVES.length);
   });
-  it('keeps hair colour when the lettering changes', () => {
-    const look = withFont(asPerson(start, { hair: 6 }), 2);
-    expect([personOf(look).hair, fontOf(look)]).toEqual([6, 2]);
+  it('starts a person in their own clothes, and keeps a colour once picked', () => {
+    const look = asPerson(start, 3);
+    expect(look.h).toBe(OWN_CLOTHES);
+    expect(asPerson({ ...look, h: 5 }, 7).h).toBe(5);
+    // A creature has no clothes to go back to.
+    expect(cleanLook({ ...start, h: OWN_CLOTHES }, 'x').h).toBeLessThan(COLOURS.length);
+  });
+  it('keeps the person when the lettering changes', () => {
+    const look = withFont(asPerson(start, 6), FONTS.length - 1);
+    expect([personOf(look), fontOf(look)]).toEqual([6, FONTS.length - 1]);
+  });
+  it('has every file each person needs', () => {
+    for (const { id, hair } of PEOPLE)
+      for (const f of ['model.bin', 'face.webp', 'body.webp', 'body-n.webp', 'head.webp', 'head-n.webp', 'top.webp', ...(hair ? ['hair.webp'] : [])])
+        expect(existsSync(`public/people/${id}/${f}`), `${id}/${f}`).toBe(true);
+    expect(existsSync('public/people/moves.bin')).toBe(true);
+    expect(existsSync('public/people/LICENSE.txt')).toBe(true);
   });
 });
 

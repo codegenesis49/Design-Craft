@@ -271,32 +271,6 @@
   background: #ffd43b;
   color: #2a1a3d;
 }
-/* Skin and hair colours. */
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-  margin-bottom: 8px;
-}
-.swatches > span {
-  width: 42px;
-  color: var(--live-soft);
-  font-weight: 600;
-  text-align: left;
-}
-.live-student .swatches .pick {
-  min-height: 44px;
-  width: 44px;
-  padding: 0;
-  border-radius: 50%;
-}
-.swatches .pick i {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 40%);
-}
 .picks {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -305,6 +279,25 @@
 .picks[data-tab='Hat'],
 .picks[data-tab='Colour'] {
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+}
+.picks[data-tab='People'] {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  max-height: 330px;
+  padding: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.live-student .picks[data-tab='People'] .pick {
+  padding: 0;
+  background: linear-gradient(#7d6bf0, #3a2f92);
+}
+.live-student .picks[data-tab='People'] .pick[aria-pressed='true'] {
+  background: linear-gradient(#ffe27a, #ff9f1a);
+}
+.picks[data-tab='People'] img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
 }
 .picks[data-tab='Name'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -361,13 +354,6 @@
   .live-student .picker-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .swatches > span {
-    display: none;
-  }
-  .live-student .swatches .pick {
-    width: 36px;
-    min-height: 38px;
   }
   .live-student .picker-tabs button {
     flex-basis: auto;
@@ -1155,6 +1141,14 @@ tr.invalid td {
   height: 180%;
   mask: linear-gradient(transparent, #000 7%);
   pointer-events: none;
+}
+/* The photo of a person who is still being fetched. */
+.character img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .player-name {
   line-height: 1.35;

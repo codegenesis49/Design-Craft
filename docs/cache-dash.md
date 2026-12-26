@@ -18,7 +18,8 @@ artwork; everything is modelled in code.
 
 Characters are the ITCraft Live ones (`buildCharacter`, `Picker`) and the choice
 is shared with ITCraft Live. `buildCharacter` returns `limbs` so the game can
-move arms and feet.
+move a creature's arms and feet. People run, sit and cheer with their own
+recorded movements (`rig.pose`).
 
 Reading never costs places: everyone jogs while a question is on screen, time is
 set from the length of the wording, it can be switched off, and "Read aloud"

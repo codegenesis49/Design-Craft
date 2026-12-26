@@ -75,12 +75,16 @@ CHROME=/usr/bin/google-chrome node scripts/review/project.cjs [--canteen]
   so nothing a pupil types or uploads reaches the big screen. The last look is
   kept on the device. `characters3d.ts` holds the models and moves;
   `troupe.ts` draws every character on a page with one 3D context.
-- Pupils can also build a person (`people3d.ts`): 6 skin tones, 8 hair and head
-  covering styles, 8 hair or cloth colours. The server accepts five whole
-  numbers from 0 to 63 and does not know what they mean, so people use the
-  character numbers from 16 up and hair colour shares a number with the
-  lettering (`asPerson`, `personOf`, `fontOf`). No migration was needed.
-- Characters act (`pose` in `characters3d.ts`): think, look at the answer under
+- Pupils can also be one of 24 realistic people (`humans.ts`, files in
+  `public/people`, how they were made in `scripts/avatars/README.md`). They come
+  from the Microsoft Rocketbox library (MIT licence, kept beside the files).
+  Pupils pick a person, a colour for the top or the person's own clothes, a hat,
+  a move and lettering. The server accepts five whole numbers from 0 to 63 and
+  does not know what they mean, so people use the character numbers from 16 up
+  (`asPerson`, `personOf`). No migration was needed. Only the people on screen
+  are fetched, and a photo (`face.webp`) stands in until each one is ready or
+  where 3D is not available.
+- Characters act (`pose` in `characters3d.ts` and `humans.ts`): think, look at the answer under
   the pointer, worry when five seconds are left, hope, cheer, and be sad for a
   moment before picking themselves up. `run` is there for other games.
 - Streaks light a fire round the character (`flames3d.ts`): orange from 2, blue
