@@ -83,6 +83,11 @@ export const keyOf = (s: Section) => s.id ?? slug(s.heading);
 /** A section by its ID or its heading. */
 export const findSection = (list: Section[], name: string) =>
   list.find((s) => s.id === name) ?? list.find((s) => s.heading.toLowerCase() === name.toLowerCase());
+/** Text with **strong words** written the short way. */
+export const plain = (text: string) => text.replace(/\*\*([^*]+)\*\*/g, '$1');
+function Say({ children }: { children: string }) {
+  return <>{children.split(/\*\*([^*]+)\*\*/).map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t))}</>;
+}
 /** The words in a section, for finding the right one. */
 export function wordsOf(s: Section, terms: LessonTerm[] = []): string {
   const said = (id: string) => {
@@ -102,14 +107,14 @@ export function wordsOf(s: Section, terms: LessonTerm[] = []): string {
       default: return '';
     }
   };
-  return [s.text, s.table?.rows.flat().join('. ') ?? '', ...(s.blocks ?? []).map(block)].filter(Boolean).join(' ');
+  return plain([s.text, s.table?.rows.flat().join('. ') ?? '', ...(s.blocks ?? []).map(block)].filter(Boolean).join(' '));
 }
 
 function Words({ text }: { text: string }) {
   return (
     <>
       {text.split(/\n{2,}/).filter(Boolean).map((p, i) =>
-        p.startsWith('- ') ? <ul key={i}>{p.split('\n').map((l) => <li key={l}>{l.replace(/^- /, '')}</li>)}</ul> : <p key={i}>{p}</p>)}
+        p.startsWith('- ') ? <ul key={i}>{p.split('\n').map((l) => <li key={l}><Say>{l.replace(/^- /, '')}</Say></li>)}</ul> : <p key={i}><Say>{p}</Say></p>)}
     </>
   );
 }
@@ -124,8 +129,8 @@ function Table({ table: t }: { table: Rows }) {
         <thead role="rowgroup"><tr role="row">{t.head.map((h) => <th key={h} scope="col" role="columnheader">{h}</th>)}</tr></thead>
         <tbody role="rowgroup">{t.rows.map((r, i) => (
           <tr key={i} role="row">{r.map((c, n) => n === 0
-            ? <th key={n} scope="row" role="rowheader">{say(c)}</th>
-            : <td key={n} role="cell" data-label={t.head[n]}>{say(c)}</td>)}</tr>
+            ? <th key={n} scope="row" role="rowheader"><Say>{say(c)}</Say></th>
+            : <td key={n} role="cell" data-label={t.head[n]}><Say>{say(c)}</Say></td>)}</tr>
         ))}</tbody>
       </table>
     </div>
@@ -178,7 +183,7 @@ function BlockView({ block: b, level, here }: { block: Block; level: number; her
                 <dt>{t.term}</dt>
                 <dd>{t.definition}</dd>
                 {t.example && <dd><b>Example:</b> {t.example}</dd>}
-                {i.why && <dd><b>Why it matters:</b> {i.why}</dd>}
+                {i.why && <dd><b>Why it matters:</b> <Say>{i.why}</Say></dd>}
               </div>
             );
           })}
@@ -189,7 +194,7 @@ function BlockView({ block: b, level, here }: { block: Block; level: number; her
       return (
         <>
           <Drawn name={b.name} />
-          {!!b.notes?.length && <dl className="ls-notes">{b.notes.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+          {!!b.notes?.length && <dl className="ls-notes">{b.notes.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Say>{v}</Say></dd></div>)}</dl>}
         </>
       );
     case 'table': case 'comparison_table': return <Table table={b} />;
@@ -208,7 +213,7 @@ function BlockView({ block: b, level, here }: { block: Block; level: number; her
     // Not beside a question: leaving would lose the reader's place.
     case 'practical_challenge': return question ? <Practical block={b} here={here} /> : null;
     case 'summary':
-      return <aside className="ls-sum"><H>Remember</H><ul>{b.points.map((p) => <li key={p}>{p}</li>)}</ul></aside>;
+      return <aside className="ls-sum"><H>Remember</H><ul>{b.points.map((p) => <li key={p}><Say>{p}</Say></li>)}</ul></aside>;
     default: return null;
   }
 }

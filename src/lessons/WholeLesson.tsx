@@ -1,6 +1,8 @@
 // A whole topic area read as one lesson, for example TA6: 6.1 and then 6.2.
 // Each specification point keeps its own page in the database; pages marked
 // `continuous` are shown together, in order, with one list of contents.
+// An area with more than two points would be too long to read in one go, so
+// only the points of one heading (3.2.1 to 3.2.4) are shown together.
 // A page whose sections are grouped (1.1: mind maps, flowcharts...) is several
 // lessons, shown one at a time.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -71,6 +73,12 @@ export function TopicLinks({ t, links = [], whole = false }: { t: Topic; links?:
 }
 
 type Place = { id: string; code: string; group?: string; section?: Section; title: string };
+const LONG = 2;
+const isLong = (t: Topic) => (t.area?.points.length ?? 0) > LONG;
+/** The heading a point belongs to: 3.2.4 is part of 3.2. */
+const stem = (code: string) => code.split('.').slice(0, 2).join('.');
+/** Changes when a different lesson opens, so it starts again at the top. */
+export const lessonKey = (t: Topic) => (isLong(t) ? stem(t.code) : t.topic);
 const placeId = (code: string, heading?: string) => 'read-' + slug(code + (heading ? ' ' + heading : ''));
 
 export function WholeLesson({ first, group = '', root, back, teacherPart }: { first: Topic; group?: string; root: string; back: ReactNode; teacherPart: (t: Topic) => ReactNode }) {
@@ -82,9 +90,10 @@ export function WholeLesson({ first, group = '', root, back, teacherPart }: { fi
   const [error, setError] = useState('');
   const [showing, setShowing] = useState<number>();
   const area = first.area;
+  const long = isLong(first);
   useEffect(() => {
     let live = true;
-    const rest = (area?.points ?? []).filter((p) => p.page && p.code !== first.code);
+    const rest = (area?.points ?? []).filter((p) => p.page && p.code !== first.code && (!long || stem(p.code) === stem(first.code)));
     Promise.all(rest.map((p) => curriculum<Topic | null>(client, first.unit, p.code))).then(
       (list) => live && setOthers(list.filter((t): t is Topic => !!t?.body?.continuous)),
       (e) => live && (setError(message(e)), setOthers([])),
@@ -92,7 +101,7 @@ export function WholeLesson({ first, group = '', root, back, teacherPart }: { fi
     return () => {
       live = false;
     };
-  }, [client, first, area]);
+  }, [client, first, area, long]);
   const parts = useMemo(() => [first, ...(others ?? [])].sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true })), [first, others]);
   const terms = useMemo(() => parts.flatMap((p) => p.terms ?? []), [parts]);
   const staff = !!first.guidance;
@@ -120,9 +129,10 @@ export function WholeLesson({ first, group = '', root, back, teacherPart }: { fi
     if (!at && now && arrived.current && arrived.current !== want + now) window.scrollTo?.({ top: 0 });
     if (!others || arrived.current === want + (now ?? '')) return;
     arrived.current = want + (now ?? '');
+    if (long && !at && first.code === parts[0].code) window.scrollTo?.({ top: 0 });
     if (at) goTo('read-' + slug(first.code) + '-' + at, false);
     else if (first.code !== parts[0].code) goTo(placeId(first.code), false);
-  }, [others, at, first, parts, goTo, now]);
+  }, [others, at, first, parts, goTo, now, long]);
 
   const question = useCallback((q: QuestionBlock) => (
     <LessonQuestion key={q.id} block={q} about={parts.map((p) => p.checks?.[q.id]).find(Boolean)} store={store} staff={staff} />
@@ -132,8 +142,12 @@ export function WholeLesson({ first, group = '', root, back, teacherPart }: { fi
   const placesIn = (p: Topic, list: Section[]) => list.filter((s) => s.nav !== false).map((s): Place => ({ id: placeId(p.code, keyOf(s)), code: p.code, section: s, title: s.heading }));
   const places: Place[] = groups.length
     ? groups.flatMap((g) => [{ id: g === now ? placeId(first.code) : 'group-' + slug(g), code: first.code, group: g, title: g }, ...(g === now ? placesIn(first, first.body!.sections.filter(inView)) : [])])
-    : parts.flatMap((p) => [{ id: placeId(p.code), code: p.code, title: `${p.code} ${p.title}` }, ...placesIn(p, p.body!.sections)]);
+    : (long ? area!.points.filter((p) => p.page) : parts).flatMap((x) => {
+      const p = parts.find((y) => y.code === x.code);
+      return [{ id: placeId(x.code), code: x.code, title: `${x.code} ${x.title}` }, ...(p ? placesIn(p, p.body!.sections) : [])];
+    });
   const pick = (p: Place) => {
+    if (!groups.length && !parts.some((x) => x.code === p.code)) return navigate(`${root}/${first.unit}/${p.code}`);
     if (p.group && p.group !== now) return navigate(path(p.group));
     goTo(p.id);
     // Kept in the address, so the place can be bookmarked or shared.
@@ -143,6 +157,8 @@ export function WholeLesson({ first, group = '', root, back, teacherPart }: { fi
   const links = parts.flatMap((p) => p.body!.links).filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i);
   const sections = parts.flatMap((p) => p.body!.sections).filter(inView);
   const next = now ? groups[groups.indexOf(now) + 1] : undefined;
+  const after = long && !now ? area!.points.find((p, i, all) => p.page && i > all.findIndex((x) => x.code === parts[parts.length - 1].code)) : undefined;
+  const title = now ?? (long && parts.length === 1 ? first.title : area?.title) ?? first.title;
 
   return (
     <LessonTerms.Provider value={terms}><LessonQuestions.Provider value={question}>
@@ -168,12 +184,13 @@ export function WholeLesson({ first, group = '', root, back, teacherPart }: { fi
               </div>
             ))}
             {next && <p className="no-print"><Link className="hw-btn" to={path(next)}>Next: {next} <ArrowRight size={16} aria-hidden="true" /></Link></p>}
+            {others && after && <p className="no-print"><Link className="hw-btn" to={`${root}/${first.unit}/${after.code}`}>Next: {after.code} {after.title} <ArrowRight size={16} aria-hidden="true" /></Link></p>}
             {!others && <p role="status">Opening the rest of the lesson…</p>}
           </article>
           <KeyWords words={parts.flatMap(keyWords)} />
         </div>
       </div>
-      {showing !== undefined && <ShowToClass sections={sections} title={now ?? area?.title ?? first.title} at={showing} onMove={setShowing} onClose={() => setShowing(undefined)} />}
+      {showing !== undefined && <ShowToClass sections={sections} title={title} at={showing} onMove={setShowing} onClose={() => setShowing(undefined)} />}
     </LessonQuestions.Provider></LessonTerms.Provider>
   );
 }

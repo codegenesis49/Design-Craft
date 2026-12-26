@@ -35,7 +35,8 @@ const first = await counts();
 assert.equal(await one(`select count(*)::int from qbank.questions where unit_id = 'j836-r050' and status = 'published'`), 386);
 assert.equal(await one(`select count(*)::int from qbank.questions where unit_id like 'j277%' and status = 'published'`), 96);
 const hci = (await db.query(`select spec_ref, count(*)::int n from qbank.questions where topic_id = 'r050-ta2' and status = 'published' group by 1 order by 1`)).rows;
-assert.deepEqual(hci.map((r) => r.n), [20, 20, 20, 20]);
+// Three were moved to Topic 5, where they belong.
+assert.deepEqual(hci.map((r) => r.n), [20, 20, 18, 19]);
 ok('386 R050 and 96 J277 questions; HCI has 20 in each of 2.1 to 2.4, 80 in total');
 
 const open = await catalogue(null);
@@ -112,31 +113,32 @@ const start = await adm('start');
 assert.equal(start.types.length, 10);
 const list = await adm('questions', { course: 'j836-r050' });
 assert.ok(list.some((q) => q.id === 'os-19' && q.problems === 1), 'questions with a missing model answer are flagged');
-const q = await adm('question', { id: 'gep1-3' });
+const q = await adm('question', { id: 'gep1-7' });
 assert.equal(q.version, 1);
 const { problems: _p, updated_at: _u, ...edit } = q;
 const saved = await adm('save_question', { question: { ...edit, prompt: 'Reworded?' }, expected: 1, note: 'Clearer' });
 assert.deepEqual([saved.version, saved.status, saved.prompt], [2, 'published', 'Reworded?']);
 await assert.rejects(adm('save_question', { question: edit, expected: 1 }), /Someone else changed/);
 const now = await catalogue(null, open.stamp);
-assert.equal(now.questions.find((x) => x.id === 'gep1-3').version, 2);
-assert.equal((await questions(teacher, ['gep1-3'])).questions[0].prompt, 'Reworded?');
-const v1 = (await questions(teacher, ['gep1-3'], true)).questions[0];
+assert.equal(now.questions.find((x) => x.id === 'gep1-7').version, 2);
+assert.equal((await questions(teacher, ['gep1-7'])).questions[0].prompt, 'Reworded?');
+const v1 = (await questions(teacher, ['gep1-7'], true)).questions[0];
 assert.deepEqual([v1.version, v1.prompt, v1.answer], [1, q.prompt, q.answer], 'old attempts are read against version 1');
-const history = await adm('history', { entity: 'question', id: 'gep1-3' });
-assert.deepEqual(history.map((h) => [h.version, h.action, h.by]), [[2, 'edited', 'You'], [1, 'created', 'Import']]);
+const history = await adm('history', { entity: 'question', id: 'gep1-7' });
+// Family and lesson labels are logged too, without a new version.
+assert.deepEqual([history[0], history.at(-1)].map((h) => [h.version, h.action, h.by]), [[2, 'edited', 'You'], [1, 'created', 'Import']]);
 assert.equal(history[0].note, 'Clearer');
-const old = await adm('version', { revision: history[1].id });
+const old = await adm('version', { revision: history.at(-1).id });
 assert.equal(old.data.prompt, q.prompt);
 assert.deepEqual([old.data.content, old.data.answer], [q.content, q.answer]);
 ok('An edit is live at once, makes a new version, keeps the old one and refuses to overwrite a newer change');
 
 await assert.rejects(adm('save_question', { question: { ...edit, answer: { why: '' }, accepted: [] }, expected: 2 }), /accepted answer|Missing/);
 await assert.rejects(adm('save_question', { question: { ...edit, marks: 2 }, expected: 2 }), /break the published paper/);
-await assert.rejects(adm('set_status', { entity: 'question', ids: ['gep1-3'], status: 'draft' }), /break the published paper/);
+await assert.rejects(adm('set_status', { entity: 'question', ids: ['gep1-7'], status: 'draft' }), /break the published paper/);
 await assert.rejects(adm('save_question', { question: { ...edit, spec: '9.9' }, expected: 2 }), /not part of that topic/);
 await assert.rejects(adm('save_question', { question: { ...edit, content: { ...edit.content, answer: 'rest' } }, expected: 2 }), /Unknown content field/);
-assert.equal((await adm('question', { id: 'gep1-3' })).version, 2, 'refused saves change nothing');
+assert.equal((await adm('question', { id: 'gep1-7' })).version, 2, 'refused saves change nothing');
 ok('Invalid questions, leaked answers and changes that would break a published paper are refused');
 
 // Import: one bad row does not stop the rest, and an existing ID is never replaced.
@@ -195,7 +197,7 @@ await sit(pupil, 'save', { attempt: s.attempt, question: 'nm-01', response: { va
 await assert.rejects(sit(guest, 'start', { paper: 'mock-02' }), /Sign in/);
 await assert.rejects(sit(reader, 'open', { attempt: s.attempt }), /Attempt not found/);
 await assert.rejects(sit(reader, 'save', { attempt: s.attempt, question: 'nm-01', response: { value: 0 } }), /Attempt not found/);
-await assert.rejects(sit(pupil, 'save', { attempt: s.attempt, question: 'gep1-3', response: {} }), /Question not found/);
+await assert.rejects(sit(pupil, 'save', { attempt: s.attempt, question: 'gep1-7', response: {} }), /Question not found/);
 const resumed = await sit(pupil, 'start', { paper: 'mock-02' });
 assert.deepEqual([resumed.attempt, resumed.responses], [s.attempt, { 'nm-01': { value: 2 } }]);
 const done = await sit(pupil, 'submit', { attempt: s.attempt });
@@ -221,7 +223,7 @@ assert.deepEqual(key, { 'Biometric door lock': 'Physical', Encryption: 'Logical'
 ok('Protected answers stay on the server until released, attempts are private, and later edits do not change them');
 
 await assert.rejects(adm('save_question', { question: { ...edit, prompt: 'x', visibility: 'protected' }, expected: 2 }), /already been public/);
-const wrong = { ...mock, id: undefined, title: 'Mixed', sections: [{ title: 'Section A', letter: 'A', items: [{ id: 'gep1-3' }] }], marks: 1, structure: {} };
+const wrong = { ...mock, id: undefined, title: 'Mixed', sections: [{ title: 'Section A', letter: 'A', items: [{ id: 'gep1-7' }] }], marks: 1, structure: {} };
 const mixed = await adm('save_paper', { paper: wrong });
 assert.match(mixed.problems.join(' '), /answers are not secret/);
 ok('A question whose answer is already public cannot be used in a protected paper');
@@ -259,9 +261,9 @@ ok('Coverage counts every specification reference, and a new qualification needs
 
 // ------------------------------------------------------------- run it again
 const before = await counts();
-const edited = await one(`select prompt from qbank.questions where id = 'gep1-3'`);
+const edited = await one(`select prompt from qbank.questions where id = 'gep1-7'`);
 for (const f of fs.readdirSync(dir).filter((x) => x.includes('question_bank')).sort()) await db.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
 assert.deepEqual(await counts(), before);
-assert.equal(await one(`select prompt from qbank.questions where id = 'gep1-3'`), edited);
+assert.equal(await one(`select prompt from qbank.questions where id = 'gep1-7'`), edited);
 assert.ok(before.cards >= first.cards);
 ok('Running the migrations again adds nothing and keeps dashboard edits');

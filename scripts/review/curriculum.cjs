@@ -12,7 +12,9 @@ const SHOTS = process.env.SHOTS;
 const ONLY = process.argv[2];
 const part = (name) => !ONLY || ONLY === name;
 const SIZES = { desktop: [1440, 900], tablet: [820, 1180], phone: [390, 844] };
-const LESSONS = { ta6: '6.1', maps: '1.1/mind-maps', flow: '1.1/flowcharts', vis: '1.1/visualisation-diagrams', wire: '1.1/wireframes' };
+const LESSONS = { ta6: '6.1', maps: '1.1/mind-maps', flow: '1.1/flowcharts', vis: '1.1/visualisation-diagrams', wire: '1.1/wireframes',
+  ...Object.fromEntries(['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.3', '3.4', '3.5.1', '4.1', '4.2', '4.3', '4.4', '5.1', '5.2', '5.3', '5.4.1', '5.5'].map((x) => ['s' + x, x])) };
+const TA2_TO_5 = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.2.2', '3.2.3', '3.2.4', '3.3', '3.4', '3.5.1', '3.5.2', '3.5.3', '4.1', '4.2', '4.3', '4.4', '5.1', '5.2', '5.3', '5.4.1', '5.4.2', '5.5'];
 
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
@@ -97,6 +99,7 @@ const LESSONS = { ta6: '6.1', maps: '1.1/mind-maps', flow: '1.1/flowcharts', vis
     await a.context().close();
     await v.context().close();
   } else await rpc('admin', 'learning_admin', 'set_page_status', { ids: ['j836-r050/1.1', 'j836-r050/6.1', 'j836-r050/6.2'], status: 'published' });
+  await rpc('admin', 'learning_admin', 'set_page_status', { ids: TA2_TO_5.map((x) => 'j836-r050/' + x), status: 'published' });
 
   if (part('lessons')) {
     await Promise.all(Object.keys(SIZES).map(async (size) => {

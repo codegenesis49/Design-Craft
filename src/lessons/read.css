@@ -4,8 +4,7 @@
 .ep-reading { --l-ink: var(--ep-ink); --l-soft: var(--ep-muted); --l-line: var(--ep-line); --l-card: var(--ep-card); --l-tint: var(--ep-soft); --l-main: var(--ep-primary); }
 :is(.ls-read, .ep-reading) :is(figure, dl, blockquote) { margin: 0; }
 :is(.ls-read, .ep-reading) dd { margin: 0; }
-.ls-read :is(ul, ol) { margin: 0; padding-left: 1.3em; font-size: 17px; line-height: 1.65; }
-.ls-read li + li { margin-top: 0.3em; }
+.ls-read :is(ul, ol) { margin: 0; padding-left: 1.3em; }
 .ls-read section { scroll-margin-top: 90px; }
 .ls-read section > *, .ls-part > * { min-width: 0; }
 .ls-read :is(h2, h3):focus { outline: none; }
@@ -24,7 +23,7 @@
 .ls-worked, .ls-myth, .ls-sum { display: grid; gap: 8px; padding: 16px 20px; border: 1px solid var(--l-line); border-radius: 12px; background: var(--l-card); }
 .ls-myth { border-left: 5px solid #c2410c; }
 .ls-sum { background: var(--l-tint); }
-:is(.ls-worked, .ls-myth, .ls-sum) > :is(h2, h3, h4) { display: flex; align-items: center; gap: 8px; margin: 0 !important; font-size: 1.05em !important; }
+:is(.ls-worked, .ls-myth, .ls-sum) > :is(h2, h3, h4) { display: flex; align-items: center; gap: 8px; margin: 0 !important; font-size: 1.15em !important; }
 .ls-myth > :first-child svg { color: #c2410c; flex: none; }
 .ls-myth > p:first-of-type { font-weight: 600; }
 .ls-picture img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--l-line); background: #fff; }
@@ -44,6 +43,35 @@
 :is(.ls-read, .ep-reading) :is(th, td) { padding: 10px 12px; border: 1px solid var(--l-line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 :is(.ls-read, .ep-reading) thead th { background: var(--l-tint); }
 
+/* Easier to read, also for dyslexic readers: larger text, more room between
+   lines, letters, words and paragraphs, short lines that start in the same
+   place, and nothing in italics. A heading never looks like the text under it. */
+:is(.ls-read, .ep-reading) :is(p, li, dd, td, th, figcaption, summary) { letter-spacing: 0.012em; word-spacing: 0.06em; text-align: left; hyphens: manual; }
+:is(.ls-read, .ep-reading) :is(em, i, cite) { font-style: normal; }
+:is(.ls-read, .ep-reading) :is(p, li, dd, td) strong { font-weight: 700; color: var(--l-ink); }
+.platform .ls-read p, .ls-read :is(ul, ol) { font-size: 18px; line-height: 1.75; max-width: 64ch; }
+.platform .ls-read .ls-lead { font-size: 20px; line-height: 1.6; }
+.ls-read li + li { margin-top: 0.45em; }
+.ls-read section { gap: 18px; }
+.ls-read :is(.ls-define, .ls-why, .ls-notes) dd { font-size: 18px; line-height: 1.65; }
+.ls-read table { font-size: 17px; line-height: 1.6; }
+
+/* Paragraphs inside a box keep their space too. */
+.platform .ls-read :is(.ls-story, .ls-worked, .ls-myth) p + p { margin-top: 0.5em; }
+.ls-read .ls-define dt, .ls-read .ls-why dt { font-size: 19px; color: var(--l-main); }
+
+/* Headings: the point is a full band, a section has a bar and colour, a part
+   of a section is underlined. */
+.platform .ls-read :is(h2, h3, h4):not(.sr-only) { font-weight: 800; line-height: 1.3; letter-spacing: 0; text-wrap: balance; }
+.platform .ls-part > h2:not(.sr-only) { margin: 0; padding: 16px 22px; border-radius: 12px; background: var(--l-main); color: var(--l-card); font-size: 27px; }
+.platform .ls-part section > h3 { margin: 0; padding: 10px 16px; border-left: 7px solid var(--l-main); border-radius: 0 10px 10px 0; background: var(--l-tint); color: var(--l-main); font-size: 23px; }
+.platform .ls-read section > h4 { justify-self: start; margin: 8px 0 0; padding-bottom: 3px; border-bottom: 3px solid var(--l-main); color: var(--l-ink); font-size: 19.5px; }
+.ls-part > .ls-lead { margin-top: -22px !important; }
+.ep-reading section > h2 { padding: 0.45em 0.7em; border-left: 6px solid var(--l-main); border-radius: 0 8px 8px 0; background: var(--l-tint); color: var(--l-main); font-size: 1.32em; font-weight: 800; line-height: 1.3; }
+.ep-reading section > h3 { display: inline-block; margin: 0.9em 0 0.5em; padding-bottom: 2px; border-bottom: 3px solid var(--l-main); font-size: 1.12em; font-weight: 800; }
+.ep-reading p, .ep-reading ul { font-size: 1.06em; line-height: 1.75; max-width: 62ch; }
+.ep-reading p { margin-bottom: 1em; }
+
 /* Two halves side by side, one under the other on a phone or in the drawer. */
 .ls-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 26px 30px; align-items: start; }
 
@@ -54,11 +82,8 @@
 .ls-lesson { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 26px; align-items: start; }
 .ls-lesson-main { display: grid; gap: 22px; min-width: 0; }
 .ls-lesson-main .ls-read { max-width: 980px; }
-.ls-part { display: grid; gap: 34px; scroll-margin-top: 90px; }
+.ls-part { display: grid; gap: 46px; scroll-margin-top: 90px; }
 .ls-part + .ls-part { padding-top: 34px; border-top: 1px solid var(--l-line); }
-.platform .ls-part h2:not(.sr-only) { font-size: 24px; }
-.platform .ls-part h3 { font-size: 20px; }
-.platform .ls-part h4 { margin: 0; font-size: 17px; }
 .ls-contents { position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow: auto; padding-right: 6px; }
 .ls-contents > b { display: block; padding: 0 12px 8px; }
 .ls-contents ul { list-style: none; margin: 0; padding: 0; }
@@ -98,13 +123,19 @@
 .ls-show > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 18px; }
 .ls-show > .ls-read { flex: 1; overflow: auto; max-width: none; padding: 28px clamp(20px, 6vw, 110px) 60px; }
 .platform .ls-show .ls-read :is(p, ul, ol) { font-size: 1em; max-width: 60ch; }
-.platform .ls-show .ls-read h2 { font-size: 1.7em; }
+.platform .ls-show .ls-read h2 { margin: 0; padding: 0.35em 0.6em; border-left: 9px solid var(--l-main); border-radius: 0 12px 12px 0; background: var(--l-tint); color: var(--l-main); font-size: 1.7em; }
+.platform .ls-show .ls-read h3 { justify-self: start; border-bottom: 3px solid var(--l-main); font-size: 1.25em; }
+.ls-show .ls-read :is(table, dd) { font-size: 1em; }
 .ls-show .ls-read :is(.ls-art, .ls-picture) :is(svg:not(button svg), img) { max-height: 68vh; object-fit: contain; }
 
 @media (max-width: 1050px) {
   .ls-lesson { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .ls-contents { display: none; }
   .ls-contents.small { display: block; }
+}
+@media (min-width: 641px) and (max-width: 1050px) {
+  .ls-read table:has(th:nth-child(5)) { font-size: 15px; }
+  .ls-read table:has(th:nth-child(5)) :is(th, td) { padding: 9px 8px; letter-spacing: 0; word-spacing: 0; }
 }
 @media (max-width: 640px) {
   /* Each row becomes a small list, with the column's name before each cell. */
@@ -118,6 +149,9 @@
   .ls-compare td + td { border-top: 1px solid var(--l-line) !important; }
   .ls-compare td::before { content: attr(data-label); display: block; font-weight: 700; font-size: 0.9em; }
   .ls-check-ask { flex-direction: column; gap: 6px; }
+  .platform .ls-part > h2:not(.sr-only) { padding: 13px 16px; font-size: 23px; }
+  .platform .ls-part section > h3 { padding: 9px 12px; font-size: 21px; }
+  .ls-part { gap: 38px; }
 }
 @media print {
   /* Dark mode prints as dark ink on white paper. */
@@ -126,5 +160,6 @@
   .ls-lesson { display: block; }
   .ls-check, .ls-golink { display: none; }
   .ls-read :is(figure, table, aside, .ls-define, .ls-why > div) { break-inside: avoid; }
-  .ls-read :is(h2, h3) { break-after: avoid; }
+  .ls-read :is(h2, h3, h4) { break-after: avoid; print-color-adjust: exact; }
+  .platform .ls-read p, .ls-read :is(ul, ol, table, dd) { font-size: 12.5pt !important; }
 }

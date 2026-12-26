@@ -481,9 +481,8 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .platform .ls-curriculum h3 { margin: 0; font-size: 17px; }
 .platform .ls-read { max-width: 860px; }
 .platform .hw .ls-read.panel { gap: 26px; padding: clamp(18px, 3vw, 34px); }
-.platform .ls-read p { margin: 0; font-size: 17px; line-height: 1.65; color: var(--ink); max-width: 70ch; }
-.platform .ls-read .ls-lead { font-size: 20px; line-height: 1.5; }
-.ls-read section { display: grid; gap: 12px; }
+.platform .ls-read p { margin: 0; color: var(--ink); }
+.ls-read section { display: grid; }
 .ls-read .ls-art { margin: 0; }
 .ls-words { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
 .ls-words > div { padding: 12px 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--paper); }
