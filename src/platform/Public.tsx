@@ -159,21 +159,6 @@ export function Curriculum({ personal = false }: { personal?: boolean }) {
   );
 }
 
-export function ExamPrepLaunch() {
-  return (
-    <section>
-      <h1>ExamPrep</h1>
-      <p>
-        Topic practice, mock papers with a timer, exam technique and targeted
-        revision for OCR J836 R050.
-      </p>
-      <Link className="action" to="/examprep">
-        Open ExamPrep
-      </Link>
-    </section>
-  );
-}
-
 export function Placeholder({
   title,
   personal = false,

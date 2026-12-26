@@ -43,6 +43,12 @@ assert.equal(mine.marks, q[0].marks + q[1].marks); // the written answer is not 
 assert.equal(mine.self_marked, 1);
 assert.equal(mine.weeks.length, 8);
 assert.equal(mine.weeks[7].questions, 3);
+assert.equal(mine.weeks[7].marks, q[0].marks + q[1].marks);
+const specOf = Object.fromEntries((await db.query(`select id, spec_ref from qbank.questions where id = any($1)`, [[q[0].id, q[1].id]])).rows.map((r) => [r.id, r.spec_ref]));
+const points = [...new Set(Object.values(specOf))].map((c) => mine.specs.find((s) => s.code === c));
+assert.equal(points.reduce((n, s) => n + s.score, 0), q[0].marks + q[1].marks); // latest answers: the retry counts here
+assert.ok(mine.specs.some((s) => s.tried === 0 && s.questions > 0));
+assert.ok((await res(p[0], 'mine', { course: 'j277' })).specs.length > 10);
 ok('first answers count once, marks are capped, self-marked work is listed but not counted');
 
 await res(p[1], 'save', { answers: [a(q[2], q[2].marks, new Date(now + 9e8).toISOString()), a(q[3], q[3].marks, ago(0), { support: 'full' })] });

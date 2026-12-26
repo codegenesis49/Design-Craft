@@ -1,7 +1,9 @@
 // Pieces shared by the pupil's and the teacher's ExamPrep pages.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Compass, FileText, Layers, Target, ThumbsUp, Zap } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ENOUGH, lastSeen, NOT_READY, PERIODS, results, share, topicShare, type Board, type Learner, type Period, type Tally, type TopicRow } from './api';
+import { bestSoFar, ENOUGH, lastSeen, markedWeeks, NOT_READY, PERIODS, plan, practiseLink, results, share, strengths, topicShare, untried, weakPoints, type Board, type Course, type Learner, type Period, type SpecRow, type Tally, type TopicRow, type Week } from './api';
 import './results.css';
 
 /** Loads again when the question changes, and keeps the last answer on screen meanwhile. */
@@ -72,9 +74,10 @@ export function TopicBars({ topics, tally }: { topics: TopicRow[]; tally: Record
   );
 }
 
+const date = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 function Weeks({ weeks }: { weeks: Learner['weeks'] }) {
   const top = Math.max(1, ...weeks.map((w) => w.questions));
-  const date = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return (
     <ol className="er-weeks" aria-label="Questions answered each week">
       {weeks.map((w, i) => (
@@ -89,51 +92,108 @@ function Weeks({ weeks }: { weeks: Learner['weeks'] }) {
   );
 }
 
+/** One line: the share of marks won in each week with enough marks to tell. */
+function MarksOverTime({ weeks }: { weeks: Week[] }) {
+  const points = markedWeeks(weeks);
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(480);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setW(Math.max(220, el.clientWidth)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  if (points.length < 2) return <p>Your line appears here after practising in two different weeks.</p>;
+  const H = 170, L = 46, R = 22, T = 20, B = 30;
+  const x = (w: Week) => L + (weeks.findIndex((v) => v.start === w.start) * (W - L - R)) / (weeks.length - 1);
+  const y = (p: number) => T + ((100 - p) * (H - T - B)) / 100;
+  const last = points[points.length - 1];
+  const change = last.percent - points[0].percent;
+  return (
+    <>
+      <div ref={box} className="er-line">
+        <svg width={W} height={H} role="img" aria-label={'Marks won each week: ' + points.map((p) => `${date(p.start)} ${p.percent}%`).join(', ')}>
+          {[0, 50, 100].map((p) => <g key={p}><line x1={L} x2={W - R} y1={y(p)} y2={y(p)} /><text x={L - 8} y={y(p) + 4} textAnchor="end">{p}%</text></g>)}
+          <polyline points={points.map((p) => `${x(p)},${y(p.percent)}`).join(' ')} />
+          {points.map((p) => (
+            <g key={p.start} className="er-dot"><title>{`Week of ${date(p.start)}: ${p.percent}%, ${p.score} of ${p.marks} marks`}</title>
+              <circle className="er-hit" cx={x(p)} cy={y(p.percent)} r={16} /><circle cx={x(p)} cy={y(p.percent)} r={5} /></g>
+          ))}
+          {[points[0], last].map((p) => <text key={p.start} className="er-value" x={x(p)} y={y(p.percent) + (p.percent > 82 ? 22 : -11)} textAnchor="middle">{p.percent}%</text>)}
+          <text x={x(points[0])} y={H - 6} textAnchor="middle">{date(points[0].start)}</text>
+          <text x={x(last)} y={H - 6} textAnchor="middle">{last.start === weeks[weeks.length - 1].start ? 'Now' : date(last.start)}</text>
+        </svg>
+      </div>
+      <p>{change > 0 ? `Up ${change} percentage points since the week of ${date(points[0].start)}.` : change < 0 ? `Down ${-change} percentage points since the week of ${date(points[0].start)}.` : `The same as the week of ${date(points[0].start)}.`}</p>
+    </>
+  );
+}
+
 const LEVELS: Record<string, string> = { exam: 'Exam', practice: 'Practice', guided: 'Guided' };
 const marksOf = (x: { score: number; max: number }) => <strong>{x.score} / {x.max}</strong>;
 
+function Points({ specs, course, own }: { specs: SpecRow[]; course: Course; own: boolean }) {
+  return (
+    <ul className="er-list">
+      {specs.slice(0, 5).map((s) => (
+        <li key={s.code}>
+          {own ? <Link to={practiseLink(course, s)}>{s.code} {s.title}</Link> : <span>{s.code} {s.title}</span>}
+          <strong>{share(s)}%</strong>
+          <small>{s.score} of {s.marks} marks · {s.n} questions</small>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Everything about one person. The pupil and their teacher see the same page. */
 export function LearnerDetail({ data, own = false }: { data: Learner; own?: boolean }) {
-  const weak = data.specs.filter((s) => s.n >= 2 && (share(s) ?? 100) < 70).slice(0, 5);
+  const strong = strengths(data.specs);
+  const best = bestSoFar(data.specs);
+  const weak = weakPoints(data.specs);
+  const gaps = untried(data.specs);
   return (
     <>
       <LearnerStats data={data} />
       <div className="er-two">
-        <section className="panel">
-          <h2>Marks by topic</h2>
-          <TopicBars topics={data.all_topics} tally={data.topics} />
-        </section>
-        <div className="er-stack">
-          <section className="panel">
-            <h2>Questions answered each week</h2>
-            <Weeks weeks={data.weeks} />
-          </section>
-          <section className="panel">
-            <h2>Points to work on</h2>
-            {weak.length ? (
-              <ul className="er-list">
-                {weak.map((s) => (
-                  <li key={s.code}>
-                    {own && data.course === 'j836-r050' ? <a href={'#/examprep/practice?spec=' + encodeURIComponent(s.code)}>{s.code} {s.title}</a> : <span>{s.code} {s.title}</span>}
-                    <strong>{share(s)}%</strong>
-                    <small>{s.score} of {s.marks} marks · {s.n} questions</small>
-                  </li>
-                ))}
-              </ul>
-            ) : <p>Specification points below 70% appear here after two or more questions.</p>}
-          </section>
-        </div>
+        <section className="panel"><h2>Marks over time</h2><MarksOverTime weeks={data.weeks} /></section>
+        <section className="panel"><h2>Questions answered each week</h2><Weeks weeks={data.weeks} /></section>
       </div>
-      {(data.tests.length > 0 || data.papers.length > 0) && (
-        <div className="er-two">
-          {data.tests.length > 0 && <section className="panel"><h2>Quick Marks tests</h2><ul className="er-list">
+      <div className="er-two">
+        <section className="panel er-good">
+          <h2><ThumbsUp size={20} aria-hidden="true" /> Strengths</h2>
+          {strong.length ? <Points specs={strong} course={data.course} own={own} />
+            : best.length ? <><p>Nothing at 70% yet. {own ? 'Your' : 'The'} best points so far:</p><Points specs={best} course={data.course} own={own} /></>
+            : <p>Specification points with 70% or more appear here after three questions.</p>}
+        </section>
+        <section className="panel er-weak">
+          <h2><Target size={20} aria-hidden="true" /> Points to work on</h2>
+          {weak.length ? <Points specs={weak} course={data.course} own={own} /> : <p>Specification points below 70% appear here after two questions.</p>}
+        </section>
+      </div>
+      <section className="panel">
+        <div className="er-head"><h2>Marks by topic</h2><small>{data.specs.filter((s) => s.questions > 0).length - gaps.length} of {data.specs.filter((s) => s.questions > 0).length} specification points tried</small></div>
+        <TopicBars topics={data.all_topics} tally={data.topics} />
+        {gaps.length > 0 && (
+          <div>
+            <h3>Not tried yet</h3>
+            <ul className="er-chips">{gaps.map((s) => <li key={s.code}>{own ? <Link to={practiseLink(data.course, s)}>{s.code} {s.title}</Link> : <span>{s.code} {s.title}</span>}</li>)}</ul>
+          </div>
+        )}
+      </section>
+      <div className="er-two">
+        <section className="panel"><h2>Quick Marks tests</h2>
+          {data.tests.length ? <ul className="er-list">
             {data.tests.map((t, i) => <li key={i}><span>{t.title}</span>{marksOf(t)}<small>{lastSeen(t.at)} · {t.questions} questions</small></li>)}
-          </ul></section>}
-          {data.papers.length > 0 && <section className="panel"><h2>Full papers</h2><ul className="er-list">
-            {data.papers.map((t, i) => <li key={i}><span>{t.series || t.title} {String(t.number).padStart(2, '0')}</span>{marksOf(t)}<small>{lastSeen(t.at)} · {LEVELS[t.mode] ?? t.mode} conditions{t.pending ? ` · ${t.pending} written answers not counted` : ''}</small></li>)}
-          </ul></section>}
-        </div>
-      )}
+          </ul> : <p>No tests yet.</p>}
+        </section>
+        <section className="panel"><h2>Full papers</h2>
+          {data.papers.length ? <ul className="er-list">
+            {data.papers.map((t, i) => <li key={i}><span>{t.title}</span>{marksOf(t)}<small>{lastSeen(t.at)} · {LEVELS[t.mode] ?? t.mode} conditions{t.pending ? ` · ${t.pending} written answers not counted` : ''}</small></li>)}
+          </ul> : <p>No papers yet.</p>}
+        </section>
+      </div>
       {data.recent.length > 0 && (
         <section className="panel">
           <h2>Latest answers</h2>
@@ -146,6 +206,29 @@ export function LearnerDetail({ data, own = false }: { data: Learner; own?: bool
         </section>
       )}
     </>
+  );
+}
+
+const STEP = { weak: [Target, 'rose'], new: [Compass, 'sky'], test: [Zap, 'orange'], paper: [FileText, 'violet'], cards: [Layers, 'teal'] } as const;
+/** What to do next, in order, with the reason. */
+export function RevisePlan({ data }: { data: Learner }) {
+  return (
+    <section aria-labelledby="er-plan" className="er-stack">
+      <h2 id="er-plan">What to revise next</h2>
+      <ol className="er-plan">
+        {plan(data).map((s, i) => {
+          const [Icon, tone] = STEP[s.kind];
+          return (
+            <li key={s.kind + s.title} className="panel" data-tone={tone}>
+              <span className="er-step"><Icon size={22} aria-hidden="true" /> Step {i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.why}</p>
+              <div className="er-filters"><Link className="action primary" to={s.to}>{s.action}<span className="er-sr">: {s.title}</span></Link>{s.more && <Link className="action outline" to={s.more.to}>{s.more.label}</Link>}</div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 

@@ -20,11 +20,14 @@ export type Summary = {
   days: number;
   topics: Record<string, Tally>;
 };
+/** Marks from the latest answer to each question, when the site marked it without full support. tried counts every answer. */
+export type SpecRow = Tally & { code: string; title: string; topic: string; tried: number; questions: number };
+export type Week = { start: string; questions: number; score: number; marks: number };
 export type Learner = Summary & {
   course: Course;
   all_topics: TopicRow[];
-  specs: (Tally & { code: string; title: string; topic: string })[];
-  weeks: { start: string; questions: number }[];
+  specs: SpecRow[];
+  weeks: Week[];
   recent: { id: string; prompt: string; topic: string; score: number; max: number; auto: boolean; support: string; at: string }[];
   papers: { title: string; series: string; number: number; mode: string; score: number; max: number; pending: number; at: string }[];
   tests: { title: string; score: number; max: number; questions: number; at: string }[];
@@ -100,4 +103,54 @@ export function lastSeen(iso: string | null, now = Date.now()) {
   if (days === 1) return 'Yesterday';
   if (days < 7) return days + ' days ago';
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+// -------------------------------------------------------- what to revise next
+
+const STRONG = 70;
+export const strengths = (specs: SpecRow[]) =>
+  specs.filter((s) => s.n >= ENOUGH && share(s)! >= STRONG).sort((a, b) => share(b)! - share(a)! || b.n - a.n);
+/** The best three so far, for someone with nothing at 70% yet. */
+export const bestSoFar = (specs: SpecRow[]) =>
+  specs.filter((s) => s.n >= ENOUGH && share(s)! > 0).sort((a, b) => share(b)! - share(a)! || b.n - a.n).slice(0, 3);
+export const weakPoints = (specs: SpecRow[]) =>
+  specs.filter((s) => s.n >= 2 && share(s) !== null && share(s)! < STRONG).sort((a, b) => share(a)! - share(b)! || b.n - a.n);
+export const untried = (specs: SpecRow[]) => specs.filter((s) => s.questions > 0 && !s.tried);
+
+/** Weeks with enough marks to say something. */
+export const markedWeeks = (weeks: Week[]) => weeks.filter((w) => w.marks >= 10).map((w) => ({ ...w, percent: share(w)! }));
+
+const CS = '/examprep/spec/j277';
+/** J277 practises by topic; R050 by specification point. */
+export const practiseLink = (course: Course, s: Pick<SpecRow, 'code' | 'topic'>) =>
+  course === 'j277' ? `${CS}?set=${s.topic}` : `/examprep/practice?spec=${encodeURIComponent(s.code)}`;
+export const cardsLink = (course: Course, s: Pick<SpecRow, 'code' | 'topic'>) =>
+  course === 'j277' ? `${CS}/flashcards?topic=${s.topic}` : `/examprep/flashcards/study?spec=${encodeURIComponent(s.code)}&set=all`;
+
+export type Step = { kind: 'weak' | 'new' | 'test' | 'paper' | 'cards'; title: string; why: string; to: string; action: string; more?: { to: string; label: string } };
+
+/** Up to three things to do next. Each comes from a rule, and says why. */
+export function plan(d: Learner, now = Date.now()): Step[] {
+  const steps: Step[] = [];
+  const recent = (at: string | undefined, days: number) => !!at && now - Date.parse(at) < days * 86400000;
+  const weak = weakPoints(d.specs);
+  const addWeak = (s: SpecRow, reason: string) => steps.push({
+    kind: 'weak', title: `${s.code} ${s.title}`, why: `${s.score} of ${s.marks} marks on your latest answers. ${reason}`,
+    to: practiseLink(d.course, s), action: 'Practise this', more: { to: cardsLink(d.course, s), label: 'Flashcards first' },
+  });
+  if (weak[0]) addWeak(weak[0], 'This is the point to build up first.');
+  // A topic with nothing done comes before a gap in a topic already started.
+  const gaps = untried(d.specs);
+  const gap = gaps.find((s) => !d.topics[s.topic]) ?? gaps[0];
+  if (gap) steps.push({
+    kind: 'new', title: `${gap.code} ${gap.title}`, why: d.questions ? 'You have not tried any questions on this yet.' : 'A good place to begin.',
+    to: practiseLink(d.course, gap), action: 'Start this', more: { to: cardsLink(d.course, gap), label: 'Flashcards first' },
+  });
+  if (d.course === 'j836-r050' && d.questions >= 40 && !recent(d.papers[0]?.at, 14))
+    steps.push({ kind: 'paper', title: 'Sit a full paper', why: d.papers.length ? 'Your last paper was more than two weeks ago.' : 'You have practised plenty of questions. See how they fit together.', to: '/examprep/mocks', action: 'Choose a paper' });
+  else if (!recent(d.tests[0]?.at, 7))
+    steps.push({ kind: 'test', title: 'Take a Quick Marks test', why: d.tests.length ? 'Your last test was more than a week ago.' : 'A short mixed test shows what you remember.', to: `/examprep/quick?course=${d.course}`, action: 'Start a test' });
+  if (steps.length < 3 && weak[1]) addWeak(weak[1], 'Come back to this one next.');
+  if (steps.length < 3) steps.push({ kind: 'cards', title: 'Go over key terms', why: 'A few minutes of flashcards keeps terms fresh.', to: d.course === 'j277' ? `${CS}/flashcards` : '/examprep/flashcards', action: 'Open flashcards' });
+  return steps.slice(0, 3);
 }

@@ -6,7 +6,7 @@ dashboard and to the teacher of any class they belong to.
 | Who | Page |
 | --- | --- |
 | Teacher | Dashboard, `/teacher/exam-prep`, `/teacher/exam-prep/PUPIL?class=` |
-| Pupil | `/dashboard` (results and class leaderboard), `/dashboard/progress` |
+| Pupil | `/dashboard/exam-prep` (what to revise next, progress, strengths, scores), `/dashboard` (plan, results, class leaderboard), `/dashboard/progress` (totals) |
 
 ## Rules
 
@@ -15,6 +15,13 @@ dashboard and to the teacher of any class they belong to.
   pupil opens ExamPrep or their dashboard. Topic practice answers are not sent.
 - Percentages and the leaderboard use the **first** answer to each question in
   the period. Self-marked answers and full-support answers are not counted.
+- Strengths (70% or more, three questions) and points to work on (below 70%,
+  two questions) use the **latest** answer, so they change as a pupil improves.
+- "What to revise next" is `plan()` in `src/examprep/results/api.ts`: weakest
+  point, then an untouched point, then a full R050 paper (after 40 questions,
+  none in two weeks) or a Quick Marks test (none in a week), then the next
+  weakest point or flashcards. Three steps at most. No predicted grades.
+- "Marks over time" shows weeks with at least 10 marks attempted.
 - A topic percentage needs three questions.
 - Pupils see the top half of their class (3 to 10 places) and their own place,
   as first name and initial. A teacher can switch the leaderboard off for a

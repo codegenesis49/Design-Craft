@@ -68,6 +68,31 @@
 .er-tick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .er-tick input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--primary); }
 
+.er-plan { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.platform .er .er-plan > li { gap: 10px; grid-template-rows: auto auto 1fr auto; border-top: 5px solid var(--tone); background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 10%, var(--surface)), var(--surface) 60%); }
+.er-step { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.er-step svg { box-sizing: content-box; padding: 8px; border-radius: 10px; color: var(--tone); background: color-mix(in srgb, var(--tone) 15%, transparent); }
+.er .action { gap: 7px; }
+
+.er-line svg { display: block; overflow: visible; }
+.er-line line { stroke: var(--border); }
+.er-line polyline { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; }
+.er-line circle { fill: var(--primary); stroke: var(--surface); stroke-width: 2; }
+.er-line .er-hit { fill: transparent; stroke: none; }
+.er-dot:hover circle:last-child { fill: var(--hover); r: 7px; }
+.er-line text { fill: var(--ink-soft); font-size: 14px; }
+.er-line .er-value { fill: var(--ink); font-weight: 700; }
+
+.platform .er .er-good { border-top: 5px solid #15803d; }
+.platform .er .er-weak { border-top: 5px solid #c2410c; }
+.er-good > h2 svg { color: #15803d; }
+.er-weak > h2 svg { color: #c2410c; }
+.platform[data-theme='dark'] .er-good > h2 svg { color: #6ee7b7; }
+.platform[data-theme='dark'] .er-weak > h2 svg { color: #fdba74; }
+.er-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px !important; }
+.er-chips > li > * { display: block; padding: 7px 12px; border: 1px solid var(--border); border-radius: 20px; background: var(--paper); }
+.er-chips a:hover { border-color: var(--primary); }
+
 @media (max-width: 1400px) { .er-class { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 620px) {
   .er-stats, .er .panel .er-stats { grid-template-columns: 1fr 1fr; }

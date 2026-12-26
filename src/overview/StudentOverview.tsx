@@ -36,7 +36,7 @@ export function StudentOverview({name,group,temporary=false,results,children}:{n
     <nav className="hub-links" aria-label="Independent learning"><Link to="/dashboard/curriculum"><BookOpen size={16}/>Curriculum library</Link><Link to="/dashboard/challenges"><Trophy size={16}/>Practical challenges</Link><Link to="/examprep"><GraduationCap size={16}/>ExamPrep</Link><Link to="/dashboard/my-projects"><Folder size={16}/>My projects</Link><Link to="/dashboard/progress"><ChartColumn size={16}/>My progress</Link></nav>
     <small>Your own practice is separate from work your teacher sets.</small></>}
     {selector}
-    {cs?<section className="hub-next">
+    {results?null:cs?<section className="hub-next">
       <div><small>Next in ExamPrep · J277</small><h2>{next?next.code+' · '+next.title:'Review your results'}</h2><p>{csStats(history).done} of {csStats(history).total} questions attempted</p></div>
       <Link to={next?csPath+'?set='+next.code:csPath+'?view=progress'}>{next?'Practise topic':'My results'} <ArrowRight size={16}/></Link>
     </section>:<section className="hub-next">

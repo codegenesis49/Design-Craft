@@ -23,7 +23,6 @@ import {
   ProjectOutline,
   SectionHeader,
 } from './Catalog';
-import { ExamPrepLaunch } from './Public';
 
 const page = (name: 'PupilSummary' | 'MyClass' | 'MyWhiteboards' | 'MyWhiteboard') =>
   lazyPage(() => import('../homework/Pupil').then((m) => ({ default: m[name] })));
@@ -34,7 +33,8 @@ const MyWhiteboard = page('MyWhiteboard');
 const MyWork = lazyPage(() =>
   import('../homework/Pupil').then((m) => ({ default: m.MyWork })),
 );
-const MyResults = lazyPage(() => import('../examprep/results/Mine'));
+const ExamPrepHome = lazyPage(() => import('../examprep/results/Mine'));
+const MyResults = lazyPage(() => import('../examprep/results/Mine').then((m) => ({ default: m.MyResults })));
 const MyExamPrep = lazyPage(() => import('../examprep/results/Mine').then((m) => ({ default: m.MyExamPrep })));
 const CurriculumLibrary = lazyPage(() => import('../lessons/Curriculum'));
 const MyLessons = lazyPage(() => import('../lessons/Mine'));
@@ -276,7 +276,7 @@ export function DashboardPages({
       />
       <Route
         path="/dashboard/exam-prep"
-        element={<ExamPrepLaunch />}
+        element={<Load><ExamPrepHome /></Load>}
       />
       <Route
         path="/dashboard/classwork"

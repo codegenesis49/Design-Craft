@@ -61,7 +61,7 @@ const SHOTS = process.env.SHOTS;
   await sql(`insert into qbank.answers (user_id, question_id, made_at, at, score, max_score, auto, support)
     select x.uid, x.id, x.at, x.at, floor(x.marks * least(1, x.skill + random() * 0.6))::int, x.marks, x.kind not in ('written','practical'), 'reduced'
       from (select m.uid, m.skill, q.id, q.marks, q.kind, now() - random() * interval '45 days' * random() as at
-              from (select user_id uid, 0.15 + 0.06 * row_number() over (order by user_id) skill, 0.08 + 0.035 * row_number() over (order by md5(user_id::text)) keen from labs.class_members) m
+              from (select user_id uid, 0.28 + 0.06 * row_number() over (order by user_id) skill, 0.08 + 0.035 * row_number() over (order by md5(user_id::text)) keen from labs.class_members) m
               cross join qbank.questions q
              where q.unit_id = 'j836-r050' and q.status = 'published' and random() < m.keen) x
      where x.uid <> (select id from auth.users where email = 'p1@example.test')`);
@@ -96,14 +96,34 @@ const SHOTS = process.env.SHOTS;
 
   const p2 = await person('p3');
   await p2.goto(BASE + '/dashboard/progress');
-  await p2.getByRole('heading', { name: 'Marks by topic' }).waitFor();
-  await shot(p2, '5-pupil-progress', 1700);
+  await p2.getByText('days practised').waitFor();
+  // The ExamPrep page: a plan and results, not a link.
+  await sql(`insert into qbank.quick_sessions (user_id, id, course_id, status, score, max_score, questions, started_at, finished_at, updated_at, body) select id, 'sample-0001', 'j836-r050', 'finished', 14, 20, 10, now() - interval '9 days', now() - interval '9 days', now(), '{"title":"TA4 Cyber-security and legislation"}' from auth.users where email = 'p3@example.test'`);
+  await p2.getByRole('link', { name: 'ExamPrep', exact: true }).first().click();
+  await p2.getByRole('heading', { name: 'What to revise next' }).waitFor();
+  for (const h of ['Marks over time', 'Strengths', 'Points to work on', 'Marks by topic', 'Quick Marks tests', 'Full papers', 'Latest answers']) await p2.getByRole('heading', { name: h }).waitFor();
+  assert.equal(await p2.locator('.er-plan > li').count(), 3);
+  await fits(p2, 'pupil ExamPrep page');
+  await shot(p2, '5-pupil-examprep', 2300);
+  await p2.getByLabel('Course').selectOption('j277');
+  await p2.getByText('Your progress will appear here').waitFor();
+  await shot(p2, '9-pupil-examprep-new', 900);
+  await p2.getByLabel('Course').selectOption('j836-r050');
+  for (let i = 0; i < 3; i++) {
+    await p2.locator('.er-plan .action.primary').nth(i).click();
+    await p2.waitForURL(/\/examprep\//);
+    await p2.getByText(/Question 1 of|Full practice papers|Quick Marks/).first().waitFor();
+    assert.ok(!/not found|could not find/i.test(await p2.locator('body').innerText()));
+    await p2.goBack();
+    await p2.locator('.er-plan > li').first().waitFor();
+  }
+  ok('the ExamPrep page says what to revise next, shows progress, and every step opens');
   await p2.goto(BASE + '/dashboard');
   await p2.getByLabel('Hide my name from classmates').check();
   await p2.waitForTimeout(400);
   assert.equal((await sql(`select hide_name from labs.class_members m join auth.users u on u.id = m.user_id where u.email = 'p3@example.test'`))[0].hide_name, true);
   await p2.setViewportSize({ width: 1440, height: 1100 });
-  await p2.locator('.hub-next').evaluate((e) => e.scrollIntoView());
+  await p2.locator('.er-home').evaluate((e) => e.scrollIntoView());
   await shot(p2, '4-pupil-dashboard', 1100);
 
   // ---- the teacher
@@ -150,10 +170,19 @@ const SHOTS = process.env.SHOTS;
   await pp.setViewportSize({ width: 390, height: 1700 });
   await pp.locator('#er-mine').evaluate((e) => e.scrollIntoView());
   await shot(pp, '7-phone-pupil', 1700);
+  const p3 = await person('p3', { width: 390, height: 844 });
+  await p3.goto(BASE + '/dashboard/exam-prep');
+  await p3.locator('.er-line svg').waitFor();
+  await fits(p3, 'phone pupil ExamPrep page');
+  await shot(p3, '10-phone-pupil-examprep', 3600);
   await t.getByLabel('Course').selectOption('j836-r050');
   await t.getByRole('button', { name: 'Use dark mode' }).click();
   await t.getByRole('columnheader', { name: 'TA6' }).waitFor();
   await shot(t, '8-dark', 1100);
+  await p2.goto(BASE + '/dashboard/exam-prep');
+  await p2.getByRole('button', { name: 'Use dark mode' }).click();
+  await p2.locator('.er-line svg').waitFor();
+  await shot(p2, '11-dark-pupil-examprep', 1500);
   ok('phones and dark mode');
   assert.deepEqual(errors, []);
   await b.close();

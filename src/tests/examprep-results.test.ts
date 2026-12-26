@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classTotals, lastSeen, share, topicShare, weakest, type PupilRow } from '../examprep/results/api';
+import { classTotals, lastSeen, markedWeeks, plan, share, strengths, topicShare, weakest, weakPoints, type Learner, type PupilRow, type SpecRow } from '../examprep/results/api';
 import { ordinal } from '../examprep/results/parts';
 import { send, unsent, type Sent } from '../examprep/results/sync';
 import type { Attempt } from '../examprep/store';
@@ -60,5 +60,41 @@ describe('what the numbers say', () => {
     expect(lastSeen('2026-12-19T23:00:00', now)).toBe('Yesterday');
     expect(lastSeen(null)).toBe('Not yet');
     expect([1, 2, 3, 4, 11, 12, 21, 112].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '21st', '112th']);
+  });
+});
+
+describe('what to revise next', () => {
+  const now = Date.parse('2026-12-20T12:00:00Z');
+  const days = (n: number) => new Date(now - n * 86400000).toISOString();
+  const spec = (code: string, o: Partial<SpecRow> = {}): SpecRow => ({ code, title: 'Point ' + code, topic: 't' + code[0], tried: 0, questions: 9, n: 0, score: 0, marks: 0, ...o });
+  const done = (score: number, marks = 10, n = 5) => ({ tried: n, n, score, marks });
+  const learner = (o: Partial<Learner>): Learner => ({ course: 'j836-r050', questions: 0, score: 0, marks: 0, self_marked: 0, last_at: null, days: 0, topics: {}, all_topics: [], specs: [], weeks: [], recent: [], papers: [], tests: [], ...o }) as Learner;
+
+  it('starts a new pupil at the first point that has questions', () => {
+    const steps = plan(learner({ specs: [spec('1.1', { questions: 0 }), spec('1.2'), spec('2.1')] }), now);
+    expect(steps.map((s) => s.kind)).toEqual(['new', 'test', 'cards']);
+    expect(steps[0]).toMatchObject({ title: '1.2 Point 1.2', to: '/examprep/practice?spec=1.2' });
+  });
+  it('puts the weakest point first, then an untouched topic', () => {
+    const specs = [spec('1.1', done(9)), spec('1.2'), spec('1.3', done(4)), spec('1.4', done(2)), spec('2.1')];
+    const steps = plan(learner({ questions: 20, topics: { t1: { n: 15, score: 15, marks: 30 } }, specs }), now);
+    expect(steps.map((s) => s.title)).toEqual(['1.4 Point 1.4', '2.1 Point 2.1', 'Take a Quick Marks test']);
+  });
+  it('suggests a full paper after enough practice, but not one just sat', () => {
+    const specs = [spec('1.1', done(9))];
+    const ready = learner({ questions: 40, specs });
+    expect(plan(ready, now)[0].kind).toBe('paper');
+    const sat = { ...ready, papers: [{ at: days(3) }], tests: [{ at: days(1) }] } as unknown as Learner;
+    expect(plan(sat, now).map((s) => s.kind)).toEqual(['cards']);
+    expect(plan({ ...ready, course: 'j277' }, now)[0].kind).toBe('test');
+  });
+  it('sends J277 practice to the topic', () => {
+    expect(plan(learner({ course: 'j277', specs: [spec('1.1', done(1))] }), now)[0].to).toBe('/examprep/spec/j277?set=t1');
+  });
+  it('needs enough answers before calling something strong or weak', () => {
+    const specs = [spec('1.1', done(2, 2, 2)), spec('1.2', done(0, 1, 1)), spec('1.3', done(7)), spec('1.4', done(6, 10, 2))];
+    expect(strengths(specs).map((s) => s.code)).toEqual(['1.3']);
+    expect(weakPoints(specs).map((s) => s.code)).toEqual(['1.4']);
+    expect(markedWeeks([{ start: 'a', questions: 2, score: 1, marks: 4 }, { start: 'b', questions: 5, score: 5, marks: 10 }])).toMatchObject([{ start: 'b', percent: 50 }]);
   });
 });

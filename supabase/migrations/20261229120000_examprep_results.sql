@@ -116,20 +116,32 @@ create or replace function qbank.learner_json(uid uuid, course text, since times
 language sql stable security definer set search_path = '' as $$
   select r.body || jsonb_build_object(
     'course', course, 'all_topics', qbank.course_topics(course),
-    'specs', (select coalesce(jsonb_agg(to_jsonb(x) order by x.score::numeric / x.marks, x.code), '[]') from (
-        select f.spec_ref code, s.title, f.topic_id topic, count(*) n, sum(f.score) score, sum(f.marks) marks
-          from qbank.first_answers(array[uid], course, since) f
-          join qbank.spec_refs s on s.unit_id = f.unit_id and s.code = f.spec_ref
-         where f.counts group by 1, 2, 3) x),
-    -- Eight weeks up to this one, whatever period is chosen above.
-    'weeks', (select jsonb_agg(jsonb_build_object('start', w.d::date,
-                'questions', (select count(distinct a.question_id) from qbank.answers a join qbank.questions q on q.id = a.question_id
-                                join qbank.units u on u.id = q.unit_id
-                               where a.user_id = uid and u.course_id = course
-                                 and a.at >= w.d at time zone 'Europe/London' and a.at < (w.d + interval '7 days') at time zone 'Europe/London'))
-                order by w.d)
-                from generate_series(date_trunc('week', now() at time zone 'Europe/London') - interval '7 weeks',
-                                     date_trunc('week', now() at time zone 'Europe/London'), interval '7 days') w(d)),
+    -- Every specification point, so a page can also show what is untouched.
+    -- Marks here are from the LATEST answer to each question, so a point that
+    -- improves moves off the "work on" list. tried counts any answer.
+    'specs', (select coalesce(jsonb_agg(to_jsonb(x) order by x.unit, x.position), '[]') from (
+        select u.position unit, s.position, s.code, s.title, s.topic_id topic,
+               (select count(distinct a.question_id) from qbank.answers a join qbank.questions q on q.id = a.question_id
+                 where a.user_id = uid and a.at >= since and q.unit_id = s.unit_id and q.spec_ref = s.code) tried,
+               (select count(*) from qbank.questions q where q.unit_id = s.unit_id and q.spec_ref = s.code and q.status = 'published' and q.visibility = 'practice') questions,
+               count(l.question_id) n, coalesce(sum(l.score), 0) score, coalesce(sum(l.marks), 0) marks
+          from qbank.spec_refs s join qbank.units u on u.id = s.unit_id
+          left join (select distinct on (a.question_id) a.question_id, q.unit_id, q.spec_ref, least(a.score, a.max_score) score, a.max_score marks
+                       from qbank.answers a join qbank.questions q on q.id = a.question_id
+                      where a.user_id = uid and a.at >= since and a.auto and a.support <> 'full'
+                      order by a.question_id, a.at desc, a.made_at desc) l on l.unit_id = s.unit_id and l.spec_ref = s.code
+         where u.course_id = course group by u.position, s.unit_id, s.position, s.code, s.title, s.topic_id) x),
+    -- Eight weeks up to this one, whatever period is chosen above. Marks are
+    -- from the first answer to each question in that week.
+    'weeks', (select jsonb_agg(jsonb_build_object('start', w.d::date, 'questions', coalesce(k.questions, 0), 'score', coalesce(k.score, 0), 'marks', coalesce(k.marks, 0)) order by w.d)
+        from generate_series(date_trunc('week', now() at time zone 'Europe/London') - interval '7 weeks',
+                             date_trunc('week', now() at time zone 'Europe/London'), interval '7 days') w(d)
+        left join (select y.d, count(*) questions, sum(y.score) filter (where y.counts) score, sum(y.marks) filter (where y.counts) marks from (
+            select distinct on (date_trunc('week', a.at at time zone 'Europe/London'), a.question_id)
+                   date_trunc('week', a.at at time zone 'Europe/London') d, least(a.score, a.max_score) score, a.max_score marks, a.auto and a.support <> 'full' counts
+              from qbank.answers a join qbank.questions q on q.id = a.question_id join qbank.units u on u.id = q.unit_id
+             where a.user_id = uid and u.course_id = course and a.at > now() - interval '9 weeks'
+             order by 1, a.question_id, a.at, a.made_at) y group by y.d) k on k.d = w.d),
     'recent', (select coalesce(jsonb_agg(to_jsonb(x) order by x.at desc), '[]') from (
         select a.question_id id, left(q.prompt, 160) prompt, t.code topic, a.score, a.max_score max, a.auto, a.support, a.at
           from qbank.answers a join qbank.questions q on q.id = a.question_id
