@@ -1,5 +1,5 @@
 import { TeacherOverview } from '../overview/TeacherOverview';
-import { StudentOverview } from '../overview/StudentOverview';
+import { GuestExamPrep, StudentOverview } from '../overview/StudentOverview';
 import {
   useState,
   useRef,
@@ -33,7 +33,7 @@ import { Curriculum } from '../platform/Public';
 import { projects } from './workbook';
 import { skills, useWorkList, stages } from './model';
 import { Library, Forms, ChallengeLinks } from './Library';
-import { classroom, useLearning, classroomEnabled } from './session';
+import { classroom, temporaryGuest, useLearning, classroomEnabled } from './session';
 import { challenges, levels } from '../sqlcraft/challenges';
 import { workbook, marks, workbookTitle } from '../sqlcraft/year11';
 import { useWorkspace } from '../data/workspace';
@@ -347,17 +347,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
     );
   if (page === 'curriculum') return <Curriculum />;
   if (page === 'exam-prep')
-    return (
-      <>
-        <h1>ExamPrep</h1>
-        <p>
-          Choose OCR J836 R050 IT or J277 GCSE Computer Science.
-        </p>
-        <Link className="action" to="/examprep">
-          Open ExamPrep
-        </Link>
-      </>
-    );
+    return <GuestExamPrep temporary={temporaryGuest(visitor)} />;
   if (page === 'my-projects')
     return (
       <>
@@ -398,7 +388,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
         ) : (
           <div className="notice">
             <Info />
-            {visitor
+            {temporaryGuest(visitor)
               ? 'Temporary workspace. Closing this tab ends access. Export work before leaving.'
               : 'Guest work is saved in this browser. Use a temporary workspace on shared devices.'}
             <Link to="/register">Create account</Link>
@@ -407,7 +397,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
       </section>
       {status}
       {group && <Assigned data={data} />}
-      <StudentOverview name={visitor?.nickname} group={visitor?.className} temporary={!!visitor}/>
+      <StudentOverview name={visitor?.nickname} group={visitor?.className} temporary={temporaryGuest(visitor) || group}/>
       {(saved.length > 0 || designs.list().length > 0) && (
         <section>
           <h2>Continue working</h2>
