@@ -22,7 +22,7 @@ type Member = Acting & {
 
 const SHEET = 1024;
 /** Canvases smaller than this show heroes from the waist up. */
-const CLOSE = 175;
+const CLOSE = 170;
 const members = new Set<Member>();
 type Set3D = { scene: Scene; camera: PerspectiveCamera };
 let gl: { renderer: WebGLRenderer; toys: Set3D; people: Set3D; near: PerspectiveCamera; face: PerspectiveCamera } | null = null;
@@ -167,7 +167,8 @@ export function join(canvas: HTMLCanvasElement, look: Look, css: number, acting:
   if (!paper) throw new Error('No canvas');
   const size = Math.min(800, Math.round(css * Math.min(window.devicePixelRatio || 1, 2)));
   // Setting a size wipes the canvas, so a changed character would blink.
-  if (canvas.width !== size) canvas.width = canvas.height = size;
+  // An untouched canvas is 300 by 150, so the width alone can match by chance.
+  if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size;
   const m: Member = { ...acting, canvas, paper, rig: buildCharacter(look, size < 400), born: performance.now(), size, drawn: false, close: false, tiny: css < 125, waiting: false };
   m.close = !!m.rig.human && css < CLOSE;
   members.add(m);
