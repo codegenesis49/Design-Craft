@@ -12,7 +12,7 @@ import { isAnswered } from './marking';
 import { StartButton } from './StartButton';
 import { TaskView } from './TaskView';
 import { LessonTerms, slug, TopicSections } from './TopicBody';
-import { KeyWords, keyWords, TopicLinks, WholeLesson, type Topic } from './WholeLesson';
+import { KeyWords, keyWords, lessonKey, TopicLinks, WholeLesson, type Topic } from './WholeLesson';
 import { Note } from './ui';
 import '../homework/homework.css';
 import './lessons.css';
@@ -92,7 +92,7 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
   if (t === undefined) return <p role="status">Opening the topic…</p>;
   const back = <Link to={root} className="hw-quiet no-print"><ArrowLeft size={15} /> Curriculum library</Link>;
   if (!t) return <>{back}<h1>Topic not found</h1></>;
-  if (together) return <WholeLesson first={t} group={group} root={root} back={back} teacherPart={(x) => <TeacherPart t={x} />} />;
+  if (together) return <WholeLesson key={lessonKey(t)} first={t} group={group} root={root} back={back} teacherPart={(x) => <TeacherPart t={x} />} />;
   return (
     <>
       <header className="hw-head"><div>{back}<h1>{t.title}</h1><p className="ls-soft">{t.code}</p></div>

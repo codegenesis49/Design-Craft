@@ -15,6 +15,13 @@ import { diagrams as earlier } from '../quick-marks/diagrams';
 import { terms as earlierTerms } from '../quick-marks/terms';
 import type { Fix, Unit } from './kit';
 import { ta1 } from './ta1';
+import { questions as firstQuestions } from '../quick-marks/questions';
+import { context, corrections, families, reworded } from './question-context';
+import { ta2 } from './ta2';
+import { ta3 } from './ta3';
+import { ta4 } from './ta4';
+import { acts } from './acts';
+import { ta5 } from './ta5';
 import { ta6 } from './ta6';
 
 const json = (v: unknown) => {
@@ -32,7 +39,7 @@ function verify(u: Unit, others: Unit[]) {
   unique(all.map((t) => t.id), 'terms');
   unique(all.flatMap((t) => [t.term, ...(t.aliases ?? [])]).map((x) => x.toLowerCase()), 'term wordings');
   const term = new Set(all.map((t) => t.id));
-  const question = new Set([...u.questions, ...u.fixes].map((q) => q.id));
+  const question = new Set([...u.questions, ...u.fixes, ...firstQuestions].map((q) => q.id));
   const practical = new Set((u.practicals ?? []).map((x) => x.id));
   const drawn = new Set([...earlier, ...u.diagrams].map((d) => d.name));
   const used: string[] = [];
@@ -147,11 +154,51 @@ select qbank.log_missing();
 }
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-const units: [Unit, string, number][] = [[ta6, '20261228090100_ta6_lesson.sql', 13000], [ta1, '20261228090200_ta1_lessons.sql', 14000]];
-for (const [u, file, position] of units) {
-  verify(u, units.map((x) => x[0]).filter((x) => x !== u));
+/** Short contexts and families for questions that are already in the bank. */
+function repairs() {
+  const twice = families.flatMap((f) => f.questions).filter((q, i, all) => all.indexOf(q) !== i);
+  if (twice.length) throw new Error('In two families: ' + twice.join(', '));
+  return `-- R050 questions: a short context for ${Object.keys(context).length} questions that named an organisation
+-- without saying what it is, and ${families.length} families of similar questions, so Quick
+-- Marks does not ask two of them in one test.
+-- NOT APPLIED to production. Written by scripts/content/curriculum/build.ts.
+-- A question that somebody has edited (version 2 or later) keeps its wording.
+-- Run it after the TA2 to TA5 lessons. Running it twice changes nothing.
+select set_config('qbank.note', 'Short context added', true);
+update qbank.questions q set prompt = x.value || E'\\n\\n' || q.prompt
+  from jsonb_each_text(${json(context)}) x
+ where q.id = x.key and q.version = 1 and left(q.prompt, char_length(x.value)) <> x.value;
+update qbank.questions q set prompt = replace(q.prompt, x ->> 1, x ->> 2)
+  from jsonb_array_elements(${json(reworded)}) x
+ where q.id = x ->> 0 and strpos(q.prompt, x ->> 1) > 0 and strpos(q.prompt, x ->> 2) = 0;
+select set_config('qbank.note', 'Wording or marking corrected', true);
+${corrections.replace(/LAWS/g, () => json(Object.values(acts)))}select set_config('qbank.note', '', true);
+
+insert into qbank.families (id, unit_id, spec_ref, title)
+select x ->> 'id', 'j836-r050', x ->> 'spec', x ->> 'title' from jsonb_array_elements(${json(families)}) x
+on conflict (id) do nothing;
+-- A family is a label: it does not make a new version of a question.
+update qbank.questions q set family_id = x ->> 'id'
+  from jsonb_array_elements(${json(families)}) x
+ where x -> 'questions' ? q.id and q.family_id is null;
+`;
+}
+
+const migration = (file: string, text: string) => fs.writeFileSync(path.resolve(import.meta.dirname, '../../../supabase/migrations', file), text);
+/** Units that are live are checked but never written again. */
+const live: Unit[] = [ta6, ta1];
+const units: [Unit, string, number][] = [
+  [ta2, '20261229090000_ta2_lessons.sql', 15000], [ta3, '20261229090100_ta3_lessons.sql', 16000],
+  [ta4, '20261229090200_ta4_lessons.sql', 17000], [ta5, '20261229090300_ta5_lessons.sql', 18000],
+];
+const everyUnit = [...live, ...units.map((x) => x[0])];
+for (const u of everyUnit) {
+  verify(u, everyUnit.filter((x) => x !== u));
   for (const s of u.specs) if (!R050_SPEC.some((x) => x.code === s.code)) throw new Error('Unknown specification point ' + s.code);
+}
+for (const [u, file, position] of units) {
   const text = sql(u, position);
-  fs.writeFileSync(path.resolve(import.meta.dirname, '../../../supabase/migrations', file), text);
+  migration(file, text);
   console.log(file, Math.round(text.length / 1024) + ' KB:', u.questions.length, 'questions,', u.terms.length, 'terms,', u.cards.length, 'cards,', u.fixes.length, 'corrections');
 }
+migration('20261229090400_question_context.sql', repairs());

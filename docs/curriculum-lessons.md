@@ -38,3 +38,28 @@ Questions. Off: visitors have three questions a topic, pupils 150 a day.
 ## Checks
 `src/tests/curriculum-lessons.test.tsx`, `scripts/review/test-open-access.mjs`,
 `scripts/review/curriculum.cjs` (run `admin` first on a fresh server).
+
+## Topics 2 to 5 (26 December 2026)
+
+Apply, in order: `20261229090000_ta2_lessons`, `20261229090100_ta3_lessons`,
+`20261229090200_ta4_lessons`, `20261229090300_ta5_lessons`,
+`20261229090400_question_context`. The first four add 24 lessons, 17 diagrams and
+83 questions as drafts. The last one changes questions that pupils can already see.
+Run the build again with `npx vite-node scripts/content/curriculum/build.ts`; the
+TA1 and TA6 migrations are live, so it checks those units but never writes them.
+
+- **Readable text.** Sentences have at most 22 words and paragraphs at most 45
+  (`src/tests/curriculum-ta2-5.test.tsx` checks this). `**word**` is shown in bold.
+  Text is 18px with wide line spacing and no italics. The point is a filled band,
+  a section heading is coloured with a bar, and a smaller heading is underlined
+  (`src/lessons/read.css`).
+- **Long topics.** When a topic has more than two points, only the points under the
+  same heading (3.2.1 to 3.2.4) open together, with a link to the next.
+- **Context.** `question-context.ts` puts one or two sentences in front of questions
+  that named an organisation without saying what it is. An edited question keeps its
+  wording unless its exact text is listed there.
+- **Similar questions.** The same file puts them in families. Quick Marks does not ask
+  two from one family in a test while there is something else to ask. Give every new
+  question a family if it is close to an older one.
+- **Names of the Acts.** `acts.ts` lists what a pupil may type. The marker also
+  forgives one or two wrong letters.

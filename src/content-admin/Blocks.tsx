@@ -65,7 +65,7 @@ function TermSelect({ value, terms, onChange }: { value: string; terms: LessonTe
 function Fields({ block: b, terms, figures, onChange }: Parts & { block: Block; onChange: (b: Block) => void }) {
   switch (b.type) {
     case 'heading': return <Text wide label="Heading" value={b.text} onChange={(text) => onChange({ ...b, text })} />;
-    case 'paragraph': case 'scenario': return <Area label="Text" rows={4} hint="Leave a blank line between paragraphs. Start a line with “- ” for a list." value={b.text} onChange={(text) => onChange({ ...b, text })} />;
+    case 'paragraph': case 'scenario': return <Area label="Text" rows={4} hint="Leave a blank line between paragraphs. Start a line with “- ” for a list. Put ** on both sides of a word to make it bold." value={b.text} onChange={(text) => onChange({ ...b, text })} />;
     case 'definition': return <TermSelect value={b.term} terms={terms} onChange={(term) => onChange({ ...b, term })} />;
     case 'key_points':
       return (

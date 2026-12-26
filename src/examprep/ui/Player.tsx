@@ -133,6 +133,8 @@ export function Player(p: PlayerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [terms, item?.id],
   );
+  // A box closed for one organisation opens again for the next one.
+  useEffect(() => setScenarioOpen(true), [item?.context]);
   if (!item) return <p role="status">No questions found.</p>;
   const topic = getTopic(item.topic);
   const format = item.stub ? '' : formatLabel(item);
