@@ -224,6 +224,14 @@ export const paperItem = (p: Paper, id: string) => {
 
 /** Guided design word bank: the labels named in the task's requirements. */
 function practicalWords(item: Extract<Item, { kind: 'practical' }>) {
+  // Screen and poster tasks often list the parts themselves: "Search bar".
+  const parts = item.requirements.filter((r) => !/^annotation/i.test(r));
+  if (
+    (item.tool === 'wireframe' || item.tool === 'visualisation') &&
+    parts.length > 2 &&
+    parts.every((r) => r.length < 30 && !r.endsWith('.'))
+  )
+    return parts;
   const words = item.criteria
     .filter((c) => c.tag === 'point')
     .map((c) =>

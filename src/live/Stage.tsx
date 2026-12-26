@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, Pause, X } from 'lucide-react';
 import type { HostState, Standing } from './api';
+import { Podest } from './Arena';
 import { Character, PlayerName } from './Character';
 import { heatOf } from './gifts';
 import { cleanLook } from './look';
@@ -33,8 +34,13 @@ export function Backdrop({ hue }: { hue: number }) {
   );
 }
 
+/** The fewer the players, the bigger they stand; a low screen makes a small group smaller. */
 const lobbySize = (n: number) =>
-  n <= 6 ? 150 : n <= 12 ? 122 : n <= 20 ? 100 : n <= 32 ? 80 : 62;
+  n > 22
+    ? n <= 32
+      ? 98
+      : 72
+    : Math.round((n <= 4 ? 230 : n <= 8 ? 190 : n <= 14 ? 150 : 118) * Math.min(1, Math.max(0.7, window.innerHeight / 950)));
 
 /** Everyone who has joined, as their own character with their own lettering. */
 export function Lobby({
@@ -52,7 +58,9 @@ export function Lobby({
         const look = cleanLook(looks.get(p.id), p.nickname);
         return (
           <li key={p.id} data-offline={!p.connected || undefined}>
-            <Character look={look} size={size} enter />
+            <Podest>
+              <Character look={look} size={size} enter />
+            </Podest>
             <strong>
               <PlayerName look={look}>{p.nickname}</PlayerName>
             </strong>

@@ -95,3 +95,11 @@
 .platform .hub .hub-tag{font-size:13px}
 .hub .hub-meter{height:10px}
 .platform .hub .hub-choices button{font-size:15.5px}
+
+/* The parts of ExamPrep, one card each. */
+.platform .hub h2.hub-part{font-size:20px;margin:10px 0 -6px}
+.hub .hub-parts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.platform .hub .hub-parts a{display:grid;gap:4px;align-content:start;padding:16px;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-top:4px solid var(--tone);border-radius:12px;text-decoration:none}
+.platform .hub .hub-parts a:hover{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 8%,var(--surface))}
+.hub .hub-parts svg{box-sizing:content-box;padding:8px;border-radius:9px;color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent)}
+.hub .hub-parts b{font-size:16.5px}

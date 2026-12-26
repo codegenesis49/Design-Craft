@@ -189,7 +189,7 @@ function PublicLayout({
             <Link className="join-game" to="/join-game" aria-label="Join Game">
               <Zap size={16} /> <span>Join Game</span>
             </Link>
-            {user ? (
+            {user || visitor ? (
               <Link className="action primary" to={home(user, visitor)}>
                 Dashboard
               </Link>
@@ -290,6 +290,7 @@ const guestMenu = [
       ['/labs', 'Labs', FlaskConical],
       ['/projects', 'Projects', FolderKanban],
       ['/challenges', 'Challenges', Trophy],
+      ['/exam-prep', 'ExamPrep', GraduationCap],
     ],
   ],
   [

@@ -1,12 +1,12 @@
 // The game characters, modelled in code: rounded toy shapes, a face, arms and
-// feet, and an optional hat. No model or texture files. People are realistic
-// models instead, in humans.ts.
+// feet, and an optional hat. No model or texture files. Heroes are
+// models instead, in heroes.ts.
 import { CircleGeometry, CylinderGeometry, Group, Mesh, type Material, type Object3D } from 'three';
 import { flames } from './flames3d';
 import { INK, Kit, flat, ink, mix, paint, shape, white } from './kit3d';
-import { buildHuman } from './humans';
+import { buildHero } from './heroes';
 import { addExtra } from './outfit3d';
-import { COLOURS, isPerson, type Look } from './look';
+import { COLOURS, isHero, type Look } from './look';
 
 export type Plan = {
   /** Where the face sits: height, distance forward, half the eye gap. */
@@ -307,6 +307,8 @@ export type Acting = {
   heat?: number;
   /** Seen from the waist up, so the fire has to burn higher. */
   close?: boolean;
+  /** Only head and shoulders fit in the picture. */
+  tiny?: boolean;
 };
 
 export type Rig = {
@@ -320,12 +322,12 @@ export type Rig = {
     feet: Object3D[];
     eyes: Group[];
     shadow: Object3D;
-    /** A person's head, once they have been fetched. */
+    /** A hero's head, once they have been fetched. */
     head?: Object3D;
   };
-  /** People move like people: their arms and feet are not in `limbs`. */
+  /** Heroes move like people: their arms and feet are not in `limbs`. */
   human?: boolean;
-  /** People are fetched. Until this settles there is nothing to see. */
+  /** Heroes are fetched. Until this settles there is nothing to see. */
   ready?: Promise<void>;
 };
 
@@ -335,7 +337,7 @@ const { sin, cos, abs, PI, floor } = Math;
 
 /** Builds one character. `pose(t)` sets it for `t` seconds after it appeared. */
 export function buildCharacter(look: Look, small = false): Rig {
-  if (isPerson(look)) return buildHuman(look, small);
+  if (isHero(look)) return buildHero(look, small);
   const hex = COLOURS[look.h].hex;
   const paints: Paints = {
     hex,

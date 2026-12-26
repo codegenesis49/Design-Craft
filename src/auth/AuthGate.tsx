@@ -17,7 +17,10 @@ import {
   classroom,
   classroomEnabled,
   teacher,
+  browserGuest,
+  guestPage,
   home,
+  temporaryGuest,
   useLearning,
   type Visitor,
 } from '../learning/session';
@@ -94,6 +97,14 @@ export function AuthGate({
   useEffect(() => {
     if (user && guest) start(null);
   }, [user, guest]);
+  // Opening the guest dashboard starts a guest session, so every other page
+  // knows the person is a guest and does not ask them to sign in. `guest` is
+  // left out of the list: ending the session must not start another one.
+  const ready = session !== undefined;
+  const onGuestPage = location.pathname.startsWith('/guest/');
+  useEffect(() => {
+    if (ready && onGuestPage && !user && !guest) start(browserGuest);
+  }, [ready, onGuestPage, !user]);
   // The page kept for after sign-up has been reached.
   useEffect(() => {
     if (user && recall()?.split('?')[0] === location.pathname) forget();
@@ -101,8 +112,9 @@ export function AuthGate({
   const workspace = useMemo(
     () =>
       createWorkspace(
-        user?.id ?? (visitor ? 'visitor-' + visitor.id : undefined),
-        !!visitor && !visitor.ticket,
+        user?.id ??
+          (visitor && !visitor.browser ? 'visitor-' + visitor.id : undefined),
+        temporaryGuest(visitor),
       ),
     [user?.id, visitor?.id],
   );
@@ -189,6 +201,10 @@ export function AuthGate({
     issue && Object.keys(verificationMessages).includes(issue)
       ? verificationMessages[issue as keyof typeof verificationMessages]
       : undefined;
+  const forGuest =
+    visitor && !visitor.ticket ? guestPage(location.pathname) : null;
+  if (forGuest)
+    return <Navigate replace to={forGuest + location.search} />;
   if (
     account &&
     !user &&
@@ -322,7 +338,7 @@ export function AuthGate({
               ) : (
                 <button
                   onClick={() => {
-                    if (visitor && !visitor.ticket) {
+                    if (temporaryGuest(visitor)) {
                       if (
                         !confirm(
                           'End this temporary workspace? Export any databases you need first.',
@@ -388,6 +404,8 @@ export function AuthGate({
                     <Link to="/dashboard">My Workspace</Link>
                     {logout}
                   </>
+                ) : visitor ? (
+                  <Link to={home(null, visitor)}>Dashboard</Link>
                 ) : (
                   <>
                     <Link to="/login">Sign in</Link>

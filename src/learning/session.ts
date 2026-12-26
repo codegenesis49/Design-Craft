@@ -5,7 +5,23 @@ export type Visitor = {
   nickname: string;
   ticket?: string;
   className?: string;
+  /** Came in without a nickname: guest work stays in this browser, as before. */
+  browser?: true;
 };
+/** A guest who pressed "Start as a guest" or "Continue as guest". */
+export const browserGuest: Visitor = { id: 'guest', nickname: '', browser: true };
+/** Work that ends with the tab: a nicknamed guest, not a class session. */
+export const temporaryGuest = (v?: Visitor | null) =>
+  !!v && !v.ticket && !v.browser;
+const guestPages =
+  /^\/dashboard(\/(labs|projects|challenges|exam-prep|my-projects|progress|settings))?\/?$/;
+/** Where a guest finds a dashboard page, or null if it needs an account. */
+export function guestPage(path: string) {
+  if (path === '/dashboard/curriculum' || path.startsWith('/dashboard/curriculum/'))
+    return path.slice('/dashboard'.length);
+  const found = guestPages.exec(path);
+  return found && '/guest' + (found[1] ?? '/dashboard');
+}
 export const classroomEnabled =
   import.meta.env.VITE_CLASSROOM_ENABLED === 'true';
 export function teacher(user?: User | null) {

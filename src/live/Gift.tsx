@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../celebrate/motion';
 import { PlayerName } from './Character';
 import type { GiftKind } from './gifts';
-import { isPerson, type Look } from './look';
+import { isHero, type Look } from './look';
 
 const load = () => import('./gifts3d');
 /** Fetches the 3D part and its star early, so a celebration starts on time. */
 export const preloadGifts = (look?: Look) =>
   void load()
-    .then((): unknown => (look && isPerson(look) ? import('./humans').then(({ fetchHuman }) => fetchHuman(look)) : undefined))
+    .then((): unknown => (look && isHero(look) ? import('./heroes').then(({ fetchHero }) => fetchHero(look)) : undefined))
     .catch(() => undefined);
 
 /**

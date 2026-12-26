@@ -1,42 +1,23 @@
-# People for ITCraft Live
+# Heroes for ITCraft Live
 
-`public/people` holds 24 realistic people and their movements, made from the
-[Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) library
-(MIT licence, copied to `public/people/LICENSE.txt`). These scripts are only
-needed to add or change people. Nothing here runs in the build.
+`public/heroes` holds 14 original fighters and superheroes and their movements.
+These scripts are only needed to add or change them. Nothing here runs in the
+build. The sources and their licences are in `public/heroes/LICENSE.txt`.
 
-1. Download `Export/*_facial.fbx` and the `color` and `normal` textures of each
-   person to `src/<Name>/`, and the animations named in `moves.json` to `anim/`.
-2. `node scripts/avatars/people.mjs src out Business_Female_01 <names>`
-3. `python3 scripts/avatars/pictures.py src out <names>`
-4. `node scripts/avatars/anims.mjs out anim/*.fbx`
-5. `node scripts/avatars/pack-clips.mjs out scripts/avatars/moves.json public/people/moves.bin`
-6. Copy `out/<Name>.bin` to `public/people/pNN/model.bin` and the pictures beside
-   it. `face.webp` is a picture of the finished person, 240 pixels square.
-7. List the person in `src/live/look.ts`. `light` comes from `out/<Name>/info.json`,
-   changed from sRGB to linear. Only add to the end: games store the number.
+Needs Python 3 with numpy, Node, and `npm i meshoptimizer` in a folder of its own.
 
-- p01: Female_Child_01
-- p02: Male_Child_02
-- p03: Female_Party_02
-- p04: Male_Child_01
-- p05: Female_Child_02
-- p06: Male_Adult_04
-- p07: Female_Adult_12
-- p08: Male_Adult_12
-- p09: Business_Female_01
-- p10: Male_Adult_17
-- p11: Female_Adult_17
-- p12: Male_Adult_10
-- p13: Female_Adult_06
-- p14: Male_Adult_18
-- p15: Female_Adult_08
-- p16: Male_Adult_06
-- p17: Female_Adult_05
-- p18: Male_Adult_15
-- p19: Female_Adult_01
-- p20: Male_Adult_16
-- p21: Female_Adult_07
-- p22: Male_Adult_20
-- p23: Female_Adult_13
-- p24: Male_Adult_01
+1. Clone `makehumancommunity/makehuman` (only its `data` folder is used).
+2. `python3 cast.py <makehuman data> <out folder> 1 2 3 …` builds the heroes.
+   Each design is one function in `cast.py` or `cast1.py`; `hero.py` has the
+   tools for armour, boots, hair and so on.
+3. `node slim.mjs <folder of meshoptimizer> <out folder>/h*.bin` makes them
+   lighter and adds the small version used for a class of thirty.
+4. Moves: `python3 retarget.py skeleton.bin <clips> <file>.bvh …` puts Carnegie
+   Mellon recordings on the skeleton (`una-dinosauria/cmu-mocap` has the BVH
+   files), and `node anims.mjs <clips> <file>.fbx …` does the same for Rocketbox.
+5. `python3 pack_moves.py skeleton.bin <clips> moves.json public/heroes/moves.bin`
+6. `hNN.webp` is a portrait of the finished hero, 320 pixels square.
+7. List the hero in `src/live/look.ts`. Only add to the end: games store the number.
+
+Rules for new designs: original characters only, no weapons, nothing gory, and
+suits without fine anatomy (`hero.py` smooths it away).

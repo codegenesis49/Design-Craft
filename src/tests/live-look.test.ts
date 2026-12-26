@@ -6,18 +6,20 @@ import {
   EXTRAS,
   FONTS,
   MOVES,
-  OWN_CLOTHES,
-  PEOPLE,
-  PEOPLE_MOVES,
-  asPerson,
+  HEROES,
+  HERO_MOVES,
+  OWN_COLOURS,
+  POWERS,
+  asHero,
   cleanLook,
   defaultLook,
   fontOf,
-  isPerson,
-  personOf,
+  heroOf,
+  isHero,
   withFont,
   pinFrom,
   randomLook,
+  withCharacter,
 } from '../live/look';
 import { giftFor, giftOfClass } from '../live/gifts';
 
@@ -41,7 +43,7 @@ describe('character looks', () => {
       [l.m, MOVES],
     ].every(([n, list]) => (list as readonly unknown[])[n as number] !== undefined) &&
     [l.c, l.f].every((n) => Number.isInteger(n) && n >= 0 && n < 64) &&
-    (l.h < COLOURS.length || (isPerson(l) && l.h === OWN_CLOTHES)) &&
+    (l.h < COLOURS.length || (isHero(l) && l.h === OWN_COLOURS)) &&
     CHARACTERS.length === 16;
 
   it('gives the same nickname the same character every time', () => {
@@ -63,35 +65,43 @@ describe('character looks', () => {
   });
 });
 
-describe('people', () => {
+describe('heroes', () => {
   const start = { c: 4, h: 3, a: 2, f: 5, m: 1 };
-  it('fits every person into the numbers the server accepts', () => {
-    PEOPLE.forEach((_, n) => {
-      const look = asPerson(start, n);
-      expect(isPerson(look)).toBe(true);
-      expect(personOf(look)).toBe(n);
+  it('fits every hero into the numbers the server accepts', () => {
+    HEROES.forEach((_, n) => {
+      const look = asHero(start, n);
+      expect(isHero(look)).toBe(true);
+      expect(heroOf(look)).toBe(n);
       for (const v of Object.values(look)) expect(v).toBeLessThanOrEqual(63);
       expect(cleanLook(look, 'x')).toEqual(look);
     });
-    expect(PEOPLE_MOVES).toHaveLength(MOVES.length);
+    expect(HERO_MOVES).toHaveLength(MOVES.length);
+    expect(POWERS).toHaveLength(EXTRAS.length);
   });
-  it('starts a person in their own clothes, and keeps a colour once picked', () => {
-    const look = asPerson(start, 3);
-    expect(look.h).toBe(OWN_CLOTHES);
-    expect(asPerson({ ...look, h: 5 }, 7).h).toBe(5);
-    // A creature has no clothes to go back to.
-    expect(cleanLook({ ...start, h: OWN_CLOTHES }, 'x').h).toBeLessThan(COLOURS.length);
+  it('gives a hero their own colours and power, and keeps a colour once picked', () => {
+    const look = asHero(start, 3);
+    expect(look.h).toBe(OWN_COLOURS);
+    expect(look.a).toBeGreaterThan(0);
+    expect(asHero({ ...look, h: 5 }, 7).h).toBe(5);
+    // A creature has no suit to go back to, and a power is not a hat.
+    expect(cleanLook({ ...start, h: OWN_COLOURS }, 'x').h).toBeLessThan(COLOURS.length);
+    expect(withCharacter(look, 2).a).toBe(0);
   });
-  it('keeps the person when the lettering changes', () => {
-    const look = withFont(asPerson(start, 6), FONTS.length - 1);
-    expect([personOf(look), fontOf(look)]).toEqual([6, FONTS.length - 1]);
+  it('turns the people of older games into heroes', () => {
+    for (let c = 16; c < 40; c++) expect(heroOf(cleanLook({ ...start, c }, 'x'))).toBeLessThan(HEROES.length);
   });
-  it('has every file each person needs', () => {
-    for (const { id, hair } of PEOPLE)
-      for (const f of ['model.bin', 'face.webp', 'body.webp', 'body-n.webp', 'head.webp', 'head-n.webp', 'top.webp', ...(hair ? ['hair.webp'] : [])])
-        expect(existsSync(`public/people/${id}/${f}`), `${id}/${f}`).toBe(true);
-    expect(existsSync('public/people/moves.bin')).toBe(true);
-    expect(existsSync('public/people/LICENSE.txt')).toBe(true);
+  it('starts a new pupil as a hero', () => {
+    for (const name of ['BlueFalcon', 'RedPanda', 'x']) expect(isHero(defaultLook(name))).toBe(true);
+  });
+  it('keeps the hero when the lettering changes', () => {
+    const look = withFont(asHero(start, 6), FONTS.length - 1);
+    expect([heroOf(look), fontOf(look)]).toEqual([6, FONTS.length - 1]);
+  });
+  it('has every file each hero needs', () => {
+    for (const { id } of HEROES)
+      for (const f of [`${id}.bin`, `${id}.webp`]) expect(existsSync('public/heroes/' + f), f).toBe(true);
+    expect(existsSync('public/heroes/moves.bin')).toBe(true);
+    expect(existsSync('public/heroes/LICENSE.txt')).toBe(true);
   });
 });
 

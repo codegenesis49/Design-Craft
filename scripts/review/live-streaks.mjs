@@ -129,12 +129,12 @@ try {
     await p.getByText("You're in!").waitFor();
   }
   // BlueFalcon builds a character; the teacher's screen receives it.
-  // RedPanda builds a person, which the server stores as the same five numbers.
-  for (const pick of ['Afro and hoodie']) await btn(s2, pick).click();
+  // RedPanda picks a hero, which the server stores as the same five numbers.
+  for (const pick of ['Shinoku']) await btn(s2, pick).click();
   await s2.waitForTimeout(900);
-  await shot(s2, '01d-pupil-person');
-  await btn(s2, 'Hat').click();
-  await btn(s2, 'Glasses').click();
+  await shot(s2, '01d-pupil-hero');
+  await btn(s2, 'Power').click();
+  await btn(s2, 'Ice').click();
   await btn(s1, 'Creatures').click();
   await btn(s1, 'Penguin').click();
   for (const [tab, pick] of [['Colour', 'Teal'], ['Hat', 'Wizard hat'], ['Name', 'Bubbly'], ['Move', 'Backflip']]) {
@@ -155,12 +155,12 @@ try {
   await btn(s1, 'Creatures').click();
   assert.equal(await btn(s1, 'Penguin').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
   const panda = (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'RedPanda').look;
-  assert.equal(panda.c, 16 + 5, 'the teacher gets the person');
-  assert.equal(panda.a, 10);
+  assert.equal(panda.c, 16 + 3, 'the teacher gets the hero');
+  assert.equal(panda.a, 3);
   const bots = [];
   const names = ['PixelFox', 'ByteBear', 'NeonNewt', 'CodeCat', 'TurboToad'];
   for (const [i, nickname] of names.entries())
-    bots.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: [2, 9, 37, 51, 21][i], h: [1, 8, 7, 6, 3][i], a: [6, 4, 0, 2, 8][i], f: [2, 3, 6, 4, 7][i], m: i } })).token);
+    bots.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: [17, 9, 27, 51, 21][i], h: [10, 8, 10, 6, 10][i], a: [1, 4, 8, 2, 6][i], f: [2, 3, 6, 4, 7][i], m: i } })).token);
   await t.getByText('8 players').waitFor();
   await t.waitForTimeout(2600);
   await shot(t, '02-host-lobby');

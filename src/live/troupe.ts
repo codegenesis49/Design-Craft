@@ -13,16 +13,16 @@ type Member = Acting & {
   born: number;
   size: number;
   drawn: boolean;
-  /** Close enough to see the face, for people in small boxes. */
+  /** Close enough to see the face, for heroes in small boxes. */
   close: boolean;
   tiny: boolean;
-  /** A person still being fetched. */
+  /** A hero still being fetched. */
   waiting: boolean;
 };
 
 const SHEET = 1024;
-/** Canvases smaller than this show people from the waist up. */
-const CLOSE = 300;
+/** Canvases smaller than this show heroes from the waist up. */
+const CLOSE = 175;
 const members = new Set<Member>();
 type Set3D = { scene: Scene; camera: PerspectiveCamera };
 let gl: { renderer: WebGLRenderer; toys: Set3D; people: Set3D; near: PerspectiveCamera; face: PerspectiveCamera } | null = null;
@@ -34,7 +34,7 @@ let share = 1;
 let slow = 0;
 
 export const ROOM = 0.85;
-/** Lamps for people. */
+/** Lamps for heroes. */
 export function studio() {
   const lamp = new DirectionalLight('#fff4e8', 2.1);
   lamp.position.set(-2.5, 4.5, 7);
@@ -66,7 +66,7 @@ function open() {
   const camera = new PerspectiveCamera(28.6, 1, 0.1, 40);
   camera.position.set(0, 2.35, 8.2);
   camera.lookAt(0, 1.77, 0);
-  // People are lit like a photograph: soft light from a room, a warm lamp in
+  // Heroes are lit like a photograph: soft light from a room, a warm lamp in
   // front and a cool edge from behind.
   const photo = new Scene();
   photo.add(...studio());
@@ -159,13 +159,13 @@ function start() {
 
 /**
  * Puts a character on a canvas. Throws where 3D is unavailable. `onReady` is
- * told when a person has been fetched, or that they could not be.
+ * told when a hero has been fetched, or that they could not be.
  */
 export function join(canvas: HTMLCanvasElement, look: Look, css: number, acting: Acting, onReady?: (ok: boolean) => void) {
   open();
   const paper = canvas.getContext('2d');
   if (!paper) throw new Error('No canvas');
-  const size = Math.min(512, Math.round(css * Math.min(window.devicePixelRatio || 1, 2)));
+  const size = Math.min(800, Math.round(css * Math.min(window.devicePixelRatio || 1, 2)));
   // Setting a size wipes the canvas, so a changed character would blink.
   if (canvas.width !== size) canvas.width = canvas.height = size;
   const m: Member = { ...acting, canvas, paper, rig: buildCharacter(look, size < 400), born: performance.now(), size, drawn: false, close: false, tiny: css < 125, waiting: false };

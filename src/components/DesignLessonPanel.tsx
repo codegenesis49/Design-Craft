@@ -10,7 +10,7 @@ export default function DesignLessonPanel({ at, back, onClose, fallback }: { at:
     <QuestionArea>
       <Drawer title="Read the lesson" back={back} onClose={onClose}>
         <LessonView at={at} fallback={fallback} />
-        <p><a href={'#' + lessonPath(at)} target="_blank" rel="noreferrer">Open the whole lesson in a new tab <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+        <p><a href={'#' + lessonPath(at)} target="_blank" rel="opener">Open the whole lesson in a new tab <ArrowUpRight size={15} aria-hidden="true" /></a></p>
       </Drawer>
     </QuestionArea>
   );

@@ -13,7 +13,7 @@ import { Area, discard, Lines, locked, Modal, Num, plain, Select, StatusPill, Te
 
 const TOOLS = (['mindmap', 'flowchart', 'visualisation', 'wireframe'] as const).map((t): [string, string] => [t, toolNames[t]]);
 const PARTS: Record<ModuleId, string> = {
-  mindmap: 'main, sub', flowchart: 'start, end, process, decision, io', visualisation: 'heading, text, image, annotation, colour',
+  mindmap: 'main, sub', flowchart: 'start, end, process, decision, io', visualisation: 'panel, heading, text, image, input, button, annotation, colour',
   wireframe: 'nav, breadcrumb, section, search, image, text, heading, button, input, dropdown, radio, checkbox, annotation',
 };
 const need = {

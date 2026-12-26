@@ -136,9 +136,6 @@
   transform: translateY(3px);
   box-shadow: 0 2px 0 #26348f;
 }
-.join-critter {
-  justify-self: center;
-}
 .live-student button.ghost {
   background: transparent;
   border: 1px solid var(--live-soft);
@@ -222,117 +219,416 @@
 .live-tiles[data-waiting] .live-tile:not([data-chosen]) {
   opacity: 0.35;
 }
-.live-card.live-lobby {
-  max-width: 860px;
+/* ---- The 3D hall behind the join page and the lobby. No pictures and no
+   3D engine: a floor turned away from us, light beams and sparks. */
+.live-student[data-hall] {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: #120d33;
+}
+.arena {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  perspective: 620px;
+  perspective-origin: 50% 0;
+  background:
+    radial-gradient(ellipse 70% 46% at 50% 47%, rgb(255 120 214 / 55%), transparent 70%),
+    radial-gradient(ellipse 100% 60% at 50% 46%, #6b3df5, transparent 75%),
+    linear-gradient(#0d0a2b 0, #2a1a78 46%, #140f3d 47%, #0b0826 100%);
+}
+.live-student > .arena {
+  position: fixed;
+}
+.arena-floor {
+  position: absolute;
+  top: 46%;
+  left: -60%;
+  width: 220%;
+  height: 130%;
+  transform: rotateX(74deg);
+  transform-origin: 50% 0;
+  overflow: hidden;
+  mask: linear-gradient(transparent, #000 22%);
+}
+.arena-floor i {
+  position: absolute;
+  inset: -96px 0 0;
+  background:
+    linear-gradient(rgb(125 211 252 / 85%) 3px, transparent 3px) 0 0 / 96px 96px,
+    linear-gradient(90deg, rgb(125 211 252 / 85%) 3px, transparent 3px) 50% 0 / 96px 96px,
+    linear-gradient(#5b2be0, #1b1158 70%);
+}
+.arena-beams i {
+  position: absolute;
+  top: -12%;
+  left: calc(12% + var(--i) * 25%);
+  width: 15%;
+  height: 92%;
+  transform: rotate(calc((var(--i) - 1.5) * 13deg));
+  transform-origin: 50% 0;
+  background: linear-gradient(rgb(190 220 255 / 34%), transparent 88%);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+.arena-sparks i {
+  position: absolute;
+  left: var(--x);
+  bottom: 6%;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #ffe48a;
+  box-shadow: 0 0 10px 2px rgb(255 190 80 / 70%);
+  opacity: 0;
+}
+/* ---- A round stage of light */
+.podest {
+  position: relative;
+  display: inline-block;
+}
+.podest .character {
+  z-index: 1;
+}
+.podest-disc {
+  position: absolute;
+  left: 50%;
+  bottom: -9%;
+  width: 104%;
+  height: 24%;
+  transform: translateX(-50%);
+}
+.podest-disc i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+/* The side of the stage, its top, and a ring of light on it. */
+.podest-disc i:nth-child(1) {
+  top: 34%;
+  bottom: -34%;
+  background: linear-gradient(90deg, #1b1264, #6f55ff 30%, #b9a8ff 50%, #6f55ff 70%, #1b1264);
+  box-shadow: 0 18px 30px rgb(5 3 30 / 65%);
+}
+.podest-disc i:nth-child(2) {
+  background: radial-gradient(ellipse at 50% 40%, #8d78ff, #3b2aa8 62%, #2a1d85);
+  box-shadow: inset 0 0 0 3px #a5f3fc, 0 0 26px rgb(103 232 249 / 60%);
+}
+.podest-disc i:nth-child(3) {
+  inset: 17%;
+  border: 3px dashed rgb(255 228 138 / 85%);
+}
+/* ---- Join page */
+.live-student[data-hall] main {
+  width: min(100% - 48px, 1380px);
+  padding-block: 12px 48px;
+}
+.join-hall {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr);
+  gap: clamp(32px, 5vw, 110px);
+  align-items: center;
+  min-height: calc(100vh - 170px);
+}
+.join-cast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 90px 0 60px;
+}
+.join-cast .main {
+  z-index: 2;
+  margin-inline: -14px;
+}
+.join-cast .side {
+  margin-bottom: 74px;
+}
+.live-card.join-card {
+  gap: clamp(16px, 2.7vh, 28px);
+  width: 100%;
+  max-width: 540px;
+  margin: 0;
+  padding: clamp(26px, 4.4vh, 52px) clamp(24px, 3.4vw, 52px);
+}
+.join-card,
+.picker-choices,
+.live-host .join-box {
+  border: 2px solid rgb(190 200 255 / 45%);
+  border-radius: 30px;
+  background: linear-gradient(160deg, rgb(86 70 190 / 88%), rgb(30 24 92 / 94%) 60%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 35%),
+    0 14px 0 #17104f,
+    0 40px 70px rgb(4 2 30 / 60%);
+}
+.join-card h1,
+.lobby-head h1 {
+  font-size: clamp(38px, 4.4vw, 68px);
+  font-weight: 800;
+  line-height: 1.05;
+  color: #ffd43b;
+  text-shadow: 0 2px 0 #e0a100, 0 4px 0 #b97f00, 0 6px 0 #8f5f00, 0 14px 22px rgb(5 2 30 / 60%);
+}
+.join-card p {
+  font-size: 19px;
+}
+.join-card label {
+  gap: 10px;
+  font-size: 19px;
+}
+.live-card.join-card input {
+  height: 68px;
+  border-radius: 18px;
+  font-size: 24px;
+  box-shadow: inset 0 4px 0 rgb(30 20 90 / 22%);
+}
+.live-card.join-card .pin-input {
+  height: 92px;
+  padding: 0 0 0 0.28em;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+}
+.live-card.join-card small {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.live-card.join-card button {
+  min-height: 76px;
+  border-radius: 20px;
+  background: linear-gradient(#ffe066, #ffc21f);
+  color: #2a1a3d;
+  font-size: 25px;
+  box-shadow: 0 9px 0 #b87a00, 0 20px 30px rgb(5 2 30 / 45%);
+}
+.live-card.join-card button:active:not(:disabled) {
+  transform: translateY(6px);
+  box-shadow: 0 3px 0 #b87a00;
+}
+/* ---- A pupil's lobby */
+.live-lobby {
+  display: grid;
+  gap: clamp(20px, 3vh, 44px);
+}
+.lobby-head {
+  text-align: center;
+}
+.lobby-head h1,
+.lobby-head p,
+.lobby-foot p {
+  margin: 0;
+}
+.lobby-head p {
+  margin-top: 14px;
+  color: #e6e8ff;
+  font-size: 21px;
+}
+.lobby-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 36px;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+}
+.lobby-foot p i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #63e6be;
+  box-shadow: 0 0 14px #63e6be;
 }
 /* ---- Character maker */
 .picker {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(330px, 0.85fr) minmax(0, 1.25fr);
+  gap: clamp(30px, 5vw, 84px);
+  align-items: center;
   width: 100%;
 }
 .picker-stage {
   display: grid;
-  align-content: center;
   justify-items: center;
-  gap: 12px;
-  padding: 50px 12px 18px;
-  border-radius: 18px;
-  background: radial-gradient(circle at 50% 45%, #6a52e0, #2f2580);
+  gap: 14px;
+  padding-top: 40px;
+}
+.picker-stage .podest {
+  margin-bottom: 74px;
 }
 .picker-stage strong {
   max-width: 100%;
-  font-size: 24px;
+  font-size: 42px;
+  line-height: 1.15;
+  text-align: center;
   overflow-wrap: anywhere;
+  text-shadow: 0 2px 0 #b9b4e6, 0 4px 0 #7f77c7, 0 12px 18px rgb(5 2 30 / 60%);
 }
-.live-student .picker button {
-  box-shadow: none;
+.picker-title {
+  margin: 0;
+  color: #dfe3ff;
+  font-size: 19px;
+  text-align: center;
+}
+.picker-title b {
+  color: #ffd43b;
 }
 .live-student .picker-stage .ghost {
   display: inline-flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
+  min-height: 56px;
+  margin-top: 8px;
+  padding-inline: 28px;
+  border-radius: 18px;
+  background: rgb(18 12 62 / 70%);
+  font-size: 18px;
+}
+.picker-choices {
+  padding: clamp(18px, 2.2vw, 34px);
 }
 .picker-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 26px;
 }
 .live-student .picker-tabs button {
-  flex: 1;
-  min-height: 42px;
-  padding: 0 10px;
-  background: rgb(255 255 255 / 10%);
-  font-size: 15px;
+  min-height: 58px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 16px;
+  background: #3b31a0;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 17px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #1d1566;
 }
 .live-student .picker-tabs button[aria-pressed='true'] {
-  background: #ffd43b;
+  background: linear-gradient(#ffe066, #ffc21f);
   color: #2a1a3d;
+  box-shadow: 0 2px 0 #b87a00;
+  transform: translateY(4px);
 }
 .picks {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.picks[data-tab='Hat'],
-.picks[data-tab='Colour'] {
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-}
-.picks[data-tab='People'] {
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  max-height: 330px;
-  padding: 3px;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 20px;
+  height: clamp(300px, 100vh - 500px, 620px);
+  align-content: start;
+  /* Room for the tiles to lift and tilt. */
+  padding: 10px 10px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.live-student .picks[data-tab='People'] .pick {
-  padding: 0;
-  background: linear-gradient(#7d6bf0, #3a2f92);
-}
-.live-student .picks[data-tab='People'] .pick[aria-pressed='true'] {
-  background: linear-gradient(#ffe27a, #ff9f1a);
-}
-.picks[data-tab='People'] img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
 }
 .picks[data-tab='Name'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.picks[data-tab='Move'] {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
 .live-student .pick {
+  position: relative;
   display: grid;
   place-items: center;
-  min-height: 80px;
-  padding: 10px 4px;
-  border: 3px solid transparent;
-  border-radius: 14px;
-  background: rgb(10 12 40 / 40%);
-  font-size: 16px;
+  gap: 8px;
+  min-height: 112px;
+  padding: 14px 6px;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(#6656dd, #35299a);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
   overflow: hidden;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 8px 0 #1a1260, 0 16px 22px rgb(4 2 30 / 40%);
 }
 .live-student .pick[aria-pressed='true'] {
-  border-color: #ffd43b;
-  background: #4a3bab;
+  background: linear-gradient(#ffe27a, #ff9f1a);
+  color: #2a1a3d;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 70%), 0 8px 0 #a85f00, 0 0 30px rgb(255 200 60 / 65%);
 }
-.picks[data-tab='Name'] .pick {
-  min-height: 62px;
-  font-size: 19px;
+.picks[data-tab='Heroes'] {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+.live-student .picks[data-tab='Heroes'] .pick {
+  gap: 0;
+  padding: 6px 0 0;
+}
+.picks[data-tab='Heroes'] img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.picks[data-tab='Heroes'] .pick span {
+  width: 100%;
+  padding: 8px 0;
+  background: rgb(18 10 66 / 88%);
+  color: #fff;
+  font-size: 16px;
 }
 .picks i {
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 40%);
+  box-shadow: inset 0 -8px 12px rgb(0 0 0 / 28%), inset 0 5px 8px rgb(255 255 255 / 55%), 0 5px 10px rgb(4 2 30 / 45%);
+}
+.picks .orb {
+  background: radial-gradient(circle at 42% 38%, var(--core) 0 14%, var(--mid) 46%, var(--out) 88%);
+  box-shadow: 0 0 24px var(--mid);
+}
+.picks .orb[data-off] {
+  box-shadow: none;
+  opacity: 0.55;
+}
+@media (max-width: 1100px) {
+  .join-hall {
+    gap: 24px;
+  }
+  .picker {
+    grid-template-columns: minmax(250px, 0.7fr) minmax(0, 1.3fr);
+    gap: 28px;
+  }
+  .picker-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .join-hall {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    min-height: 0;
+  }
+  .join-cast {
+    padding: 56px 0 34px;
+  }
 }
 @media (max-width: 720px) {
+  .live-student[data-hall] main {
+    width: min(100% - 28px, 1380px);
+    padding-block: 12px 48px;
+  }
+  .join-cast .side {
+    margin-bottom: 40px;
+  }
+  .live-card.join-card .pin-input {
+    height: 78px;
+    font-size: 36px;
+  }
   .picker {
     grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
   }
-  .live-card.live-lobby {
-    padding: 20px 14px;
+  .lobby-head p {
+    margin-top: 12px;
+    font-size: 18px;
   }
   /* The preview stays in view while a pupil looks through the choices. */
   .picker-stage {
@@ -340,25 +636,50 @@
     top: 8px;
     z-index: 3;
     grid-template-columns: auto minmax(0, 1fr);
-    justify-content: center;
-    gap: 6px 18px;
-    padding: 34px 16px 10px;
+    justify-items: start;
+    align-items: center;
+    gap: 4px clamp(16px, 6vw, 26px);
+    padding: 46px 14px 16px 18px;
+    border: 2px solid rgb(190 200 255 / 45%);
+    border-radius: 24px;
+    background: linear-gradient(160deg, #5a45cf, #231a6e);
+    box-shadow: 0 8px 0 #17104f, 0 20px 30px rgb(4 2 30 / 45%);
   }
-  .picker-stage .character {
-    grid-row: span 2;
+  .picker-stage .podest {
+    grid-row: span 3;
+    margin: 0 0 20px;
   }
   .picker-stage strong {
     align-self: end;
-    font-size: 20px;
+    font-size: clamp(20px, 6.4vw, 25px);
+    text-align: left;
   }
-  .live-student .picker-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .picker-title {
+    font-size: 16px;
+    text-align: left;
+  }
+  .live-student .picker-stage .ghost {
+    min-height: 46px;
+    padding-inline: 12px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .picker-choices {
+    border-radius: 24px;
   }
   .live-student .picker-tabs button {
-    flex-basis: auto;
-    padding: 0 6px;
-    font-size: 14px;
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .picks {
+    height: auto;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 16px;
+    padding-inline: 2px;
+    overflow: visible;
+  }
+  .picks[data-tab='Heroes'] {
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
   }
 }
 .live-question {
@@ -1127,6 +1448,82 @@ tr.invalid td {
   }
 }
 
+/* ---- The teacher's lobby */
+.live-host .host-lobby {
+  gap: clamp(24px, 4vh, 54px);
+  padding-top: 8px;
+  container-type: inline-size;
+}
+.live-host .join-box {
+  gap: 24px clamp(30px, 6cqw, 96px);
+  justify-self: center;
+  padding: clamp(20px, 2.6cqw, 42px) clamp(24px, 4.6cqw, 76px);
+}
+.live-host .join-box p {
+  font-size: 23px;
+}
+.live-host .join-box .wb-qr {
+  border-radius: 20px;
+  box-shadow: 0 10px 0 #17104f, 0 20px 30px rgb(4 2 30 / 45%);
+}
+.live-host .big-pin {
+  margin-block: 4px 14px;
+  font-size: clamp(52px, 10cqw, 148px);
+  text-shadow: 0 3px 0 #e0a100, 0 6px 0 #c28700, 0 9px 0 #a06d00, 0 12px 0 #7d5400, 0 26px 34px rgb(5 2 30 / 65%);
+}
+.live-host .lobby-players h2 {
+  font-size: 34px;
+}
+.live-host .lobby-players > p {
+  margin: 14px 0 0;
+  font-size: 25px;
+}
+.live-host .lobby-floor {
+  gap: calc(var(--size) * 0.56) calc(var(--size) * 0.28);
+  padding: calc(var(--size) * 0.5) 0 34px;
+}
+.live-host .lobby-floor strong {
+  z-index: 1;
+  margin-top: calc(var(--size) * 0.17);
+  padding: 5px 18px;
+  background: rgb(18 10 66 / 85%);
+  box-shadow: 0 4px 0 rgb(8 4 40 / 80%);
+}
+.live-host .lobby-floor .icon-btn {
+  z-index: 2;
+}
+/* A projector or laptop: a shorter card, so the first row fits under it. */
+@media (max-height: 850px) and (min-width: 900px) {
+  .live-host .host-lobby {
+    gap: 18px;
+    padding-top: 0;
+  }
+  .live-host .join-box {
+    padding-block: 16px 20px;
+  }
+  .live-host .join-box > div:not(.wb-qr) {
+    grid-template-columns: auto auto;
+    gap: 6px 28px;
+    align-items: center;
+  }
+  .live-host .join-box p {
+    grid-column: 1 / -1;
+  }
+  .live-host .join-box .wb-qr {
+    width: 136px !important;
+    height: 136px !important;
+  }
+  .live-host .big-pin {
+    font-size: clamp(52px, 7.6cqw, 104px);
+  }
+  .live-host .lobby-players h2 {
+    font-size: 26px;
+  }
+  .live-host .lobby-floor {
+    padding-top: calc(var(--size) * 0.3);
+  }
+}
+
 /* A 3D character. Its canvas is larger than its box: hats and jumps spill out. */
 .character {
   position: relative;
@@ -1621,6 +2018,35 @@ tr.invalid td {
 
 /* All movement lives here, so "reduce motion" turns every bit of it off. */
 @media (prefers-reduced-motion: no-preference) {
+  .arena-floor i {
+    animation: floor-run 5s linear infinite;
+  }
+  .arena-beams i {
+    animation: beam-swing 9s ease-in-out calc(var(--i) * -2.3s) infinite alternate;
+  }
+  .arena-sparks i {
+    animation: spark-rise 7s linear calc(var(--i) * -1.7s) infinite;
+  }
+  .podest-disc i:nth-child(2) {
+    animation: disc-glow 2.6s ease-in-out infinite alternate;
+  }
+  .live-student .pick,
+  .live-student .picker-tabs button {
+    transition: transform 0.18s, box-shadow 0.18s;
+  }
+  .live-student .pick:hover {
+    transform: perspective(500px) translateY(-5px) rotateX(9deg);
+  }
+  .live-student .pick[aria-pressed='true'] {
+    transform: perspective(500px) translateY(-3px) translateZ(14px);
+  }
+  .join-card,
+  .picker-choices {
+    animation: panel-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+  }
+  .lobby-foot p i {
+    animation: disc-glow 1s ease-in-out infinite alternate;
+  }
   .stage-backdrop .rays {
     animation: turn 90s infinite linear;
   }
@@ -1725,6 +2151,37 @@ tr.invalid td {
   }
   .podium li[data-place='1'] {
     --wait: 2.2s;
+  }
+}
+@keyframes floor-run {
+  to {
+    transform: translateY(96px);
+  }
+}
+@keyframes beam-swing {
+  to {
+    transform: rotate(calc((var(--i) - 1.5) * -9deg));
+    opacity: 0.45;
+  }
+}
+@keyframes spark-rise {
+  20% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(30px, -70vh);
+    opacity: 0;
+  }
+}
+@keyframes disc-glow {
+  to {
+    filter: brightness(1.45);
+  }
+}
+@keyframes panel-in {
+  from {
+    transform: perspective(1200px) translateX(70px) rotateY(-26deg);
+    opacity: 0;
   }
 }
 @keyframes gift-label {

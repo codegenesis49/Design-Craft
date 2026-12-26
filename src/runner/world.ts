@@ -479,7 +479,7 @@ export function createWorld(canvas: HTMLCanvasElement, looks: { me: Look; rivals
     const air = o.y > 0.05;
     const slide = o.slide;
     if (r.rig.human) {
-      // People have recorded movements. One stride is one turn of `stride`.
+      // Heroes have recorded movements. One stride is one turn of `stride`.
       const mood = o.cheer ? 'cheer' : slide > 0.3 ? 'sit' : moving > 0.15 || air ? 'run' : 'idle';
       if (o.cheer && !r.cheering) r.cheering = o.clock;
       if (!o.cheer) r.cheering = 0;

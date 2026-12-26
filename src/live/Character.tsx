@@ -8,7 +8,7 @@ import '@fontsource/orbitron/latin-800.css';
 import '@fontsource/permanent-marker/latin-400.css';
 import { useReducedMotion } from '../celebrate/motion';
 import { Critter } from './Critter';
-import { FONTS, PEOPLE, fontOf, isPerson, personOf, type Look } from './look';
+import { FONTS, HEROES, fontOf, heroOf, isHero, type Look } from './look';
 import type { Acting, Mood } from './characters3d';
 
 const load = () => import('./troupe');
@@ -44,9 +44,9 @@ export function Character({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [flat, setFlat] = useState(false);
-  // People take a moment to fetch. Their photo stands in until then.
+  // Heroes take a moment to fetch. Their portrait stands in until then.
   const [here, setHere] = useState(false);
-  const face = isPerson(look) ? `/people/${PEOPLE[personOf(look)].id}/face.webp` : null;
+  const face = isHero(look) ? `/heroes/${HEROES[heroOf(look)].id}.webp` : null;
   const reduced = useReducedMotion();
   const calm = still || reduced;
   const acting: Acting = { mood, enter: enter && !calm, still: calm, gaze, heat };
