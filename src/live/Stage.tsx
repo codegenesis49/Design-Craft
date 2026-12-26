@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, Pause, X } from 'lucide-react';
 import type { HostState, Standing } from './api';
 import { Character, PlayerName } from './Character';
+import { heatOf } from './gifts';
 import { cleanLook } from './look';
 import { Shape, TILES } from './Tiles';
 import { FlameIcon } from '../celebrate/StreakFlame';
@@ -223,6 +224,7 @@ export function Board({
                 look={lookOf(r)}
                 size={58}
                 mood={settled && (climbed > 0 || place === 0) ? 'dance' : 'idle'}
+                heat={streak >= 3 ? heatOf(streak) : 0}
               />
               <strong>
                 <PlayerName look={lookOf(r)}>{r.nickname}</PlayerName>

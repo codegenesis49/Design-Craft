@@ -39,6 +39,8 @@ import {
 import { Character, PlayerName } from './Character';
 import { cleanLook } from './look';
 import { QrCode } from '../whiteboard/common';
+import Gift, { preloadGifts } from './Gift';
+import { giftFor, giftOfClass, giftTitle, heatOf } from './gifts';
 import Confetti from '../celebrate/Confetti';
 import { FlameIcon } from '../celebrate/StreakFlame';
 import { SoundButton, useSound } from '../celebrate/useSound';
@@ -185,6 +187,11 @@ export function HostGame({
   const [music, toggleMusic] = useMusic();
   const runs = useRuns(client, id, data);
   useGameSound(data, seconds, sound, music);
+  useEffect(preloadGifts, []);
+  // The winner's treasure is for a game that ends on this screen, not for one
+  // that is opened again later.
+  const watched = useRef(false);
+  if (data && data.state !== 'completed') watched.current = true;
   // 3, 2, 1 before the first question. The server's clock for that question
   // starts only when the count ends, so nobody loses answering time.
   const [count, setCount] = useState(0);
@@ -454,6 +461,24 @@ export function HostGame({
           <h1>Game complete</h1>
           <Podium standings={data.leaderboard} play={play} />
           {data.leaderboard.length > 0 && <Confetti pieces={160} delay={2600} />}
+          {watched.current && data.leaderboard[0]?.points > 0 && (
+            <Gift
+              kind="treasure"
+              look={cleanLook(data.leaderboard[0].look, data.leaderboard[0].nickname)}
+              name={
+                data.leaderboard.filter((s) => s.points === data.leaderboard[0].points).length > 1
+                  ? 'Our winners'
+                  : data.leaderboard[0].nickname
+              }
+              title={
+                data.leaderboard.filter((s) => s.points === data.leaderboard[0].points).length > 1
+                  ? 'Champions!'
+                  : 'Champion!'
+              }
+              delay={4600}
+              onStart={() => play('streak', 10)}
+            />
+          )}
           <Link
             className="action primary"
             to={'/teacher/itcraft-live/report/' + id}
@@ -520,6 +545,9 @@ export function HostGame({
             {data.state === 'answer_revealed' &&
               data.settings.leaderboard &&
               runs && <OnFire runs={runs} rows={data.leaderboard} />}
+            {data.state === 'answer_revealed' &&
+              data.settings.leaderboard &&
+              runs && <ClassGift runs={runs} rows={data.leaderboard} play={play} />}
             {data.paused && (
               <p className="live-note">
                 Paused. Students cannot answer until you resume.
@@ -605,7 +633,7 @@ function OnFire({
         <span key={name}>
           {looks.has(name) && (
             <>
-              <Character look={looks.get(name)!} size={40} mood="dance" />{' '}
+              <Character look={looks.get(name)!} size={52} mood="dance" heat={heatOf(r.streak)} />{' '}
               <PlayerName look={looks.get(name)!}>{name}</PlayerName>
             </>
           )}
@@ -615,6 +643,34 @@ function OnFire({
         </span>
       ))}
     </p>
+  );
+}
+
+/** Plays the biggest streak of this question to the whole class. */
+function ClassGift({
+  runs,
+  rows,
+  play,
+}: {
+  runs: Runs;
+  rows: HostState['leaderboard'];
+  play: ReturnType<typeof useSound>['play'];
+}) {
+  const best = giftOfClass(runs);
+  if (!best) return null;
+  const row = rows.find((r) => r.nickname === best.nickname);
+  const others = best.others
+    ? ` with ${best.others} more ${best.others === 1 ? 'player' : 'players'}`
+    : '';
+  return (
+    <Gift
+      kind={giftFor(best.streak)!}
+      look={cleanLook(row?.look, best.nickname)}
+      name={best.nickname}
+      title={`${giftTitle(best.streak)} ${best.streak} in a row${others}`}
+      delay={1100}
+      onStart={() => play('streak', best.streak)}
+    />
   );
 }
 

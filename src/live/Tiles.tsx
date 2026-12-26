@@ -48,6 +48,7 @@ export function AnswerTiles({
   onChoose,
   disabled,
   waiting,
+  onLook,
 }: {
   options: string[];
   correct?: number;
@@ -57,10 +58,22 @@ export function AnswerTiles({
   disabled?: boolean;
   /** The player has answered: the other tiles step back. */
   waiting?: boolean;
+  /** The tile under the pointer or in focus, for the character to look at. */
+  onLook?: (tile: Element | null) => void;
 }) {
   const revealed = correct !== undefined && correct !== null;
+  const look = onLook && ((e: { target: EventTarget }) => onLook((e.target as Element).closest('.live-tile')));
   return (
-    <div className="live-tiles" data-count={options.length} data-waiting={waiting || undefined} data-revealed={revealed || undefined}>
+    <div
+      className="live-tiles"
+      data-count={options.length}
+      data-waiting={waiting || undefined}
+      data-revealed={revealed || undefined}
+      onPointerOver={look}
+      onFocus={look}
+      onPointerLeave={onLook && (() => onLook(null))}
+      onBlur={onLook && (() => onLook(null))}
+    >
       {options.map((text, i) => {
         const tile = TILES[i % 4];
         const right = revealed && i === correct;

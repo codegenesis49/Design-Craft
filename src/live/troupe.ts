@@ -2,10 +2,9 @@
 // an ordinary small canvas; frames are drawn together on a hidden sheet and
 // copied out. A class of thirty therefore costs one context, not thirty.
 import { AmbientLight, DirectionalLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
-import { buildCharacter, type Mood, type Rig } from './characters3d';
+import { buildCharacter, type Acting, type Rig } from './characters3d';
 import type { Look } from './look';
 
-export type Acting = { mood: Mood; enter: boolean; still: boolean };
 type Member = Acting & {
   canvas: HTMLCanvasElement;
   paper: CanvasRenderingContext2D;
@@ -113,7 +112,8 @@ export function join(canvas: HTMLCanvasElement, look: Look, css: number, acting:
   const paper = canvas.getContext('2d');
   if (!paper) throw new Error('No canvas');
   const size = Math.min(512, Math.round(css * Math.min(window.devicePixelRatio || 1, 2)));
-  canvas.width = canvas.height = size;
+  // Setting a size wipes the canvas, so a changed character would blink.
+  if (canvas.width !== size) canvas.width = canvas.height = size;
   const m: Member = { ...acting, canvas, paper, rig: buildCharacter(look), born: performance.now(), size, drawn: false };
   members.add(m);
   start();

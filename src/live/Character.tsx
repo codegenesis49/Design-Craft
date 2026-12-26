@@ -8,8 +8,8 @@ import '@fontsource/orbitron/latin-800.css';
 import '@fontsource/permanent-marker/latin-400.css';
 import { useReducedMotion } from '../celebrate/motion';
 import { Critter } from './Critter';
-import { FONTS, type Look } from './look';
-import type { Mood } from './characters3d';
+import { FONTS, fontOf, type Look } from './look';
+import type { Acting, Mood } from './characters3d';
 
 const load = () => import('./troupe');
 /** Fetches the 3D part while the player is still typing a nickname. */
@@ -25,6 +25,8 @@ export function Character({
   mood = 'idle',
   enter = false,
   still = false,
+  gaze = null,
+  heat = 0,
   className = '',
 }: {
   look: Look;
@@ -34,16 +36,20 @@ export function Character({
   enter?: boolean;
   /** Draw one picture instead of moving. */
   still?: boolean;
+  /** Something to look at: -1 to 1 across and up. */
+  gaze?: [number, number] | null;
+  /** Fire round the feet, from 1 (orange) to 3 (cosmic). */
+  heat?: number;
   className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [flat, setFlat] = useState(false);
   const reduced = useReducedMotion();
   const calm = still || reduced;
-  const acting = { mood, enter: enter && !calm, still: calm };
+  const acting: Acting = { mood, enter: enter && !calm, still: calm, gaze, heat };
   const latest = useRef(acting);
   latest.current = acting;
-  const member = useRef<{ act: (a: typeof acting) => void; leave: () => void }>();
+  const member = useRef<{ act: (a: Acting) => void; leave: () => void }>();
   const arrived = useRef(false);
   const { c, h, a, m } = look;
   useEffect(() => {
@@ -68,7 +74,7 @@ export function Character({
   }, [c, h, a, m, size]);
   useEffect(() => {
     member.current?.act(latest.current);
-  }, [mood, calm]);
+  }, [mood, calm, heat, gaze?.[0], gaze?.[1]]);
   return (
     <span className={'character ' + className} style={{ width: size, height: size }} aria-hidden="true">
       {flat ? <Critter name={`${c} ${h}`} size={size} /> : <canvas ref={canvas} />}
@@ -78,7 +84,7 @@ export function Character({
 
 /** A nickname in the lettering its owner picked. */
 export function PlayerName({ look, children }: { look: Look; children: ReactNode }) {
-  const font = FONTS[look.f];
+  const font = FONTS[fontOf(look)];
   return (
     <span className="player-name" style={{ fontFamily: font.css, fontSize: `${font.size}em` }}>
       {children}

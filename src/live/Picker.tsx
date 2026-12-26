@@ -3,16 +3,26 @@ import { Dices } from 'lucide-react';
 import { Character, PlayerName } from './Character';
 import {
   CHARACTERS,
+  CLOTH,
   COLOURS,
   EXTRAS,
   FONTS,
+  HAIR,
   MOVES,
+  SKINS,
+  STYLES,
+  asPerson,
+  fontOf,
+  isCovered,
+  isPerson,
+  personOf,
   randomLook,
   withCharacter,
+  withFont,
   type Look,
 } from './look';
 
-const TABS = ['Character', 'Colour', 'Hat', 'Name', 'Move'] as const;
+const TABS = ['People', 'Creatures', 'Colour', 'Hat', 'Name', 'Move'] as const;
 
 /** Lets a pupil build their character while the class is joining. */
 export function Picker({
@@ -24,7 +34,7 @@ export function Picker({
   nickname: string;
   onChange: (look: Look) => void;
 }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Character');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('People');
   const choice = (label: string, picked: boolean, next: Look, inside: React.ReactNode) => (
     <button
       key={label}
@@ -37,10 +47,20 @@ export function Picker({
       {inside}
     </button>
   );
+  const me = personOf(look);
+  const person = isPerson(look);
+  const covered = person && isCovered(me.style);
+  const small = window.innerWidth < 720;
+  const swatches = (title: string, inside: React.ReactNode) => (
+    <div className="swatches" role="group" aria-label={title}>
+      <span>{title}</span>
+      {inside}
+    </div>
+  );
   return (
     <section className="picker" aria-label="Make your character">
       <div className="picker-stage">
-        <Character look={look} size={170} mood={tab === 'Move' ? 'dance' : 'idle'} enter />
+        <Character look={look} size={small ? 104 : 170} mood={tab === 'Move' ? 'dance' : 'idle'} enter />
         <strong>
           <PlayerName look={look}>{nickname}</PlayerName>
         </strong>
@@ -56,8 +76,24 @@ export function Picker({
             </button>
           ))}
         </div>
+        {tab === 'People' && (
+          <>
+            {swatches('Skin', SKINS.map((hex, skin) =>
+              choice(`Skin tone ${skin + 1}`, person && me.skin === skin, asPerson(look, { skin }), <i style={{ background: hex }} />),
+            ))}
+            {swatches(covered ? 'Cloth' : 'Hair', (covered ? CLOTH : HAIR).map(({ name, hex }, hair) =>
+              choice(`${name} ${covered ? 'cloth' : 'hair'}`, person && me.hair === hair, asPerson(look, { hair }), <i style={{ background: hex }} />),
+            ))}
+          </>
+        )}
         <div className="picks" data-tab={tab}>
-          {tab === 'Character' &&
+          {tab === 'People' &&
+            STYLES.map((name, style) =>
+              choice(name, person && me.style === style, asPerson(look, { style }), (
+                <Character look={{ ...asPerson(look, { style }), a: 0 }} size={62} still />
+              )),
+            )}
+          {tab === 'Creatures' &&
             CHARACTERS.map((name, c) =>
               choice(name, look.c === c, withCharacter(look, c), (
                 <Character look={{ ...withCharacter(look, c), a: 0 }} size={58} still />
@@ -73,8 +109,8 @@ export function Picker({
             )}
           {tab === 'Name' &&
             FONTS.map(({ name }, f) =>
-              choice(name, look.f === f, { ...look, f }, (
-                <PlayerName look={{ ...look, f }}>{nickname.slice(0, 12)}</PlayerName>
+              choice(name, fontOf(look) === f, withFont(look, f), (
+                <PlayerName look={withFont(look, f)}>{nickname.slice(0, 12)}</PlayerName>
               )),
             )}
           {tab === 'Move' && MOVES.map((name, m) => choice(name, look.m === m, { ...look, m }, name))}

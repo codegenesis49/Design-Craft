@@ -127,13 +127,14 @@ try {
   await s.getByLabel('Nickname').fill('TinyPhone');
   await s.getByRole('button', { name: /^Join/ }).click();
   await s.getByText("You're in!").waitFor();
+  await btn(s, 'Creatures').click();
   await btn(s, 'Burger').click();
   await btn(s, 'Hat').click();
   await btn(s, 'Party hat').click();
   assert((await sideways(s)) <= 0, 'no sideways scrolling at 320px');
   const tokens = [];
   for (const [i, nickname] of NAMES.entries())
-    tokens.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: i % 16, h: (i * 7) % 10, a: (i * 3) % 10, f: (i * 5) % 8, m: i % 8 } })).token);
+    tokens.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: i % 2 ? 16 + ((i * 7) % 48) : i % 16, h: (i * 7) % 10, a: (i * 3) % 10, f: (i * 5) % 64, m: i % 8 } })).token);
   await t.getByText('32 players').waitFor();
   await t.waitForTimeout(2500);
   assert.equal(await t.locator('.lobby-floor li').count(), 32);
