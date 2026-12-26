@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { Music2, Utensils, ArrowRight, Trophy, Folder } from 'lucide-react';
+import { Music2, Utensils, ArrowRight, Trophy, Folder, Gamepad2 } from 'lucide-react';
 import { projects } from './workbook';
 import { formPath, stages, useWorkList } from './model';
 export function Library({
@@ -107,6 +107,10 @@ export function ChallengeLinks() {
           {tool} Challenges
         </Link>
       ))}
+      <Link className="panel feature" to="/cache-dash">
+        <Gamepad2 />
+        Cache Dash: 3D quiz race
+      </Link>
     </div>
   );
 }
