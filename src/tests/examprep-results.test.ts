@@ -83,7 +83,7 @@ describe('what to revise next', () => {
   it('suggests a full paper after enough practice, but not one just sat', () => {
     const specs = [spec('1.1', done(9))];
     const ready = learner({ questions: 40, specs });
-    expect(plan(ready, now)[0].kind).toBe('paper');
+    expect(plan(ready, now).map((s) => s.kind)).toEqual(['paper', 'test', 'cards']);
     const sat = { ...ready, papers: [{ at: days(3) }], tests: [{ at: days(1) }] } as unknown as Learner;
     expect(plan(sat, now).map((s) => s.kind)).toEqual(['cards']);
     expect(plan({ ...ready, course: 'j277' }, now)[0].kind).toBe('test');

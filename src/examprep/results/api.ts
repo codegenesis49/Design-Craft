@@ -148,9 +148,12 @@ export function plan(d: Learner, now = Date.now()): Step[] {
   });
   if (d.course === 'j836-r050' && d.questions >= 40 && !recent(d.papers[0]?.at, 14))
     steps.push({ kind: 'paper', title: 'Sit a full paper', why: d.papers.length ? 'Your last paper was more than two weeks ago.' : 'You have practised plenty of questions. See how they fit together.', to: '/examprep/mocks', action: 'Choose a paper' });
-  else if (!recent(d.tests[0]?.at, 7))
-    steps.push({ kind: 'test', title: 'Take a Quick Marks test', why: d.tests.length ? 'Your last test was more than a week ago.' : 'A short mixed test shows what you remember.', to: `/examprep/quick?course=${d.course}`, action: 'Start a test' });
+  const addTest = () => steps.push({ kind: 'test', title: 'Take a Quick Marks test', why: d.tests.length ? 'Your last test was more than a week ago.' : 'A short mixed test shows what you remember.', to: `/examprep/quick?course=${d.course}`, action: 'Start a test' });
+  const paper = steps.some((s) => s.kind === 'paper');
+  const testDue = !recent(d.tests[0]?.at, 7);
+  if (!paper && testDue) addTest();
   if (steps.length < 3 && weak[1]) addWeak(weak[1], 'Come back to this one next.');
+  if (steps.length < 3 && paper && testDue) addTest();
   if (steps.length < 3) steps.push({ kind: 'cards', title: 'Go over key terms', why: 'A few minutes of flashcards keeps terms fresh.', to: d.course === 'j277' ? `${CS}/flashcards` : '/examprep/flashcards', action: 'Open flashcards' });
   return steps.slice(0, 3);
 }
