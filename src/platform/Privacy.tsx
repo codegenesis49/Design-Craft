@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { setUsageOptOut, usageEnabled, usageOptedOut } from '../shared/usage';
 
 const CONTACT_EMAIL = 'support@itcraftlab.uk';
-const LAST_UPDATED = '22 December 2026';
+const LAST_UPDATED = '26 December 2026';
 
 const sections = [
   ['who', 'Who we are'],
@@ -137,8 +137,13 @@ export default function PrivacyNotice() {
               <th scope="row">You use ExamPrep while signed in</th>
               <td>
                 Flashcard progress and your Quick Marks tests: the questions,
-                your answers, marks, times and any help you opened. Only you
-                can see these. For exams set by a teacher: your display name,
+                your answers, marks, times and any help you opened. We also keep
+                the marks you get for each question and full paper. If you join
+                a class, your teacher can see your marks, tests and papers with
+                your first and last name. Classmates may see your first name,
+                the first letter of your last name and your total marks on a
+                class leaderboard. Your teacher can switch it off, and you can
+                hide your name. For exams set by a teacher: your display name,
                 answers, marks, start and submission times and any extra time
                 allowed.
               </td>
@@ -183,9 +188,10 @@ export default function PrivacyNotice() {
         <p>
           Some work is saved only in your web browser’s local storage, on the
           device you are using. This includes DesignCraft projects, SQLCraft
-          databases, practice results and display preferences such as the
-          colour theme. It is not sent to us, and it is also how you stay
-          signed in. This is strictly necessary storage, so we do not ask for
+          databases, the answers you give in topic practice and display
+          preferences such as the colour theme. It is not sent to us, apart
+          from the ExamPrep marks described above if you are signed in, and it
+          is also how you stay signed in. This is strictly necessary storage, so we do not ask for
           consent to it.
         </p>
         <p>
@@ -275,6 +281,10 @@ export default function PrivacyNotice() {
             <strong>Homework and assignments</strong>, including answers and
             marks, are kept for one year after the homework link expires, or
             until the teacher deletes them.
+          </li>
+          <li>
+            <strong>ExamPrep marks</strong> for each question and full paper
+            are deleted automatically after two years.
           </li>
           <li>
             <strong>Teacher-set exams</strong> are kept while the teacher’s

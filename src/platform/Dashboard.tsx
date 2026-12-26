@@ -34,6 +34,8 @@ const MyWhiteboard = page('MyWhiteboard');
 const MyWork = lazyPage(() =>
   import('../homework/Pupil').then((m) => ({ default: m.MyWork })),
 );
+const MyResults = lazyPage(() => import('../examprep/results/Mine'));
+const MyExamPrep = lazyPage(() => import('../examprep/results/Mine').then((m) => ({ default: m.MyExamPrep })));
 const CurriculumLibrary = lazyPage(() => import('../lessons/Curriculum'));
 const MyLessons = lazyPage(() => import('../lessons/Mine'));
 const PastLesson = lazyPage(() => import('../lessons/Mine').then((m) => ({ default: m.PastLesson })));
@@ -139,7 +141,7 @@ function Overview({ user }: { user: User }) {
   const name = typeof first === 'string' && first ? first : displayName(user);
   return (
     <div className="overview">
-      <StudentOverview name={name}>
+      <StudentOverview name={name} results={(course) => <Load><MyExamPrep course={course} /></Load>}>
         <Load><ClassroomNow /></Load>
         <Load><PupilSummary /></Load>
       </StudentOverview>
@@ -223,6 +225,7 @@ function Progress() {
             : sql + ' of ' + challenges.length + ' challenges complete'}
         </p>
       </div>
+      <Load><MyResults /></Load>
     </section>
   );
 }

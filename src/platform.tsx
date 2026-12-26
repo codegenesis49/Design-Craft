@@ -266,6 +266,7 @@ const teaching = [
       ['/curriculum', 'Curriculum', BookOpen],
       ['/classes', 'My Classes', Users],
       ['/assignments', 'Homework', ClipboardList],
+      ['/exam-prep', 'ExamPrep Results', GraduationCap],
       ['/whiteboard', 'Digital Whiteboard', PenLine],
       ['/itcraft-live', 'ITCraft Live', Zap],
     ],

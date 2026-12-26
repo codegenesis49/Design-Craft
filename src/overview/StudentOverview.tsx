@@ -2,11 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChartColumn, Folder, GraduationCap, Layers, Trophy } from 'lucide-react';
 import { useCourse, CSTopics } from './Course';
+import type { Course } from '../examprep/results/api';
 import { csPath, csStats, units } from '../examprep/j277';
 import { topics } from '../examprep/bank/r050-topics';
 import { Revision, type Evidence } from './Revision';
 
-export function StudentOverview({name,group,temporary=false,children}:{name?:string;group?:string;temporary?:boolean;children?:ReactNode}) {
+export function StudentOverview({name,group,temporary=false,results,children}:{name?:string;group?:string;temporary?:boolean;results?:(course:Course)=>ReactNode;children?:ReactNode}) {
   const {state,cs,selector}=useCourse();
   const history=state.csHistory??{};
   const next=units.find(u=>{const s=csStats(history,u.code);return s.done<s.total});
@@ -43,9 +44,10 @@ export function StudentOverview({name,group,temporary=false,children}:{name?:str
       <p>{plan?.detail??'IT in the digital world'}</p></div>
       <Link to={plan?.to??'/examprep/spec/j836-r050'}>Open activity <ArrowRight size={16}/></Link>
     </section>}
+    {results?.(cs?'j277':'j836-r050')}
     {!cs && failed && <p role="status">Your practice summary could not be loaded. Open ExamPrep to retry.</p>}
-    <small>{temporary?'Practice is saved in this session.':'Practice is saved in this browser.'} {!cs && 'Topic counts exclude fully guided and unmarked attempts.'}</small>
-    {cs?<CSTopics history={history}/>:<Revision evidence={plan?.evidence}/>}
+    <small>{temporary?'Practice is saved in this session.':results?'Your answers are saved in this browser and your marks on your account.':'Practice is saved in this browser.'} {!cs && !results && 'Topic counts exclude fully guided and unmarked attempts.'}</small>
+    {cs?<CSTopics history={history}/>:<Revision evidence={results?undefined:plan?.evidence}/>}
   </div>
 }
 

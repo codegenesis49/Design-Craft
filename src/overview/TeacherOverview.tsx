@@ -53,6 +53,7 @@ function HomeworkOverview() {
 }
 
 const Today=lazyPart(()=>import('../lessons/Today'));
+const ExamPrepResults=lazyPart(()=>import('../examprep/results/ClassResults'));
 
 type Props={data?: ClassData; status:ReactNode; refresh:()=>Promise<void>};
 export function TeacherOverview({data,status,refresh}:Props) {
@@ -82,6 +83,7 @@ export function TeacherOverview({data,status,refresh}:Props) {
     <div className="hub-head"><h1>Teacher dashboard</h1><TeacherLinks/></div>
     <Suspense fallback={null}><Today/></Suspense>
     {!classroomEnabled && <HomeworkOverview/>}
+    {!classroomEnabled && <Suspense fallback={null}><ExamPrepResults compact/></Suspense>}
     <section className="hub-box">
       <div className="hub-head">
         <div><h2>Lesson activity</h2><small>{feed?'Updated '+feed.at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Loading sessions…'}</small></div>

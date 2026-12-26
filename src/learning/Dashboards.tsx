@@ -42,6 +42,8 @@ import { validActivity } from '../sqlcraft/preferences';
 const TeacherLive = lazyPage(() => import('../live/TeacherLive'));
 const Classes = lazyPage(() => import('../homework/Classes'));
 const Assignments = lazyPage(() => import('../homework/Assignments'));
+const ExamPrepResults = lazyPage(() => import('../examprep/results/ClassResults'));
+const ExamPrepPupil = lazyPage(() => import('../examprep/results/ClassResults').then((m) => ({ default: m.PupilPage })));
 const LessonPages = lazyPage(() => import('../lessons/TeacherPages'));
 const TeacherWhiteboard = lazyPage(() => import('../whiteboard/TeacherHome'));
 
@@ -925,6 +927,12 @@ export function Teacher() {
     return (
       <Suspense fallback={<p role="status">Loading homework…</p>}>
         <Assignments />
+      </Suspense>
+    );
+  if (!classroomEnabled && page === 'exam-prep')
+    return (
+      <Suspense fallback={<p role="status">Loading results…</p>}>
+        {id ? <ExamPrepPupil key={id} /> : <ExamPrepResults />}
       </Suspense>
     );
   if (page === 'dashboard') return <TeacherOverview data={data} status={status} refresh={service.refresh}/>;
