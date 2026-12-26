@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { GraduationCap } from 'lucide-react';
 import { ForgotPassword } from './ForgotPassword';
+import { emailProblem, ResendEmail } from './ResendEmail';
 
 export const TEACHER_NOTICE = 'itcraft.teacherSignIn';
 
@@ -28,7 +29,6 @@ export function TeacherAuth({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sentTo, setSentTo] = useState('');
-  const [status, setStatus] = useState('');
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [forgotting, setForgotting] = useState(false);
   const email = useRef<HTMLInputElement>(null);
@@ -36,7 +36,6 @@ export function TeacherAuth({
   function switchMode(next: 'register' | 'signin') {
     setMode(next);
     setError('');
-    setStatus('');
     setUnconfirmed(false);
     setForgotting(false);
   }
@@ -48,7 +47,6 @@ export function TeacherAuth({
     const address = String(fields.get('email')).trim();
     const password = String(fields.get('password'));
     setError('');
-    setStatus('');
     if (mode === 'register') {
       const name = String(fields.get('display_name')).trim();
       if (!name) return setError('Enter a display name.');
@@ -72,11 +70,7 @@ export function TeacherAuth({
           },
         });
         if (failure)
-          setError(
-            failure.status === 429
-              ? 'Too many attempts. Wait a few minutes before trying again.'
-              : failure.message,
-          );
+          setError(emailProblem(failure) ?? failure.message);
         // Supabase answers a repeated sign-up for a confirmed address with a
         // placeholder user that has no identities, and sends no email.
         else if (created.user && created.user.identities?.length === 0)
@@ -116,20 +110,31 @@ export function TeacherAuth({
     }
   }
 
-  async function resend() {
-    if (!client || busy || !email.current?.reportValidity()) return;
-    setBusy(true);
-    const { error: failure } = await client.auth.resend({
+  const sendAgain = (address: string) =>
+    client!.auth.resend({
       type: 'signup',
-      email: email.current.value.trim(),
+      email: address,
       options: { emailRedirectTo: verificationUrl() },
     });
-    setBusy(false);
-    setStatus(
-      failure
-        ? 'Could not send another confirmation. Wait a minute and try again.'
-        : 'A new confirmation email is on its way.',
-    );
+
+  async function resend() {
+    if (!client || busy || !email.current?.reportValidity()) return;
+    const address = email.current.value.trim();
+    setBusy(true);
+    setError('');
+    try {
+      const { error: failure } = await sendAgain(address);
+      if (failure)
+        setError(
+          emailProblem(failure) ??
+            'Could not send another confirmation. Wait a minute and try again.',
+        );
+      else setSentTo(address);
+    } catch {
+      setError('Could not reach the account service. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -144,31 +149,35 @@ export function TeacherAuth({
         <p>Create classes, assign work and monitor learning.</p>
       </header>
       {sentTo ? (
-        <div role="status" className="teacher-sent">
-          <p>
-            We sent a confirmation link to <strong>{sentTo}</strong>.
-          </p>
-          <ol>
-            <li>
-              Open the email from ITCraft Lab. Check spam if it is missing.
-            </li>
-            <li>
-              Select the link in this same browser to verify your email address.
-            </li>
-            <li>You will be taken straight to your teacher dashboard.</li>
-          </ol>
-          <p>
-            If this email address already has an ITCraft Lab account, no new
-            account is created. Sign in instead. Learner accounts are not
-            converted automatically.
-          </p>
+        <>
+          <div role="status" className="teacher-sent">
+            <p>
+              We sent a confirmation link to <strong>{sentTo}</strong>.
+            </p>
+            <ol>
+              <li>
+                Open the email from ITCraft Lab. Check spam if it is missing.
+              </li>
+              <li>
+                Select the link in this same browser to verify your email address.
+              </li>
+              <li>You will be taken straight to your teacher dashboard.</li>
+            </ol>
+            <p>
+              If this email address already has an ITCraft Lab account, no new
+              account is created. Sign in instead. Learner accounts are not
+              converted automatically.
+            </p>
+          </div>
+          <ResendEmail send={() => sendAgain(sentTo)} />
           <button
             type="button"
+            className="plain"
             onClick={() => (setSentTo(''), switchMode('signin'))}
           >
             Go to teacher sign in
           </button>
-        </div>
+        </>
       ) : (
         <>
           <div className="segments" role="group" aria-label="Teacher access">
@@ -244,7 +253,6 @@ export function TeacherAuth({
                 </label>
               )}
               {error && <p role="alert">{error}</p>}
-              {status && <p role="status">{status}</p>}
               <button type="submit" className="primary" disabled={busy}>
                 {busy
                   ? 'Please wait…'

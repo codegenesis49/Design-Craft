@@ -51,6 +51,10 @@
 .auth-account button { display:inline-flex; align-items:center; gap:6px; }
 .platform .auth-card .reset-request p,
 .platform .auth-card .reset-sent p { margin: 0; color: var(--muted, inherit); }
-.platform .auth-card .reset-sent { display: grid; gap: 12px; }
+.platform .auth-card .reset-sent, .platform .auth-card .reset-sent > [role=status] { display: grid; gap: 12px; }
 .platform .auth-card .reset-sent ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-.platform .auth-card .reset-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.auth-card .resend { display: grid; gap: 8px; margin-top: 16px; }
+.auth-card .resend p { margin: 0; }
+.auth-card .resend p:empty { display: none; }
+.platform .auth-card .resend button { background: var(--primary); color: var(--on-primary); font-variant-numeric: tabular-nums; }
+.platform .auth-card .resend button:disabled { background: transparent; color: var(--ink); border-color: var(--border); opacity: 1; cursor: default; }

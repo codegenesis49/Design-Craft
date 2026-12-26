@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { emailProblem, ResendEmail } from './ResendEmail';
 
 const resetUrl = () =>
   window.location.origin + window.location.pathname + '?recover=1';
@@ -22,23 +23,23 @@ export function ForgotPassword({
   const [error, setError] = useState('');
   const [sentTo, setSentTo] = useState('');
 
-  async function send(event?: FormEvent<HTMLFormElement>) {
-    event?.preventDefault();
+  const request = (address: string) =>
+    client.auth.resetPasswordForEmail(address, { redirectTo: resetUrl() });
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const address = email.trim();
     if (busy || !address) return;
     setBusy(true);
     setError('');
     try {
-      const { error: failure } = await client.auth.resetPasswordForEmail(
-        address,
-        { redirectTo: resetUrl() },
-      );
+      const { error: failure } = await request(address);
       if (!failure) setSentTo(address);
-      else if (failure.status === 429)
+      else
         setError(
-          'A reset email was sent a moment ago. Check your inbox (and spam), or wait a minute before asking for another.',
+          emailProblem(failure) ??
+            'Could not send a reset email. Try again shortly.',
         );
-      else setError('Could not send a reset email. Try again shortly.');
     } catch {
       setError('Could not reach the account service. Try again shortly.');
     } finally {
@@ -48,26 +49,23 @@ export function ForgotPassword({
 
   if (sentTo)
     return (
-      <div role="status" className="reset-sent">
-        <h2>Check your inbox</h2>
-        <p>
-          If <strong>{sentTo}</strong> has an ITCraft Lab account, we have sent
-          it a password reset link.
-        </p>
-        <ol>
-          <li>Open the email from ITCraft Lab. Check spam if it is missing.</li>
-          <li>Select the link in this same browser.</li>
-          <li>Choose a new password.</li>
-        </ol>
-        {error && <p role="alert">{error}</p>}
-        <div className="reset-actions">
-          <button type="button" className="plain" onClick={() => send()}>
-            {busy ? 'Sending…' : 'Send the link again'}
-          </button>
-          <button type="button" className="plain" onClick={onBack}>
-            Back to sign in
-          </button>
+      <div className="reset-sent">
+        <div role="status">
+          <h2>Check your inbox</h2>
+          <p>
+            If <strong>{sentTo}</strong> has an ITCraft Lab account, we have sent
+            it a password reset link.
+          </p>
+          <ol>
+            <li>Open the email from ITCraft Lab. Check spam if it is missing.</li>
+            <li>Select the link in this same browser.</li>
+            <li>Choose a new password.</li>
+          </ol>
         </div>
+        <ResendEmail send={() => request(sentTo)} />
+        <button type="button" className="plain" onClick={onBack}>
+          Back to sign in
+        </button>
       </div>
     );
 
