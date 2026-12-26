@@ -7,6 +7,7 @@ import { Maximize2, Minimize2, PenTool, Save } from 'lucide-react';
 import { useWorkspace } from '../../data/workspace';
 import type { Project } from '../../data/projects';
 import type { ArtifactData, MindMapType, SavedRecord } from '../../types';
+import { matchNote } from '../../logic/annotations';
 import { SaveWarningContext } from '../../components/builderShared';
 import type { PracticalItem } from '../types';
 import { contexts } from '../bank';
@@ -100,36 +101,43 @@ export function Practical({
       );
     }
   }
+  const words = guided ? (item.scaffold?.words ?? []) : [];
   const brief = (
     <aside className="ep-brief" aria-label="Task requirements">
-      <h3>Requirements</h3>
-      <ul>
-        {item.requirements.map((r) => (
-          <li key={r}>{r}</li>
-        ))}
-      </ul>
-      {guided && item.scaffold?.words?.length ? (
-        <div className="ep-wordbank" role="group" aria-label="Word bank">
-          <span className="ep-wordbank-label">Word bank</span>
-          {item.scaffold.words.map((w) => (
-            <span key={w} className="ep-chip">
-              {w}
-            </span>
+      <div>
+        <h3>Your task</h3>
+        <p>{item.brief}</p>
+        <h3>Requirements</h3>
+        <ul>
+          {item.requirements.map((r) => (
+            <li key={r}>{r}</li>
           ))}
-        </div>
-      ) : null}
-      <p className="ep-muted">
-        {item.marks} marks ·{' '}
-        {guided
-          ? 'Guided: the canvas is started for you.'
-          : 'Independent: you start from an empty canvas.'}{' '}
-        Your design saves automatically in My Projects and reopens after Save
-        and exit.
-      </p>
-      <p className="ep-note">
-        In the real exam you sketch this on paper. Practise here, then try a
-        quick sketch too.
-      </p>
+        </ul>
+      </div>
+      <div>
+        {words.length ? (
+          <div className="ep-wordbank" role="group" aria-label="Word bank">
+            <span className="ep-wordbank-label">Word bank</span>
+            {words.map((w) => (
+              <span key={w} className="ep-chip">
+                {w}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <p className="ep-muted">
+          {item.marks} marks ·{' '}
+          {guided
+            ? 'Guided: the canvas is started for you.'
+            : 'Independent: you start from an empty canvas.'}{' '}
+          Your design saves automatically in My Projects and reopens after Save
+          and exit.
+        </p>
+        <p className="ep-note">
+          In the real exam you sketch this on paper. Practise here, then try a
+          quick sketch too.
+        </p>
+      </div>
     </aside>
   );
   if (v.projectId && !project)
@@ -232,6 +240,7 @@ export function Practical({
                 ) : (
                   <LayoutBuilder
                     moduleId={item.tool}
+                    page={!full}
                     record={project.record}
                     update={update}
                     onStatus={noop}
@@ -278,5 +287,51 @@ export function seedFor(item: PracticalItem): ArtifactData {
       ],
       edges: [],
     };
-  return { nodes: [], edges: [] };
+  return layoutSeed(item);
+}
+
+/**
+ * The outline of the screen or page, a heading to finish and one annotation
+ * already matched to it, so learners can see how the rest should be done.
+ */
+function layoutSeed(item: PracticalItem): ArtifactData {
+  const words = [item.prompt, item.brief, ...item.requirements].join(' ');
+  const vis = item.tool === 'visualisation';
+  const name = /poster/i.test(words)
+    ? 'Poster'
+    : /leaflet|flyer/i.test(words)
+      ? 'Leaflet'
+      : /\b(phone|app|mobile)\b/i.test(words)
+        ? 'Phone screen'
+        : 'Screen';
+  const [w, h] = name === 'Phone screen' ? [380, 660] : name === 'Screen' ? [540, 580] : [440, 620];
+  const part = (
+    id: string,
+    kind: string,
+    label: string,
+    [x, y, width, height]: number[],
+    more = {},
+  ) => ({
+    id,
+    type: 'layout' as const,
+    position: { x, y },
+    data: { kind, label, ...more },
+    width,
+    height,
+  });
+  return {
+    nodes: [
+      part('page', vis ? 'panel' : 'section', name, [0, 0, w, h], vis ? { colour: '#ffffff' } : {}),
+      part('heading', 'heading', vis ? 'Write the heading here' : 'Heading', [w / 2 - 150, 40, 300, vis ? 64 : 44]),
+      part(
+        'note',
+        'annotation',
+        vis
+          ? 'Heading: font …, size …, colour … because …'
+          : 'The heading is at the top so that …',
+        [w + 40, 36, 200, 64],
+      ),
+    ],
+    edges: matchNote([], 'note', 'heading'),
+  };
 }

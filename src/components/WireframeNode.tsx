@@ -1,5 +1,6 @@
 import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { NodeResizer } from '@xyflow/react';
+import { MatchHandle } from './annotationLinks';
 
 /**
  * Wireframe components drawn the way OCR R050 expects them: black outlines,
@@ -46,7 +47,7 @@ export const WIRE_HINTS: Record<WireKind, string> = {
   radio: 'Options where the user may select only one value',
   checkbox: 'Options where the user may select several values',
   button: 'A clickable shape for actions like Submit or Cancel. Label it',
-  annotation: 'A note beside the design that explains a choice or what an element does',
+  annotation: 'A note beside the design that explains a choice. Match it to the element it is about',
 };
 
 /** Starting size when a component is placed. */
@@ -189,7 +190,7 @@ export function wireShape(kind: WireKind, w: number, h: number, label = '', sw =
     }
     case 'annotation': {
       const y = h / 2;
-      return <path d={`M${p} ${y}L${Math.min(26, w / 4)} ${y}M${p + 6} ${y - 5}L${p} ${y}L${p + 6} ${y + 5}`} fill="none" stroke="#5b3cc4" strokeWidth={sw * 0.8} strokeLinecap="round" />;
+      return <path className="wire-note-mark" d={`M${p} ${y}L${Math.min(26, w / 4)} ${y}M${p + 6} ${y - 5}L${p} ${y}L${p + 6} ${y + 5}`} fill="none" stroke="#5b3cc4" strokeWidth={sw * 0.8} strokeLinecap="round" />;
     }
     case 'button':
       return <>
@@ -257,6 +258,7 @@ export function WireframeNode({ data, selected }: { data: any; selected?: boolea
         lineClassName="fc-resize-line"
         handleClassName="fc-resize-handle"
       />
+      <MatchHandle kind={kind} />
       {kind === 'annotation' && <span className="wire-note">{label}</span>}
       {kind !== 'button' && kind !== 'annotation' && (showCaption || selected) && (
         <span className={'wire-caption' + (showCaption ? '' : ' is-default')}>{known ? caption(kind, label) : label || rawKind}</span>

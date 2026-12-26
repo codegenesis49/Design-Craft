@@ -27,7 +27,7 @@ async function exportImage(format: 'png' | 'svg', flowEl: HTMLElement, nodes: an
       height: `${h}px`,
       transform: `translate(${vp.x}px, ${vp.y}px) scale(${vp.zoom})`,
     },
-    filter: (el: HTMLElement) => !el.classList?.contains('react-flow__handle'),
+    filter: (el: HTMLElement) => !el.classList?.contains('react-flow__handle') && !el.classList?.contains('react-flow__resize-control'),
   };
   const dataUrl = format === 'png' ? await toPng(viewport, opts) : await toSvg(viewport, opts);
   const a = document.createElement('a');
@@ -43,6 +43,8 @@ export interface ToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
   onAutoLayout: () => void;
+  /** Replaces the usual fit to screen. */
+  onFit?: () => void;
   onSave: () => void;
   onReset: () => void;
   nodes: any[];
@@ -73,7 +75,7 @@ export function BuilderToolbar(p: ToolbarProps) {
       <span className="toolbar-sep" aria-hidden="true" />
       <button className="icon-btn" data-tip="Zoom in" aria-label="Zoom in" onClick={() => zoomIn()}><ZoomIn size={17} /></button>
       <button className="icon-btn" data-tip="Zoom out" aria-label="Zoom out" onClick={() => zoomOut()}><ZoomOut size={17} /></button>
-      <button className="icon-btn" data-tip="Fit to screen" aria-label="Fit design to screen" onClick={() => fitView({ padding: 0.2 })}><Maximize size={17} /></button>
+      <button className="icon-btn" data-tip="Fit to screen" aria-label="Fit design to screen" onClick={() => p.onFit ? p.onFit() : fitView({ padding: 0.2 })}><Maximize size={17} /></button>
       <button className="icon-btn" data-tip="Auto-arrange layout" aria-label="Auto-arrange layout" onClick={p.onAutoLayout}><Wand2 size={17} /></button>
       <span className="toolbar-sep" aria-hidden="true" />
       <button className="icon-btn" data-tip="Save now" aria-label="Save now" onClick={p.onSave}><Save size={17} /></button>

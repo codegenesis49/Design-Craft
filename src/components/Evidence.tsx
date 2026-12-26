@@ -8,6 +8,7 @@ import { MindNode } from './MindMapBuilder';
 import { FcNode } from './FlowchartBuilder';
 import { LayoutNode } from './LayoutBuilder';
 import { WireframeNode } from './WireframeNode';
+import { noteEdgeTypes } from './annotationLinks';
 import { CheckIcon } from './builderShared';
 import { masteryLevel } from '../logic/quiz';
 
@@ -60,6 +61,7 @@ export default function Evidence() {
               <ReactFlow
                 nodes={art.nodes as any} edges={art.edges as any}
                 nodeTypes={record.moduleId === 'wireframe' ? wireNodeTypes : nodeTypes}
+                edgeTypes={noteEdgeTypes}
                 fitView
                 nodesDraggable={false} nodesConnectable={false} elementsSelectable={false}
                 zoomOnScroll={false} panOnDrag={false} zoomOnPinch={false} zoomOnDoubleClick={false}

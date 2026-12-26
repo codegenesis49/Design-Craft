@@ -254,6 +254,48 @@ a { color: var(--primary-deep); }
 .layout-button { border-radius:8px; background:var(--primary); color:#fff; border-color:var(--primary-deep); }
 .layout-nav { min-height:44px; border-radius:8px; background:var(--tint-page-2); }
 .react-flow__node .layout-node { height:100%; }
+.layout-node > span { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.layout-panel { box-shadow:none; }
+.layout-heading, .layout-text { border:1.5px dashed #a7adbc; background:transparent; box-shadow:none; }
+.layout-heading.is-filled, .layout-text.is-filled { border-color:transparent; }
+.layout-heading { line-height:1.15; } .layout-text { line-height:1.3; }
+.layout-input { justify-content:flex-start; border-width:1.5px; border-radius:6px; }
+.layout-node.has-picture { min-height:0; padding:0; border:0; background:none; box-shadow:none; overflow:visible; }
+.layout-node.has-picture img { width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.layout-node.has-picture img.is-cover { object-fit:cover; }
+
+/* ---------- pictures for visualisation diagrams ---------- */
+.asset-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.asset-tile { display:grid; place-items:center; aspect-ratio:1; min-width:0; padding:4px; border:1px solid var(--border-strong); border-radius:8px; background:var(--tint-card); cursor:grab; }
+.asset-tile:hover { border-color:var(--primary); }
+.asset-tile img { width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.builder-right .asset-tile { cursor:pointer; }
+.asset-hint { margin:0 0 8px; }
+.asset-more { margin:8px 0 12px; } .asset-more summary { cursor:pointer; font:600 .84rem var(--font-body); margin-bottom:8px; }
+.colour-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; }
+.colour-row button { width:26px; height:26px; padding:0; border:1.5px solid var(--border-strong); border-radius:6px; cursor:pointer; }
+.colour-row button[aria-pressed='true'] { outline:2.5px solid var(--primary); outline-offset:1px; }
+.colour-row input { width:34px; height:28px; padding:0; }
+.type-row { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+
+/* ---------- annotations matched to elements ---------- */
+.layout-builder { --note:#5b3cc4; }
+[data-theme='dark'] .layout-builder { --note:#b9a5ff; }
+.note-link-line { stroke:var(--note,#5b3cc4); } .note-link-tip { fill:var(--note,#5b3cc4); }
+.note-link.is-selected .note-link-line { stroke-dasharray:6 4; }
+.react-flow__handle.note-from { width:16px; height:16px; border:3px solid #fff; background:var(--note,#5b3cc4); box-shadow:0 0 0 1.5px var(--note,#5b3cc4); cursor:crosshair; z-index:3; }
+.react-flow__handle.note-from::after { content:''; position:absolute; inset:-12px; }
+.react-flow__handle.note-to { inset:0; width:100%; height:100%; transform:none; border:0; border-radius:4px; background:none; opacity:0; min-width:0; min-height:0; }
+.react-flow__handle.note-to.valid { opacity:1; box-shadow:0 0 0 4px var(--note,#5b3cc4); }
+.evidence-canvas .note-from { display:none; }
+.wire-annotation .wire-note-mark { display:none; }
+.wire-annotation .wire-note { inset:0 0 0 18px; }
+.builder-canvas.is-matching .react-flow__node { cursor:pointer !important; }
+.builder-canvas.is-matching .react-flow__node:hover > div { outline:4px solid var(--note); outline-offset:3px; }
+.builder-canvas.is-matching .react-flow__node:hover > :is(.layout-annotation,.wire-annotation) { outline:0; }
+.match-layer { position:absolute; inset:0; z-index:6; pointer-events:none; }
+.match-banner { position:sticky; top:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:fit-content; max-width:calc(100% - 24px); margin:12px auto; padding:8px 12px; border:2px solid var(--note); border-radius:12px; background:var(--surface); box-shadow:0 4px 14px rgba(28,36,56,.18); font:600 .9rem var(--font-body); pointer-events:auto; }
+.match-box { margin:12px 0; } .match-btn { margin-top:8px; }
 
 /* ---------- wireframe components (OCR conventions: outlines, wavy text, crossed images) ---------- */
 .wire-node { position:relative; width:100%; height:100%; min-height:24px; }
