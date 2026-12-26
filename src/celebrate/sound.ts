@@ -14,7 +14,10 @@ export type Sound =
   | 'whoosh'
   | 'drumroll'
   | 'fanfare'
-  | 'streak';
+  | 'streak'
+  | 'coin'
+  | 'jump'
+  | 'bump';
 export type Tune = 'lobby' | 'question';
 
 type Ctx = BaseAudioContext;
@@ -147,6 +150,17 @@ export function schedule(ctx: Ctx, out: AudioNode, kind: Sound, at: number, leve
       hiss(ctx, out, at + 1.2, 1.1, 0.16, 7000);
       break;
     }
+    case 'coin': // short and quiet, as many play in a row
+      note(ctx, out, at, 83 + (level % 6), 0.06, 0.09, 'sine');
+      note(ctx, out, at + 0.045, 90 + (level % 6), 0.13, 0.09, 'sine');
+      break;
+    case 'jump':
+      note(ctx, out, at, 60, 0.16, 0.14, 'triangle', 74);
+      break;
+    case 'bump':
+      note(ctx, out, at, 50, 0.22, 0.3, 'triangle', 38);
+      hiss(ctx, out, at, 0.14, 0.2, 500);
+      break;
     case 'streak': {
       // Ignite, climb, land. Longer runs start higher and climb further.
       const base = 64 + Math.min(level, 8);

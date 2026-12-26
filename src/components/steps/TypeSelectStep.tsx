@@ -14,8 +14,8 @@ function MiniMap({ type }: { type: MindMapType }) {
     return (
       <svg viewBox="0 0 220 110" role="img" aria-label="Library mind map example: a central topic with four category branches" style={{ width: '100%', height: 'auto' }}>
         {pts.map(([x, y], i) => <line key={i} x1={110} y1={55} x2={x} y2={y} stroke={stroke} strokeWidth={1.2} />)}
-        {node(110, 55, 64, 'var(--primary-tint)')}
-        {pts.map(([x, y], i) => node(x, y, 52, 'var(--tint-card)', `n${i}`))}
+        <circle cx={110} cy={55} r={21} fill="var(--primary-tint)" stroke={stroke} />
+        {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={18} fill="var(--tint-card)" stroke={stroke} />)}
         <text x={110} y={59} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--ink)">Topic</text>
         {['Users', 'Inputs', 'Outputs', 'Access'].map((t, i) => (
           <text key={t} x={pts[i][0]} y={pts[i][1] + 3.5} textAnchor="middle" fontSize="8" fill="var(--ink)">{t}</text>
@@ -24,24 +24,20 @@ function MiniMap({ type }: { type: MindMapType }) {
     );
   }
   if (type === 'tunnel') {
+    const legs: [string, number, number, number, number][] = [['Path A', 62, 14, 22, 36], ['Path B', 46, 55, 14, 55], ['Path C', 62, 96, 22, 74], ['Path D', 158, 14, 198, 36], ['Path E', 174, 55, 206, 55], ['Path F', 158, 96, 198, 74]];
     return (
-      <svg viewBox="0 0 220 110" role="img" aria-label="Tunnel Timeline example: a central problem with paths of actions leading towards the solution" style={{ width: '100%', height: 'auto' }}>
-        <line x1={60} y1={55} x2={128} y2={22} stroke={stroke} strokeWidth={1.2} />
-        <line x1={60} y1={55} x2={128} y2={55} stroke={stroke} strokeWidth={1.2} />
-        <line x1={60} y1={55} x2={128} y2={88} stroke={stroke} strokeWidth={1.2} />
-        <line x1={128} y1={22} x2={190} y2={22} stroke={stroke} strokeWidth={1.2} />
-        <line x1={128} y1={55} x2={190} y2={55} stroke={stroke} strokeWidth={1.2} />
-        <rect x={18} y={40} width={84} height={30} rx={15} fill="var(--primary-tint)" stroke={stroke} />
-        <text x={60} y={53} textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--ink)">Problem to</text>
-        <text x={60} y={63} textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--ink)">solve</text>
-        {[22, 55, 88].map((y, i) => <rect key={y} x={104} y={y - 8} width={48} height={16} rx={8} fill="var(--tint-card)" stroke={stroke} />)}
-        {['Path A', 'Path B', 'Path C'].map((t, i) => (
-          <text key={t} x={128} y={[22, 55, 88][i] + 3} textAnchor="middle" fontSize="8" fill="var(--ink)">{t}</text>
+      <svg viewBox="0 0 220 110" role="img" aria-label="Tunnel Timeline example, shaped like a spider: the problem or outcome is in the centre and each leg is a path towards it" style={{ width: '100%', height: 'auto' }}>
+        {legs.map(([t, x, y, fx, fy]) => (
+          <g key={t}>
+            <path d={`M110 55L${x} ${y}L${fx} ${fy}`} fill="none" stroke={stroke} strokeWidth={1.4} />
+            <circle cx={fx} cy={fy} r={5} fill="var(--tint-card)" stroke={stroke} />
+            {node(x, y, 38, 'var(--tint-card)')}
+            <text x={x} y={y + 3} textAnchor="middle" fontSize="8" fill="var(--ink)">{t}</text>
+          </g>
         ))}
-        {[22, 55].map((y) => <rect key={y} x={168} y={y - 7} width={44} height={14} rx={7} fill="var(--tint-card)" stroke={stroke} />)}
-        {['Action', 'Action'].map((t, i) => (
-          <text key={i} x={190} y={[22, 55][i] + 3} textAnchor="middle" fontSize="7.5" fill="var(--ink)">{t}</text>
-        ))}
+        <ellipse cx={110} cy={55} rx={38} ry={19} fill="var(--primary-tint)" stroke={stroke} />
+        <text x={110} y={53} textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--ink)">Problem or</text>
+        <text x={110} y={63} textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--ink)">outcome</text>
       </svg>
     );
   }

@@ -14,6 +14,8 @@ const part = (name) => !ONLY || ONLY === name;
 const SIZES = { desktop: [1440, 900], tablet: [820, 1180], phone: [390, 844] };
 const LESSONS = { ta6: '6.1', maps: '1.1/mind-maps', flow: '1.1/flowcharts', vis: '1.1/visualisation-diagrams', wire: '1.1/wireframes',
   ...Object.fromEntries(['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.3', '3.4', '3.5.1', '4.1', '4.2', '4.3', '4.4', '5.1', '5.2', '5.3', '5.4.1', '5.5'].map((x) => ['s' + x, x])) };
+// Every lesson of its own: the points of 3.2, 3.5, 5.4 and TA6 are read one at a time.
+for (const x of ['3.2.2', '3.2.3', '3.2.4', '3.5.2', '3.5.3', '5.4.2', '6.2']) LESSONS['s' + x] = x;
 const TA2_TO_5 = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.2.2', '3.2.3', '3.2.4', '3.3', '3.4', '3.5.1', '3.5.2', '3.5.3', '4.1', '4.2', '4.3', '4.4', '5.1', '5.2', '5.3', '5.4.1', '5.4.2', '5.5'];
 
 (async () => {
@@ -49,6 +51,17 @@ const TA2_TO_5 = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.2.2', '3.2.3', 
     assert.deepEqual(wide, [], what + ' scrolls sideways');
   };
   const button = (p, name, o = {}) => p.getByRole('button', { name, ...o });
+  // Reads a lesson from its first step to its last with the Next button.
+  const walk = async (p, look) => {
+    for (let n = 1; ; n++) {
+      const [at, all] = (await p.locator('.ls-where').innerText()).match(/Step (\d+) of (\d+)/).slice(1).map(Number);
+      assert.equal(at, n);
+      await look(n);
+      if (n === all) return all;
+      await p.locator('.ls-turn a[rel=next]').click();
+      await p.getByText(`Step ${n + 1} of ${all}`).waitFor();
+    }
+  };
   const rpc = async (role, fn, action, payload) => {
     const r = await (await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { authorization: 'Bearer ' + role }, body: JSON.stringify({ action, payload }) })).json();
     if (r?.message) throw new Error(r.message);
@@ -107,22 +120,24 @@ const TA2_TO_5 = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.2.2', '3.2.3', 
       const root = size === 'phone' ? '/curriculum' : '/dashboard/curriculum';
       for (const [name, at] of Object.entries(LESSONS)) {
         await go(p, `${root}/j836-r050/${at}`);
-        await p.locator('.ls-part').first().waitFor();
-        await p.getByText('Opening the rest of the lesson').waitFor({ state: 'detached' });
-        const bad = await p.evaluate(async () => {
-          document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });
-          await Promise.all([...document.images].map((i) => i.complete || new Promise((r) => { i.onload = i.onerror = r; })));
-          // A picture that is not in storage is replaced by the site's own copy.
-          for (let n = 0; n < 50 && [...document.images].some((i) => !i.naturalWidth); n++) await new Promise((r) => setTimeout(r, 100));
-          return [...document.images].filter((i) => !i.naturalWidth || (i.closest('.ls-read') && !i.alt)).map((i) => i.src.slice(0, 120));
+        await p.locator('.ls-step').waitFor();
+        const steps = await walk(p, async (n) => {
+          const what = `${name} ${size} step ${n}`;
+          const bad = await p.evaluate(async () => {
+            document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });
+            // A drawing arrives after the page, and a picture that is not in storage is replaced by the site's own copy.
+            for (let k = 0; k < 50 && ([...document.images].some((i) => !i.naturalWidth) || document.querySelector('.ls-art:empty')); k++) await new Promise((r) => setTimeout(r, 60));
+            return [...document.images].filter((i) => !i.naturalWidth || (i.closest('.ls-read') && !i.alt)).map((i) => i.src.slice(0, 120));
+          });
+          assert.deepEqual(bad, [], what + ': pictures');
+          await fits(p, what);
+          const cut = await p.evaluate(() => [...document.querySelectorAll('.ls-read :is(table, .ls-art, .ls-picture, aside, dl)')].filter((e) => e.offsetParent && (e.offsetHeight < 20 || e.offsetHeight > e.parentElement.offsetHeight + 4 || e.scrollWidth > e.clientWidth + 2 || e.offsetWidth > e.parentElement.clientWidth + 2)).map((e) => e.innerText.slice(0, 60)));
+          assert.deepEqual(cut, [], what + ' cuts something off');
+          assert.ok(!/\*\*|term:/.test(await p.locator('.ls-read').innerText()), what + ' shows marks that are not words');
+          if (n === 1 || at === '1.1/mind-maps') await shot(p, `${name}-${n}-${size}`, true);
         });
-        assert.deepEqual(bad, [], `${name} ${size}: pictures`);
-        await fits(p, `${name} ${size}`);
         await oneScroll(p, `${name} ${size}`);
-        const cut = await p.evaluate(() => [...document.querySelectorAll('.ls-read :is(table, .ls-art, .ls-picture, aside, dl)')].filter((e) => e.offsetParent && (e.offsetHeight < 20 || e.offsetHeight > e.parentElement.offsetHeight + 4 || e.scrollWidth > e.clientWidth + 2 || e.offsetWidth > e.parentElement.clientWidth + 2)).map((e) => e.innerText.slice(0, 60)));
-        assert.deepEqual(cut, [], `${name} ${size} cuts something off`);
-        assert.equal(await p.locator('.ls-read').getByText('term:').count(), 0);
-        await shot(p, `${name}-${size}`, true);
+        assert.ok(steps > 1, name + ' is one long page');
       }
       ok(`every lesson loads its pictures and fits on a ${size}`);
       await p.context().close();
@@ -130,7 +145,7 @@ const TA2_TO_5 = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.2.2', '3.2.3', 
   }
   if (part('marking')) {
     const p = await person('pupil');
-    await go(p, '/dashboard/curriculum/j836-r050/1.1/wireframes');
+    await go(p, '/dashboard/curriculum/j836-r050/1.1/wireframes?at=wireframe');
     const q = p.locator('.ls-check', { hasText: 'Choose the design tool for the clubs website' });
     await q.locator('summary').click();
     await q.getByText('Identify the most suitable design tool').waitFor();
@@ -147,27 +162,44 @@ const TA2_TO_5 = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.2.2', '3.2.3', 
     // Every question in the lessons opens.
     for (const at of Object.values(LESSONS)) {
       await go(p, `/dashboard/curriculum/j836-r050/${at}`);
-      await p.locator('.ls-part').first().waitFor();
-      await p.getByText('Opening the rest of the lesson').waitFor({ state: 'detached' });
-      const n = await p.locator('.ls-check').count();
-      for (let i = 0; i < n; i++) { const c = p.locator('.ls-check').nth(i); if (!(await c.evaluate((e) => e.open))) await c.locator('summary').first().click(); }
-      await p.waitForFunction((k) => document.querySelectorAll('.ls-check .ls-check-ask').length === k, n);
-      await fits(p, at + ' with questions open');
-      if (SHOTS) await shot(p, 'open-' + at.replace(/\W/g, '-'), true);
-      ok(`${at}: ${n} questions open`);
+      await p.locator('.ls-step').waitFor();
+      let all = 0;
+      await walk(p, async (step) => {
+        const n = await p.locator('.ls-check').count();
+        for (let i = 0; i < n; i++) { const c = p.locator('.ls-check').nth(i); if (!(await c.evaluate((e) => e.open))) await c.locator('summary').first().click(); }
+        await p.waitForFunction((k) => document.querySelectorAll('.ls-check .ls-check-ask').length === k, n);
+        await fits(p, `${at} step ${step} with questions open`);
+        all += n;
+      });
+      ok(`${at}: ${all} questions open`);
     }
     const g = await person(null, 'phone');
     await go(g, '/curriculum/j836-r050/1.1/mind-maps?at=mind-map-types');
-    await g.waitForTimeout(700);
-    const top = await g.locator('#read-1-1-mind-map-types').evaluate((e) => e.getBoundingClientRect().top);
-    assert.ok(top > -5 && top < 300, 'a link opens the exact section: ' + top);
+    await g.locator('#read-1-1-mind-map-types h3', { hasText: 'Types of mind map' }).waitFor();
     ok('a link opens the exact section');
+    await g.locator('.ls-turn a[rel=next]').click();
+    await g.getByRole('heading', { name: 'Presentation', exact: true }).waitFor();
+    const top = await g.locator('.ls-read').evaluate((e) => e.getBoundingClientRect().top);
+    assert.ok(top > -5 && top < 200, 'the next step starts at the top: ' + top);
+    await g.goBack();
+    await g.getByRole('heading', { name: 'Library', exact: true }).waitFor();
+    await g.locator('.ls-turn a[rel=prev]').click();
+    await g.locator('.ls-contents.small summary').click();
+    await g.locator('.ls-contents.small').getByRole('link', { name: 'Flowcharts' }).click();
+    await g.locator('.ls-turn a[rel=prev]').click();
+    await g.locator('.ls-step').getByRole('heading', { name: 'Key words' }).last().waitFor();
+    ok('Next, Previous, the Back button and the contents move one step');
+    await go(g, '/curriculum?course=j836-r050');
+    await g.locator('.lib-card', { hasText: 'Data and testing' }).click();
+    await g.locator('.lib-list').getByRole('link', { name: /Validation tools/ }).click();
+    await g.locator('.ls-step').waitFor();
+    ok('the library leads from a topic to a lesson');
     await g.context().close();
     await p.context().close();
   }
   if (part('designcraft')) {
     const p = await person('pupil');
-    await go(p, '/dashboard/curriculum/j836-r050/1.1/wireframes');
+    await go(p, '/dashboard/curriculum/j836-r050/1.1/wireframes?at=wireframe-practice');
     await p.locator('.ls-golink a').first().click();
     await p.locator('.builder-canvas .react-flow__node').first().waitFor();
     await p.locator('.dc-challenge').getByText('Finish the clubs page wireframe').or(p.locator('h1', { hasText: 'Finish the clubs page wireframe' })).first().waitFor();
@@ -194,7 +226,7 @@ const TA2_TO_5 = ['2.1', '2.2', '2.3', '2.4', '3.1', '3.2.1', '3.2.2', '3.2.3', 
     await p.getByText('Your design has everything the challenge asks for').waitFor();
     await shot(p, 'challenge-done');
     await p.getByRole('link', { name: /Back to the lesson/ }).click();
-    await p.locator('#read-1-1-wireframe-practice, .ls-part').first().waitFor();
+    await p.locator('#read-1-1-wireframe-practice').first().waitFor();
     ok('lesson to challenge and back: design, zoom and undo are kept while reading');
     await go(p, '/designcraft/challenges');
     await p.getByText('Complete', { exact: true }).first().waitFor();

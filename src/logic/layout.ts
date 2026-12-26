@@ -63,6 +63,31 @@ export function radialLayout(art: ArtifactData): ArtifactData {
   return { nodes, edges: art.edges };
 }
 
+/** A presentation mind map: the title on top, its sections in a row, and each
+ *  section's points in a column under it, like the menu of a website. */
+export function menuLayout(art: ArtifactData): ArtifactData {
+  const central = art.nodes.find((n) => n.data.kind === 'central');
+  if (!central) return art;
+  const near = (id: string) => art.edges.flatMap((e) => (e.source === id ? [e.target] : e.target === id ? [e.source] : []));
+  const seen = new Set([central.id]);
+  const next = (id: string) => near(id).filter((k) => !seen.has(k) && !!seen.add(k));
+  const sections = next(central.id);
+  const pos = new Map([[central.id, { x: ((sections.length - 1) * 210) / 2, y: 0 }]]);
+  let lowest = 130;
+  sections.forEach((s, i) => {
+    let y = 130;
+    const place = (id: string, depth: number) => {
+      pos.set(id, { x: i * 210 + Math.max(0, depth - 1) * 24, y });
+      lowest = Math.max(lowest, y);
+      y += depth ? 72 : 96;
+      next(id).forEach((k) => place(k, depth + 1));
+    };
+    place(s, 0);
+  });
+  let spare = 0;
+  return { nodes: art.nodes.map((n) => ({ ...n, position: pos.get(n.id) ?? { x: 210 * spare++, y: lowest + 130 } })), edges: art.edges };
+}
+
 const SIZES: Record<string, { w: number; h: number }> = {
   start: { w: 150, h: 54 }, end: { w: 150, h: 54 },
   process: { w: 180, h: 62 }, decision: { w: 190, h: 110 },

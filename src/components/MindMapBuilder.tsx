@@ -10,7 +10,7 @@ import {
 import { ArtifactData, MindMapType, PROJECT_BRIEF, SavedRecord, SupportLevel } from '../types';
 import { guidedPrompts, ideaCards, supportedHints, typeCards } from '../content/mindmap';
 import { validateMindmap, checklistPassed } from '../logic/validateMindmap';
-import { radialLayout } from '../logic/layout';
+import { menuLayout, radialLayout } from '../logic/layout';
 import { useHistory } from '../hooks/useHistory';
 import { BuilderToolbar, ChecklistPanel } from './builderShared';
 
@@ -167,9 +167,9 @@ export default function MindMapBuilder({ record, update, onStatus }: Props) {
 
   const autoLayout = useCallback(() => {
     history.commit(snapshot());
-    applyArt(radialLayout(snapshot()));
+    applyArt((type === 'presentation' ? menuLayout : radialLayout)(snapshot()));
     setTimeout(() => fitView({ padding: 0.2 }), 60);
-  }, [history, snapshot, applyArt, fitView]);
+  }, [type, history, snapshot, applyArt, fitView]);
 
   const reset = useCallback(() => {
     if (!window.confirm('Start this design again? Your current mind map will be removed.')) return;

@@ -23,6 +23,7 @@ const ContentAdmin = lazyPage(() => import('./content-admin/ContentAdmin'));
 const HomeworkPage = lazyPage(() => import('./homework/Work'));
 const LabsApp = lazyPage(() => import('./labs/LabsApp'));
 const LessonScreens = lazyPage(() => import('./lessons/Screens'));
+const Runner = lazyPage(() => import('./runner/RunnerApp'));
 const LAB_PATH = /^\/(systemscraft|codecraft|emerging|studio|missions|assignment)(\/|$)/;
 
 export default function App() {
@@ -72,6 +73,12 @@ export default function App() {
     return (
       <Suspense fallback={<p role="status">Loading ExamPrep…</p>}>
         <ExamPrep />
+      </Suspense>
+    );
+  if (/^\/cache-dash\/?$/.test(loc.pathname))
+    return (
+      <Suspense fallback={<p role="status">Loading Cache Dash…</p>}>
+        <Runner />
       </Suspense>
     );
   if (/^\/content-admin(\/|$)/.test(loc.pathname))

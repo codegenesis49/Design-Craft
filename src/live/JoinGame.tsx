@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useCallback, FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CheckCircle2, Clock, XCircle, Zap } from 'lucide-react';
@@ -8,6 +8,8 @@ import { Character, PlayerName, preloadCharacters } from './Character';
 import { Picker } from './Picker';
 import { cleanLook, defaultLook, pinFrom, type Look } from './look';
 import { CountUp } from './Stage';
+import Gift, { preloadGifts } from './Gift';
+import { giftFor, giftTitle, heatOf, type GiftKind } from './gifts';
 import Confetti from '../celebrate/Confetti';
 import StreakFlame, { FlameIcon, preloadFlame } from '../celebrate/StreakFlame';
 import { SoundButton, useSound } from '../celebrate/useSound';
@@ -289,9 +291,18 @@ function Play({
     ? ''
     : data.state === 'answer_revealed'
       ? `marked ${data.index}`
-      : 'other';
+      : data.state === 'completed'
+        ? 'done'
+        : 'other';
   const seen = useRef('');
   const right = !!data?.answer?.correct;
+  const [gift, setGift] = useState<{ kind: GiftKind; title: string } | null>(null);
+  const playing = !!data && data.state !== 'lobby';
+  useEffect(() => {
+    if (playing) preloadGifts(look);
+  }, [playing, look]);
+  const won =
+    !!data?.score && data.leaderboard?.[0]?.nickname === data.nickname;
   useEffect(() => {
     // Quiet when the page opens on an answer that was already revealed.
     if (seen.current && moment !== seen.current && moment.startsWith('marked')) {
@@ -299,8 +310,18 @@ function Play({
       else if (run.streak >= 2) play('streak', run.streak);
       else play('correct');
     }
+    if (moment && moment !== seen.current) {
+      const kind = right && moment.startsWith('marked') ? giftFor(run.streak) : null;
+      // Only for what happens while the pupil is watching.
+      if (seen.current && kind)
+        setGift({ kind, title: `${giftTitle(run.streak)} ${run.streak} in a row` });
+      else if (seen.current && moment === 'done' && won)
+        setGift({ kind: 'treasure', title: 'Champion!' });
+      else setGift(null);
+    }
     if (moment) seen.current = moment;
-  }, [moment, right, run.streak, play]);
+  }, [moment, right, run.streak, won, play]);
+  const { avatar, gaze, look: watch } = useGaze();
   if (!data)
     return (
       <div className="live-card" role="status">
@@ -390,7 +411,8 @@ function Play({
     return (
       <div className="live-card centred">
         {data.total > 0 && data.correct / data.total >= 0.6 && <Confetti />}
-        <Character look={look} size={170} mood="dance" enter />
+        {gift && <Gift {...gift} look={look} name={data.nickname} delay={900} />}
+        <Character look={look} size={170} mood="dance" heat={heatOf(run.best)} enter />
         <h1>Game over</h1>
         <p>
           You scored <strong>{data.score}</strong> points with {data.correct}{' '}
@@ -412,7 +434,7 @@ function Play({
       <div className="live-card centred">
         {connection}
         {header}
-        <Character look={look} size={130} mood={right ? 'dance' : 'idle'} />
+        <Character look={look} size={130} mood={right ? 'dance' : 'idle'} heat={heatOf(run.streak)} />
         <h1>Scores</h1>
         <p>
           You have <strong>{data.score}</strong> points.
@@ -426,6 +448,7 @@ function Play({
       </div>
     );
   const revealed = data.state === 'answer_revealed';
+  const small = window.innerWidth < 600;
   return (
     <div className="live-question" key={data.index}>
       {connection}
@@ -437,14 +460,44 @@ function Play({
               <i style={{ transform: `scaleX(${timeLeft})` }} />
             </div>
           )}
-          <h1>{q.text}</h1>
+          <div className="live-ask">
+            <span ref={avatar}>
+              <Character
+                look={look}
+                size={small ? 96 : 150}
+                mood={
+                  revealed
+                    ? right
+                      ? 'cheer'
+                      : 'sad'
+                    : data.answer
+                      ? 'hope'
+                      : data.state !== 'question_open'
+                        ? 'idle'
+                        : seconds !== null && seconds <= 5
+                          ? 'nervous'
+                          : 'think'
+                }
+                gaze={!revealed && !data.answer ? gaze : null}
+                heat={revealed && !right ? 0 : heatOf(run.streak)}
+              />
+            </span>
+            <div className="live-bubble">
+              <h1>{q.text}</h1>
+              {!revealed && data.answer && (
+                <p role="status">
+                  <strong>Answer locked in.</strong> Wait for your teacher to
+                  reveal the answer.
+                </p>
+              )}
+            </div>
+          </div>
           {q.code && <pre className="live-code">{q.code}</pre>}
           {revealed && (
             <div
               className={'live-feedback ' + (right ? 'right' : 'wrong')}
               role="status"
             >
-              <Character look={look} size={130} mood={right ? 'dance' : 'sad'} />
               <div>
                 <strong>
                   {right ? <CheckCircle2 /> : <XCircle />}
@@ -471,15 +524,9 @@ function Play({
               </div>
               {right && run.streak >= 2 && <StreakFlame streak={run.streak} />}
               {right && <Confetti pieces={70} />}
-            </div>
-          )}
-          {!revealed && data.answer && (
-            <div className="live-locked" role="status">
-              <Character look={look} size={120} mood="dance" />
-              <p>
-                <strong>Answer locked in</strong>
-                Wait for your teacher to reveal the answer.
-              </p>
+              {gift && (
+                <Gift {...gift} look={look} name={data.nickname} delay={1500} />
+              )}
             </div>
           )}
           {data.state === 'question_closed' && !data.answer && (
@@ -488,6 +535,7 @@ function Play({
             </p>
           )}
           <AnswerTiles
+            onLook={watch}
             waiting={!revealed && !!data.answer}
             options={q.options}
             correct={revealed ? q.correct : undefined}
@@ -505,6 +553,23 @@ function Play({
       )}
     </div>
   );
+}
+
+/** Turns the tile a pupil is pointing at into a direction for the avatar. */
+function useGaze() {
+  const avatar = useRef<HTMLSpanElement>(null);
+  const [gaze, setGaze] = useState<[number, number] | null>(null);
+  const look = useCallback((tile: Element | null) => {
+    if (!tile || !avatar.current) return setGaze(null);
+    const a = avatar.current.getBoundingClientRect();
+    const b = tile.getBoundingClientRect();
+    const near = (v: number) => Math.max(-1, Math.min(1, v));
+    setGaze([
+      near((b.left + b.width / 2 - a.left - a.width / 2) / 360),
+      near((a.top + a.height / 2 - b.top - b.height / 2) / 200),
+    ]);
+  }, []);
+  return { avatar, gaze, look };
 }
 
 function Top({ three }: { three: Standing[] }) {

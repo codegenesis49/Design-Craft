@@ -1,0 +1,174 @@
+// Teacher: every pupil's ExamPrep results by class, with the leaderboard.
+// Used on the dashboard and on its own page.
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, GraduationCap, Trophy } from 'lucide-react';
+import { homework, type ClassRow } from '../../homework/api';
+import { useLearning } from '../../learning/session';
+import { classTopics, classTotals, COURSES, ENOUGH, lastSeen, PERIODS, results, share, topicShare, weakest, type ClassResults as Data, type Course, type Period, type PupilDetail, type PupilRow, type Tally, type TopicRow } from './api';
+import { BoardList, LearnerDetail, Problem, SavedTick, Stats, useResults } from './parts';
+
+const isPeriod = (v: string | null): v is Period => !!v && v in PERIODS;
+const isCourse = (v: string | null): v is Course => !!v && v in COURSES;
+
+function useFilters() {
+  const [params, setParams] = useSearchParams();
+  const set = (name: string, value: string) =>
+    setParams((p) => { const next = new URLSearchParams(p); next.set(name, value); return next; }, { replace: true });
+  const period = params.get('period');
+  const course = params.get('course');
+  return { group: params.get('class'), period: isPeriod(period) ? period : 'month' as Period, course: isCourse(course) ? course : undefined, set, query: params.toString() };
+}
+
+function PeriodPicker({ value, set }: { value: Period; set: (name: string, value: string) => void }) {
+  return <select aria-label="Period" value={value} onChange={(e) => set('period', e.target.value)}>
+    {Object.entries(PERIODS).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+  </select>;
+}
+function CoursePicker({ value, set }: { value: Course; set: (name: string, value: string) => void }) {
+  return <select aria-label="Course" value={value} onChange={(e) => set('course', e.target.value)}>
+    {Object.entries(COURSES).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+  </select>;
+}
+
+export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
+  const { client } = useLearning();
+  const [classes, setClasses] = useState<ClassRow[]>();
+  const [failed, setFailed] = useState('');
+  const [tick, again] = useState(0);
+  const { group, period, course, set } = useFilters();
+  useEffect(() => {
+    let live = true;
+    homework<ClassRow[]>(client, 'classes').then((c) => live && (setClasses(c), setFailed('')), (e: Error) => live && setFailed(e.message));
+    return () => { live = false; };
+  }, [client, tick]);
+  const current = classes?.find((c) => c.id === group) ?? classes?.find((c) => c.pupils.length) ?? classes?.[0];
+  const { data, error, busy, load } = useResults<Data>(client, current ? 'class' : null, { class: current?.id, period, ...(course && { course }) });
+  const shown = data && data.id === current?.id ? data : undefined;
+  const totals = classTotals(shown?.pupils ?? []);
+  const topicTotals = classTopics(shown?.pupils ?? []);
+  const low = shown && weakest({ topics: topicTotals } as PupilRow, shown.topics);
+  const Title = compact ? 'h2' : 'h1';
+  return (
+    <section className="er" aria-labelledby="er-class">
+      <div className="er-head">
+        <Title id="er-class">{compact && <GraduationCap size={22} aria-hidden="true" />} ExamPrep results</Title>
+        {current && classes && (
+          <div className="er-filters">
+            <select aria-label="Class" value={current.id} onChange={(e) => set('class', e.target.value)}>
+              {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            {shown && <CoursePicker value={shown.course} set={set} />}
+            <PeriodPicker value={period} set={set} />
+          </div>
+        )}
+      </div>
+      <Problem error={failed || error} retry={() => (failed ? again(tick + 1) : load())} />
+      {classes && !current && (
+        <div className="panel"><p>Create a class and share its join code. Each pupil’s ExamPrep marks and the class leaderboard then appear here.</p>
+          <Link className="action primary" to="/teacher/classes">Create a class <ArrowRight size={16} aria-hidden="true" /></Link></div>
+      )}
+      {((!classes && !failed) || (current && !shown && !error)) && <p role="status">Loading results…</p>}
+      {shown && !shown.pupils.length && (
+        <div className="panel"><p>Nobody has joined {shown.name} yet. Share the join code with your pupils.</p><Link className="action primary" to="/teacher/classes">Open My Classes <ArrowRight size={16} aria-hidden="true" /></Link></div>
+      )}
+      {shown && shown.pupils.length > 0 && (
+        <div className="er-stack" aria-busy={busy}>
+          <Stats items={[
+            [`${totals.active} of ${shown.pupils.length}`, 'Pupils practised'],
+            [totals.questions.toLocaleString('en-GB'), 'Questions answered'],
+            [totals.percent === null ? '–' : totals.percent + '%', 'Marks won first time'],
+            [low ? `${low.topic.code} · ${low.percent}%` : '–', 'Weakest topic'],
+          ]} />
+          <div className="er-class">
+            <PupilTable data={shown} totals={topicTotals} compact={compact} query={new URLSearchParams({ class: shown.id, course: shown.course, period }).toString()} />
+            <section className="panel" aria-labelledby="er-lead">
+              <div className="er-head"><h3 id="er-lead"><Trophy size={20} aria-hidden="true" /> Leaderboard</h3><small>{PERIODS[period]}</small></div>
+              <BoardList board={shown.board} />
+              <small>Only a pupil’s first answer to each question counts, and only if the site marked it. The marks come from pupils’ own computers, so treat them as practice.</small>
+              <SavedTick key={shown.id} checked={shown.board.shown} save={(show) => results(client, 'show_board', { class: shown.id, show }).then(load)}>
+                Show the leaderboard to this class<small>They see first names with an initial, and only the top half of the class.</small>
+              </SavedTick>
+            </section>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+type Sort = 'name' | 'questions' | 'marks' | 'last';
+const sorters: Record<Sort, (a: PupilRow, b: PupilRow) => number> = {
+  name: () => 0, // the server sends them in name order
+  questions: (a, b) => b.questions - a.questions,
+  // Lowest first: that is who a teacher is looking for. No marks go last.
+  marks: (a, b) => (share(a) ?? 101) - (share(b) ?? 101),
+  last: (a, b) => (b.last_at ?? '').localeCompare(a.last_at ?? ''),
+};
+const FEW = 10;
+
+function PupilTable({ data, totals, compact, query }: { data: Data; totals: Record<string, Tally>; compact: boolean; query: string }) {
+  const [sort, setSort] = useState<Sort>('name');
+  const [all, setAll] = useState(!compact);
+  const list = [...data.pupils].sort(sorters[sort]);
+  const head = (id: Sort, label: string) => (
+    <th scope="col" aria-sort={sort === id ? (id === 'name' || id === 'marks' ? 'ascending' : 'descending') : undefined}>
+      <button type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
+    </th>
+  );
+  return (
+    <section className="panel" aria-labelledby="er-pupils">
+      <div className="er-head"><h3 id="er-pupils">Pupils</h3><small>Stronger colour means more marks won. – means fewer than {ENOUGH} questions.</small></div>
+      <div className="er-scroll">
+        <table>
+          <thead><tr>{head('name', 'Pupil')}{head('questions', 'Questions')}{head('marks', 'Marks')}
+            {data.topics.map((t) => <th scope="col" key={t.id} title={t.title}>{t.code}</th>)}{head('last', 'Last active')}</tr></thead>
+          <tbody>
+            {(all ? list : list.slice(0, FEW)).map((p) => (
+              <tr key={p.id}>
+                <th scope="row"><Link to={`/teacher/exam-prep/${p.id}?${query}`}>{p.name}</Link></th>
+                <td>{p.questions}</td>
+                <td><strong>{share(p) === null ? '–' : share(p) + '%'}</strong></td>
+                {data.topics.map((t) => <Cell key={t.id} topic={t} tally={p.topics[t.id]} />)}
+                <td>{lastSeen(p.last_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot><tr><th scope="row">Whole class</th><td>{classTotals(data.pupils).questions}</td><td><strong>{classTotals(data.pupils).percent === null ? '–' : classTotals(data.pupils).percent + '%'}</strong></td>
+            {data.topics.map((t) => <Cell key={t.id} topic={t} tally={totals[t.id]} />)}<td /></tr></tfoot>
+        </table>
+      </div>
+      {list.length > FEW && <button type="button" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length} pupils`}</button>}
+    </section>
+  );
+}
+
+function Cell({ topic, tally }: { topic: TopicRow; tally?: Tally }) {
+  const percent = topicShare(tally);
+  return (
+    <td className="er-cell" title={`${topic.code} ${topic.title}: ${tally?.n ? `${tally.score} of ${tally.marks} marks, ${tally.n} questions` : 'not started'}`}
+      style={percent === null ? undefined : { '--fill': 6 + percent * 0.38 + '%' } as React.CSSProperties}>
+      {percent === null ? '–' : percent + '%'}
+    </td>
+  );
+}
+
+/** One pupil: /teacher/exam-prep/:pupil?class= */
+export function PupilPage() {
+  const { client } = useLearning();
+  const pupil = useLocation().pathname.split('/')[3];
+  const { group, period, course, set, query } = useFilters();
+  const { data, error, load } = useResults<PupilDetail>(client, 'pupil', { class: group, pupil, period, ...(course && { course }) });
+  return (
+    <section className="er">
+      <Link to={'/teacher/exam-prep?' + query}><ArrowLeft size={16} aria-hidden="true" /> All pupils</Link>
+      <div className="er-head"><div><h1>{data?.name ?? 'ExamPrep results'}</h1>{data && <small>{data.class}</small>}</div>
+        {data && <div className="er-filters"><CoursePicker value={data.course} set={set} /><PeriodPicker value={period} set={set} /></div>}
+      </div>
+      <Problem error={error} retry={load} />
+      {!data && !error && <p role="status">Loading results…</p>}
+      {data && (data.last_at ? <LearnerDetail data={data} /> : <p>No ExamPrep answers yet for this course.</p>)}
+    </section>
+  );
+}
+export default ClassExamPrep;

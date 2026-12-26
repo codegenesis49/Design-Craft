@@ -129,6 +129,13 @@ try {
     await p.getByText("You're in!").waitFor();
   }
   // BlueFalcon builds a character; the teacher's screen receives it.
+  // RedPanda builds a person, which the server stores as the same five numbers.
+  for (const pick of ['Afro and hoodie']) await btn(s2, pick).click();
+  await s2.waitForTimeout(900);
+  await shot(s2, '01d-pupil-person');
+  await btn(s2, 'Hat').click();
+  await btn(s2, 'Glasses').click();
+  await btn(s1, 'Creatures').click();
   await btn(s1, 'Penguin').click();
   for (const [tab, pick] of [['Colour', 'Teal'], ['Hat', 'Wizard hat'], ['Name', 'Bubbly'], ['Move', 'Backflip']]) {
     await btn(s1, tab).click();
@@ -138,18 +145,22 @@ try {
       await shot(s1, '01b-pupil-hats');
     }
   }
-  await btn(s1, 'Character').click();
+  await btn(s1, 'Creatures').click();
   const chosen = { c: 4, h: 4, a: 5, f: 1, m: 4 };
   await s1.waitForTimeout(1500);
   await shot(s1, '01c-pupil-character');
   const stored = async () => (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'BlueFalcon').look;
   assert.deepEqual(await stored(), chosen);
   await s1.reload();
+  await btn(s1, 'Creatures').click();
   assert.equal(await btn(s1, 'Penguin').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
+  const panda = (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'RedPanda').look;
+  assert.equal(panda.c, 16 + 5, 'the teacher gets the person');
+  assert.equal(panda.a, 10);
   const bots = [];
   const names = ['PixelFox', 'ByteBear', 'NeonNewt', 'CodeCat', 'TurboToad'];
   for (const [i, nickname] of names.entries())
-    bots.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: [2, 9, 8, 1, 3][i], h: [1, 8, 7, 6, 3][i], a: [6, 4, 0, 2, 8][i], f: [2, 3, 6, 4, 7][i], m: i } })).token);
+    bots.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: [2, 9, 37, 51, 21][i], h: [1, 8, 7, 6, 3][i], a: [6, 4, 0, 2, 8][i], f: [2, 3, 6, 4, 7][i], m: i } })).token);
   await t.getByText('8 players').waitFor();
   await t.waitForTimeout(2600);
   await shot(t, '02-host-lobby');
@@ -180,6 +191,10 @@ try {
       await rpc(null, 'answer', { token, position: i, choice: (b + i) % 3 ? right : (right + 1 + b) % 4 });
     await s2.getByRole('button', { name: `Answer ${letter(i % 2 ? right : wrong)}:` }).click();
     await t.getByText('8 of 8 answered').waitFor();
+    if (i === 1) {
+      await s1.waitForTimeout(700);
+      await shot(s1, '06b-pupil-waiting');
+    }
     if (i === 0) {
       await t.waitForTimeout(1500);
       await shot(t, '05-host-question');
@@ -207,6 +222,19 @@ try {
       await shot(calm, '09-pupil-streak-reduced-motion');
       assert.equal(await calm.locator('.confetti').count(), 0, 'no confetti with reduced motion');
     }
+    if (i === 2) {
+      // Three in a row: a rocket on the pupil's screen and on the big one.
+      // Each screen starts when its 3D part is ready, so each has its own picture.
+      await Promise.all(
+        [[t, '07b-host-rocket'], [s1, '07c-pupil-rocket']].map(async ([page, name]) => {
+          await page.locator('.gift[data-playing]').waitFor({ timeout: 20000 });
+          await page.waitForTimeout(1300);
+          await shot(page, name);
+        }),
+      );
+      assert.equal(await calm.locator('.gift').count(), 0, 'no full-screen celebration with reduced motion');
+      await s1.locator('.gift').waitFor({ state: 'detached' });
+    }
     if (i === 4) {
       await s1.getByText('Your streak reached 4').waitFor();
       await calm.locator('.live-feedback').getByText('5 in a row.').waitFor();
@@ -230,6 +258,9 @@ try {
   await t.getByRole('heading', { name: 'Game complete' }).waitFor();
   await t.waitForTimeout(4200);
   await shot(t, '13-host-podium');
+  await t.locator('.gift[data-kind=treasure][data-playing]').waitFor();
+  await t.waitForTimeout(2300);
+  await shot(t, '13b-host-treasure');
   await s1.getByText('Best streak: 4 in a row').waitFor();
   await s2.getByRole('heading', { name: 'Game over' }).waitFor();
   await shot(s2, '14-pupil-game-over-phone');

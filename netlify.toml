@@ -139,3 +139,10 @@
   for = "/pyodide/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# People and their movements for ITCraft Live. They rarely change, and a whole
+# class uses them again and again.
+[[headers]]
+  for = "/people/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

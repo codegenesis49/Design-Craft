@@ -39,6 +39,7 @@ import {
 } from './leave';
 import { useUsage } from '../shared/usage';
 import { ForgotPassword } from './ForgotPassword';
+import { emailProblem, ResendEmail } from './ResendEmail';
 import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
 
@@ -444,20 +445,24 @@ function AccountForm({
   const [forgotting, setForgotting] = useState(false);
   const emailField = useRef<HTMLInputElement>(null);
 
+  const sendAgain = (email: string) =>
+    client!.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: verificationUrl() },
+    });
+
   async function resend() {
     if (!client || busy || !emailField.current?.reportValidity()) return;
     const email = emailField.current.value.trim();
     setBusy(true);
     setError('');
     try {
-      const result = await client.auth.resend({
-        type: 'signup',
-        email,
-        options: { emailRedirectTo: verificationUrl() },
-      });
+      const result = await sendAgain(email);
       if (result.error)
         setError(
-          'Could not send another confirmation. Wait a minute and try again.',
+          emailProblem(result.error) ??
+            'Could not send another confirmation. Wait a minute and try again.',
         );
       else setSentTo(email);
     } catch {
@@ -501,7 +506,8 @@ function AccountForm({
             },
           },
         });
-        if (result.error) setError(result.error.message);
+        if (result.error)
+          setError(emailProblem(result.error) ?? result.error.message);
         // Supabase answers a repeated sign-up for a confirmed address with a
         // placeholder user that has no identities, and sends no email.
         else if (result.data.user && result.data.user.identities?.length === 0)
@@ -645,21 +651,24 @@ function AccountForm({
           onBack={() => setForgotting(false)}
         />
       ) : sentTo ? (
-        <div role="status">
-          <p>
-            Look for an ITCraft Lab confirmation email at{' '}
-            <strong>{sentTo}</strong>. Check your spam folder if it is missing.
-          </p>
-          <p>
-            Open the latest link in this same browser and profile to verify your
-            email and go straight to{' '}
-            {forHomework ? 'your homework' : 'your dashboard'}.
-          </p>
-          <p>
-            If you opened the link on another device or already have an account,
-            sign in with your email and password.
-          </p>
-        </div>
+        <>
+          <div role="status">
+            <p>
+              Look for an ITCraft Lab confirmation email at{' '}
+              <strong>{sentTo}</strong>. Check your spam folder if it is missing.
+            </p>
+            <p>
+              Open the latest link in this same browser and profile to verify your
+              email and go straight to{' '}
+              {forHomework ? 'your homework' : 'your dashboard'}.
+            </p>
+            <p>
+              If you opened the link on another device or already have an account,
+              sign in with your email and password.
+            </p>
+          </div>
+          <ResendEmail send={() => sendAgain(sentTo)} />
+        </>
       ) : (
         <form onSubmit={submit}>
           {registering && (

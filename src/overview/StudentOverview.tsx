@@ -2,11 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChartColumn, Folder, GraduationCap, Layers, Trophy } from 'lucide-react';
 import { useCourse, CSTopics } from './Course';
+import type { Course } from '../examprep/results/api';
 import { csPath, csStats, units } from '../examprep/j277';
 import { topics } from '../examprep/bank/r050-topics';
 import { Revision, type Evidence } from './Revision';
 
-export function StudentOverview({name,group,temporary=false,children}:{name?:string;group?:string;temporary?:boolean;children?:ReactNode}) {
+export function StudentOverview({name,group,temporary=false,results,children}:{name?:string;group?:string;temporary?:boolean;results?:(course:Course)=>ReactNode;children?:ReactNode}) {
   const {state,cs,selector}=useCourse();
   const history=state.csHistory??{};
   const next=units.find(u=>{const s=csStats(history,u.code);return s.done<s.total});
@@ -35,7 +36,7 @@ export function StudentOverview({name,group,temporary=false,children}:{name?:str
     <nav className="hub-links" aria-label="Independent learning"><Link to="/dashboard/curriculum"><BookOpen size={16}/>Curriculum library</Link><Link to="/dashboard/challenges"><Trophy size={16}/>Practical challenges</Link><Link to="/examprep"><GraduationCap size={16}/>ExamPrep</Link><Link to="/dashboard/my-projects"><Folder size={16}/>My projects</Link><Link to="/dashboard/progress"><ChartColumn size={16}/>My progress</Link></nav>
     <small>Your own practice is separate from work your teacher sets.</small></>}
     {selector}
-    {cs?<section className="hub-next">
+    {results?null:cs?<section className="hub-next">
       <div><small>Next in ExamPrep · J277</small><h2>{next?next.code+' · '+next.title:'Review your results'}</h2><p>{csStats(history).done} of {csStats(history).total} questions attempted</p></div>
       <Link to={next?csPath+'?set='+next.code:csPath+'?view=progress'}>{next?'Practise topic':'My results'} <ArrowRight size={16}/></Link>
     </section>:<section className="hub-next">
@@ -43,9 +44,10 @@ export function StudentOverview({name,group,temporary=false,children}:{name?:str
       <p>{plan?.detail??'IT in the digital world'}</p></div>
       <Link to={plan?.to??'/examprep/spec/j836-r050'}>Open activity <ArrowRight size={16}/></Link>
     </section>}
+    {results?.(cs?'j277':'j836-r050')}
     {!cs && failed && <p role="status">Your practice summary could not be loaded. Open ExamPrep to retry.</p>}
-    <small>{temporary?'Practice is saved in this session.':'Practice is saved in this browser.'} {!cs && 'Topic counts exclude fully guided and unmarked attempts.'}</small>
-    {cs?<CSTopics history={history}/>:<Revision evidence={plan?.evidence}/>}
+    <small>{temporary?'Practice is saved in this session.':results?'Your answers are saved in this browser and your marks on your account.':'Practice is saved in this browser.'} {!cs && !results && 'Topic counts exclude fully guided and unmarked attempts.'}</small>
+    {cs?<CSTopics history={history}/>:<Revision evidence={results?undefined:plan?.evidence}/>}
   </div>
 }
 

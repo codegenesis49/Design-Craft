@@ -7,12 +7,20 @@ import {
   EXTRAS,
   FONTS,
   MOVES,
+  OWN_CLOTHES,
+  PEOPLE,
+  PEOPLE_MOVES,
+  asPerson,
+  fontOf,
+  isPerson,
+  personOf,
   randomLook,
   withCharacter,
+  withFont,
   type Look,
 } from './look';
 
-const TABS = ['Character', 'Colour', 'Hat', 'Name', 'Move'] as const;
+const TABS = ['People', 'Creatures', 'Colour', 'Hat', 'Name', 'Move'] as const;
 
 /** Lets a pupil build their character while the class is joining. */
 export function Picker({
@@ -24,7 +32,7 @@ export function Picker({
   nickname: string;
   onChange: (look: Look) => void;
 }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Character');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('People');
   const choice = (label: string, picked: boolean, next: Look, inside: React.ReactNode) => (
     <button
       key={label}
@@ -37,10 +45,13 @@ export function Picker({
       {inside}
     </button>
   );
+  const me = personOf(look);
+  const person = isPerson(look);
+  const small = window.innerWidth < 720;
   return (
     <section className="picker" aria-label="Make your character">
       <div className="picker-stage">
-        <Character look={look} size={170} mood={tab === 'Move' ? 'dance' : 'idle'} enter />
+        <Character look={look} size={small ? 104 : 170} mood={tab === 'Move' ? 'dance' : 'idle'} enter />
         <strong>
           <PlayerName look={look}>{nickname}</PlayerName>
         </strong>
@@ -57,12 +68,18 @@ export function Picker({
           ))}
         </div>
         <div className="picks" data-tab={tab}>
-          {tab === 'Character' &&
+          {tab === 'People' &&
+            PEOPLE.map(({ id, name }, n) =>
+              choice(name, person && me === n, asPerson(look, n), <img src={`/people/${id}/face.webp`} alt="" loading="lazy" />),
+            )}
+          {tab === 'Creatures' &&
             CHARACTERS.map((name, c) =>
               choice(name, look.c === c, withCharacter(look, c), (
                 <Character look={{ ...withCharacter(look, c), a: 0 }} size={58} still />
               )),
             )}
+          {tab === 'Colour' && person &&
+            choice('Own clothes', look.h === OWN_CLOTHES, { ...look, h: OWN_CLOTHES }, <span>Own clothes</span>)}
           {tab === 'Colour' &&
             COLOURS.map(({ name, hex }, h) =>
               choice(name, look.h === h, { ...look, h }, <i style={{ background: hex }} />),
@@ -73,11 +90,11 @@ export function Picker({
             )}
           {tab === 'Name' &&
             FONTS.map(({ name }, f) =>
-              choice(name, look.f === f, { ...look, f }, (
-                <PlayerName look={{ ...look, f }}>{nickname.slice(0, 12)}</PlayerName>
+              choice(name, fontOf(look) === f, withFont(look, f), (
+                <PlayerName look={withFont(look, f)}>{nickname.slice(0, 12)}</PlayerName>
               )),
             )}
-          {tab === 'Move' && MOVES.map((name, m) => choice(name, look.m === m, { ...look, m }, name))}
+          {tab === 'Move' && (person ? PEOPLE_MOVES : MOVES).map((name, m) => choice(name, look.m === m, { ...look, m }, name))}
         </div>
       </div>
     </section>

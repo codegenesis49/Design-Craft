@@ -26,6 +26,7 @@ import { useQuestionBank } from './content/remote';
 import { useQuickStore, type QuickStore } from './quick/store';
 import { QuickPlay, QuickResults, QuickReview, QuickSetup } from './quick/pages';
 import { SecurePaper } from './ui/Secure';
+import { useResultsSync } from './results/sync';
 
 // Full-screen pages: the question player hides the top bar so learners focus.
 const FOCUS = [
@@ -126,6 +127,7 @@ function Pages({ store, quick }: { store: Store; quick: QuickStore }) {
 export default function ExamPrepApp() {
   const store = useExamState();
   const quick = useQuickStore();
+  useResultsSync(store.state);
   const { client } = useLearning();
   const { pathname } = useLocation();
   const csDeck = /^\/examprep\/spec\/j277\/(?:paper1\/)?flashcards/.test(pathname);

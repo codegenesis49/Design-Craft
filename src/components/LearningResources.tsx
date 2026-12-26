@@ -3,21 +3,17 @@ import { BookOpen } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { ExamPractice } from './ExamPractice';
 import { ProjectTool, toolNames } from '../data/projects';
+import { mapExamples } from '../examprep/art/maps';
+import { Picture } from '../examprep/ui/Art';
+import type { MindMapType } from '../types';
 import { GlossaryContent } from './Glossary';
 import { FlowchartSequenceExample, FlowchartSymbolGuide } from './FlowchartLearnVisuals';
 
-function MindMap({type}:{type:'library'|'tunnel'|'presentation'}) {
-  const labels=type==='library'?['School festival','Activities','Audience','Resources','Music','Sport','Pupils','Families','Venue','Budget']:type==='tunnel'?['Build a club website','Discover','Plan','Review','Needs','Audience','Pages','Content','Test','Improve']:['Our news app','Read','Personalise','Get help','Headlines','Sport','Topics','Alerts','Contact','Accessibility'];
-  const positions=[[325,32],[70,140],[325,140],[580,140],[15,252],[145,252],[270,252],[400,252],[525,252],[655,252]];
-  return <svg className="learning-svg" viewBox="0 0 800 350" role="img" aria-label={`${type} mind map: ${labels.join(', ')}`}>
-    <title>{type} mind map</title>{[[0,1],[0,2],[0,3],[1,4],[1,5],[2,6],[2,7],[3,8],[3,9]].map(([a,b])=><path key={`${a}-${b}`} d={`M${positions[a][0]+65},${positions[a][1]+44} L${positions[b][0]+65},${positions[b][1]}`} stroke="#8994b6" strokeWidth="3"/>)}
-    {labels.map((l,i)=><g key={l} transform={`translate(${positions[i][0]},${positions[i][1]})`}><rect width="130" height="44" rx="18" fill={i===0?'#3d5ae0':i<4?'#dce4ff':'#e6f6f2'}/><text x="65" y="27" textAnchor="middle" fill={i===0?'#fff':'#172347'} fontSize="14" fontWeight="600">{l}</text></g>)}<text x="18" y="333" fontSize="15" fill="#465471">Central focus → main ideas → supporting details. Lines show relationships.</text>
-  </svg>;
-}
+const MindMap=({type}:{type:MindMapType})=><Picture drawing={mapExamples[type]}/>;
 function WireframeExample(){return <div className="wire-example" role="img" aria-label="Three wireframe screens: Home links to Clubs; Clubs links to Club details, with back navigation.">{[['Home','School logo','Find a club →','Help'],['Clubs','Image placeholder','Music club →','← Home'],['Club details','Image placeholder','Join club','← Clubs']].map((screen,i)=><div className="wire-screen" key={i}><strong>{screen[0]}</strong><div className="wire-image">{screen[1]}</div><div className="wire-button">{screen[2]}</div><div className="wire-button">{screen[3]}</div></div>)}</div>;}
 function Flyer({plan=false}:{plan?:boolean}){return <div className={`flyer-example ${plan?'flyer-plan':''}`} role="img" aria-label={plan?'Flyer visualisation plan with annotations for heading, images, details and footer':'Finished original school open evening flyer'}>{plan?<><div className="plan-heading">TITLE AREA</div><p>Annotation: 32-point bold heading; white on navy.</p><div className="wire-image">IMAGE / GRAPHIC AREA</div><p>Annotation: use a learning-themed graphic here.</p><div className="wire-button">DATE · TIME · LOCATION</div><p>Annotation: large, readable text; align to the left.</p><div className="wire-button">CONTACT / CALL TO ACTION</div><p>Annotation: contrasting footer with school contact.</p></>:<><span className="flyer-tag">EXPLORE · DISCOVER · CREATE</span><h3>SCHOOL<br/>OPEN EVENING</h3><BookOpen size={64} aria-label="Open book learning graphic"/><div className="flyer-panel">Meet our teachers.<br/>Explore our subjects.<br/>Find your next adventure.</div><strong>THURSDAY 15 OCTOBER<br/>4:30–7:00 PM</strong><p>Main hall · Example School</p><div className="flyer-footer">EVERYONE WELCOME<br/>Ask reception for details</div></>}</div>;}
 export function LearningResources({tool}:{tool:ProjectTool}){
-  const [type,setType]=useState<'library'|'tunnel'|'presentation'>('library');
+  const [type,setType]=useState<MindMapType>('library');
   const [large,setLarge]=useState(false);
   return <section className={`learning-resources ${large?'resource-large':''}`}><h3>See an example: {toolNames[tool]}</h3><button className="btn btn-secondary btn-sm" aria-expanded={large} onClick={()=>setLarge(!large)}>{large?'Use normal size':'Enlarge examples'}</button>
     {tool==='mindmap'&&<><div className="project-actions">{(['library','tunnel','presentation'] as const).map(t=><button className={`btn ${type===t?'btn-primary':'btn-secondary'}`} key={t} aria-pressed={type===t} onClick={()=>setType(t)}>{t==='library'?'Library / reference':t==='tunnel'?'Tunnel timeline':'Presentation'}</button>)}</div><MindMap type={type}/><GlossaryContent><p>{type==='library'?'A reference mind map groups information so you can understand and revisit a topic.':type==='tunnel'?'A tunnel-timeline mind map focuses on achieving a goal or solving a problem. Its branches organise the work needed; it is not a detailed timetable.':'A presentation mind map organises ideas clearly for a target audience. Keep the main message easy to follow.'}</p></GlossaryContent></>}

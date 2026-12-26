@@ -474,9 +474,72 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 .ls-pasttask p { margin: 0; }
 
 /* curriculum library */
-.ls-courses { display: flex; flex-wrap: wrap; gap: 12px 28px; }
-.ls-courses section { display: grid; gap: 6px; }
-.ls-code-tag { flex: none; min-width: 58px; color: var(--primary); }
+/* library: a row of courses, a card for each topic, then its lessons */
+.ls-courses { display: flex; flex-wrap: wrap; gap: 14px 30px; }
+.ls-courses section { display: grid; gap: 7px; }
+.ls-courses small { color: var(--ink-soft); font-weight: 600; font-size: 14px; }
+.ls-courses section > span { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ls-courses a { padding: 10px 18px; border-radius: 10px; color: var(--ink); font-weight: 600; text-decoration: none; }
+.ls-courses a:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.platform .ls-curriculum .ls-courses a { color: var(--ink); }
+.platform .ls-curriculum .ls-courses a[aria-current] { background: var(--primary); color: var(--on-primary); }
+.hw label.ls-find { position: relative; display: block; flex: 0 1 300px; }
+.ls-find > svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--ink-soft); pointer-events: none; }
+.hw .ls-find input { width: 100%; padding-left: 42px; border-radius: 12px; }
+.ls-tone { --tone: #4054d8; }
+.ls-tone[data-tone='1'] { --tone: #0b7a75; }
+.ls-tone[data-tone='2'] { --tone: #a8480d; }
+.ls-tone[data-tone='3'] { --tone: #b0265a; }
+.ls-tone[data-tone='4'] { --tone: #6d3fc4; }
+.ls-tone[data-tone='5'] { --tone: #0d6896; }
+[data-theme='dark'] .ls-tone { --tone: #a9b4ff; }
+[data-theme='dark'] .ls-tone[data-tone='1'] { --tone: #6fd6cf; }
+[data-theme='dark'] .ls-tone[data-tone='2'] { --tone: #ffb685; }
+[data-theme='dark'] .ls-tone[data-tone='3'] { --tone: #ff9fc0; }
+[data-theme='dark'] .ls-tone[data-tone='4'] { --tone: #cbb0ff; }
+[data-theme='dark'] .ls-tone[data-tone='5'] { --tone: #8dd0f5; }
+div.ls-tone { display: grid; gap: 20px; }
+.ls-icon { display: grid; place-items: center; flex: none; width: 60px; height: 60px; border-radius: 16px; background: var(--tone); color: var(--surface); }
+.lib-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.lib-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; height: 100%; padding: 22px; border: 1px solid var(--border); border-top: 6px solid var(--tone); border-radius: 18px; background: var(--surface); color: var(--ink); text-decoration: none; transition: translate 0.15s, box-shadow 0.15s; }
+.lib-card:hover, .lib-card:focus-visible { translate: 0 -3px; box-shadow: 0 10px 26px rgb(20 24 50 / 14%); }
+.lib-card small { margin-top: 10px; color: var(--tone); font-weight: 700; font-size: 14px; }
+.platform .ls-curriculum .lib-card h3 { color: var(--ink); font-size: 20px; line-height: 1.3; }
+.platform .lib-card p { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--ink-soft); font-size: 15px; }
+.lib-card p span + span::before { content: '·'; margin-right: 8px; }
+.lib-card p svg { margin-left: auto; color: var(--tone); }
+.ls-banner { display: flex; align-items: center; gap: 20px; padding: 24px 26px; border-radius: 20px; background: color-mix(in srgb, var(--tone) 13%, var(--surface)); }
+.ls-banner .ls-icon { width: 68px; height: 68px; }
+.ls-banner small { color: var(--tone); font-weight: 700; font-size: 15px; }
+.platform .ls-banner :is(h1, p) { margin: 2px 0 0; }
+.lib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lib-list a { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.lib-list a:hover, .lib-list a:focus-visible { border-color: var(--tone, var(--primary)); background: color-mix(in srgb, var(--tone, var(--primary)) 6%, var(--surface)); }
+.lib-list a > b { flex: none; min-width: 64px; padding: 9px 10px; border-radius: 10px; background: color-mix(in srgb, var(--tone, var(--primary)) 14%, var(--surface)); color: var(--tone, var(--primary)); text-align: center; }
+.lib-list a > span { flex: 1; display: grid; gap: 3px; }
+.lib-list strong { font-size: 18px; line-height: 1.35; }
+.lib-list small { color: var(--ink-soft); font-size: 14px; }
+.lib-list a > svg { flex: none; color: var(--tone, var(--primary)); }
+/* two large buttons, also at the foot of a lesson */
+.ls-turn { display: flex; justify-content: space-between; gap: 12px; }
+.platform .ls-turn .hw-btn { flex: 0 1 340px; justify-content: space-between; gap: 14px; min-height: 58px; padding: 9px 18px; border-radius: 14px; }
+.ls-turn .hw-btn > span { display: grid; gap: 1px; min-width: 0; }
+.ls-turn .hw-btn:first-child > span { flex: 1; text-align: left; }
+.ls-turn .hw-btn > svg { flex: none; }
+.ls-turn b { font-size: 16px; }
+.platform .hw .ls-turn a.hw-btn:not(.x) { color: var(--ink); }
+.platform .hw .ls-turn a.hw-btn.primary:not(.x) { color: var(--on-primary); }
+.hw .ls-turn .primary :is(b, small) { color: inherit; }
+.ls-turn small { overflow: hidden; font-size: 13.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .ls-courses a { padding: 10px 14px; }
+  .hw label.ls-find { flex: 1 1 100%; }
+  .ls-banner { padding: 18px; gap: 14px; }
+  .ls-banner .ls-icon { width: 52px; height: 52px; }
+  .lib-list a { gap: 12px; padding: 14px; }
+  .platform .ls-turn .hw-btn { flex: 1 1 0; min-width: 0; padding: 8px 12px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .lib-card { transition: none; } }
 .platform .ls-curriculum h2 { margin: 0; font-size: 20px; }
 .platform .ls-curriculum h3 { margin: 0; font-size: 17px; }
 .platform .ls-read { max-width: 860px; }
@@ -539,14 +602,3 @@ mark { background: #ffe37a; color: #221c00; border-radius: 4px; padding: 0 0.15e
 }
 
 /* Curriculum: a topic opens to its specification sections and subtopics. */
-.platform .ls-topic > summary { margin: 0; display: flex; align-items: center; gap: 0.6rem; cursor: pointer; list-style: none; }
-.ls-topic > summary::-webkit-details-marker { display: none; }
-.ls-topic > summary::before { content: '›'; font-size: 1.5rem; line-height: 1; color: var(--ink-soft); transition: transform 0.15s; }
-.ls-topic[open] > summary::before { transform: rotate(90deg); }
-.ls-topic > summary h3 { margin: 0; flex: 1; }
-.ls-topic > summary small { color: var(--ink-soft); }
-.platform .ls-topic[open] > summary { margin-bottom: 0.6rem; }
-.ls-subtopics { margin: 0 0 0.6rem; padding: 0 0.8rem 0 4.6rem; columns: 2; column-gap: 2rem; color: var(--ink-soft); font-size: 0.92rem; }
-.ls-subtopics li { break-inside: avoid; padding: 0.15rem 0; }
-@media (max-width: 700px) { .ls-subtopics { columns: 1; padding-left: 2rem; } }
-@media (prefers-reduced-motion: reduce) { .ls-topic > summary::before { transition: none; } }

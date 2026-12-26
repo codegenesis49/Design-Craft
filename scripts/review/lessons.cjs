@@ -16,6 +16,12 @@ const errors = [];
 let browser;
 const ok = (s) => console.log('✓ ' + s);
 const button = (p, name, exact) => p.getByRole('button', { name, exact });
+/** Library lessons show one step at a time: press Next until the target shows. */
+const readTo = async (p, target) => {
+  const next = p.locator('a, button').filter({ hasText: /^Next/ }).last();
+  for (let i = 0; i < 10 && !(await target.count()); i++) { await next.click(); await p.waitForTimeout(300); }
+  await target.waitFor();
+};
 const sql = async (q) => {
   const out = await (await fetch(API + '/sql', { method: 'POST', body: q })).json();
   if (out?.message) throw new Error(out.message);
@@ -831,15 +837,16 @@ parts.planner = async () => {
 
   await t.goto(BASE + '/teacher/curriculum');
   await t.getByRole('heading', { name: 'Curriculum library' }).waitFor();
-  await t.locator('.ls-topic summary', { hasText: '1.5 ' }).click();
-  await t.getByText('Memory management and multitasking').waitFor();
+  await t.locator('.lib-card', { hasText: 'Systems software' }).click();
+  await t.getByRole('link', { name: /1\.5\.2/ }).waitFor();
   await shot(t, '67-curriculum');
   await t.getByRole('link', { name: /1\.5\.1/ }).click();
   await t.getByText('For teachers').waitFor();
   await shot(t, '68-topic-teacher');
   await p.goto(BASE + '/dashboard/curriculum/ks3-computing/KS3.2');
-  await p.getByRole('heading', { name: 'A smart streetlight' }).waitFor();
+  await readTo(p, p.getByRole('heading', { name: 'A smart streetlight' }));
   assert.equal(await p.getByText('For teachers').count(), 0);
+  await readTo(p, button(p, 'Test yourself'));
   await button(p, 'Test yourself').click();
   await button(p, /Show the meaning/).first().click();
   await button(p, 'Try some questions').click();
@@ -847,7 +854,7 @@ parts.planner = async () => {
   await shot(p, '69-topic-pupil');
   const v = await person('', { width: 420, height: 860 });
   await v.goto(BASE + '/curriculum/j277-p1/1.5.1');
-  await v.getByRole('heading', { name: 'When RAM is full' }).waitFor();
+  await readTo(v, v.getByRole('heading', { name: 'When RAM is full' }));
   await fits(v, 'topic on a phone');
   await shot(v, '70-topic-phone');
   ok('the curriculum library works for teachers, pupils and visitors, with teacher guidance kept private');
