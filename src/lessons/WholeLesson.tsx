@@ -1,18 +1,16 @@
-// A whole topic area read as one lesson, for example TA6: 6.1 and then 6.2.
-// Each specification point keeps its own page in the database; pages marked
-// `continuous` are shown together, in order, with one list of contents.
-// An area with more than two points would be too long to read in one go, so
-// only the points of one heading (3.2.1 to 3.2.4) are shown together.
+// Read and Learn, one subtopic at a time. Each section of a page is a step with
+// Previous and Next, so nobody faces a long scroll. The step is in the address
+// (?at=a-heading), so it can be shared and the browser's Back button works.
 // A page whose sections are grouped (1.1: mind maps, flowcharts...) is several
-// lessons, shown one at a time.
+// short lessons. The end of one lesson leads to the next.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ClipboardList, FlaskConical, Layers, MonitorUp, Printer, X, Zap } from 'lucide-react';
 import { useExamState } from '../examprep/store';
-import { useLearning } from '../learning/session';
-import { curriculum, message, type LessonRow } from './api';
+import type { LessonRow } from './api';
 import { LessonQuestion, type Check } from './LessonQuestion';
-import { LessonQuestions, keyOf, LessonTerms, slug, TopicSection, TopicSections, type LessonTerm, type QuestionBlock, type Section, type TopicBody } from './TopicBody';
+import { LessonQuestions, keyOf, LessonTerms, slug, TopicSection, type LessonTerm, type QuestionBlock, type Section, type TopicBody } from './TopicBody';
 import { Note } from './ui';
 
 export type Topic = {
@@ -72,122 +70,123 @@ export function TopicLinks({ t, links = [], whole = false }: { t: Topic; links?:
   );
 }
 
-type Place = { id: string; code: string; group?: string; section?: Section; title: string };
-const LONG = 2;
-const isLong = (t: Topic) => (t.area?.points.length ?? 0) > LONG;
-/** The heading a point belongs to: 3.2.4 is part of 3.2. */
-const stem = (code: string) => code.split('.').slice(0, 2).join('.');
-/** Changes when a different lesson opens, so it starts again at the top. */
-export const lessonKey = (t: Topic) => (isLong(t) ? stem(t.code) : t.topic);
-const placeId = (code: string, heading?: string) => 'read-' + slug(code + (heading ? ' ' + heading : ''));
-
-export function WholeLesson({ first, group = '', root, back, teacherPart }: { first: Topic; group?: string; root: string; back: ReactNode; teacherPart: (t: Topic) => ReactNode }) {
-  const { client } = useLearning();
-  const store = useExamState();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [others, setOthers] = useState<Topic[]>();
-  const [error, setError] = useState('');
-  const [showing, setShowing] = useState<number>();
-  const area = first.area;
-  const long = isLong(first);
-  useEffect(() => {
-    let live = true;
-    const rest = (area?.points ?? []).filter((p) => p.page && p.code !== first.code && (!long || stem(p.code) === stem(first.code)));
-    Promise.all(rest.map((p) => curriculum<Topic | null>(client, first.unit, p.code))).then(
-      (list) => live && setOthers(list.filter((t): t is Topic => !!t?.body?.continuous)),
-      (e) => live && (setError(message(e)), setOthers([])),
-    );
-    return () => {
-      live = false;
-    };
-  }, [client, first, area, long]);
-  const parts = useMemo(() => [first, ...(others ?? [])].sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true })), [first, others]);
-  const terms = useMemo(() => parts.flatMap((p) => p.terms ?? []), [parts]);
-  const staff = !!first.guidance;
-
-  const at = params.get('at');
-  const groups = useMemo(() => [...new Set(first.body!.sections.flatMap((s) => s.group ?? []))], [first]);
-  const now = groups.length
-    ? groups.find((g) => slug(g) === group) ?? first.body!.sections.find((s) => at && keyOf(s) === at)?.group ?? groups[0]
-    : undefined;
-  useEffect(() => { document.title = `${now ?? area?.title ?? first.title} · ITCraft Lab`; }, [area, first, now]);
-  const inView = useCallback((s: Section) => !now || s.group === now, [now]);
-
-  // Where a link asked to go: ?at=a-heading, or the start of a later point.
-  const goTo = useCallback((id: string, smooth = true) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const still = !smooth || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-    el.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true });
-  }, []);
-  const arrived = useRef('');
-  useEffect(() => {
-    const want = first.code + '|' + at;
-    // A new design tool starts at the top.
-    if (!at && now && arrived.current && arrived.current !== want + now) window.scrollTo?.({ top: 0 });
-    if (!others || arrived.current === want + (now ?? '')) return;
-    arrived.current = want + (now ?? '');
-    if (long && !at && first.code === parts[0].code) window.scrollTo?.({ top: 0 });
-    if (at) goTo('read-' + slug(first.code) + '-' + at, false);
-    else if (first.code !== parts[0].code) goTo(placeId(first.code), false);
-  }, [others, at, first, parts, goTo, now, long]);
-
-  const question = useCallback((q: QuestionBlock) => (
-    <LessonQuestion key={q.id} block={q} about={parts.map((p) => p.checks?.[q.id]).find(Boolean)} store={store} staff={staff} />
-  ), [parts, store, staff]);
-
-  const path = (g?: string) => `${root}/${first.unit}/${first.code}${g ? '/' + slug(g) : ''}`;
-  const placesIn = (p: Topic, list: Section[]) => list.filter((s) => s.nav !== false).map((s): Place => ({ id: placeId(p.code, keyOf(s)), code: p.code, section: s, title: s.heading }));
-  const places: Place[] = groups.length
-    ? groups.flatMap((g) => [{ id: g === now ? placeId(first.code) : 'group-' + slug(g), code: first.code, group: g, title: g }, ...(g === now ? placesIn(first, first.body!.sections.filter(inView)) : [])])
-    : (long ? area!.points.filter((p) => p.page) : parts).flatMap((x) => {
-      const p = parts.find((y) => y.code === x.code);
-      return [{ id: placeId(x.code), code: x.code, title: `${x.code} ${x.title}` }, ...(p ? placesIn(p, p.body!.sections) : [])];
+/** One screen of a lesson. A long section with parts of its own is split at them. */
+type Step = { key: string; title: string; section?: Section; more?: boolean };
+const LAST = 'key-words';
+export function stepsOf(sections: Section[], end?: string): Step[] {
+  const steps = sections.flatMap((s): Step[] => {
+    const cuts = (s.blocks ?? []).flatMap((b, i) => (b.type === 'heading' ? [i] : []));
+    if (cuts.length < 3) return [{ key: keyOf(s), title: s.heading, section: s }];
+    return cuts.map((from, i): Step => {
+      const blocks = s.blocks!.slice(i ? from : 0, cuts[i + 1]);
+      const part = s.blocks![from] as { text: string };
+      return i ? { key: `${keyOf(s)}_${i + 1}`, title: part.text, more: true, section: { id: s.id, heading: s.heading, text: '', blocks } } : { key: keyOf(s), title: s.heading, section: { ...s, blocks } };
     });
-  const pick = (p: Place) => {
-    if (!groups.length && !parts.some((x) => x.code === p.code)) return navigate(`${root}/${first.unit}/${p.code}`);
-    if (p.group && p.group !== now) return navigate(path(p.group));
-    goTo(p.id);
-    // Kept in the address, so the place can be bookmarked or shared.
-    arrived.current = `${p.code}|${p.section ? keyOf(p.section) : null}${now ?? ''}`;
-    if (p.code === first.code) navigate(path(now) + (p.section ? '?at=' + keyOf(p.section) : ''), { replace: true, preventScrollReset: true });
-  };
-  const links = parts.flatMap((p) => p.body!.links).filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i);
-  const sections = parts.flatMap((p) => p.body!.sections).filter(inView);
-  const next = now ? groups[groups.indexOf(now) + 1] : undefined;
-  const after = long && !now ? area!.points.find((p, i, all) => p.page && i > all.findIndex((x) => x.code === parts[parts.length - 1].code)) : undefined;
-  const title = now ?? (long && parts.length === 1 ? first.title : area?.title) ?? first.title;
+  });
+  return end ? [...steps, { key: LAST, title: end }] : steps;
+}
+
+type Part = { key: string; title: string; to: string };
+
+export function WholeLesson({ t, group = '', root, back, teacher, practice }: { t: Topic; group?: string; root: string; back: ReactNode; teacher?: ReactNode; practice?: ReactNode }) {
+  const store = useExamState();
+  const [params] = useSearchParams();
+  const [showing, setShowing] = useState<number>();
+  const [whole, setWhole] = useState(false);
+  const top = useRef<HTMLElement>(null);
+  const body = t.body!;
+  const staff = !!t.guidance;
+  const at = params.get('at');
+  const area = t.area;
+
+  // The lessons beside this one: the groups of this page, or the other points.
+  const home = `${root}/${t.unit}/${encodeURIComponent(t.code)}`;
+  const groups = useMemo(() => [...new Set(body.sections.flatMap((s) => s.group ?? []))], [body]);
+  const now = groups.length ? groups.find((g) => slug(g) === group) ?? body.sections.find((s) => at && keyOf(s) === at)?.group ?? groups[0] : undefined;
+  const parts: Part[] = groups.length
+    ? groups.map((g) => ({ key: g, title: g, to: `${home}/${slug(g)}` }))
+    : area?.points.some((p) => p.code === t.code)
+      ? area.points.filter((p) => p.page || p.code === t.code).map((p) => ({ key: p.code, title: `${p.code} ${p.title}`, to: `${root}/${t.unit}/${encodeURIComponent(p.code)}` }))
+      : [{ key: t.code, title: `${t.code} ${t.title}`, to: home }];
+  const part = parts.findIndex((p) => p.key === (now ?? t.code));
+  const title = now ?? t.title;
+
+  const words = keyWords(t);
+  const end = practice ? (words.length ? 'Key words and practice' : 'Check what you know') : words.length ? 'Key words' : undefined;
+  const sections = useMemo(() => body.sections.filter((s) => !now || s.group === now), [body, now]);
+  const steps = useMemo(() => stepsOf(sections, end), [sections, end]);
+  const step = at === 'end' ? steps.length - 1 : Math.max(0, steps.findIndex((s) => s.key === at));
+  const here = steps[step];
+  const link = (n: number) => `${parts[part].to}${n ? '?at=' + steps[n].key : ''}`;
+  const before = step ? { to: link(step - 1), title: steps[step - 1].title } : part > 0 ? { to: parts[part - 1].to + '?at=end', title: parts[part - 1].title } : undefined;
+  const after = step < steps.length - 1 ? { to: link(step + 1), title: steps[step + 1].title } : parts[part + 1];
+
+  useEffect(() => { document.title = `${title} · ITCraft Lab`; }, [title]);
+  // A new step starts at its heading, for the eyes and for a screen reader.
+  const place = `${now ?? ''}|${here.key}`;
+  const last = useRef(place);
+  useEffect(() => {
+    if (last.current === place) return;
+    last.current = place;
+    top.current?.scrollIntoView?.({ block: 'start' });
+    top.current?.querySelector<HTMLElement>('.ls-step h3, .ls-step h2')?.focus({ preventScroll: true });
+  }, [place]);
+
+  // Paper gets the whole lesson, not only the step on the screen.
+  useEffect(() => {
+    const open = () => flushSync(() => setWhole(true));
+    const close = () => setWhole(false);
+    window.addEventListener('beforeprint', open);
+    window.addEventListener('afterprint', close);
+    return () => {
+      window.removeEventListener('beforeprint', open);
+      window.removeEventListener('afterprint', close);
+    };
+  }, []);
+  async function print() {
+    flushSync(() => setWhole(true));
+    // Drawings are fetched first, so none is missing on paper.
+    await new Promise((r) => setTimeout(r, 400));
+    const pictures = [...(top.current?.querySelectorAll('img') ?? [])];
+    for (const i of pictures) i.loading = 'eager';
+    await Promise.race([Promise.all(pictures.map((i) => i.decode().catch(() => undefined))), new Promise((r) => setTimeout(r, 4000))]);
+    window.print();
+  }
+
+  const question = useCallback((q: QuestionBlock) => <LessonQuestion key={q.id} block={q} about={t.checks?.[q.id]} store={store} staff={staff} />, [t, store, staff]);
+  const show = (s: Step, n: number) => (
+    <div className="ls-step" key={s.key} id={'read-' + slug(`${t.code} ${s.key}`)}>
+      {n === 0 && body.intro && !now && <p className="ls-lead">{body.intro}</p>}
+      {s.section ? <TopicSection section={s.section} level={3} id={'at-' + s.key} /> : <><h3 className="sr-only" tabIndex={-1}>{s.title}</h3><KeyWords words={words} />{!whole && practice}</>}
+    </div>
+  );
 
   return (
-    <LessonTerms.Provider value={terms}><LessonQuestions.Provider value={question}>
-      <header className="hw-head"><div>{back}<h1>{now ?? area?.title ?? first.title}</h1><p className="ls-soft">{[area?.code, now && area?.title].filter(Boolean).join(' · ')}</p></div>
+    <LessonTerms.Provider value={t.terms ?? []}><LessonQuestions.Provider value={question}>
+      <header className="hw-head ls-lesson-head"><div>{back}<h1>{title}</h1></div>
         <span className="hw-chips no-print">
-          {staff && <button type="button" className="hw-btn" onClick={() => setShowing(0)}><MonitorUp size={16} aria-hidden="true" /> Show to class</button>}
-          <button type="button" className="hw-btn" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print</button>
+          {staff && <button type="button" className="hw-btn" onClick={() => setShowing(here.section ? sections.findIndex((s) => keyOf(s) === keyOf(here.section!)) : 0)}><MonitorUp size={16} aria-hidden="true" /> Show to class</button>}
+          <button type="button" className="hw-btn" onClick={() => void print()}><Printer size={16} aria-hidden="true" /> Print</button>
         </span></header>
-      <TopicLinks t={first} links={links} whole />
-      {staff && parts.some((p) => p.status !== 'published') && <Note note={{ text: 'This lesson is a draft. Students cannot see it until it is published in Content management.' }} />}
-      {error && <Note note={{ text: error, bad: true }} />}
+      <TopicLinks t={t} links={body.links} whole={!!body.continuous} />
+      {staff && t.status !== 'published' && <Note note={{ text: 'This lesson is a draft. Students cannot see it until it is published in Content management.' }} />}
       {store.problem && <Note note={{ text: store.problem, bad: true }} />}
       <div className="ls-lesson">
-        <Contents places={places} onPick={pick} />
+        <Contents parts={parts} part={part} steps={steps} step={step} link={link} />
         <div className="ls-lesson-main">
-          {staff && teacherPart(first)}
-          <article className="panel ls-read" aria-label="Read and Learn">
-            {parts.map((p) => (
-              <div className="ls-part" key={p.code} id={placeId(p.code)}>
-                {now ? <h2 className="sr-only" tabIndex={-1}>{now}</h2> : <h2 tabIndex={-1}>{p.code} {p.title}</h2>}
-                {p.body!.intro && !now && <p className="ls-lead">{p.body!.intro}</p>}
-                <TopicSections sections={p.body!.sections.filter(inView)} level={3} idFor={(s) => placeId(p.code, keyOf(s))} />
-              </div>
-            ))}
-            {next && <p className="no-print"><Link className="hw-btn" to={path(next)}>Next: {next} <ArrowRight size={16} aria-hidden="true" /></Link></p>}
-            {others && after && <p className="no-print"><Link className="hw-btn" to={`${root}/${first.unit}/${after.code}`}>Next: {after.code} {after.title} <ArrowRight size={16} aria-hidden="true" /></Link></p>}
-            {!others && <p role="status">Opening the rest of the lesson…</p>}
+          <article className="panel ls-read" aria-label="Read and Learn" ref={top}>
+            <div className="ls-where no-print">
+              <span>{t.code}</span><span>Step {step + 1} of {steps.length}</span>
+              <progress max={steps.length} value={step + 1} aria-label="How far you are in this lesson" />
+            </div>
+            <div className="ls-stepbox">{whole ? steps.map(show) : show(here, step)}</div>
+            <nav className="ls-turn no-print" aria-label="Previous and next">
+              {before ? <Link className="hw-btn" to={before.to} rel="prev"><ArrowLeft size={20} aria-hidden="true" /><span><b>Previous</b><small>{before.title}</small></span></Link> : <span />}
+              {after ? <Link className="hw-btn primary" to={after.to} rel="next"><span><b>{step < steps.length - 1 ? 'Next' : 'Next lesson'}</b><small>{after.title}</small></span><ArrowRight size={20} aria-hidden="true" /></Link>
+                : <Link className="hw-btn primary" to={`${root}?course=${t.unit}`}><span><b>Finished</b><small>Choose another topic</small></span><ArrowRight size={20} aria-hidden="true" /></Link>}
+            </nav>
           </article>
-          <KeyWords words={parts.flatMap(keyWords)} />
+          {teacher}
         </div>
       </div>
       {showing !== undefined && <ShowToClass sections={sections} title={title} at={showing} onMove={setShowing} onClose={() => setShowing(undefined)} />}
@@ -195,35 +194,23 @@ export function WholeLesson({ first, group = '', root, back, teacherPart }: { fi
   );
 }
 
-/** Only the specification points and their headings. */
-function Contents({ places, onPick }: { places: Place[]; onPick: (p: Place) => void }) {
-  const [here, setHere] = useState('');
+/** The lessons of this topic. Only the one being read shows its subtopics. */
+function Contents({ parts, part, steps, step, link }: { parts: Part[]; part: number; steps: Step[]; step: number; link: (n: number) => string }) {
   const box = useRef<HTMLDetailsElement>(null);
-  const key = places.map((p) => p.id).join(' ');
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const seen = new IntersectionObserver((list) => {
-      const top = list.filter((e) => e.isIntersecting).slice(-1)[0];
-      if (top) setHere(top.target.id);
-    }, { rootMargin: '-12% 0px -78% 0px' });
-    for (const id of key.split(' ')) {
-      const el = document.getElementById(id);
-      // A whole part is only the current place until its first section starts.
-      if (el) seen.observe(el.classList.contains('ls-part') ? (el.querySelector('h2') ?? el) : el);
-    }
-    return () => seen.disconnect();
-  }, [key]);
+  const shown = steps.flatMap((s, n) => (s.more ? [] : [{ s, n }]));
+  const current = shown.filter((x) => x.n <= step).slice(-1)[0]?.n;
   const list = (
-    <ul>{places.map((p) => (
-      <li key={p.id} className={p.section ? '' : 'part'}>
-        <button type="button" aria-current={here === p.id ? 'location' : undefined} onClick={() => { if (box.current) box.current.open = false; onPick(p); }}>{p.title}</button>
+    <ol>{parts.map((p, i) => (
+      <li key={p.key} className={i === part ? 'open' : ''}>
+        <Link to={p.to} aria-current={i === part ? 'page' : undefined}>{p.title}</Link>
+        {i === part && <ol>{shown.map(({ s, n }) => <li key={s.key}><Link to={link(n)} aria-current={n === current ? 'step' : undefined}>{s.title}</Link></li>)}</ol>}
       </li>
-    ))}</ul>
+    ))}</ol>
   );
   return (
     <>
-      <nav className="ls-contents no-print" aria-label="In this lesson"><b>In this lesson</b>{list}</nav>
-      <details className="ls-contents small no-print" ref={box}><summary>In this lesson</summary><nav aria-label="In this lesson">{list}</nav></details>
+      <nav className="ls-contents no-print" aria-label="In this topic"><b>In this topic</b>{list}</nav>
+      <details className="ls-contents small no-print" ref={box} onClick={(e) => { if ((e.target as HTMLElement).closest('a') && box.current) box.current.open = false; }}><summary>In this topic</summary><nav aria-label="In this topic">{list}</nav></details>
     </>
   );
 }

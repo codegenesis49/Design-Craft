@@ -831,8 +831,8 @@ parts.planner = async () => {
 
   await t.goto(BASE + '/teacher/curriculum');
   await t.getByRole('heading', { name: 'Curriculum library' }).waitFor();
-  await t.locator('.ls-topic summary', { hasText: '1.5 ' }).click();
-  await t.getByText('Memory management and multitasking').waitFor();
+  await t.locator('.lib-card', { hasText: 'Systems software' }).click();
+  await t.getByRole('link', { name: /1\.5\.2/ }).waitFor();
   await shot(t, '67-curriculum');
   await t.getByRole('link', { name: /1\.5\.1/ }).click();
   await t.getByText('For teachers').waitFor();

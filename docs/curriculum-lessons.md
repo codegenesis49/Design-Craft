@@ -63,3 +63,19 @@ TA1 and TA6 migrations are live, so it checks those units but never writes them.
   question a family if it is close to an older one.
 - **Names of the Acts.** `acts.ts` lists what a pupil may type. The marker also
   forgives one or two wrong letters.
+
+## One subtopic at a time (26 December 2026)
+
+- The library shows a card for each topic, then the lessons of one topic
+  (`?course=…&topic=…`).
+- Every Read and Learn page opens one section at a time with Previous and Next
+  (`?at=section-id`). A section with three or more `heading` blocks is split at
+  them. Key words are the last step. Print still gives the whole lesson.
+- `fresh.ts`: a tab that was open during a release loads the new version when
+  the reader moves to another lesson.
+- `20261229130000_mind_map_pictures.sql` replaces the three mind map pictures
+  and three sentences in 1.1, and one hint. It is written by `map-pictures.ts`
+  from `src/examprep/art/maps.ts`. `ta1-lesson.ts` and
+  `quick-marks/diagrams.ts` keep the earlier versions, because their
+  migrations are applied. DesignCraft uses the same pictures, and tidies a
+  presentation mind map into the same menu shape.
