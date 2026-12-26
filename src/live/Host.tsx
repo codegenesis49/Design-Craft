@@ -36,6 +36,7 @@ import {
   Podium,
   TimerRing,
 } from './Stage';
+import { Arena } from './Arena';
 import { Character, PlayerName } from './Character';
 import { cleanLook } from './look';
 import { QrCode } from '../whiteboard/common';
@@ -359,6 +360,7 @@ export function HostGame({
   return (
     <div className={'live-host' + (present ? ' presenting' : '')}>
       <Backdrop hue={splash ? splash - 1 : data.index} />
+      {data.state === 'lobby' && <Arena />}
       <header className="host-bar">
         <Link to="/teacher/itcraft-live/active" className="host-back">
           <ArrowLeft size={16} /> Active games
@@ -420,7 +422,7 @@ export function HostGame({
       ) : data.state === 'lobby' ? (
         <div className="host-lobby" hidden={count > 0}>
           <div className="join-box">
-            <QrCode text={joinLink(data.pin)} size={150} />
+            <QrCode text={joinLink(data.pin)} size={190} />
             <div>
               <p>
                 Go to{' '}

@@ -4,9 +4,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { CheckCircle2, Clock, XCircle, Zap } from 'lucide-react';
 import { live, PlayerState, Standing, useCountdown, usePoll } from './api';
 import { AnswerTiles } from './Tiles';
+import { Arena, Podest } from './Arena';
 import { Character, PlayerName, preloadCharacters } from './Character';
 import { Picker } from './Picker';
-import { cleanLook, defaultLook, pinFrom, type Look } from './look';
+import { HEROES, OWN_COLOURS, asHero, cleanLook, defaultLook, pinFrom, type Look } from './look';
 import { CountUp } from './Stage';
 import Gift, { preloadGifts } from './Gift';
 import { giftFor, giftTitle, heatOf, type GiftKind } from './gifts';
@@ -109,8 +110,10 @@ export default function JoinGame({
     setSeat(null);
     setEnded(message);
   }
+  const [hall, setHall] = useState(true);
   return (
-    <div className="live-student">
+    <div className="live-student" data-hall={hall || undefined}>
+      {hall && <Arena />}
       <header>
         <Link to="/" className="live-brand">
           <Zap size={18} /> ITCraft Live
@@ -130,6 +133,7 @@ export default function JoinGame({
             seat={seat}
             leave={leave}
             play={sound.play}
+            onHall={setHall}
             onLook={(look) => {
               sit({ ...seat, look });
               try {
@@ -171,6 +175,10 @@ function JoinForm({
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // The pupil's own character in front, with two heroes who are not it.
+  const mine = usualLook(nickname.trim());
+  const side = (step: number) => ({ ...asHero(mine, (mine.c + step) % HEROES.length), h: OWN_COLOURS, m: step % 2 ? 0 : 7 });
+  const [sizes] = useState(() => (window.innerWidth < 720 ? [150, 96] : window.innerWidth < 1100 ? [230, 140] : [Math.min(340, window.innerWidth * 0.21), Math.min(220, window.innerWidth * 0.13)]));
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!/^\d{6}$/.test(pin)) return setError('Enter the 6-digit game PIN.');
@@ -199,10 +207,15 @@ function JoinForm({
     }
   }
   return (
+    <div className="join-hall">
+      <div className="join-cast" aria-hidden="true">
+        {[side(1), mine, side(8)].map((look, i) => (
+          <Podest key={i} className={i === 1 ? 'main' : 'side'}>
+            <Character look={look} size={i === 1 ? sizes[0] : sizes[1]} enter />
+          </Podest>
+        ))}
+      </div>
     <form className="live-card join-card" onSubmit={submit} noValidate>
-      <span className="join-critter">
-        <Character look={usualLook(nickname.trim())} size={110} />
-      </span>
       <h1>Join a game</h1>
       <p>Enter the PIN on your teacher&apos;s screen.</p>
       {notice && (
@@ -241,6 +254,7 @@ function JoinForm({
         {busy ? 'Joining…' : 'Join game'}
       </button>
     </form>
+    </div>
   );
 }
 
@@ -250,12 +264,15 @@ function Play({
   leave,
   play,
   onLook,
+  onHall,
 }: {
   client: SupabaseClient | null;
   seat: Seat;
   leave: (message?: string) => void;
   play: ReturnType<typeof useSound>['play'];
   onLook: (look: Look) => void;
+  /** Whether the 3D hall is behind the page: only before the game starts. */
+  onHall: (on: boolean) => void;
 }) {
   const { data, error, refresh, setData } = usePoll(
     () => live<PlayerState>(client, 'player_state', { token: seat.token }),
@@ -298,6 +315,10 @@ function Play({
   const right = !!data?.answer?.correct;
   const [gift, setGift] = useState<{ kind: GiftKind; title: string } | null>(null);
   const playing = !!data && data.state !== 'lobby';
+  useEffect(() => {
+    onHall(!playing);
+    return () => onHall(true);
+  }, [playing, onHall]);
   useEffect(() => {
     if (playing) preloadGifts(look);
   }, [playing, look]);
@@ -382,17 +403,20 @@ function Play({
   );
   if (data.state === 'lobby')
     return (
-      <div className="live-card centred live-lobby">
+      <div className="live-lobby">
         {connection}
-        <h1>You&apos;re in!</h1>
-        <p>
-          You joined <strong>{data.title}</strong> as{' '}
-          <strong>{data.nickname}</strong>.
-        </p>
+        <div className="lobby-head">
+          <h1>You&apos;re in!</h1>
+          <p>
+            You joined <strong>{data.title}</strong> as{' '}
+            <strong>{data.nickname}</strong>. Choose your hero.
+          </p>
+        </div>
         <Picker look={look} nickname={data.nickname} onChange={choose} />
+        <div className="lobby-foot">
         <p>
-          Find yourself on the main screen. The game starts when your teacher is
-          ready.
+          <i aria-hidden="true" /> Find yourself on the main screen. The game
+          starts when your teacher is ready.
         </p>
         <button
           type="button"
@@ -405,6 +429,7 @@ function Play({
         >
           Leave game
         </button>
+        </div>
       </div>
     );
   if (data.state === 'completed')

@@ -1,19 +1,23 @@
 [
-  {"name": "breathe", "from": "m_idle_neutral_01", "start": 0.6, "end": 3.72},
+  {"name": "guard", "from": "c_13_17", "start": 6.3, "end": 8.35, "turn": 24, "arms": 26},
+  {"name": "karate", "from": "c_135_01", "start": 11.6, "end": 13.1, "speed": 0.6, "turn": 26},
+  {"name": "proud", "from": "c_54_16", "start": 30.4, "end": 33.0, "turn": 12, "flat": true},
   {"name": "think", "from": "m_gestic_thoughtful_01", "start": 3.0, "end": 8.07},
   {"name": "nervous", "from": "m_gestic_talk_nervous_01", "start": 14.95, "end": 19.02},
   {"name": "hope", "from": "f_cheer_01", "start": 3.6, "end": 6.4},
   {"name": "cheer", "from": "m_cheer_02", "start": 0.55, "end": 3.3},
   {"name": "sad", "from": "m_gestic_shrug_01", "start": 0, "end": 1.8},
   {"name": "run", "from": "m_run_neutral_01", "start": 0, "end": 0.74, "still": true},
-  {"name": "sit", "from": "m_sit_chair_breathe_01", "start": 2.65, "end": 6.77},
+  {"name": "sit", "from": "m_sit_chair_breathe_01", "start": 2.65, "end": 6.77, "seat": true},
   {"name": "ride", "from": "m_cheer_04", "start": 1.3, "end": 3.3},
-  {"name": "groove", "from": "m_dancing_cool", "start": 10.85, "end": 17.92},
-  {"name": "shuffle", "from": "f_dancing_cool", "start": 6.7, "end": 13.27},
-  {"name": "wave", "from": "m_wave_01", "start": 0.2, "end": 2.72},
-  {"name": "silly", "from": "m_dancing_silly", "start": 19.45, "end": 25.02},
-  {"name": "street", "from": "m_dancing_aggressive", "start": 7.3, "end": 14.27},
-  {"name": "disco", "from": "f_dancing_affective", "start": 3.85, "end": 9.77},
-  {"name": "clap", "from": "m_claphands_01", "start": 2.85, "end": 4.42},
-  {"name": "party", "from": "f_dancing_silly", "start": 10.55, "end": 17.47}
+  {"name": "combo", "from": "c_141_14", "start": 0.7, "end": 4.3, "turn": 20},
+  {"name": "spin", "from": "c_88_06", "start": 0, "end": 1.85, "turn": 0, "ends": true},
+  {"name": "flip", "from": "c_87_03", "start": 0.75, "end": 2.0, "turn": 35, "ends": true},
+  {"name": "landing", "keys": [
+    {"t": 0, "from": "c_90_05", "at": 2.2, "lift": 1.6, "turn": 15}, {"t": 0.34, "from": "c_85_14", "at": 10.45, "lift": 0, "turn": 25},
+    {"t": 1.25, "from": "c_85_14", "at": 10.45, "lift": 0, "turn": 22}, {"t": 1.75, "from": "c_54_16", "at": 31, "lift": 0, "flat": true, "turn": 10}, {"t": 2.9, "from": "c_54_16", "at": 31.5, "lift": 0, "flat": true, "turn": 10}]},
+  {"name": "power", "from": "c_55_22", "start": 14.9, "end": 18.1, "turn": 5},
+  {"name": "kicks", "from": "c_90_30", "start": 4.3, "end": 9.4, "turn": 0},
+  {"name": "taichi", "from": "c_12_04", "start": 24, "end": 36, "speed": 1.7, "turn": 20},
+  {"name": "victory", "from": "c_54_16", "start": 19.4, "end": 23.2, "turn": -5, "flat": true}
 ]
