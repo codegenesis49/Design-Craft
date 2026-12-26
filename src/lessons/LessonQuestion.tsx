@@ -3,7 +3,7 @@
 // here next time, and it counts in Progress like any other practice.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CircleHelp, Lightbulb, RotateCcw } from 'lucide-react';
+import { CheckCircle2, CircleHelp, Lightbulb, RotateCcw } from 'lucide-react';
 import '@fontsource/lexend/400.css';
 import '@fontsource/lexend/600.css';
 import '../examprep/examprep.css';
@@ -80,6 +80,9 @@ function Answer({ item, context, store, exam }: { item: Item; context?: Context;
   const value = slot?.value;
   const checked = !!slot?.checked;
   const outcome = checked ? mark(item, value) : null;
+  const correct = outcome && outcome.auto && !outcome.pending && outcome.max > 0 &&
+    outcome.score === outcome.max && !outcome.lines.some(line => line.ok === null) &&
+    (!outcome.accuracy || outcome.accuracy.right === outcome.accuracy.of);
   const put = (s: Slot, record = false) =>
     store.update((st) => {
       const next = { ...st, responses: { ...st.responses, [item.id]: version > 1 ? { ...s, v: version } : s } };
@@ -106,10 +109,15 @@ function Answer({ item, context, store, exam }: { item: Item; context?: Context;
       {item.figure && item.kind !== 'label' && <div className="ep-figure-box"><Figure name={item.figure} /></div>}
       {item.images?.map((i) => <div className="ep-figure-box" key={i.src}><img className="ep-q-image" src={i.src} alt={i.alt} /></div>)}
       <ResponseFor item={item} value={value} onChange={(v) => put({ value: v, checked: false })} locked={checked} reveal={!!outcome && !outcome.pending} />
-      {outcome
+      {correct && outcome ? (
+        <div className="ep-score full" role="status">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <strong>Correct · {outcome.score}/{outcome.max}</strong>
+        </div>
+      ) : outcome
         ? <Feedback item={item} outcome={outcome} value={value} onChange={(v) => put({ value: v, checked: true }, true)} />
         : <button type="button" className="ep-btn primary" disabled={!answered(item, value)} onClick={() => put({ value, checked: true }, true)}>Check my answer</button>}
-      {outcome && (
+      {outcome && !correct && (
         <button type="button" className="ep-btn" onClick={() => put({ value: item.kind === 'written' ? { ...(value as object), ticks: undefined, level: undefined, assessed: undefined } : undefined, checked: false })}>
           <RotateCcw size={16} aria-hidden="true" /> Try again
         </button>
