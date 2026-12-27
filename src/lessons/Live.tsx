@@ -1,7 +1,7 @@
 // The teacher's screen while a lesson or Do Now is running, and its results
 // afterwards: #/teacher/lessons/live/ID.
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, EyeOff, Eye, MonitorUp, Power, Users, X } from 'lucide-react';
 import { lazyPart } from '../shared/updates';
 import { useLearning } from '../learning/session';
@@ -25,7 +25,8 @@ export default function LiveLesson() {
   const { data, error, online, refresh, answers } = lesson;
   const offset = useOffset(data?.server_time);
   const { busy, note, setNote, run } = useAction();
-  const [open, setOpen] = useState<string>(); // the question under review
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<string | undefined>(params.get('item') ?? undefined); // the question under review
   const [pupil, setPupil] = useState<string>();
   const [tab, setTab] = useState<'questions' | 'pupils'>('questions');
   const [looking, setLooking] = useState<string>(); // block shown in results

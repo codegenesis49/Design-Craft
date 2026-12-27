@@ -53,7 +53,7 @@ export function QuestionFilters({ bank, f, set, pool }: { bank: Bank; f: Filters
       {more && (
         <div className="hw-row">
           {subs.length > 1 && <label>Subtopic<select value={f.subtopic} onChange={(e) => put({ subtopic: e.target.value })}><option value="">All</option>{subs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>}
-          <label>Specification point<select value={f.specs[0] ?? ''} disabled={!f.unit} onChange={(e) => put({ specs: e.target.value ? [e.target.value] : [] })}><option value="">All</option>{specs.map((s) => <option key={s.code} value={s.code}>{s.code} {s.title}</option>)}</select></label>
+          <label>Specification point<select value={f.specs.length === 1 ? f.specs[0] : ''} disabled={!f.unit} onChange={(e) => put({ specs: e.target.value ? [e.target.value] : [] })}><option value="">{f.specs.length > 1 ? `${f.specs.length} chosen` : 'All'}</option>{specs.map((s) => <option key={s.code} value={s.code}>{s.code} {s.title}</option>)}</select></label>
           <label>Learning objective<select value={f.objective} disabled={!goals.length} onChange={(e) => put({ objective: e.target.value })}><option value="">All</option>{goals.map((g) => <option key={g.id} value={g.id}>{g.objective || g.title}</option>)}</select></label>
           <label>Command word<select value={f.command} disabled={!commands.length} onChange={(e) => put({ command: e.target.value })}><option value="">All</option>{commands.map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}</select></label>
           <label>Marks<select value={f.marks} onChange={(e) => put({ marks: e.target.value })}><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3 to 5</option><option value="6">6 or more</option></select></label>
@@ -69,13 +69,13 @@ function Picks({ name, list, on, flip }: { name: string; list: [string, string][
 }
 export const facts = (q: Brief) => [q.label, q.spec, q.command && q.command[0].toUpperCase() + q.command.slice(1), count(q.marks, 'mark'), LEVELS[q.difficulty - 1], `about ${minutesFor(q)} min`, q.variant && VARIANTS[q.variant]].filter(Boolean).join(' · ');
 
-export function QuestionPicker({ bank, unit, spec, used, start = 'lab', onAdd, onClose }: {
-  bank?: Bank; unit?: string | null; spec?: string; used: string[]; start?: Way; onAdd: (tasks: Task[], briefs: Brief[]) => void; onClose: () => void;
+export function QuestionPicker({ bank, unit, spec, specs, topics, used, start = 'lab', onAdd, onClose }: {
+  bank?: Bank; unit?: string | null; spec?: string; specs?: string[]; topics?: string[]; used: string[]; start?: Way; onAdd: (tasks: Task[], briefs: Brief[]) => void; onClose: () => void;
 }) {
   const { client } = useLearning();
   const mine = useMyBank();
   const [way, setWay] = useState<Way>(start);
-  const [f, setF] = useState<Filters>({ ...NO_FILTERS, unit: unit ?? '', specs: spec ? [spec] : [] });
+  const [f, setF] = useState<Filters>({ ...NO_FILTERS, unit: unit ?? '', specs: specs ?? (spec ? [spec] : []), topics: topics ?? [] });
   const [picked, setPicked] = useState<Brief[]>([]);
   const [show, setShow] = useState(30);
   const [looking, setLooking] = useState<Brief>();
@@ -146,7 +146,7 @@ function NewQuestion({ unit, spec, onDone, onCancel }: { unit: string; spec?: st
   return <><Note note={error ? { text: error, bad: true } : undefined} />
     <OwnQuestion onClose={onCancel} onSave={(q) => { void lessons<Brief>(client, 'save_my_question', { q: { ...q, unit, spec: spec ?? '' } }).then((b) => onDone({ ...b, mine: true }), (e) => setError(message(e))); }} /></>;
 }
-export function UploadQuestions({ bank, unit: first, spec, onDone }: { bank: Bank; unit: string; spec?: string; onDone: (l: Brief[]) => void }) {
+export function UploadQuestions({ bank, unit: first, spec, verb = 'Save and add', onDone }: { bank: Bank; unit: string; spec?: string; verb?: string; onDone: (l: Brief[]) => void }) {
   const { client } = useLearning();
   const [text, setText] = useState('');
   const [unit, setUnit] = useState(first || bank.units[0]?.id || '');
@@ -174,7 +174,7 @@ export function UploadQuestions({ bank, unit: first, spec, onDone }: { bank: Ban
       <label>Questions<textarea value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} placeholder={UPLOAD_SAMPLE.split('\n').slice(0, 2).join('\n')} /></label>
       {rows.length > 0 && <ul className="qp-list">{rows.map((r) => <li key={r.row}><span><b>{r.prompt || `Row ${r.row}`}</b><small className={r.problem ? 'hw-alert' : ''}>{r.problem ? `Row ${r.row}: ${r.problem}` : `Ready · ${count(r.q!.marks, 'mark')}`}</small></span></li>)}</ul>}
       <Note note={error ? { text: error, bad: true } : busy ? { text: busy } : undefined} />
-      <p className="hw-chips ls-sticky"><button type="button" className="action primary" disabled={!good.length || !!busy} onClick={() => void save()}>Save and add {count(good.length, 'question')}</button>{rows.length > good.length && <span className="ls-soft">{count(rows.length - good.length, 'row')} will be left out.</span>}</p>
+      <p className="hw-chips ls-sticky"><button type="button" className="action primary" disabled={!good.length || !!busy} onClick={() => void save()}>{verb} {count(good.length, 'question')}</button>{rows.length > good.length && <span className="ls-soft">{count(rows.length - good.length, 'row')} will be left out.</span>}</p>
     </section>
   );
 }

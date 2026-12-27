@@ -37,8 +37,10 @@ export default function PrintPage() {
       const lesson = await lessons<FullLesson>(client, 'get', { id });
       const ids = [...new Set(lesson.list.flatMap((b) => b.tasks.flatMap((t) => (t.kind === 'bank' ? [t.question] : []))))];
       const rows = await Promise.all(ids.map((q) => lessons<Body>(client, 'question', { id: q }).catch(() => undefined)));
+      const mine = lesson.list.flatMap((b) => b.tasks.flatMap((t) => (t.kind === 'mine' ? [t] : [])));
+      const own = await Promise.all(mine.map((t) => lessons<{ q: Body }>(client, 'my_question', { id: t.question, v: t.v }).then((r) => [t.question, { ...r.q, id: t.question }] as const, () => undefined)));
       if (stop) return;
-      setData({ lesson, bodies: Object.fromEntries(rows.flatMap((r, i) => (r ? [[ids[i], r]] : []))) });
+      setData({ lesson, bodies: { ...Object.fromEntries(rows.flatMap((r, i) => (r ? [[ids[i], r]] : []))), ...Object.fromEntries(own.flatMap((x) => (x ? [x] : []))) } });
       if (!lesson.list.some((b) => b.type === 'workbook')) setWhich('all');
     })().catch((e) => !stop && setError(message(e)));
     return () => { stop = true; };
@@ -96,7 +98,7 @@ function PaperBlock({ block: b, bodies, answers, design }: { block: Block; bodie
       {answers && NOTES.map(([k, label]) => b.notes[k] ? <aside key={k} className="ls-paper-note"><b>{label}</b><p>{String(b.notes[k])}</p></aside> : null)}
       {!b.tasks.length && asks.map((a, i) => <article key={i} className="ls-paper-task"><h3><span>{i + 1}.</span> <span>{a.q}</span></h3>{answers ? <Why text={a.a} /> : <Lines n={2} />}</article>)}
       {!answers && !b.tasks.length && !asks.length && b.content.question && <Lines n={4} />}
-      {b.tasks.map((t, i) => <PaperTask key={i} n={i + 1} task={t} body={t.kind === 'bank' ? bodies[t.question] : t.kind === 'own' ? ({ ...t.q, id: 'own' } as Body) : undefined} answers={answers} />)}
+      {b.tasks.map((t, i) => <PaperTask key={i} n={i + 1} task={t} body={t.kind === 'bank' || t.kind === 'mine' ? bodies[t.question] : t.kind === 'own' ? ({ ...t.q, id: 'own' } as Body) : undefined} answers={answers} />)}
     </section>
   );
 }
@@ -104,7 +106,7 @@ function PaperBlock({ block: b, bodies, answers, design }: { block: Block; bodie
 function PaperTask({ n, task: t, body, answers }: { n: number; task: Task; body?: Body; answers: boolean }) {
   const marks = body?.marks ?? ('marks' in t ? t.marks : 0) ?? 0;
   const context = body && contextOf(body);
-  const title = body ? body.prompt : t.kind === 'bank' ? 'This question is no longer in the bank.' : 'prompt' in t && t.prompt ? t.prompt : 'title' in t ? t.title ?? '' : '';
+  const title = body ? body.prompt : t.kind === 'bank' || t.kind === 'mine' ? 'This question is no longer in the bank.' : 'prompt' in t && t.prompt ? t.prompt : 'title' in t ? t.title ?? '' : '';
   return (
     <article className="ls-paper-task">
       {t.stretch && <p><b>Extension</b></p>}

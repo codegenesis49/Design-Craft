@@ -304,7 +304,7 @@ begin
 
   when 'duplicate' then
     out := lessons.lessons_v2(action, p);
-    update lessons.lessons z set assess = (select y.assess from lessons.lessons y where y.id = z.copied_from) where z.id = (out ->> 'id')::uuid and z.kind = 'assessment' returning * into l;
+    update lessons.lessons z set assess = (select y.assess from lessons.lessons y where y.id = z.copied_from) where z.id = (out ->> 'id')::uuid and z.kind in ('assessment', 'template') returning * into l;
     return case when l.id is null then out else lessons.lesson_json(l) end;
 
   -- ----------------------------------------------------- my question bank
@@ -314,7 +314,8 @@ begin
   when 'my_question' then
     select * into m from lessons.my_questions x where x.id = (p ->> 'id')::uuid and x.owner_id = uid;
     if m.id is null then perform lessons.fail('That question is not in your bank.'); end if;
-    return lessons.my_question_json(m) || jsonb_build_object('q', m.q);
+    -- v: the version a lesson uses, which may be older than the latest.
+    return lessons.my_question_json(m) || jsonb_build_object('q', coalesce((select v.q from lessons.my_question_versions v where v.question_id = m.id and v.version = (p ->> 'v')::int), m.q));
   when 'save_my_question' then
     j := p -> 'q';
     perform lessons.check_question(j);

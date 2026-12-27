@@ -205,7 +205,7 @@ export function Preview({ task, bank, onClose }: { task: Task; bank?: Bank; onCl
   const [shown, setShown] = useState(false);
   useEffect(() => { const failed = (e: unknown) => setError(message(e));
     if (task.kind === 'bank') lessons<Body>(client, 'question', { id: task.question }).then(setBody, failed);
-    if (task.kind === 'mine') lessons<{ q: Body }>(client, 'my_question', { id: task.question }).then((x) => setBody({ ...x.q, id: task.question }), failed); }, [client, task]);
+    if (task.kind === 'mine') lessons<{ q: Body }>(client, 'my_question', { id: task.question, v: task.v }).then((x) => setBody({ ...x.q, id: task.question }), failed); }, [client, task]);
   const act = task.kind === 'activity' ? bank?.activities.find((a) => a.id === task.id) : undefined;
   const view = task.kind === 'bank' || task.kind === 'mine' ? body && { id: 'bank', kind: 'question' as const, body, marks: body.marks }
     : task.kind === 'own' ? { id: 'own', kind: 'question' as const, body: { ...task.q, id: 'own-preview' }, marks: task.q.marks }

@@ -28,9 +28,9 @@ function LookInside({ lesson, types }: { lesson: FullLesson; types: BlockType[] 
   const { busy, note, run } = useAction();
   return (
     <main className="hw ls-inside st-inside">
-      <header className="hw-head"><div><Link to={'/teacher/lessons?tab=' + (lesson.shared ? 'shared' : 'library')} className="hw-quiet"><ArrowLeft size={15} /> {lesson.shared ? 'Shared with me' : 'Ready-made lessons'}</Link><h1>{lesson.title}</h1><p>{lesson.summary}</p></div>
+      <header className="hw-head"><div><Link to={'/teacher/lessons' + (lesson.shared ? '' : '?tab=library')} className="hw-quiet"><ArrowLeft size={15} /> {lesson.shared ? 'My lessons' : 'Curriculum lessons'}</Link><h1>{lesson.title}</h1><p>{lesson.summary}</p></div>
         <span className="hw-chips"><Link className="hw-btn" to={'/teacher/lessons/print/' + lesson.id}><Printer size={16} /> Print</Link>
-          <button type="button" className="hw-btn" disabled={!!busy} onClick={async () => { const r = await run('copy', () => lessons<LessonRow>(client, 'duplicate', { id: lesson.id, kind: 'lesson', title: lesson.title })); if (r) navigate('/teacher/lessons/edit/' + r.id); }}><Copy size={16} /> Use and edit</button><StartButton lesson={lesson.id} primary /></span></header>
+          <button type="button" className="hw-btn" disabled={!!busy} onClick={async () => { const r = await run('copy', () => lessons<LessonRow>(client, 'duplicate', { id: lesson.id, kind: 'lesson', title: lesson.title })); if (r) navigate('/teacher/lessons/edit/' + r.id); }}><Copy size={16} /> Customise</button><StartButton lesson={lesson.id} primary /></span></header>
       <Note note={note} />
       <p className="ls-soft">{[lesson.year_group, mins(totalMinutes(lesson.list)), `${lesson.list.length} activities`, lesson.specs.join(', ')].filter(Boolean).join(' · ')}</p>
       {lesson.list.map((b, i) => (

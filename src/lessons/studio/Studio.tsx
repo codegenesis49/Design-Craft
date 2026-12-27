@@ -1,8 +1,8 @@
 // The lesson editor: slides on the left, the slide in the middle, and what can
 // be changed about it on the right.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarPlus, ChevronDown, Code2, Download, Eye, FileUp, History, Image, LayoutTemplate, MoreHorizontal, MousePointerClick, Palette, PanelRight, Plus, Printer, Redo2, Settings2, Share2, Shapes, Sigma, Sparkles, SquarePlus, Table2, Type, Undo2, Workflow } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, BookOpen, CalendarPlus, ChevronDown, Code2, Download, Eye, FileUp, History, Image, LayoutTemplate, MoreHorizontal, MousePointerClick, Palette, PanelRight, Plus, Printer, Redo2, Settings2, Shapes, Sigma, Sparkles, SquarePlus, Table2, Type, Undo2, Workflow } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { ART_NAMES } from '../art';
 import { isOffline, lessons, message, useLessons, type BlockType, type FullLesson, type LessonRow, type Resource } from '../api';
@@ -14,13 +14,15 @@ import { SlideEditor, type Editing, type EditorApi } from '../canvas/SlideEditor
 import type { TextApi } from '../canvas/RichText';
 import { cloneBlock, move, totalMinutes, type Block } from '../model';
 import { uploadPicture } from '../OwnQuestion';
+import { ASSESS } from '../assess';
+import { SetWork } from '../SetWork';
 import { StartButton } from '../StartButton';
 import { describe, useBank, type Briefs } from '../Tasks';
 import { Dialog, Picture, Screen, ThemeControls } from '../ui';
 import { become, asSlide, isPlain, newActivity, writeQuestions, type Activity } from './activities';
 import { Menu, Tool } from './bits';
 import { AddActivity, Convert, LayoutPicker, TasksDialog, ThemeDialog } from './Dialogs';
-import { Assign, Details, Share, Versions, type Meta } from './Extras';
+import { Assign, Details, Versions, type Meta } from './Extras';
 import { ImportDialog } from './Import';
 import { Navigator } from './Navigator';
 import { Panel, type Tab } from './Panel';
@@ -29,13 +31,21 @@ import { WorkbookTab } from './Workbook';
 import './studio.css';
 
 type Doc = { meta: Meta; design: Design; list: Block[] };
-type Open = '' | 'layout' | 'relayout' | 'activity' | 'convert' | 'tasks' | 'theme' | 'import' | 'versions' | 'details' | 'share' | 'assign' | 'show' | 'original' | 'templates';
+type Open = '' | 'layout' | 'relayout' | 'activity' | 'convert' | 'tasks' | 'theme' | 'import' | 'versions' | 'details' | 'assign' | 'show' | 'original' | 'templates';
 const SHAPES: [string, string][] = [['rect', 'Rectangle'], ['roundRect', 'Rounded box'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['diamond', 'Diamond'], ['hexagon', 'Hexagon'], ['chevron', 'Chevron'], ['rightArrow', 'Arrow right'], ['leftArrow', 'Arrow left'], ['upArrow', 'Arrow up'], ['downArrow', 'Arrow down'], ['star5', 'Star']];
 const typing = (e: KeyboardEvent) => { const t = e.target as HTMLElement; return t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName); };
+
+/** The class gets what is on the screen, so the last change is saved first. */
+function SetWhenSaved({ save, children }: { save: () => Promise<boolean>; children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { void save().then(setReady); }, [save]);
+  return ready ? <>{children}</> : null;
+}
 
 export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: BlockType[]; reload: () => Promise<void> }) {
   const { client, user } = useLearning();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { bank } = useBank();
   const [doc, setDoc] = useState<Doc>(() => ({ list: loaded.list, design: loaded.design ?? {}, meta: { title: loaded.title, summary: loaded.summary, year_group: loaded.year_group, course: loaded.course, unit: loaded.unit, specs: loaded.specs, minutes: loaded.minutes, kind: loaded.kind, folder: loaded.folder ?? '' } }));
   const [briefs, setBriefs] = useState<Briefs>(loaded.bank);
@@ -234,9 +244,9 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   return (
     <Screen title={meta.title} className="st-app">
       <header className="st-top hw">
-        <Link className="icon-btn" to={'/teacher/lessons' + (meta.kind === 'lesson' ? '' : '?tab=template')} aria-label="Back to My lessons" title="My lessons"><ArrowLeft size={18} /></Link>
+        <Link className="icon-btn" to={loaded.assess ? '/teacher/assessments/' + (meta.kind === 'template' ? 'templates' : 'mine') : '/teacher/lessons' + (meta.kind === 'lesson' ? '' : '?tab=template')} aria-label={loaded.assess ? 'Back to Assessments' : 'Back to My lessons'} title={loaded.assess ? 'Assessments' : 'My lessons'}><ArrowLeft size={18} /></Link>
         <div className="st-title"><input aria-label="Lesson title" value={meta.title} maxLength={120} onFocus={(e) => meta.title === 'Untitled lesson' && e.target.select()} onChange={(e) => setMeta({ title: e.target.value })} />
-          <small role="status" className={status === 'offline' || status === 'error' ? 'ls-try' : ''}>{meta.kind === 'template' && 'Template · '}{words}</small></div>
+          <small role="status" className={status === 'offline' || status === 'error' ? 'ls-try' : ''}>{loaded.assess && ASSESS[loaded.assess].name + ' · '}{meta.kind === 'template' && 'Template · '}{words}</small></div>
         <Tool name="Undo (Ctrl+Z)" disabled={!past.current.length} onClick={undo}><Undo2 size={18} /></Tool><Tool name="Redo (Ctrl+Y)" disabled={!future.current.length} onClick={redo}><Redo2 size={18} /></Tool>
         <span className="st-gap" />
         <button type="button" className="hw-btn" onClick={() => setOpen('layout')} title="New slide (Ctrl+M)"><SquarePlus size={17} /> <span>Slide</span></button>
@@ -256,10 +266,10 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
         <button type="button" className="hw-btn" aria-pressed={book} onClick={() => setBook(!book)} title="Workbook"><BookOpen size={17} /> <span>Workbook</span></button>
         <span className="st-gap" />
         <button type="button" className="hw-btn" onClick={() => setOpen('show')} title="Preview (F5)" disabled={!list.length}><Eye size={17} /> <span>Preview</span></button>
-        {meta.kind === 'lesson' && <><button type="button" className="hw-btn wide-only" onClick={() => setOpen('assign')} disabled={!list.length}><CalendarPlus size={17} /> <span>Assign</span></button><StartButton lesson={loaded.id} before={save} label="Present" primary /></>}
+        {(meta.kind === 'lesson' || meta.kind === 'assessment') && <><button type="button" className="hw-btn wide-only" onClick={() => setOpen('assign')} disabled={!list.length}><CalendarPlus size={17} /> <span>{meta.kind === 'assessment' ? 'Set for a class' : 'Assign'}</span></button><StartButton lesson={loaded.id} before={save} label={meta.kind === 'assessment' ? 'Start live' : 'Present'} primary /></>}
         <Menu name="More" className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => <>
-          {item(Settings2, 'Lesson details and length', () => setOpen('details'), close)}{item(Palette, 'Theme', () => setOpen('theme'), close)}{meta.kind === 'lesson' && item(CalendarPlus, 'Assign to a class', () => setOpen('assign'), close)}
-          {item(FileUp, 'Add slides from PowerPoint or PDF', () => setOpen('import'), close)}{item(LayoutTemplate, 'Add a lesson template', () => setOpen('templates'), close)}{item(LayoutTemplate, 'Save lesson as a template', () => void keepLesson(), close)}{item(Share2, 'Share with a colleague', () => setOpen('share'), close)}
+          {item(Settings2, 'Lesson details and length', () => setOpen('details'), close)}{item(Palette, 'Theme', () => setOpen('theme'), close)}{(meta.kind === 'lesson' || meta.kind === 'assessment') && item(CalendarPlus, 'Assign to a class', () => setOpen('assign'), close)}
+          {item(FileUp, 'Add slides from PowerPoint or PDF', () => setOpen('import'), close)}{item(LayoutTemplate, 'Add a lesson template', () => setOpen('templates'), close)}{item(LayoutTemplate, 'Save lesson as a template', () => void keepLesson(), close)}
           {item(Download, 'Download as PowerPoint', async () => { setNote('Making the PowerPoint…'); try { const { savePptx } = await import('../canvas/toPptx'); const left = await savePptx({ client, title: meta.title, design, list, titles: (b) => b.tasks.map((t) => describe(t, briefs, bank).title) }); setNote(left.length ? 'Downloaded. ' + left.join(' ') : 'Downloaded. Words, shapes and tables can be edited in PowerPoint.'); } catch (e) { setNote(message(e)); } }, close)}
           {item(Printer, 'Print, PDF and workbooks', async () => { if (await save()) navigate('/teacher/lessons/print/' + loaded.id); }, close)}{item(History, 'Earlier versions', () => setOpen('versions'), close)}
           <div className="st-look"><ThemeControls /></div></>}</Menu>
@@ -299,8 +309,8 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
       {open === 'templates' && <Dialog title="Lesson structures" onClose={() => setOpen('')} wide><p>The slides are added after the one you are on. Fill in the prompts, and delete what you do not need.</p><ul className="st-activities">{LESSONS.map((l) => <li key={l.id}><button type="button" onClick={() => { insert(lessonBlocks(l), list.length ? index : -1); if (!list.length) setMeta({ minutes: l.minutes }); setOpen(''); }}><b>{l.name}</b><small>{l.about} {l.slides.length} slides, {l.minutes} min.</small></button></li>)}</ul></Dialog>}
       {open === 'details' && <Details meta={meta} total={totalMinutes(list)} onChange={setMeta} onClose={() => setOpen('')} />}
       {open === 'versions' && <Versions id={loaded.id} onClose={() => setOpen('')} onRestored={reload} before={save} />}
-      {open === 'share' && <Share id={loaded.id} title={meta.title} onClose={() => setOpen('')} />}
-      {open === 'assign' && <Assign id={loaded.id} title={meta.title} before={save} onClose={() => setOpen('')} />}
+      {open === 'assign' && loaded.assess && <SetWhenSaved save={save}><SetWork lesson={loaded.id} assess={loaded.assess} classId={params.get('class')} title={meta.title} onClose={() => setOpen('')} /></SetWhenSaved>}
+      {open === 'assign' && !loaded.assess && <Assign id={loaded.id} title={meta.title} before={save} onClose={() => setOpen('')} />}
       {open === 'show' && <Show list={list} design={design} start={index} briefs={briefs} onClose={() => setOpen('')} />}
       {open === 'original' && block?.content.from && <Original from={block.content.from} onClose={() => setOpen('')} />}
     </Screen>

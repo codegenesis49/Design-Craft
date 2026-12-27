@@ -307,6 +307,47 @@ export function draftToQuestion(d: Draft, at: { course?: string; unit?: string; 
   }
 }
 
+type Cells = ({ given?: string; bank?: string[] } & Record<string, unknown>)[][];
+/** A bank question as the plain form, or nothing when its type has no form. */
+export function draftFrom(q: OwnQuestion): Draft | undefined {
+  const kept = (q as { draft?: Draft }).draft;
+  if (kept) return kept;
+  const c = q.content as Record<string, any>, a = q.answer as Record<string, any>;
+  const picture = q.assets?.find((x) => x.type === 'image') as { src: string; alt: string } | undefined;
+  const base = { prompt: q.prompt, marks: q.marks, why: String(a.why ?? ''), misconception: q.misconceptions?.[0] ?? '', ...(picture ? { image: { src: picture.src, alt: picture.alt } } : {}) };
+  switch (q.kind) {
+    case 'choice':
+      return String(c.options) === 'True,False' ? { ...emptyDraft('truefalse'), ...base, right: [a.answer] } : { ...emptyDraft('choice'), ...base, options: [...c.options], right: [a.answer] };
+    case 'multi': return { ...emptyDraft('multi'), ...base, options: [...c.options], right: [...a.answers] };
+    case 'short': return q.accepted.length ? { ...emptyDraft('short'), ...base, accept: q.accepted.map((x) => x.join(' / ')).join('\n'), count: c.answers ?? 1 } : undefined;
+    case 'table': {
+      const rows = a.rows as Cells;
+      if (!rows?.every((r) => r.every((x) => typeof x.given === 'string' || (Array.isArray(x.bank) && Object.keys(x).length === 1)))) return undefined;
+      const words = new Set(rows.flat().flatMap((x) => (x.bank ? [x.bank[0]] : [])));
+      return { ...emptyDraft('table'), ...base, columns: [...c.columns], rows: rows.map((r) => r.map((x) => (x.bank ? '=' + x.bank.join('/') : x.given!))), typed: !c.bank, extra: ((c.bank ?? []) as string[]).filter((w) => !words.has(w)).join('\n') };
+    }
+    case 'match': return { ...emptyDraft('match'), ...base, pairs: (c.left as string[]).map((l, i) => [l, c.right[a.pairs[i]]]), extra: (c.right as string[]).filter((_, i) => !a.pairs.includes(i)).join('\n') };
+    case 'categorise': return { ...emptyDraft('categorise'), ...base, why: String(a.cards?.[0]?.why ?? ''), categories: [...c.categories], cards: a.cards.map((x: { text: string; category: number }) => ({ text: x.text, category: x.category })) };
+    case 'written': return { ...emptyDraft('written'), ...base, model: q.model ?? '', points: q.points.map((x) => x.text).join('\n') };
+    default: return undefined;
+  }
+}
+const gaps = (q: OwnQuestion) => JSON.stringify((q.answer as { rows?: Cells }).rows?.map((r) => r.map((x) => !!x.bank)));
+/** The form's answers put back into the question it came from. Its topic, scenario, drawings and hints stay. */
+export function mergeDraft(q: OwnQuestion, d: Draft): OwnQuestion {
+  const n = draftToQuestion(d);
+  const same = q.kind === n.kind;
+  const { draft: _d, format: _f, ...old } = q as OwnQuestion & { draft?: Draft };
+  return {
+    ...old, draft: d, kind: n.kind, prompt: n.prompt, content: n.content, answer: n.answer, accepted: n.accepted, model: n.model,
+    marks: same && n.kind === 'table' && gaps(q) === gaps(n) ? q.marks : n.marks,
+    points: n.points.map((x) => q.points.find((y) => y.text === x.text) ?? x),
+    assets: [...(q.assets ?? []).filter((x) => x.type !== 'image'), ...n.assets],
+    misconceptions: n.misconceptions.length ? n.misconceptions : q.misconceptions,
+    ...(n.format ?? (same ? q.format : undefined) ? { format: n.format ?? q.format } : {}),
+  } as OwnQuestion;
+}
+
 // ---------------------------------------------------------------- planning
 export type PlanKind = 'lesson' | 'assessment' | 'revision' | 'homework' | 'other';
 export type PlanItem = {

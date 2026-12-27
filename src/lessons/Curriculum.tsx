@@ -7,17 +7,19 @@ import { AppWindow, ArrowLeft, ArrowRight, Binary, BookOpen, Bug, CircuitBoard, 
 import { useLearning } from '../learning/session';
 import { Curriculum as EarlierPage } from '../platform/Public';
 import type { ScenarioRow } from '../examprep/content/map';
-import { curriculum, message, useLoad, type Body } from './api';
+import { curriculum, message, topicOverview, useLoad, type Body, type Overview } from './api';
 import { keepFresh } from './fresh';
 import { isAnswered } from './marking';
 import { StartButton } from './StartButton';
 import { TaskView } from './TaskView';
+import { TeachDesign } from './TeachDesign';
 import { slug } from './TopicBody';
 import { TopicLinks, WholeLesson, type Topic } from './WholeLesson';
 import { Note } from './ui';
 import '../homework/homework.css';
 import './lessons.css';
 import './read.css';
+import './workspace.css';
 
 type Index = {
   courses: { id: string; stage: string; title: string; unit: string | null }[];
@@ -27,13 +29,15 @@ type Index = {
 };
 type Point = Index['points'][number];
 
+/** A topic's introduction is read like a lesson, before the first one. */
+const INTRO = 'intro-';
 export default function CurriculumPages() {
   const { pathname } = useLocation();
   const [base, rest] = pathname.split('/curriculum');
   const [, unit, spec, group] = (rest ?? '').split('/').map(decodeURIComponent);
   const root = `${base}/curriculum`;
   useEffect(() => { void keepFresh(); }, [pathname]);
-  return <div className="hw ls-curriculum">{unit && spec ? <TopicPage key={unit + spec} unit={unit} spec={spec} group={group} root={root} /> : <LibraryIndex root={root} />}</div>;
+  return <div className="hw ls-curriculum">{unit && spec?.startsWith(INTRO) ? <IntroPage key={spec} topic={spec.slice(INTRO.length)} root={root} /> : unit && spec ? <TopicPage key={unit + spec} unit={unit} spec={spec} group={group} root={root} /> : <LibraryIndex root={root} />}</div>;
 }
 
 const COURSE = 'itcraft.curriculum.unit';
@@ -80,6 +84,7 @@ function LibraryIndex({ root }: { root: string }) {
       <div className="ls-tone" data-tone={open % 6}>
         <Link to={`${root}?course=${t.unit}`} className="hw-quiet"><ArrowLeft size={15} aria-hidden="true" /> All topics</Link>
         <header className="ls-banner"><span className="ls-icon"><Icon size={34} aria-hidden="true" /></span><div><small>{nameOf(t)}</small><h1>{t.title}</h1><p>{count(lessonsIn(points), 'lesson')}. Choose one to start.</p></div></header>
+        <StartHere topic={t.id} root={root} />
         <ol className="lib-list">{points.flatMap((p) => lines(p, root))}</ol>
         <nav className="ls-turn" aria-label="Other topics">
           {before ? <Link className="hw-btn" to={to(before)}><ArrowLeft size={20} aria-hidden="true" /><span><b>Previous topic</b><small>{before.title}</small></span></Link> : <span />}
@@ -115,6 +120,43 @@ function LibraryIndex({ root }: { root: string }) {
   );
 }
 
+/** What the topic is about, before its lessons. Nothing shows for a topic without an introduction. */
+function StartHere({ topic, root }: { topic: string; root: string }) {
+  const { client } = useLearning();
+  const { data: o } = useLoad<Overview | null>(() => topicOverview(client, topic).catch(() => null), 'intro' + topic);
+  if (!o) return null;
+  const words = o.terms.filter((w) => o.body.words?.includes(w.id)).slice(0, 4);
+  return (
+    <section className="panel tw-intro" aria-label="Introduction">
+      <div><small>Start here{o.status !== 'published' && ' · Draft, only you can see this'}</small><h2>{o.title}</h2><p>{o.body.intro}</p>
+        {words.length > 0 && <ul>{words.map((w) => <li key={w.id}>{w.term}</li>)}</ul>}</div>
+      <Link className="action primary" to={`${root}/${o.unit}/${INTRO}${topic}`}><BookOpen size={17} aria-hidden="true" /> Read the introduction</Link>
+    </section>
+  );
+}
+function IntroPage({ topic, root }: { topic: string; root: string }) {
+  const { client } = useLearning();
+  const { data: o, error, load } = useLoad<Overview | null>(() => topicOverview(client, topic), topic);
+  const { data: index } = useLoad<Index>(() => curriculum<Index>(client), 'index');
+  const [problem, setProblem] = useState('');
+  if (error) return <Note note={{ text: error, bad: true }} />;
+  if (o === undefined || !index) return <p role="status">Opening the introduction…</p>;
+  const back = <Link to={`${root}?course=${o?.unit ?? ''}&topic=${encodeURIComponent(topic)}`} className="hw-quiet no-print"><ArrowLeft size={15} aria-hidden="true" /> {o?.topic_title ?? 'Curriculum library'}</Link>;
+  if (!o) return <>{back}<h1>Introduction not found</h1></>;
+  const code = INTRO + topic;
+  const points = index.points.filter((p) => p.unit === o.unit && p.topic === topic).map((p) => ({ code: p.code, title: p.title, page: p.page }));
+  const t: Topic = {
+    unit: o.unit, code, title: o.title, topic, course: index.units.find((u) => u.id === o.unit)?.course ?? '', elements: [], body: o.body, status: o.status, practice: [],
+    area: { code: o.code, title: o.topic_title, points: [{ code, title: 'Introduction', page: true }, ...points] }, terms: o.terms, checks: o.checks,
+  };
+  const publish = async () => {
+    const { error: failed } = (await client?.rpc('overview_admin', { action: 'status', payload: { topic, status: 'published' } })) ?? { error: { message: 'Not connected.' } };
+    if (failed) setProblem(failed.message); else await load();
+  };
+  const teacher = o.status !== 'published' ? <section className="panel ls-private no-print"><p>This introduction is a draft. Pupils cannot see it yet.</p>{problem && <Note note={{ text: problem, bad: true }} />}<p><button type="button" className="hw-btn primary" onClick={() => { if (confirm('Publish this introduction for everyone?')) void publish(); }}>Publish the introduction</button></p></section> : undefined;
+  return <WholeLesson t={t} root={root} back={back} teacher={teacher} />;
+}
+
 /** OCR's own code, where the topic has one that people use. */
 const nameOf = (t: { code: string }) => (/^\d/.test(t.code) ? `Topic ${t.code}` : /^TA\d/.test(t.code) ? t.code.replace('TA', 'Topic area ') : 'Topic');
 
@@ -134,7 +176,7 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
   const back = <Link to={t ? `${root}?course=${t.unit}&topic=${encodeURIComponent(t.topic)}` : root} className="hw-quiet no-print"><ArrowLeft size={15} aria-hidden="true" /> {t?.area?.title ?? 'Curriculum library'}</Link>;
   if (!t) return <>{back}<h1>Topic not found</h1></>;
   const practice = t.practice.length > 0 && !t.body?.continuous ? <Practice ids={t.practice} /> : undefined;
-  const teacher = t.guidance && <TeacherPart t={t} />;
+  const teacher = t.guidance && <>{group && <TeachDesign name={group} />}<TeacherPart t={t} /></>;
   if (t.body) return <WholeLesson t={t} group={group} root={root} back={back} teacher={teacher} practice={practice} />;
   return (
     <>
@@ -201,7 +243,7 @@ function TeacherPart({ t }: { t: Topic }) {
   return (
     <section className="panel ls-private no-print" aria-label="For teachers"><header className="hw-head"><h2>For teachers</h2><span className="ls-soft">Pupils do not see this box.</span></header>
       <p className="hw-chips"><Link className="hw-btn primary" to={`/teacher/do-now?unit=${t.unit}&spec=${encodeURIComponent(t.code)}`}><Zap size={16} /> Do Now on this topic</Link>
-        <Link className="hw-btn" to={`/teacher/assignments/new?course=${t.course}&find=${encodeURIComponent(t.code)}&title=${encodeURIComponent(t.title)}`}><ClipboardList size={16} /> Set homework</Link>
+        <Link className="hw-btn" to={`/teacher/assessments?new&unit=${t.unit}&specs=${encodeURIComponent(t.code)}`}><ClipboardList size={16} /> Create assessment</Link>
         <Link className="hw-btn" to="/teacher/whiteboard"><PenLine size={16} /> Class whiteboard</Link></p>
       {t.body?.sections.some((s) => s.blocks?.some((b) => b.type === 'practical_challenge')) && <p className="ls-soft">To set a DesignCraft challenge, add it to a lesson: My lessons, Edit, Add a task, Open a Craft.</p>}
       {!!t.lessons?.length && <><h3>Lessons</h3><ul className="hw-list">{t.lessons.map((l) => <li key={l.id}><div><Link to={'/teacher/lessons/edit/' + l.id}><b>{l.title}</b></Link><small>{[l.year_group, `${l.minutes} min`, l.library ? 'Ready-made' : 'My lesson'].filter(Boolean).join(' · ')}</small></div><Link className="hw-btn" to={'/teacher/lessons/print/' + l.id}><Printer size={16} /> Worksheet</Link><StartButton lesson={l.id} /></li>)}</ul></>}

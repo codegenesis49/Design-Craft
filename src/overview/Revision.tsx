@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ChevronDown, Layers, Lightbulb, PenLine, Zap } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronDown, Layers, Lightbulb, PenLine } from 'lucide-react';
 import { topics } from '../examprep/bank/r050-topics';
 import './overview.css';
 
@@ -42,10 +42,4 @@ export function Revision({teacher=false, evidence}: {teacher?:boolean; evidence?
       </div>
     </div>
   </section>;
-}
-export function TeacherLinks(){
-  return <div className="hub-links">
-    <Link data-tone="orange" to="/teacher/itcraft-live"><Zap size={19}/>Host a live game</Link>
-    <Link data-tone="pink" to="/teacher/itcraft-live/questions"><Layers size={19}/>Question bank</Link>
-  </div>
 }

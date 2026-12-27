@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Activity,
-  Users,
-  Trophy,
   BookOpen,
-  CalendarDays,
   ChartColumn,
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
   FlaskConical,
   Folder,
   FolderKanban,
+  Gamepad2,
   GraduationCap,
   House,
   Layers,
@@ -19,12 +17,14 @@ import {
   Library,
   Menu,
   Moon,
-  PenLine,
   PanelLeft,
+  PenLine,
   Presentation,
   Settings,
   Sun,
-  Timer,
+  Trophy,
+  Users,
+  Wrench,
   X,
   Zap,
 } from 'lucide-react';
@@ -256,32 +256,45 @@ const navigation = [
 ] as const;
 
 const teaching = [
+  ['Overview', [['/dashboard', 'Dashboard', LayoutDashboard]]],
   [
     'Teaching',
     [
-      ['/dashboard', 'Dashboard', LayoutDashboard],
-      ['/do-now', 'Do Now', Timer],
-      ['/lessons', 'My Lessons', Presentation],
-      ['/planner', 'Planner', CalendarDays],
       ['/curriculum', 'Curriculum', BookOpen],
+      ['/lessons', 'My Lessons', Presentation],
       ['/classes', 'My Classes', Users],
-      ['/assignments', 'Homework', ClipboardList],
-      ['/exam-prep', 'ExamPrep Results', GraduationCap],
-      ['/whiteboard', 'Digital Whiteboard', PenLine],
-      ['/itcraft-live', 'ITCraft Live', Zap],
     ],
   ],
   [
-    'More',
+    'Assessment',
     [
-      ['/projects', 'Projects', FolderKanban],
-      ['/challenges', 'Challenges', Trophy],
-      ['/live', 'Live Monitor', Activity],
+      ['/assessments', 'Assessments', ClipboardCheck],
       ['/reports', 'Reports', ChartColumn],
-      ['/resources', 'Resources', Library],
     ],
   ],
+  [
+    'Interactive tools',
+    [
+      ['/games', 'Games', Gamepad2],
+      ['/whiteboard', 'Digital Whiteboard', PenLine],
+      ['/tools', 'Tools', Wrench],
+    ],
+  ],
+  ['Account', [['/settings', 'Settings', Settings]]],
 ] as const;
+/** Pages that live inside another one. Their old addresses still open them. */
+const inside: Record<string, string> = {
+  '/planner': '/lessons',
+  '/model': '/curriculum',
+  '/do-now': '/assessments',
+  '/assignments': '/assessments',
+  '/exam-prep': '/reports',
+  '/itcraft-live': '/games',
+  '/projects': '/tools',
+  '/challenges': '/tools',
+  '/resources': '/tools',
+  '/live': '/tools',
+};
 const guestMenu = [
   [
     'Workspace',
@@ -325,6 +338,10 @@ const tones: Record<string, string> = {
   '/live': 'rose',
   '/reports': 'blue',
   '/progress': 'blue',
+  '/assessments': 'sky',
+  '/games': 'orange',
+  '/tools': 'emerald',
+  '/settings': 'indigo',
   '/resources': 'pink',
 };
 function useRoot() {
@@ -337,9 +354,11 @@ function useRoot() {
 }
 function DashboardSidebar({ logout }: { logout: ReactNode }) {
   const root = useRoot();
+  const { pathname } = useLocation();
   const { user } = useLearning();
+  const home = root === '/teacher' && inside['/' + pathname.split('/')[2]];
   return (
-    <aside className="dash-sidebar">
+    <aside className={'dash-sidebar' + (root === '/teacher' ? ' grouped' : '')}>
       {(root === '/teacher'
         ? teaching
         : root === '/guest'
@@ -356,6 +375,9 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
               data-tone={tones[path]}
               to={root + path}
               end={!path}
+              className={({ isActive }) =>
+                isActive || home === path ? 'active' : ''
+              }
             >
               <Icon size={26} />
               <span>{label}</span>
@@ -382,10 +404,12 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
             <span>Content management</span>
           </Link>
         )}
-        <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
-          <Settings size={26} />
-          <span>Settings</span>
-        </NavLink>
+        {root !== '/teacher' && (
+          <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
+            <Settings size={26} />
+            <span>Settings</span>
+          </NavLink>
+        )}
         {logout}
       </div>
     </aside>

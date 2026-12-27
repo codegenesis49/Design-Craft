@@ -294,6 +294,30 @@ export type Home = {
   }[];
 };
 
+type Progress = { expected: number; started: number; finished: number; tasks?: number; to_mark?: number; rate?: number | null };
+/** The dashboard: everything is counted from this teacher's own records. */
+export type Desk = Home & {
+  upcoming: { id: string; title: string; kind: string; date: string; class: string; class_id: string; lesson_id: string | null }[];
+  sets: (Progress & { id: string; title: string; class: string | null; due: string; source: 'lesson' | 'homework'; assess?: Assess | null })[];
+  recent: { session: string; source: 'lesson' | 'homework'; title: string; name: string; at: string; tasks: number }[];
+  opened: { id: string; title: string; kind: LessonKind; assess: Assess | null; library: boolean; opened: string }[];
+};
+export type Report = {
+  topics: { unit: string; topic: string; topic_title: string; spec: string; title: string; rate: number; answers: number; pupils: number; recent: number | null }[];
+  weeks: { week: string; rate: number; answers: number; pupils: number }[];
+  questions: { source: string; unit: string | null; spec: string | null; rate: number; answers: number; full_marks: number; prompt: string | null; kind: string; mine: boolean }[];
+  misconceptions: { id: string; title: string; text: string; unit: string; spec: string; rate: number; answers: number; pupils: number }[];
+  work: (SessionInfo & Required<Progress>)[];
+  marking: { session: string; title: string; class: string | null; item: string; task: string; waiting: number; at: string }[];
+  pupils: { id: string; name: string; class_id: string; class: string; rate: number | null; answers: number; support: boolean; weakest: { unit: string; spec: string; title: string } | null; set: number; handed_in: number }[];
+};
+export type PupilReport = {
+  name: string;
+  topics: { unit: string; spec: string; title: string; rate: number; answers: number; last: string }[];
+  weeks: { week: string; rate: number; answers: number }[];
+  work: { id: string; title: string; at: string; due: string | null; mode: 'live' | 'set'; tasks: number; done: number }[];
+};
+
 export const NOT_READY = 'Lessons have not been set up on the server yet.';
 const OFFLINE = 'Could not reach the server. Check your connection and try again.';
 
