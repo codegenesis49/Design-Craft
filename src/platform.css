@@ -669,17 +669,6 @@
   .dash-header {
     padding-inline: 16px;
   }
-  .platform .auth-card {
-    width: 100%;
-    max-width: 420px;
-    margin-block: 16px;
-  }
-  .platform .auth-card input {
-    min-width: 0;
-  }
-  .platform .auth-card label {
-    min-width: 0;
-  }
   .site-header .site-width,
   .site-header nav {
     gap: 8px;

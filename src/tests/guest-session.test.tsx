@@ -53,7 +53,7 @@ it('keeps the work a guest saved in this browser before', () => {
 
 it('ends the guest session only when asked', () => {
   open('/guest/dashboard');
-  fireEvent.click(screen.getAllByRole('button', { name: 'End session' })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Sign out' })[0]);
   expect(screen.getByRole('heading').textContent).toBe('/');
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
   expect(sessionStorage.getItem('itcraft.visitor')).toBeNull();

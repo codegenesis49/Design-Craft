@@ -12,28 +12,6 @@
   outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
-.platform .auth-card {
-  width: min(100%, 480px);
-  margin: 32px auto;
-  padding: 32px;
-  border-radius: 16px;
-  display: grid;
-  gap: 16px;
-}
-.auth-card header {
-  text-align: center;
-}
-.auth-card header svg {
-  padding: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
-  border-radius: 12px;
-}
-.auth-card header h1 {
-  margin-top: 10px;
-  font-size: 24px;
-}
-.platform .auth-card input,
 .learning :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
   height: 42px;
   padding: 0 12px;
@@ -45,14 +23,9 @@
   min-width: 0;
   max-width: 100%;
 }
-.platform .auth-card button,
 .learning button:not(.icon-btn) {
   border-radius: 8px;
   min-height: 40px;
-}
-.platform .auth-card .plain {
-  color: var(--primary);
-  background: transparent;
 }
 .role-picker,
 .segments,
@@ -224,9 +197,6 @@ dialog::backdrop {
 @media (max-width: 767px) {
   .platform .mobile-menu {
     display: inline-flex;
-  }
-  .platform .auth-card {
-    padding: 20px;
   }
   .learning .split {
     grid-template-columns: 1fr;
@@ -438,12 +408,6 @@ dialog::backdrop {
     padding: 12px;
   }
 }
-.public-layout main.inner-page:has(.auth-card) {
-  padding-top: 0;
-}
-.platform .auth-card nav {
-  margin-top: 0;
-}
 @media (min-width: 1200px) {
   .platform .compact.lab-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -470,47 +434,6 @@ dialog::backdrop {
   .platform .notice a {
     white-space: nowrap;
   }
-}
-/* Teacher workspace authentication card */
-.platform .auth-card.teacher-auth {
-  width: min(100%, 460px);
-  padding: 32px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-}
-.teacher-auth header p {
-  margin: 4px 0 0;
-  color: var(--ink-soft);
-}
-.platform .auth-card .teacher-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.platform .auth-card .teacher-mark svg {
-  padding: 0;
-  background: none;
-}
-.teacher-auth form > button.primary,
-.platform .teacher-auth .segments button[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--on-primary);
-  border-color: var(--primary);
-}
-.teacher-auth .teacher-sent ol {
-  padding-left: 20px;
-  display: grid;
-  gap: 6px;
-}
-.teacher-auth nav .plain {
-  border: 0;
-  padding: 0;
-  min-height: 0;
 }
 .teacher-notice {
   display: flex;

@@ -165,9 +165,14 @@ function useMenu() {
 
 function PublicLayout({
   user,
+  logout,
   children,
   ...theme
-}: ThemeProps & { user: User | null; children: ReactNode }) {
+}: ThemeProps & {
+  user: User | null;
+  logout: ReactNode;
+  children: ReactNode;
+}) {
   const { visitor } = useLearning();
   const { pathname, state } = useLocation();
   useEffect(() => {
@@ -191,9 +196,12 @@ function PublicLayout({
               <Gamepad2 size={16} /> <span>Games</span>
             </Link>
             {user || visitor ? (
-              <Link className="action primary" to={home(user, visitor)}>
-                Dashboard
-              </Link>
+              <>
+                <Link className="action primary" to={home(user, visitor)}>
+                  Dashboard
+                </Link>
+                {logout && <div className="header-sign-out">{logout}</div>}
+              </>
             ) : (
               <>
                 {/* A page never links to itself: its own form is right there. */}
@@ -570,7 +578,7 @@ export function Platform({
       {personal ? (
         <DashboardLayout user={user} logout={logout} {...controls} />
       ) : (
-        <PublicLayout user={user} {...controls}>
+        <PublicLayout user={user} logout={logout} {...controls}>
           {children}
         </PublicLayout>
       )}
