@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { paint, TOKENS, type Design } from '../canvas/doc';
 
-export function Menu({ label, name, children, className = '', side = 'left', disabled, title }: { label: ReactNode; name: string; children: (close: () => void) => ReactNode; className?: string; side?: 'left' | 'right' | 'up'; disabled?: boolean; title?: string }) {
+export function Menu({ label, name, children, className = '', side = 'left', disabled, title, float }: { /** Drawn over a scrolling list instead of inside it. */ float?: boolean; label: ReactNode; name: string; children: (close: () => void) => ReactNode; className?: string; side?: 'left' | 'right' | 'up'; disabled?: boolean; title?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -14,6 +14,11 @@ export function Menu({ label, name, children, className = '', side = 'left', dis
     document.addEventListener('pointerdown', away, true);
     const pop = box.current?.querySelector<HTMLElement>('.st-pop');
     if (pop) {
+      if (float) {
+        const b = button.current!.getBoundingClientRect(), h = pop.offsetHeight;
+        Object.assign(pop.style, { position: 'fixed', right: 'auto', left: `${Math.min(b.left, window.innerWidth - pop.offsetWidth - 8)}px`, top: `${b.bottom + 4 + h > window.innerHeight ? Math.max(8, b.top - h - 4) : b.bottom + 4}px` });
+        return () => document.removeEventListener('pointerdown', away, true);
+      }
       // Kept on the screen, whichever edge it opens near.
       const r = pop.getBoundingClientRect();
       if (r.right > window.innerWidth - 8) pop.style.transform = `translateX(${window.innerWidth - 8 - r.right}px)`;
@@ -24,7 +29,7 @@ export function Menu({ label, name, children, className = '', side = 'left', dis
       pop.style.maxHeight = `${up ? above : below}px`;
     }
     return () => document.removeEventListener('pointerdown', away, true);
-  }, [open, side]);
+  }, [open, side, float]);
   return (
     <div ref={box} className="st-menu" onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); close(); button.current?.focus(); } }}>
       <button ref={button} type="button" className={className} aria-expanded={open} aria-haspopup="true" aria-label={name} title={title} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(!open)}>{label}</button>

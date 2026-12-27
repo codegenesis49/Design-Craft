@@ -43,7 +43,7 @@ function LiveNow({ live }: { live: MineRow['live'] }) {
 }
 
 const SetWork = ({ list }: { list?: MineRow['set'] }) => <>{list?.map((s) => (
-  <li key={s.id}><Link className="hw-line" to={'/lesson/' + s.id}><BookOpen size={18} aria-hidden="true" /><div><b>{s.title}</b><small>{[s.class, `Finish by ${day(s.due)}`, s.tasks > 0 && `${s.done} of ${s.tasks} done`].filter(Boolean).join(' · ')}</small></div>{s.tasks > 0 && s.done >= s.tasks && <span className="hw-tag on">Done</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
+  <li key={s.id}><Link className="hw-line" to={'/lesson/' + s.id}><BookOpen size={18} aria-hidden="true" /><div><b>{s.title}</b><small>{[s.class, !s.open && s.opens ? `Opens ${day(s.opens)}` : Date.parse(s.due) < Date.now() ? `Late: was due ${day(s.due)}` : `Finish by ${day(s.due)}`, s.limit && `${s.limit} minutes`, s.of !== 1 && s.n > 1 && `Attempt ${s.n}`, s.tasks > 0 && `${s.done} of ${s.tasks} done`].filter(Boolean).join(' · ')}</small></div>{s.tasks > 0 && s.done >= s.tasks && <span className="hw-tag on">Done</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
 ))}</>;
 
 /** For the dashboard. Silent until lessons are set up on the server. */

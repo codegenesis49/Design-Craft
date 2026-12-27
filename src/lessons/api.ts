@@ -216,6 +216,8 @@ export type LiveState = {
   absent: string[];
   blocks: LiveBlock[];
   items: LiveItem[];
+  /** Objectives and success criteria from the lesson plan. */
+  details?: LessonDetails | null;
 };
 
 export type PupilAnswer = {

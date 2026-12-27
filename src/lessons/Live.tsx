@@ -2,11 +2,11 @@
 // afterwards: #/teacher/lessons/live/ID.
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, EyeOff, Eye, MonitorUp, Power, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, EyeOff, Eye, MonitorUp, Pause, Play, Power, Users, X } from 'lucide-react';
 import { lazyPart } from '../shared/updates';
 import { useLearning } from '../learning/session';
 import { lessonLive, type LiveBlock, type SlideSet, type View } from './api';
-import { EndDialog, isWork, JoinDialog, Remaining, spaced, TeacherBlock, Terms, TimerBar, WorkUntil } from './LiveParts';
+import { EndDialog, isWork, JoinDialog, nextTo, Remaining, spaced, StepMenu, TeacherBlock, Terms, TimerBar, ToolsMenu, usePause, WorkUntil, type Act } from './LiveParts';
 import { mins } from './model';
 import Present from './Present';
 import { mainItems, Polls, PupilTable, PupilWork, QuestionCards, Summary, WorkbookGrid, type SaveMark } from './Results';
@@ -63,7 +63,8 @@ export default function LiveLesson() {
   const absent = ended ? [] : data.absent.filter((name) => !people.some((p) => p.name === name));
   const items = mainItems(data.items, block.id);
   const at = blocks.indexOf(block);
-  const next = blocks[at + 1];
+  const next = blocks[nextTo(blocks, at, 1)];
+  const before = blocks[nextTo(blocks, at, -1)];
   const go = (b?: LiveBlock) => b && void act('go', 'go', { block: b.id });
   const item = data.items.find((i) => i.id === open);
   const person = people.find((p) => p.id === pupil);
@@ -81,7 +82,9 @@ export default function LiveLesson() {
         {!ended && !single && <Remaining data={data} block={block} offset={offset} />}
         {!online && <span className="ls-dot off">Reconnecting…</span>}
         {!ended && <button type="button" className="hw-btn primary" onClick={() => window.open('#/teacher/lessons/project/' + id, 'lesson-projector', 'popup,width=1280,height=760')}><MonitorUp size={16} /> Open board view</button>}
+        {!ended && <ToolsMenu />}
         <ThemeControls />
+        {!ended && !single && <PauseButton data={data} block={block} act={act} project={project} busy={busy} />}
         {!ended && <button type="button" className="hw-btn danger" onClick={() => setDialog('end')}><Power size={16} /> End</button>}
       </header>
       <div className={'ls-layout' + (single ? ' single' : '')}>
@@ -89,15 +92,18 @@ export default function LiveLesson() {
           <nav className="ls-sequence" aria-label="Lesson sequence">
             <ol>
               {blocks.map((b, n) => (
-                <li key={b.id}><button type="button" aria-current={b.id === block.id ? 'step' : undefined} disabled={!!busy} className={b.done_at ? 'done' : ''} onClick={() => (ended ? setLooking(b.id) : go(b))}>
-                  <i>{b.done_at ? <Check size={14} aria-label="Done" /> : n + 1}</i><span>{b.title}<small>{mins(b.minutes)}</small></span></button></li>
+                <li key={b.id} className={b.settings.skipped ? 'skipped' : undefined}><button type="button" aria-current={b.id === block.id ? 'step' : undefined} disabled={!!busy} className={b.done_at ? 'done' : ''} onClick={() => (ended ? setLooking(b.id) : go(b))}>
+                  <i>{b.done_at ? <Check size={14} aria-label="Done" /> : n + 1}</i><span>{b.title}<small>{b.settings.skipped ? 'Skipped' : mins(b.minutes)}</small></span></button>
+                  {!ended && <StepMenu blocks={blocks} at={n} current={session.current} act={act} busy={busy} />}</li>
               ))}
             </ol>
+            {!!data.details?.objectives?.length && <section className="ls-aims"><h2>Objectives</h2><ul className="pr-aims">{data.details.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul></section>}
           </nav>
         )}
         <main className="ls-stagearea">
           <div className="hw">
             <Note note={note} />
+            {!ended && session.view.blank && <p className="hw-notice" role="status">The board is blank{block.timer.state === 'paused' ? ' and the timer has stopped' : ''}. Press Resume to carry on.</p>}
             {!ended && <TimerBar block={block} offset={offset} act={act} busy={busy} tasks={items.length > 0} />}
           </div>
           {session.board_open && session.board ? (
@@ -118,9 +124,9 @@ export default function LiveLesson() {
           ) : (
             <div className="hw">
               <header className="ls-review-head"><h1>{block.title}</h1>
-                {!ended && !single && <span className="ls-row"><button type="button" className="hw-btn" disabled={at === 0 || !!busy} onClick={() => go(blocks[at - 1])}><ArrowLeft size={16} /> Previous</button>
+                {!ended && !single && <span className="ls-row"><button type="button" className="hw-btn" disabled={!before || !!busy} onClick={() => go(before)}><ArrowLeft size={16} /> Previous</button>
                   <button type="button" className="action primary" disabled={!next || !!busy} onClick={() => go(next)}>Next: {next?.title ?? 'end of lesson'} <ArrowRight size={16} /></button></span>}</header>
-              <TeacherBlock design={slides?.design} block={slides?.canvas[block.id] ? { ...block, content: { ...block.content, canvas: slides.canvas[block.id] } } : block} act={act} ended={ended} busy={busy} />
+              <TeacherBlock design={slides?.design} block={block.type === 'game' ? { ...block, content: { ...block.content, game: undefined } } : slides?.canvas[block.id] ? { ...block, content: { ...block.content, canvas: slides.canvas[block.id] } } : block} act={act} ended={ended} busy={busy} />
               <StageParts lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={ended} onItem={setOpen} />
               {!person && <Designs lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={ended} />}
               {items.length > 0 && !(block.type === 'homework' && !ended && block.held) && (
@@ -149,3 +155,8 @@ export default function LiveLesson() {
   );
 }
 
+
+function PauseButton({ data, block, act, project, busy }: { data: NonNullable<ReturnType<typeof useLesson>['data']>; block: LiveBlock; act: Act; project: (v: View) => Promise<unknown>; busy: string }) {
+  const { blank, hold, carryOn } = usePause(data, block, act, project);
+  return <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void (blank ? carryOn() : hold())}>{blank ? <><Play size={16} /> Resume</> : <><Pause size={16} /> Pause</>}</button>;
+}

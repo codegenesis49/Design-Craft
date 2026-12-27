@@ -674,3 +674,26 @@ div.ls-tone { display: grid; gap: 20px; }
 
 .bk-ask { display: grid; gap: 3px; }
 .bk-ask small { font-weight: 400; color: var(--ink-soft); }
+/* Changing a lesson while it runs */
+.pr-strip li, .ls-sequence li { position: relative; }
+.pr-strip .st-menu, .ls-sequence .st-menu { position: absolute; top: 4px; right: 4px; }
+.pr-strip .ls-stepmenu, .ls-sequence .ls-stepmenu { display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; grid-template-columns: none; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); opacity: 0; }
+:is(.pr-strip, .ls-sequence) li:is(:hover, :focus-within) .ls-stepmenu { opacity: 1; }
+@media (hover: none) { .pr-strip .ls-stepmenu, .ls-sequence .ls-stepmenu { opacity: 1; } }
+:is(.pr-strip, .ls-sequence) li.skipped > button { opacity: 0.5; }
+.ls-sequence li.skipped > button span { text-decoration: line-through; }
+.pr-extra { padding: 0 14px 84px; }
+.pr-aims { margin: 0; padding-left: 18px; }
+.pr-list a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.pr-list a:hover { background: var(--active); }
+.pr-list a svg { vertical-align: -2px; }
+.ls-gamestage { display: grid; gap: 8px; }
+.ls-gamestage p { margin: 0; }
+.ls-timeleft { position: sticky; top: 70px; z-index: 3; justify-self: end; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ls-timeleft.low { border-color: var(--bad); color: var(--bad); }
+.ls-aims { padding: 14px 10px 0; }
+.ls-aims h2 { margin: 0 0 4px; font-size: 14px; color: var(--ink-soft); }
+.ls-game { display: grid; gap: 10px; justify-items: start; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.ls-game h3 { margin: 0; }
+.ls-bar .st-pop { width: max-content; }
+.pr-strip .pr-list button { grid-template-columns: minmax(0, 1fr) !important; }

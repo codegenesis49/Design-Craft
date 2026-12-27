@@ -3,16 +3,16 @@
 // class sees only what has been shown.
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Check, Circle, Eraser, Eye, Highlighter, ListVideo, Lock, Maximize, MessageCircleQuestion, Minus, MonitorUp, PenLine, Pencil, Power, Rocket, Snowflake, Square, StickyNote, Sun, Timer as TimerIcon, Trash2, Undo2, Users, X, EyeOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Check, Circle, Eraser, Eye, Highlighter, ListVideo, Lock, Maximize, Pause, Play, MessageCircleQuestion, Minus, MonitorUp, PenLine, Pencil, Power, Rocket, Snowflake, Square, StickyNote, Sun, Timer as TimerIcon, Trash2, Undo2, Users, X, EyeOff } from 'lucide-react';
 import { lazyPart } from '../shared/updates';
 import { useLearning } from '../learning/session';
 import { lessonLive, message, type LiveBlock, type LiveState, type SlideSet, type Stroke, type View } from './api';
 import { clicks, paraText, type Canvas } from './canvas/doc';
 import { LazySlide, SlideView } from './canvas/SlideView';
 import { InkPad, InkView, type InkTool } from './Ink';
-import { EndDialog, isWork, JoinDialog, NOTES, Remaining, spaced, Terms, TimerBar, type Act } from './LiveParts';
+import { EndDialog, isWork, JoinDialog, nextTo, NOTES, Remaining, spaced, StepMenu, Terms, TimerBar, ToolsMenu, usePause, type Act } from './LiveParts';
 import { progressOf } from './marking';
-import { clock, mins, timerNow, type Ask } from './model';
+import { clock, mins, timerNow, type Ask, type LessonDetails } from './model';
 import { mainItems, Polls, PupilTable, PupilWork, QuestionCards, Summary, WorkbookGrid, type SaveMark } from './Results';
 import { Review } from './Review';
 import { Designs, StageParts } from './StageParts';
@@ -73,7 +73,8 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
   const block = blocks[cur.n];
   const canvas = slides.canvas[block.id];
   const most = total(block);
-  const next = blocks[cur.n + 1];
+  const after = nextTo(blocks, cur.n, 1), before = nextTo(blocks, cur.n, -1);
+  const next = blocks[after];
   const live = !ahead;
 
   function show(to: Pos) {
@@ -107,13 +108,13 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
     if (board) return void closeBoard();
     if (centre) return setCentre(undefined);
     if (cur.step < most) show({ n: cur.n, step: cur.step + 1 });
-    else if (next) jump(cur.n + 1);
+    else if (next) jump(after);
   }
   function back() {
     if (board) return void closeBoard();
     if (centre) return setCentre(undefined);
     if (cur.step > 0) show({ n: cur.n, step: cur.step - 1 });
-    else if (cur.n) jump(cur.n - 1);
+    else if (before >= 0) jump(before);
   }
   const keys = useRef<(key: string) => boolean>(() => false);
   keys.current = (key) => {
@@ -141,13 +142,14 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
     document.addEventListener('fullscreenchange', screen);
     return () => { window.removeEventListener('keydown', key); wire?.close(); document.removeEventListener('fullscreenchange', screen); };
   }, [id]);
+  const { paused, hold, carryOn } = usePause(data, blocks[server.n], act, project);
   const freeze = () => { if (ahead) { setAhead(undefined); send(ahead); } else setAhead({ ...cur }); };
 
   // Moves on when the time is up, only where the teacher asked for it.
   const now = useNow(offset, !!block.settings.advance && block.timer.state === 'running');
   const up = live && !board && !!block.settings.advance && block.id === session.current && !!timerNow(block.timer, now)?.over;
   useEffect(() => {
-    if (up && next) jump(cur.n + 1);
+    if (up && next) jump(after);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [up, block.id]);
 
@@ -215,15 +217,17 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
         <button type="button" className="icon-btn" aria-pressed={strip} title={strip ? 'Hide the slide list' : 'Show the slide list'} aria-label={strip ? 'Hide the slide list' : 'Show the slide list'} onClick={() => setStrip(!strip)}><ListVideo size={18} /></button>
         <button type="button" className="icon-btn" aria-pressed={side} title={side ? 'Hide notes' : 'Show notes'} aria-label={side ? 'Hide notes and responses' : 'Show notes and responses'} onClick={() => setSide(!side)}><StickyNote size={18} /></button>
         <ThemeControls />
+        <ToolsMenu />
+        <span className="hw"><button type="button" className="hw-btn" disabled={!!busy || !live} onClick={() => void (session.view.blank ? carryOn() : hold())}>{session.view.blank ? <><Play size={16} /> Resume</> : <><Pause size={16} /> Pause</>}</button></span>
         <span className="hw"><button type="button" className="hw-btn danger" onClick={() => setDialog('end')}><Power size={16} /> End lesson</button></span>
       </header>
       <div className={'pr-body' + (strip && !board ? '' : ' nostrip') + (side ? '' : ' noside')}>
-        {strip && !board && <Strip has={new Set(data.items.map((i) => i.block))} blocks={blocks} slides={slides} at={cur.n} seen={ahead ? (want ?? server).n : undefined} onGo={(n) => jump(n)} />}
+        {strip && !board && <Strip has={new Set(data.items.map((i) => i.block))} blocks={blocks} slides={slides} at={cur.n} seen={ahead ? (want ?? server).n : undefined} onGo={(n) => jump(n)} act={act} busy={ahead || want ? 'moving' : busy} current={session.current} />}
         <main className="pr-main">
           {note?.text && <div className="hw pr-note"><Note note={note} /><button type="button" className="icon-btn" aria-label="Close message" onClick={() => setNote(undefined)}><X size={15} /></button></div>}
           {ahead && <div className="pr-frozen hw" role="status"><Snowflake size={17} aria-hidden="true" /><span>Screens are frozen on <b>slide {(want ?? server).n + 1}</b>. Only you see this.</span>
             <button type="button" className="hw-btn primary" onClick={freeze}>Resume from here</button>{(ahead.n !== server.n || ahead.step !== server.step) && <button type="button" className="hw-btn" onClick={() => { steps.current.set(blocks[server.n].id, server.step); setAhead(undefined); }}>Back to slide {server.n + 1}</button>}</div>}
-          {live && session.view.blank && <div className="pr-frozen hw" role="status"><Sun size={17} aria-hidden="true" /><span>The board is blank.</span><button type="button" className="hw-btn primary" onClick={() => void project({ ...session.view, blank: undefined })}>Show it again</button></div>}
+          {live && session.view.blank && <div className="pr-frozen hw" role="status"><Sun size={17} aria-hidden="true" /><span>{paused ? 'The lesson is paused. The timer has stopped and the board is blank.' : 'The board is blank.'}</span><button type="button" className="hw-btn primary" onClick={() => void carryOn()}>{paused ? 'Resume the lesson' : 'Show it again'}</button></div>}
           <div className="pr-stage" ref={stage}>
             {board ? (
               <section className="pr-board">
@@ -238,12 +242,13 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
                   <PupilWork person={person} items={data.items.filter((i) => (items.length ? i.block === block.id : true))} answers={answers} support={support} save={save} corrections={isWork(block)} /></div>
               ) : centre?.results ? <div className="pr-scroll"><p className="hw"><button type="button" className="hw-btn" onClick={() => setCentre(undefined)}><ArrowLeft size={16} /> Back to the slide</button></p>{results}
                 {items.length > 0 && <PupilTable people={people} answers={answers} items={items} onOpen={(p) => setCentre({ person: p })} absent={absent} />}</div>
-              : canvas ? (
+              : canvas ? (<>
                 <div className="pr-fit"><div className="pr-slide" style={{ aspectRatio: `${canvas.w} / ${canvas.h}` }}>
                   <SlideView canvas={canvas} design={slides.design} steps={cur.step} number={cur.n + 1} label={block.title} links={!tool} />
                   {tool ? <InkPad strokes={marks} onChange={draw} tool={tool} colour={colour} w={canvas.w} h={canvas.h} /> : <InkView strokes={marks} w={canvas.w} h={canvas.h} />}
                 </div></div>
-              ) : <div className="pr-scroll"><section className="panel ls-board-main"><h1>{block.title}</h1><BlockContent big design={slides.design} block={{ ...block, content: { ...block.content, ...(block.content.steps ? { steps: block.content.steps.slice(0, cur.step) } : {}) }, show: 'all', model: null, demo: null }} /></section>
+                {(block.type === 'game' || block.type === 'homework') && <div className="hw pr-extra"><StageParts lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={false} onItem={(i) => setCentre({ item: i })} /></div>}
+              </>) : <div className="pr-scroll"><section className="panel ls-board-main"><h1>{block.title}</h1><BlockContent big design={slides.design} block={{ ...block, content: { ...block.content, ...(block.content.steps ? { steps: block.content.steps.slice(0, cur.step) } : {}) }, show: 'all', model: null, demo: null }} /></section>
                 <div className="hw"><StageParts lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={false} onItem={(i) => setCentre({ item: i })} /></div></div>}
             {tool && canvas && !board && !centre && (
               <div className="pr-pens hw" role="toolbar" aria-label="Drawing tools">
@@ -255,7 +260,7 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
               </div>
             )}
             <div className="pr-tools hw" role="toolbar" aria-label="Teaching controls">
-              <Btn name="Previous" onClick={back} off={!cur.n && !cur.step && !board && !centre}><ArrowLeft size={20} /></Btn>
+              <Btn name="Previous" onClick={back} off={before < 0 && !cur.step && !board && !centre}><ArrowLeft size={20} /></Btn>
               <button type="button" className="pr-next" onClick={forward} disabled={!next && cur.step >= most && !board && !centre} title={next?.title}>
                 {board || centre ? <>Back to the slide</> : cur.step < most ? <>Reveal <small>{cur.step} of {most}</small></> : next ? <>Next <small>{next.title}</small></> : <>Last slide</>}{!(board || centre) && <ArrowRight size={20} />}</button>
               <i />
@@ -289,7 +294,7 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
               <button type="button" aria-pressed={tab === 'pupils'} onClick={() => setTab('pupils')}><Users size={15} /> Pupils</button>
             </div>
             <div className="pr-panel">
-              {tab === 'notes' && <Notes block={block} coming={cur.step < most ? comingNext(canvas, cur.step + 1) : ''} session={session} offset={offset} here={live && block.id === session.current} used={isUsed} asks={asks} onAsk={live && !busy ? (a) => void ask(a) : undefined} />}
+              {tab === 'notes' && <Notes details={data.details} block={block} coming={cur.step < most ? comingNext(canvas, cur.step + 1) : ''} session={session} offset={offset} here={live && block.id === session.current} used={isUsed} asks={asks} onAsk={live && !busy ? (a) => void ask(a) : undefined} />}
               {tab === 'responses' && (held ? <p>{items.length} {items.length === 1 ? 'task is' : 'tasks are'} ready. Pupils get {items.length === 1 ? 'it' : 'them'} when you press <b>Launch activity</b>.</p> : results ?? <p className="ls-soft">This slide has nothing for pupils to send. Press <b>Ask question</b> to check the class on their whiteboards.</p>)}
               {tab === 'responses' && elsewhere.length > 0 && <section className="pr-books"><h3><BookOpen size={15} /> Workbooks still open</h3>{elsewhere.map((b) => { const list = mainItems(data.items, b.id); return <button key={b.id} type="button" className="hw-line" onClick={() => jump(blocks.indexOf(b))}>{b.title}<small>{people.filter((p) => progressOf(p.id, list, answers).state === 'finished').length} of {people.length} finished</small></button>; })}</section>}
               {tab === 'pupils' && <PupilList data={data} absent={absent} items={items} answers={answers} onOpen={(p) => setCentre({ person: p })} />}
@@ -320,7 +325,7 @@ function AskList({ used, asks, chosen, secret, onAsk }: { used: (a: Ask) => bool
     </div>
   );
 }
-function Strip({ has, blocks, slides, at, seen, onGo }: { has: Set<string>; blocks: LiveBlock[]; slides: SlideSet; at: number; seen?: number; onGo: (n: number) => void }) {
+function Strip({ has, blocks, slides, at, seen, onGo, act, busy, current }: { act: Act; busy: string; current: string | null; has: Set<string>; blocks: LiveBlock[]; slides: SlideSet; at: number; seen?: number; onGo: (n: number) => void }) {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => { list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); }, [at]);
   return (
@@ -328,17 +333,18 @@ function Strip({ has, blocks, slides, at, seen, onGo }: { has: Set<string>; bloc
       {blocks.map((b, n) => {
         const kind = kindOf({ ...b, tasks: has.has(b.id) ? [undefined as never] : [] }, []);
         return (
-          <li key={b.id}>{b.settings.section && <h3>{b.settings.section}</h3>}
+          <li key={b.id} className={b.settings.skipped ? 'skipped' : undefined}>{b.settings.section && <h3>{b.settings.section}</h3>}
             <button type="button" aria-current={n === at ? 'step' : undefined} aria-label={`Slide ${n + 1}: ${b.title}`} onClick={() => onGo(n)}>
               <span className="pr-n">{n + 1}{b.done_at && <Check size={12} aria-label="Taught" />}</span>
               <span className="pr-thumb">{slides.canvas[b.id] ? <LazySlide canvas={slides.canvas[b.id]} design={slides.design} number={n + 1} /> : <em>{b.title}</em>}{seen === n && <b className="pr-seen">Class is here</b>}</span>
-              <small>{kind && <><kind.Icon size={12} aria-label={kind.name} /> </>}{b.minutes > 0 ? mins(b.minutes) : ''}{b.done_at && b.spent > 20 ? ` · took ${mins(Math.round(b.spent / 60))}` : ''}</small></button></li>
+              <small>{kind && <><kind.Icon size={12} aria-label={kind.name} /> </>}{b.settings.skipped ? 'Skipped' : b.minutes > 0 ? mins(b.minutes) : ''}{b.done_at && b.spent > 20 ? ` · took ${mins(Math.round(b.spent / 60))}` : ''}</small></button>
+            <StepMenu blocks={blocks} at={n} current={current} act={act} busy={busy} /></li>
         );
       })}
     </ol></nav>
   );
 }
-function Notes({ block, coming, session, offset, here, asks, onAsk, used }: { used: (a: Ask) => boolean; block: LiveBlock; coming: string; session: LiveState['session']; offset: { current: number }; here: boolean; asks: Ask[]; onAsk?: (a: Ask) => void }) {
+function Notes({ details, block, coming, session, offset, here, asks, onAsk, used }: { details?: LessonDetails | null; used: (a: Ask) => boolean; block: LiveBlock; coming: string; session: LiveState['session']; offset: { current: number }; here: boolean; asks: Ask[]; onAsk?: (a: Ask) => void }) {
   const now = useNow(offset);
   const spent = block.spent + (here ? Math.max(0, now - Date.parse(session.here_since ?? session.started_at)) / 1000 : 0);
   const own = NOTES.filter(([k]) => block.notes[k]);
@@ -349,6 +355,8 @@ function Notes({ block, coming, session, offset, here, asks, onAsk, used }: { us
       {asks.length > 0 && <section><h3>Ask on whiteboards</h3>{asks.map((a, i) => <button key={i} type="button" className="pr-askbtn" disabled={!onAsk} onClick={() => onAsk?.(a)}><b>{used(a) && <Check size={14} aria-label="Asked" />} {a.q}</b>{a.a && <small>Expected: {a.a}</small>}</button>)}</section>}
       {own.map(([k, name]) => <section key={k}><h3>{name}</h3><p>{String(block.notes[k])}</p></section>)}
       {block.notes.model && <section><h3>Model answer</h3><p>{block.notes.model}</p></section>}
+      {!!details?.objectives?.length && <section><h3>Lesson objectives</h3><ul className="pr-aims">{details.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul></section>}
+      {!!details?.criteria?.length && <section><h3>Success criteria</h3><ul className="pr-aims">{details.criteria.map((o, i) => <li key={i}>{o}</li>)}</ul></section>}
       {!own.length && !block.notes.model && !asks.length && <p className="ls-soft">No notes for this slide.</p>}
       <p className="ls-soft pr-lock"><Lock size={13} aria-hidden="true" /> Only you can see this</p>
     </>

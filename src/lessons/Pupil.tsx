@@ -20,6 +20,8 @@ import { TaskView } from './TaskView';
 import { BlockContent, Clock, Screen, ThemeControls, useOffset, useStage } from './ui';
 import './present.css';
 import { useAnswers, type Answers } from './useAnswers';
+import { BeforeStart, TimeLeft, TryAgain } from './Attempt';
+import { Seed } from '../examprep/ui/order';
 
 const Board = lazyPart(() => import('../whiteboard/Join').then((m) => ({ default: m.Board })));
 
@@ -113,7 +115,9 @@ function Joined({ id }: { id: string }) {
     }
   }, [client, id]);
   useEffect(() => void enter(), [enter]);
-  if (ready) return <Lesson id={id} />;
+  // Another attempt starts with nothing carried over on the page.
+  const [go, setGo] = useState(0);
+  if (ready) return <Lesson key={go} id={id} onAgain={() => setGo(go + 1)} />;
   return (
     <Screen title="Lesson">
       <main className="ls-join hw">
@@ -133,8 +137,9 @@ function Joined({ id }: { id: string }) {
 
 const allItems = (s: PupilState) => [...(s.block?.items ?? []), ...s.workbooks.flatMap((b) => b.items ?? [])];
 
-function Lesson({ id }: { id: string }) {
+function Lesson({ id, onAgain }: { id: string; onAgain: () => void }) {
   const { client, user } = useLearning();
+  const uid = useUid();
   const held = useRef<PupilState>();
   const [topic, setTopic] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -174,7 +179,7 @@ function Lesson({ id }: { id: string }) {
   const ended = data.status === 'ended';
   const saved = answers.state === 'offline' ? 'Not saved yet. Trying again…' : answers.state === 'saving' ? 'Saving…' : 'Saved';
   return (
-    <Screen title={data.title} className="ls-pupil">
+    <Seed.Provider value={data.shuffle_answers ? uid ?? id : ''}><Screen title={data.title} className="ls-pupil">
       <header className="ls-bar">
         <div className="ls-title"><strong>{data.title}</strong><small>{[data.class, data.name].filter(Boolean).join(' · ')}</small></div>
         {!ended && data.kind !== 'do_now' && data.steps > 1 && (
@@ -193,7 +198,8 @@ function Lesson({ id }: { id: string }) {
       )}
       <main className={'ls-main hw' + (data.mode === 'set' || (block?.content.canvas && !open && !data.board) ? ' wide' : '')}>
         {answers.problem && <p className="hw-alert" role="alert">{answers.problem}</p>}
-        {data.mode === 'set' ? <OwnPace data={data} answers={answers} session={id} /> : ended ? <Ended data={data} answers={answers} session={id} />
+        {data.mode === 'set' ? (data.try && !data.workbooks.length && data.tasks ? <BeforeStart data={data} onStart={force} />
+          : <>{data.try?.ends && !data.try.over && <TimeLeft ends={data.try.ends} offset={offset} flush={flush} refresh={force} />}<OwnPace data={data} answers={answers} session={id} onAgain={onAgain} /></>) : ended ? <Ended data={data} answers={answers} session={id} />
           : open ? <Workbook design={data.design} block={open} answers={answers} session={id} />
           : data.board ? <><BoardSeat id={id} />{block?.show === 'all' && block.content.canvas && <Teaching block={{ ...block, content: { canvas: block.content.canvas }, instructions: '', model: null }} design={data.design} folded />}</>
           : !block ? <Waiting />
@@ -202,7 +208,7 @@ function Lesson({ id }: { id: string }) {
           ) : <Activity key={block.id} data={data} block={block} answers={answers} session={id} offset={offset} />}
       </main>
       {!user && ended && <p className="ls-foot"><Link to="/register?role=student">Create a pupil account</Link> to keep your work next time.</p>}
-    </Screen>
+    </Screen></Seed.Provider>
   );
 }
 const Waiting = () => <section className="panel ls-centre" role="status"><h1>Nearly ready</h1><p>Your teacher will start the next activity in a moment.</p></section>;
@@ -349,13 +355,16 @@ function Teaching({ block, design, folded }: { block: PupilBlock; design?: Desig
 }
 
 /** A lesson set to work through alone, one slide or task at a time. */
-function OwnPace({ data, answers, session }: { data: PupilState; answers: Answers; session: string }) {
+function OwnPace({ data, answers, session, onAgain }: { data: PupilState; answers: Answers; session: string; onAgain: () => void }) {
   const list = data.workbooks;
   const left = (b: PupilBlock) => (b.items ?? []).filter((i) => !i.closed && answers.get(i)?.status !== 'submitted').length;
   const key = 'lesson-place-' + session;
   const [at, setAt] = useState(() => { let n = 0; try { n = Number(sessionStorage.getItem(key)) || 0; } catch { /* private mode */ } return Math.min(n, Math.max(0, list.length - 1)); });
   const go = (n: number) => { setAt(n); try { sessionStorage.setItem(key, String(n)); } catch { /* private mode */ } window.scrollTo(0, 0); };
-  const block = list[at];
+  const block = list[Math.min(at, list.length - 1)];
+  const t = data.try;
+  const fixed = !!t && !t.resubmit;
+  const late = !!t && Date.parse(t.due) < Date.parse(data.server_time) && Date.parse(t.closes) > Date.parse(t.due);
   const total = list.reduce((n, b) => n + (b.items?.length ?? 0), 0), todo = list.reduce((n, b) => n + left(b), 0);
   if (!block) return <Waiting />;
   const items = block.items ?? [];
@@ -366,10 +375,13 @@ function OwnPace({ data, answers, session }: { data: PupilState; answers: Answer
   );
   return (
     <>
-      <p className="hw-notice">{total ? (todo ? <><b>{total - todo} of {total}</b> tasks handed in.</> : <><b>All done.</b> Every task is handed in.</>) : 'Read through each slide.'}{data.work_until && <> Finish by <b>{new Date(data.work_until).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</b>.</>}</p>
+      {t?.over && <p className="hw-notice" role="status"><b>Your time is up.</b> Everything you wrote has been handed in.</p>}
+      {late && !t?.over && <p className="hw-notice">This was due on {new Date(t!.due).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. You can still hand it in, and it will be marked as late.</p>}
+      {!t?.over && <p className="hw-notice">{total ? (todo ? <><b>{total - todo} of {total}</b> tasks handed in.</> : <><b>All done.</b> Every task is handed in.</>) : 'Read through each slide.'}{data.work_until && !late && <> Finish by <b>{new Date(t?.due ?? data.work_until).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</b>.</>}{fixed && ' An answer cannot change once it is handed in.'}</p>}
+      <TryAgain data={data} done={total > 0 && todo === 0} onAgain={onAgain} />
       <header className="ls-activity-head"><h1>{block.title}</h1></header>
       <Teaching block={block} design={data.design} folded={false} />
-      {block.type === 'workbook' ? <Tasks key={block.id} block={block} answers={answers} session={session} /> : items.length > 0 && <Questions key={block.id} data={data} block={block} answers={answers} session={session} />}
+      {['workbook', 'homework'].includes(block.type) ? <Tasks key={block.id} fixed={fixed} block={block} answers={answers} session={session} /> : items.length > 0 && <Questions key={block.id} data={data} block={fixed ? { ...block, can_edit: false } : block} answers={answers} session={session} />}
       {nav}
     </>
   );
@@ -387,7 +399,7 @@ export function Workbook({ block, answers, session, design }: { design?: Design;
   );
 }
 const HEAVY = new Set(['sql', 'activity', 'design']);
-function Tasks({ block, answers, session }: { block: PupilBlock; answers: Answers; session: string }) {
+function Tasks({ block, answers, session, fixed }: { /** Handed in means finished. */ fixed?: boolean; block: PupilBlock; answers: Answers; session: string }) {
   const uid = useUid();
   const items = block.items ?? [];
   const [opened, setOpened] = useState<Record<string, boolean>>({});
@@ -424,7 +436,7 @@ function Tasks({ block, answers, session }: { block: PupilBlock; answers: Answer
             <Returned answer={i.answers.find((x) => x.attempt === i.round)} marks={i.marks} />
             {!i.closed && !i.shown && !hidden && !block.paused && (
               <footer className="ls-actions"><span className="ls-soft">Your work saves as you go.</span>
-                {sent ? <button type="button" className="hw-btn" onClick={() => void answers.change(i, a!.response)}>Change my answer</button>
+                {sent ? !fixed && <button type="button" className="hw-btn" onClick={() => void answers.change(i, a!.response)}>Change my answer</button>
                   : <button type="button" className="action primary" disabled={!isAnswered(i, a?.response, support(block))} onClick={() => void answers.change(i, a!.response, true)}><Send size={16} /> Hand in</button>}</footer>
             )}
           </section>

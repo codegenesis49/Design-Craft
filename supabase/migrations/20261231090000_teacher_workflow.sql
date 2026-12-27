@@ -638,7 +638,7 @@ end $$;
 create or replace function lessons.my_try(s lessons.sessions, uid uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('n', coalesce(t.n, 1), 'of', coalesce((s.delivery ->> 'attempts')::int, 1), 'started', t.started_at is not null,
-      'limit', (s.delivery ->> 'time_limit')::int, 'ends', least(t.started_at + make_interval(mins => (s.delivery ->> 'time_limit')::int), s.work_until),
+      'limit', (s.delivery ->> 'time_limit')::int, 'ends', case when s.delivery ? 'time_limit' and t.started_at is not null then least(t.started_at + make_interval(mins => (s.delivery ->> 'time_limit')::int), s.work_until) end,
       'over', coalesce(s.delivery ? 'time_limit' and now() > t.started_at + make_interval(mins => (s.delivery ->> 'time_limit')::int), false),
       'open', coalesce(s.opens_at <= now(), true), 'opens', s.opens_at, 'due', coalesce(s.due_at, s.work_until), 'closes', s.work_until,
       'shuffle_answers', s.delivery ? 'shuffle_answers', 'resubmit', coalesce((s.delivery ->> 'resubmit')::boolean, true))
@@ -705,6 +705,14 @@ begin
 
   -- ------------------------------------------------ changing a lesson live
   -- The order of the activities from now on. The saved lesson stays as it is.
+  -- The aims of the lesson, for the teacher's own panel.
+  when 'live' then
+    out := lessons.live_v3(action, p);
+    if out ? 'blocks' then
+      out := out || jsonb_build_object('details', (select z.details from lessons.lessons z join lessons.sessions y on y.lesson_id = z.id where y.id = (p ->> 'id')::uuid));
+    end if;
+    return out;
+
   when 'reorder' then
     s := lessons.session((p ->> 'id')::uuid);
     if s.status <> 'active' then perform lessons.fail('This session has ended.'); end if;
