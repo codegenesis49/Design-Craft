@@ -96,7 +96,7 @@ export function isPlatformPath(path: string) {
     path === '/' ||
     /^\/projects\/?$/.test(path) ||
     path === '/whiteboard' ||
-    /^\/(curriculum|labs|project-library|classwork|homework|about|privacy|contact)(\/|$)/.test(
+    /^\/(curriculum|labs|project-library|games|classwork|homework|about|privacy|contact)(\/|$)/.test(
       path,
     )
   );
@@ -186,8 +186,8 @@ function PublicLayout({
             >
               <PenLine size={16} /> <span>Whiteboards</span>
             </Link>
-            <Link className="join-game" to="/join-game" aria-label="Join Game">
-              <Zap size={16} /> <span>Join Game</span>
+            <Link className="join-game" to="/games" aria-label="Games">
+              <Gamepad2 size={16} /> <span>Games</span>
             </Link>
             {user || visitor ? (
               <Link className="action primary" to={home(user, visitor)}>
@@ -235,6 +235,7 @@ const navigation = [
     [
       ['', 'Dashboard', LayoutDashboard],
       ['/class', 'My Class', Users],
+      ['/games', 'Games', Gamepad2],
       ['/challenges', 'Challenges', Trophy],
       ['/curriculum', 'Curriculum', BookOpen],
       ['/labs', 'Labs', FlaskConical],
@@ -302,6 +303,7 @@ const guestMenu = [
       ['/dashboard', 'Dashboard', LayoutDashboard],
       ['/labs', 'Labs', FlaskConical],
       ['/projects', 'Projects', FolderKanban],
+      ['/games', 'Games', Gamepad2],
       ['/challenges', 'Challenges', Trophy],
       ['/exam-prep', 'ExamPrep', GraduationCap],
     ],
@@ -328,6 +330,7 @@ const tones: Record<string, string> = {
   '/planner': 'emerald',
   '/projects': 'emerald',
   '/my-projects': 'emerald',
+  '/games': 'violet',
   '/challenges': 'gold',
   '/curriculum': 'blue',
   '/labs': 'teal',

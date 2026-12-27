@@ -33,6 +33,7 @@ const MyWhiteboard = page('MyWhiteboard');
 const MyWork = lazyPage(() =>
   import('../homework/Pupil').then((m) => ({ default: m.MyWork })),
 );
+const Games = lazyPage(() => import('../games/Games'));
 const ExamPrepHome = lazyPage(() => import('../examprep/results/Mine'));
 const MyResults = lazyPage(() => import('../examprep/results/Mine').then((m) => ({ default: m.MyResults })));
 const MyExamPrep = lazyPage(() => import('../examprep/results/Mine').then((m) => ({ default: m.MyExamPrep })));
@@ -250,6 +251,7 @@ export function DashboardPages({
           </>
         }
       />
+      <Route path="/dashboard/games" element={<Load><Games /></Load>} />
       <Route
         path="/dashboard/class"
         element={

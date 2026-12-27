@@ -618,7 +618,8 @@ function treasure({ scene, rig, wide }: Stage): Show {
       hero.position.set(0, -3.7 + rise * 1.62 * fit - leave * 7, 0.35 * fit);
       hero.scale.setScalar(max(0.001, clamp((t - 1.2) / 0.35)) * tall);
       hero.visible = t > 1.2;
-      rig.pose(max(0, t - 1.35), { mood: 'cheer', enter: false, still: false });
+      // Star jumps: a somersault would vanish into the chest.
+      rig.pose(max(0, t - 1.35), { mood: 'dance', enter: false, still: false });
       cup.position.set(0, hero.position.y + 3.35 * tall + sin(t * 3) * 0.06, -0.5);
       cup.scale.setScalar(max(0.001, clamp((t - 1.2) / 0.4)) * 0.8 * fit);
       cup.rotation.y = t * 2.2;
@@ -653,7 +654,7 @@ export function playGift(box: HTMLElement, kind: GiftKind, look: Look, done: () 
   const camera = new PerspectiveCamera(36, width / height, 0.1, 80);
   camera.position.set(0, 0, 14);
   const wide = 2 * Math.tan((36 / 2) * (PI / 180)) * 14 * (width / height);
-  const rig = buildCharacter(look);
+  const rig = buildCharacter(kind === 'treasure' ? { ...look, m: 4 } : look);
   const scene = new Scene();
   scene.environment = room;
   scene.environmentIntensity = ROOM;

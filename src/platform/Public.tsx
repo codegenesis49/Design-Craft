@@ -5,6 +5,7 @@ import { lazyPage } from '../shared/updates';
 
 const WhiteboardLanding = lazyPage(() => import('../whiteboard/Landing'));
 const CurriculumLibrary = lazyPage(() => import('../lessons/Curriculum'));
+const Games = lazyPage(() => import('../games/Games'));
 const PrivacyNotice = lazyPage(() => import('./Privacy'));
 
 import {
@@ -55,6 +56,7 @@ export function PublicPages() {
           element={<Placeholder title={title} />}
         />
       ))}
+      <Route path="/games" element={<Suspense fallback={<p role="status">Loading…</p>}><Games /></Suspense>} />
       <Route path="/contact" element={<ContactPage />} />
       <Route
         path="/about"

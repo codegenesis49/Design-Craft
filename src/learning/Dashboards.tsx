@@ -40,6 +40,7 @@ import { useWorkspace } from '../data/workspace';
 import { validActivity } from '../sqlcraft/preferences';
 
 const TeacherLive = lazyPage(() => import('../live/TeacherLive'));
+const Games = lazyPage(() => import('../games/Games'));
 const Classes = lazyPage(() => import('../homework/Classes'));
 const Assignments = lazyPage(() => import('../homework/Assignments'));
 const ExamPrepResults = lazyPage(() => import('../examprep/results/ClassResults'));
@@ -341,6 +342,12 @@ export function Guest({ toggle }: { toggle: () => void }) {
   );
   if (page === 'projects') return <ProjectLibrary />;
   if (page === 'labs') return <Labs />;
+  if (page === 'games')
+    return (
+      <Suspense fallback={<p role="status">Loading games…</p>}>
+        <Games />
+      </Suspense>
+    );
   if (page === 'challenges')
     return (
       <>

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CHARACTERS,
@@ -6,20 +6,19 @@ import {
   EXTRAS,
   FONTS,
   MOVES,
-  HEROES,
-  HERO_MOVES,
+  AVATARS,
+  AVATAR_MOVES,
   OWN_COLOURS,
   POWERS,
-  asHero,
+  asAvatar,
   cleanLook,
   defaultLook,
   fontOf,
-  heroOf,
-  isHero,
+  avatarOf,
+  isAvatar,
   withFont,
   pinFrom,
   randomLook,
-  withCharacter,
 } from '../live/look';
 import { giftFor, giftOfClass } from '../live/gifts';
 
@@ -43,7 +42,7 @@ describe('character looks', () => {
       [l.m, MOVES],
     ].every(([n, list]) => (list as readonly unknown[])[n as number] !== undefined) &&
     [l.c, l.f].every((n) => Number.isInteger(n) && n >= 0 && n < 64) &&
-    (l.h < COLOURS.length || (isHero(l) && l.h === OWN_COLOURS)) &&
+    (l.h < COLOURS.length || (isAvatar(l) && l.h === OWN_COLOURS)) &&
     CHARACTERS.length === 16;
 
   it('gives the same nickname the same character every time', () => {
@@ -65,43 +64,47 @@ describe('character looks', () => {
   });
 });
 
-describe('heroes', () => {
+describe('avatars', () => {
   const start = { c: 4, h: 3, a: 2, f: 5, m: 1 };
-  it('fits every hero into the numbers the server accepts', () => {
-    HEROES.forEach((_, n) => {
-      const look = asHero(start, n);
-      expect(isHero(look)).toBe(true);
-      expect(heroOf(look)).toBe(n);
+  it('fits every avatar into the numbers the server accepts', () => {
+    expect(AVATARS).toHaveLength(35);
+    expect(new Set(AVATARS.map((a) => a.name)).size).toBe(35);
+    AVATARS.forEach((_, n) => {
+      const look = asAvatar(start, n);
+      expect(isAvatar(look)).toBe(true);
+      expect(avatarOf(look)).toBe(n);
       for (const v of Object.values(look)) expect(v).toBeLessThanOrEqual(63);
       expect(cleanLook(look, 'x')).toEqual(look);
     });
-    expect(HERO_MOVES).toHaveLength(MOVES.length);
+    expect(AVATAR_MOVES).toHaveLength(MOVES.length);
     expect(POWERS).toHaveLength(EXTRAS.length);
   });
-  it('gives a hero their own colours and power, and keeps a colour once picked', () => {
-    const look = asHero(start, 3);
-    expect(look.h).toBe(OWN_COLOURS);
-    expect(look.a).toBeGreaterThan(0);
-    expect(asHero({ ...look, h: 5 }, 7).h).toBe(5);
-    // A creature has no suit to go back to, and a power is not a hat.
+  it('keeps their own colours, and never turns a hat into a power', () => {
+    const look = asAvatar(start, 3);
+    expect([look.h, look.a]).toEqual([OWN_COLOURS, 0]);
+    expect(asAvatar({ ...look, a: 5 }, 7).a).toBe(5);
     expect(cleanLook({ ...start, h: OWN_COLOURS }, 'x').h).toBeLessThan(COLOURS.length);
-    expect(withCharacter(look, 2).a).toBe(0);
   });
-  it('turns the people of older games into heroes', () => {
-    for (let c = 16; c < 40; c++) expect(heroOf(cleanLook({ ...start, c }, 'x'))).toBeLessThan(HEROES.length);
+  it('turns every number from older games into somebody', () => {
+    for (let c = 16; c < 64; c++) expect(AVATARS[avatarOf(cleanLook({ ...start, c }, 'x'))]).toBeDefined();
   });
-  it('starts a new pupil as a hero', () => {
-    for (const name of ['BlueFalcon', 'RedPanda', 'x']) expect(isHero(defaultLook(name))).toBe(true);
+  it('starts a new pupil as an avatar', () => {
+    for (const name of ['BlueFalcon', 'RedPanda', 'x']) expect(isAvatar(defaultLook(name))).toBe(true);
   });
-  it('keeps the hero when the lettering changes', () => {
-    const look = withFont(asHero(start, 6), FONTS.length - 1);
-    expect([heroOf(look), fontOf(look)]).toEqual([6, FONTS.length - 1]);
+  it('keeps the avatar when the lettering changes', () => {
+    const look = withFont(asAvatar(start, 6), FONTS.length - 1);
+    expect([avatarOf(look), fontOf(look)]).toEqual([6, FONTS.length - 1]);
   });
-  it('has every file each hero needs', () => {
-    for (const { id } of HEROES)
-      for (const f of [`${id}.bin`, `${id}.webp`]) expect(existsSync('public/heroes/' + f), f).toBe(true);
-    expect(existsSync('public/heroes/moves.bin')).toBe(true);
-    expect(existsSync('public/heroes/LICENSE.txt')).toBe(true);
+  it('has every file each avatar needs', () => {
+    for (const { id } of AVATARS)
+      for (const f of [`${id}.bin`, `${id}.webp`, `${id}b.webp`, `${id}p.webp`]) {
+        expect(existsSync('public/avatars/' + f), f).toBe(true);
+      }
+    for (const { id } of AVATARS) {
+      const raw = readFileSync(`public/avatars/${id}.bin`);
+      const { fx } = JSON.parse(raw.toString('utf8', 4, 4 + raw.readUInt32LE(0))) as { fx: string };
+      if (fx) expect(existsSync(`public/avatars/${id}f.webp`), id + ' light').toBe(true);
+    }
   });
 });
 

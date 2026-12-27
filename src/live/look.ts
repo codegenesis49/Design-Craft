@@ -3,11 +3,11 @@
 // except the checked nickname.
 
 export type Look = {
-  /** Character: a creature below 16, then heroes (see `asHero`). */
+  /** Character: a creature below 16, then avatars (see `asAvatar`). */
   c: number;
-  /** Colour, or the main colour of a hero's suit. */
+  /** Colour of a creature. */
   h: number;
-  /** Hat of a creature, or power of a hero. */
+  /** Hat of a creature, or power of an avatar. */
   a: number;
   /** Lettering for the nickname. */
   f: number;
@@ -46,29 +46,51 @@ export const FONTS = [
 ];
 export const MOVES = ['Bounce', 'Spin', 'Wave', 'Jelly', 'Backflip', 'Disco', 'Robot', 'Rocket'];
 
-// ---- Heroes. The server stores five numbers from 0 to 63 and knows nothing
-// about their meaning, so heroes take the character numbers after the
-// creatures, and a power takes the number of a hat. Games store the numbers, so
-// only ever add heroes and powers to the end. The models are in public/heroes.
-export const HEROES: { id: string; name: string; title: string }[] = [
-  { id: 'h01', name: 'Voltrix', title: 'Lightning runner' },
-  { id: 'h02', name: 'Kragma', title: 'Heart of the volcano' },
-  { id: 'h03', name: 'Frostelle', title: 'Queen of the frost' },
-  { id: 'h04', name: 'Shinoku', title: 'Shadow ninja' },
-  { id: 'h05', name: 'Akagon', title: 'Crimson samurai' },
-  { id: 'h06', name: 'Luminelle', title: 'Guardian of light' },
-  { id: 'h07', name: 'Titanox', title: 'Armoured titan' },
-  { id: 'h08', name: 'Astrella', title: 'Star traveller' },
-  { id: 'h09', name: 'Torako', title: 'Champion of the ring' },
-  { id: 'h10', name: 'Skyvala', title: 'Winged warrior' },
-  { id: 'h11', name: 'Solarok', title: 'Sun king' },
-  { id: 'h12', name: 'Cybrix', title: 'Code breaker' },
-  { id: 'h13', name: 'Zahira', title: 'Desert falcon' },
-  { id: 'h14', name: 'Jadewing', title: 'Dragon master' },
+// ---- Avatars: the 35 picture characters. The server stores five numbers from
+// 0 to 63 and knows nothing about their meaning, so avatars take the character
+// numbers after the creatures, and a power takes the number of a hat. Games
+// store the numbers, so only ever add to the end. Files are in public/avatars.
+// Creatures can no longer be picked, but older games still show them.
+export const AVATARS: { id: string; name: string }[] = [
+  { id: '01', name: 'Yellow puffer' },
+  { id: '02', name: 'Mint braids' },
+  { id: '03', name: 'Purple ninja' },
+  { id: '04', name: 'Green skater' },
+  { id: '05', name: 'Red varsity' },
+  { id: '06', name: 'Violet glitch' },
+  { id: '07', name: 'Orange racer' },
+  { id: '08', name: 'Silver visor' },
+  { id: '09', name: 'Neon courier' },
+  { id: '10', name: 'Ice jacket' },
+  { id: '11', name: 'Blue headphones' },
+  { id: '12', name: 'Varsity peace' },
+  { id: '13', name: 'Red shades' },
+  { id: '14', name: 'Silver hair' },
+  { id: '15', name: 'Lavender hoodie' },
+  { id: '16', name: 'Flame striker' },
+  { id: '17', name: 'Lightning winger' },
+  { id: '18', name: 'Orbit basketball' },
+  { id: '19', name: 'Shield keeper' },
+  { id: '20', name: 'Emerald slide' },
+  { id: '21', name: 'Gold tracksuit' },
+  { id: '22', name: 'Pink beanie' },
+  { id: '23', name: 'Banana dab' },
+  { id: '24', name: 'Breakdance monitor' },
+  { id: '25', name: 'Kicking locker' },
+  { id: '26', name: 'Capy chill' },
+  { id: '27', name: 'Toast Malone' },
+  { id: '28', name: 'Chip thief' },
+  { id: '29', name: 'Mr Ribbit' },
+  { id: '30', name: 'Skate penguin' },
+  { id: '31', name: 'Ice gauntlets' },
+  { id: '32', name: 'Crimson racer' },
+  { id: '33', name: 'Solar orbit' },
+  { id: '34', name: 'Emerald wings' },
+  { id: '35', name: 'Cyan coat' },
 ];
-/** The eight moves again, under the names of what heroes do. */
-export const HERO_MOVES = ['Combo', 'Spin kick', 'Backflip', 'Hero landing', 'Power up', 'High kicks', 'Tai chi', 'Victory pose'];
-/** What heroes have in place of a hat. The colours run from the middle out. */
+/** The eight moves again, under the names of what avatars do. */
+export const AVATAR_MOVES = ['Groove', 'Spin', 'Backflip', 'Shuffle', 'Star jump', 'Headbang', 'Moonwalk', 'Power up'];
+/** What avatars have in place of a hat. The colours run from the middle out. */
 export const POWERS = [
   { name: 'No power', core: '#ffffff', mid: '#9aa3c7', out: '#4a5075' },
   { name: 'Fire', core: '#fff3b8', mid: '#ff9420', out: '#ff3206' },
@@ -82,23 +104,22 @@ export const POWERS = [
   { name: 'Storm', core: '#ffffff', mid: '#9db8ff', out: '#5a6cff' },
   { name: 'Gold', core: '#fffbe0', mid: '#ffc72e', out: '#ff8a00' },
 ];
-/** The power each hero starts with. */
-const SIGNATURE = [2, 1, 3, 5, 1, 6, 8, 4, 1, 9, 10, 8, 10, 7];
-/** The colour number for a suit as it comes. */
+/** The colour number of an avatar, which keeps its own colours. */
 export const OWN_COLOURS = COLOURS.length;
 const FIRST = CHARACTERS.length;
-export const isHero = (look: Look) => look.c >= FIRST;
-export const heroOf = (look: Look) => Math.max(0, look.c - FIRST) % HEROES.length;
-export const asHero = (look: Look, hero: number): Look => ({
+export const isAvatar = (look: Look) => look.c >= FIRST;
+export const avatarOf = (look: Look) => Math.max(0, look.c - FIRST) % AVATARS.length;
+/** Becomes an avatar. A creature's hat does not turn into a power. */
+export const asAvatar = (look: Look, n: number): Look => ({
   ...look,
-  c: FIRST + hero,
-  h: isHero(look) ? look.h : OWN_COLOURS,
-  a: SIGNATURE[hero % SIGNATURE.length],
+  c: FIRST + n,
+  h: OWN_COLOURS,
+  a: isAvatar(look) ? look.a : 0,
 });
 export const fontOf = (look: Look) => look.f;
 export const withFont = (look: Look, f: number): Look => ({ ...look, f });
 
-const SIZES = { c: FIRST + HEROES.length, h: COLOURS.length + 1, a: EXTRAS.length, f: FONTS.length, m: MOVES.length };
+const SIZES = { c: FIRST + AVATARS.length, h: COLOURS.length + 1, a: EXTRAS.length, f: FONTS.length, m: MOVES.length };
 const KEYS = Object.keys(SIZES) as (keyof Look)[];
 
 /** The colour each character looks best in, used until the pupil picks one. */
@@ -116,8 +137,7 @@ export function defaultLook(nickname: string): Look {
     h = Math.floor(h / n);
     return v;
   };
-  const hero = take(HEROES.length);
-  return { c: FIRST + hero, h: OWN_COLOURS, a: SIGNATURE[hero], f: 0, m: take(SIZES.m) };
+  return { c: FIRST + take(AVATARS.length), h: OWN_COLOURS, a: 0, f: 0, m: take(SIZES.m) };
 }
 
 /** Anything missing or out of range falls back to the nickname's own look. */
@@ -129,26 +149,22 @@ export function cleanLook(value: unknown, nickname: string): Look {
   for (const k of KEYS)
     if (Number.isInteger(v[k]) && (v[k] as number) >= 0 && (v[k] as number) < SIZES[k])
       out[k] = v[k] as number;
-  // Games from before the heroes have higher numbers.
-  if (Number.isInteger(v.c) && (v.c as number) >= SIZES.c && (v.c as number) < 64) out.c = FIRST + (((v.c as number) - FIRST) % HEROES.length);
-  // Only heroes have colours of their own.
-  if (!isHero(out) && out.h === OWN_COLOURS) out.h = BEST[out.c];
+  // Numbers past the end start again from the beginning.
+  if (Number.isInteger(v.c) && (v.c as number) >= SIZES.c && (v.c as number) < 64) out.c = FIRST + (((v.c as number) - FIRST) % AVATARS.length);
+  if (isAvatar(out)) out.h = OWN_COLOURS;
+  else if (out.h === OWN_COLOURS) out.h = BEST[out.c];
   return out;
 }
 
 export function randomLook(random: () => number = Math.random): Look {
   const out = {} as Look;
   for (const k of KEYS) out[k] = Math.floor(random() * SIZES[k]);
-  // Mostly heroes, usually in their own colours.
-  if (random() < 0.7) {
-    out.c = FIRST + Math.floor(random() * HEROES.length);
-    if (random() < 0.6) out.h = OWN_COLOURS;
-  } else out.c = Math.floor(random() * FIRST);
-  if (!isHero(out) && out.h === OWN_COLOURS) out.h = BEST[out.c];
+  out.c = FIRST + Math.floor(random() * AVATARS.length);
+  out.h = OWN_COLOURS;
+  // Most drawings look best without anything added.
+  if (random() < 0.6) out.a = 0;
   return out;
 }
-/** Turns into a creature. A hero's power does not become a hat. */
-export const withCharacter = (look: Look, c: number): Look => ({ ...look, c, h: BEST[c], a: isHero(look) ? 0 : look.a });
 
 /**
  * The PIN in whatever was typed or pasted: "437 363", "PIN: 437-363" or a

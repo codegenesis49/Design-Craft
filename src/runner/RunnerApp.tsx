@@ -65,7 +65,11 @@ export default function RunnerApp() {
   const { storage } = useWorkspace();
   const bank = useQuestionBank(client);
   const [params] = useSearchParams();
-  const [saved, setSaved] = useState<Saved>(() => read(storage));
+  const [saved, setSaved] = useState<Saved>(() => {
+    const s = read(storage);
+    const mode = params.get('mode');
+    return mode === 'race' || mode === 'endless' ? { ...s, mode } : s;
+  });
   const [look, setLook] = useState(myLook);
   const [run, setRun] = useState<Run | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | string>('idle');
@@ -149,6 +153,9 @@ export default function RunnerApp() {
   return (
     <div className="cd-page">
       <header className="cd-top">
+        <Link className="cd-chip cd-back" to="/games">
+          <ArrowLeft size={18} aria-hidden="true" /> Games
+        </Link>
         <SoundButton sound={sound} className="cd-chip" />
         <ColourMenu className="cd-chip" />
       </header>

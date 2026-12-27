@@ -492,7 +492,7 @@
 }
 .picker-tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 26px;
 }
@@ -555,19 +555,19 @@
   color: #2a1a3d;
   box-shadow: inset 0 2px 0 rgb(255 255 255 / 70%), 0 8px 0 #a85f00, 0 0 30px rgb(255 200 60 / 65%);
 }
-.picks[data-tab='Heroes'] {
+.picks[data-tab='Character'] {
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
 }
-.live-student .picks[data-tab='Heroes'] .pick {
+.live-student .picks[data-tab='Character'] .pick {
   gap: 0;
   padding: 6px 0 0;
 }
-.picks[data-tab='Heroes'] img {
+.picks[data-tab='Character'] img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
 }
-.picks[data-tab='Heroes'] .pick span {
+.picks[data-tab='Character'] .pick span {
   width: 100%;
   padding: 8px 0;
   background: rgb(18 10 66 / 88%);
@@ -595,9 +595,6 @@
   .picker {
     grid-template-columns: minmax(250px, 0.7fr) minmax(0, 1.3fr);
     gap: 28px;
-  }
-  .picker-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 860px) {
@@ -638,7 +635,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
     align-items: center;
-    gap: 4px clamp(16px, 6vw, 26px);
+    gap: 4px clamp(22px, 8vw, 34px);
     padding: 46px 14px 16px 18px;
     border: 2px solid rgb(190 200 255 / 45%);
     border-radius: 24px;
@@ -667,9 +664,14 @@
   .picker-choices {
     border-radius: 24px;
   }
+  .picker-tabs {
+    grid-template-columns: 1.6fr 1fr 1.1fr 1fr;
+    gap: 8px;
+  }
   .live-student .picker-tabs button {
     min-height: 50px;
-    font-size: 16px;
+    padding: 0 2px;
+    font-size: clamp(13px, 3.9vw, 16px);
   }
   .picks {
     height: auto;
@@ -678,8 +680,19 @@
     padding-inline: 2px;
     overflow: visible;
   }
-  .picks[data-tab='Heroes'] {
+  .picks[data-tab='Character'] {
     grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  }
+}
+@media (max-width: 379px) {
+  .picker-stage {
+    column-gap: 14px;
+    padding-inline: 12px 10px;
+  }
+  .live-student .picker-stage .ghost {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 15px;
   }
 }
 .live-question {
