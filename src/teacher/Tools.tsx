@@ -6,6 +6,7 @@ import { classroomEnabled } from '../learning/session';
 import { LabGrid } from '../platform/Catalog';
 import { CSTopics, useCourse } from '../overview/Course';
 import { Revision } from '../overview/Revision';
+import { MyActivities } from './MyActivities';
 import '../homework/homework.css';
 import '../lessons/workspace.css';
 
@@ -21,6 +22,7 @@ export default function Tools() {
   return (
     <div className="tw">
       <h1>Tools</h1>
+      <MyActivities />
       <section aria-label="Labs"><h2>Craft labs</h2><p>Open a lab to demonstrate it. To set one as work, add it to an assessment or lesson.</p><LabGrid compact /></section>
       <section aria-label="More tools"><h2>Projects and practice</h2><ul className="tw-tools">{links.map(([Icon, name, note, to]) => <li key={name}><Link to={to}><Icon size={24} aria-hidden="true" /><span><b>{name}</b><small>{note}</small></span></Link></li>)}</ul></section>
       <section className="hub" aria-label="Quick questions"><p><button type="button" className="hw-btn" aria-expanded={checks} onClick={() => setChecks(!checks)}><Layers size={16} /> Quick questions by topic</button></p>

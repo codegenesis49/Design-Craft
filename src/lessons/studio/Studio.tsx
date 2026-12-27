@@ -54,11 +54,11 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   const [at, setAt] = useState(loaded.list[0]?.id ?? '');
   const [sel, setSel] = useState<string[]>([]);
   const [editing, setEditing] = useState<Editing>();
-  const [tab, setTab] = useState<Tab>('slide');
+  const [tab, setTab] = useState<Tab>(loaded.kind === 'activity' && loaded.list[0]?.type === 'flashcards' ? 'activity' : 'slide');
   const [panel, setPanel] = useState(true);
   const [book, setBook] = useState(false);
   const [plan, setPlan] = useState(params.get('view') === 'plan');
-  const [open, setOpen] = useState<Open>('');
+  const [open, setOpen] = useState<Open>(loaded.list.length && ['tasks', 'show'].includes(params.get('open') ?? '') ? (params.get('open') as Open) : '');
   const [adding, setAdding] = useState<Activity>(); // the activity a slide is becoming
   const [zoom, setZoom] = useState(0);
   const [steps, setSteps] = useState(true);

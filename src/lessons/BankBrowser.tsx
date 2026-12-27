@@ -114,7 +114,7 @@ export function BankBrowser({ bank, pool, f, set, picked, flip, tools, children,
 }
 
 /** What is asked, after the situation it is about. */
-function Ask({ text }: { text: string }) {
+export function Ask({ text }: { text: string }) {
   const parts = text.trim().split(/\n{2,}/), ask = parts.pop();
   return <span className="bk-ask">{parts.length > 0 && <small>{parts.join(' ')}</small>}<b>{ask}</b></span>;
 }

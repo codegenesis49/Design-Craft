@@ -292,6 +292,7 @@ const inside: Record<string, string> = {
   '/assignments': '/assessments',
   '/exam-prep': '/reports',
   '/itcraft-live': '/games',
+  '/activities': '/tools',
   '/projects': '/tools',
   '/challenges': '/tools',
   '/resources': '/tools',

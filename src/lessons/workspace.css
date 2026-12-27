@@ -230,3 +230,36 @@
 .platform .cal-slot.draft { border-color: #c68a1c; background: #fdf3df; color: #533600; }
 .cal-key { display: flex; gap: 8px; margin: 0; }
 .ml-filters > label:only-child { max-width: 280px; }
+
+/* Saved games */
+.gm-list { margin: 0; padding: 0; list-style: none; counter-reset: q; }
+.gm-list li { counter-increment: q; display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+.gm-list li::before { content: counter(q); min-width: 22px; color: var(--ink-soft); font-weight: 600; }
+.gm-list li > span:first-child { flex: 1; min-width: 0; }
+.gm-list b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; white-space: pre-wrap; }
+.gm-list small { color: var(--ink-soft); }
+
+/* Classes and reports */
+.cl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.cl-list > li { display: grid; gap: 10px; }
+.platform .cl-list > li > a { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); text-decoration: none; }
+.cl-list a > span { display: grid; }
+.cl-list a b { font-size: 18px; }
+.cl-list a:hover b { color: var(--primary); }
+.cl-list small { color: var(--ink-soft); }
+.cl-list p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--border); }
+.cl-acts { margin: 0; }
+.cl-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.cl-facts dt { color: var(--ink-soft); }
+.cl-facts dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.cl-facts small { display: block; font-weight: 400; color: var(--ink-soft); }
+.cl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.cl-two > .panel { margin: 0; }
+.rp-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.rp-filters label { margin: 0; min-width: 0; }
+.rp-filters select { width: 100%; }
+.rp-out { justify-content: flex-end; margin: 0; }
+.rp-sub th { padding-left: 28px !important; font-weight: 400; }
+.rp-only { display: none; }
+@media (max-width: 860px) { .cl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cl-two { grid-template-columns: 1fr; } }
+@media print { .rp-only { display: block; } }

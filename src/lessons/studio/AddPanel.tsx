@@ -17,7 +17,7 @@ export type Subject = { id?: string; unit?: string | null; specs: string[]; deta
 export type Adding = { blocks: Block[]; briefs?: Record<string, Brief>; /** Open its questions next. */ tasks?: boolean };
 type Item = { name: string; Icon: LucideIcon; about: string; go: Step | (() => Adding) };
 type Step = { kind: 'curriculum' | 'link' | 'video' | 'file' | 'notes' | 'game' | 'flashcards' | 'activity' | 'assess'; as?: Assess; what?: 'simulation' | 'practical' };
-const activity = (id: string, over: Partial<Block> = {}): Block => ({ ...newActivity(ACTIVITIES.find((a) => a.id === id)!), ...over });
+export const activity = (id: string, over: Partial<Block> = {}): Block => ({ ...newActivity(ACTIVITIES.find((a) => a.id === id)!), ...over });
 const slide = (id: string, title: string) => ({ ...blockFrom(SLIDES.find((s) => s.id === id)!), title });
 const GROUPS: [string, Item[]][] = [
   ['Teaching content', [
@@ -91,13 +91,14 @@ function NotesStep({ onAdd }: { onAdd: (a: Adding) => void }) {
     <p className="ap-end"><button type="button" className="action primary" disabled={!t.trim()} onClick={() => onAdd({ blocks: [{ ...newBlock('slide', 'Teacher notes', 0), title: 'Teacher notes', notes: { teacher: t.trim() }, settings: { show: 'teacher' } }] })}>Add to the lesson</button></p></>;
 }
 const resource = (title: string, minutes: number, link: { title: string; url?: string; path?: string }): Block => ({ ...newBlock('resource', title, minutes), title: title.slice(0, 120), content: { links: [{ ...link, title: link.title.slice(0, 120) }] } });
-function LinkStep({ video, onAdd }: { video: boolean; onAdd: (a: Adding) => void }) {
+export const gameBlock = (g: Pick<SavedGame, 'id' | 'title' | 'questions'>): Block => ({ ...newBlock('game', g.title, Math.max(5, Math.ceil(g.questions.length * 0.75))), title: g.title, content: { game: { id: g.id, title: g.title } } });
+export function LinkStep({ video, verb = 'Add to the lesson', onAdd }: { video: boolean; verb?: string; onAdd: (a: Adding) => void }) {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const good = /^https:\/\/[^\s]+\.[^\s]+/i.test(url.trim());
   return <form onSubmit={(e) => { e.preventDefault(); if (good) onAdd({ blocks: [resource(title.trim() || (video ? 'Video' : 'Link'), video ? 5 : 3, { title: title.trim() || (video ? 'Watch the video' : 'Open the page'), url: url.trim() })] }); }}>
     <label>Web address<input type="url" value={url} placeholder="https://" required onChange={(e) => setUrl(e.target.value)} /></label><label>Name<input value={title} maxLength={120} placeholder={video ? 'How mind maps are used' : 'BBC Bitesize: mind maps'} onChange={(e) => setTitle(e.target.value)} /></label>
-    <p className="ls-soft">{video ? 'It opens in a new tab on the board and on pupils’ devices.' : 'Pupils open it from their own screen in a new tab.'}</p><p className="ap-end"><button className="action primary" disabled={!good}>Add to the lesson</button></p></form>;
+    <p className="ls-soft">{video ? 'It opens in a new tab on the board and on pupils’ devices.' : 'Pupils open it from their own screen in a new tab.'}</p><p className="ap-end"><button className="action primary" disabled={!good}>{verb}</button></p></form>;
 }
 export function FileStep({ onAdd, verb = 'Choose a file' }: { onAdd: (a: Adding) => void; verb?: string }) {
   const { client, user } = useLearning();
@@ -119,7 +120,7 @@ export function FileStep({ onAdd, verb = 'Choose a file' }: { onAdd: (a: Adding)
 function GameStep({ onAdd }: { onAdd: (a: Adding) => void }) {
   const { client } = useLearning();
   const { data, error } = useLessons<SavedGame[]>(client, 'games');
-  return <><Note note={error ? { text: error, bad: true } : undefined} />{!data ? !error && <p role="status">Loading…</p> : data.length ? <><p>You open it for the class when the lesson gets there.</p><ul className="ls-pick">{data.map((g) => <li key={g.id}><button type="button" onClick={() => onAdd({ blocks: [{ ...newBlock('game', g.title, Math.max(5, Math.ceil(g.questions.length * 0.75))), title: g.title, content: { game: { id: g.id, title: g.title } } }] })}><span>{g.title}</span><small>{g.questions.length} questions</small></button></li>)}</ul></> : <p>You have no saved games yet.</p>}
+  return <><Note note={error ? { text: error, bad: true } : undefined} />{!data ? !error && <p role="status">Loading…</p> : data.length ? <><p>You open it for the class when the lesson gets there.</p><ul className="ls-pick">{data.map((g) => <li key={g.id}><button type="button" onClick={() => onAdd({ blocks: [gameBlock(g)] })}><span>{g.title}</span><small>{g.questions.length} questions</small></button></li>)}</ul></> : <p>You have no saved games yet.</p>}
     <p><a className="hw-btn" href="#/teacher/games/new" target="_blank" rel="noopener"><Plus size={16} /> Make a new game in another tab</a></p></>;
 }
 
