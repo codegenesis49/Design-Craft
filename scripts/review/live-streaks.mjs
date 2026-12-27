@@ -135,7 +135,7 @@ try {
   await shot(s2, '01d-pupil-avatar');
   await btn(s2, 'Power').click();
   await btn(s2, 'Ice').click();
-  for (const [tab, pick] of [['Character', 'Emerald wings'], ['Power', 'Lightning'], ['Name', 'Bubbly'], ['Move', 'Backflip']]) {
+  for (const [tab, pick] of [['Character', 'Emerald wings'], ['Power', 'Lightning'], ['Name', 'Bubbly'], ['Move', 'Flip']]) {
     await btn(s1, tab).click();
     await btn(s1, pick).click();
     if (tab === 'Power') {

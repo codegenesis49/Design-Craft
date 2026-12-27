@@ -89,7 +89,7 @@ export const AVATARS: { id: string; name: string }[] = [
   { id: '35', name: 'Cyan coat' },
 ];
 /** The eight moves again, under the names of what avatars do. */
-export const AVATAR_MOVES = ['Groove', 'Spin', 'Backflip', 'Shuffle', 'Star jump', 'Headbang', 'Moonwalk', 'Power up'];
+export const AVATAR_MOVES = ['Groove', 'Spin', 'Flip', 'Shuffle', 'Star jump', 'Headbang', 'Moonwalk', 'Power up'];
 /** What avatars have in place of a hat. The colours run from the middle out. */
 export const POWERS = [
   { name: 'No power', core: '#ffffff', mid: '#9aa3c7', out: '#4a5075' },
