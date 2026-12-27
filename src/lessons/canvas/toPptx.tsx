@@ -64,7 +64,7 @@ export function instructions(b: Block, titles: string[], link: string): Canvas {
   const n = Math.min(titles.length, 9), size = n > 6 ? 16 : 20, step = Math.min(84, 480 / Math.max(1, n));
   return blank([
     text(48, 40, 1184, 70, `${activityOf(b.type)?.name ?? 'Activity'}: ${b.title}`.slice(0, 90), 30, { b: 1, f: '@head' }),
-    ...titles.slice(0, n).map((t, i) => text(48, 130 + i * step, 860, step - 6, `${i + 1}.  ${t.split('\n')[0].slice(0, 220)}`, size)),
+    ...titles.slice(0, n).map((t, i) => text(48, 130 + i * step, 860, step - 6, `${i + 1}.  ${(t.trim().split(/\n+/).pop() ?? '').slice(0, 220)}`, size)),
     ...(titles.length > n ? [text(48, 640, 860, 40, `and ${titles.length - n} more on ITCraft Lab`, 16)] : []),
     { id: 'q', k: 'image', src: 'qr:' + link, x: 962, y: 150, w: 260, h: 260, a: link, alt: 'QR code to open the activity' },
     { id: 'l', k: 'shape', x: 942, y: 420, w: 300, h: 70, p: [{ al: 'c', r: [{ t: 'Open it on ITCraft Lab', s: 18, u: 1, c: '@accent', a: link }] }] },

@@ -16,8 +16,12 @@ export function Menu({ label, name, children, className = '', side = 'left', dis
     if (pop) {
       if (float) {
         const place = () => {
-          const b = button.current!.getBoundingClientRect(), h = pop.offsetHeight;
-          Object.assign(pop.style, { position: 'fixed', right: 'auto', left: `${Math.min(b.left, window.innerWidth - pop.offsetWidth - 8)}px`, top: `${b.bottom + 4 + h > window.innerHeight ? Math.max(8, b.top - h - 4) : b.bottom + 4}px` });
+          const b = button.current!.getBoundingClientRect(), top = 72; // clear of the page header
+          pop.style.maxHeight = `${window.innerHeight - top - 8}px`;
+          const h = pop.offsetHeight, below = b.bottom + 4 + h <= window.innerHeight - 8;
+          // Under the button, above it, or beside it when it is too tall for either.
+          Object.assign(pop.style, { position: 'fixed', right: 'auto', width: 'max-content', left: `${Math.max(8, Math.min(b.left, window.innerWidth - pop.offsetWidth - 8))}px`, top: `${below ? b.bottom + 4 : Math.max(top, b.top - h - 4)}px` });
+          if (!below && b.top - h - 4 < top) pop.style.left = `${b.right + 4 + pop.offsetWidth < window.innerWidth ? b.right + 4 : Math.max(8, b.left - pop.offsetWidth - 4)}px`;
         };
         place();
         // Its contents may arrive after it opens.

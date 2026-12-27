@@ -10,7 +10,7 @@ import { ASSESS, ASSESS_TYPES, USUAL_QUESTIONS } from '../assess';
 import { BankBrowser, taskOf } from '../BankBrowser';
 import { newBlock, type Assess, type Block, type Delivery, type LessonDetails, type Task } from '../model';
 import { Assemble, useMyBank } from '../QuestionPicker';
-import { covers, minutesFor, NO_FILTERS, placeName, placesFrom, unitOf, type Filters } from '../questions';
+import { aboutPlaces, covers, minutesFor, NO_FILTERS, placeName, placesFrom, unitOf, type Filters } from '../questions';
 import { Retrieval } from '../Retrieval';
 import { useSelection } from '../selection';
 import { SetWork } from '../SetWork';
@@ -138,7 +138,7 @@ export function AssessmentBuilder() {
           : way === 'auto' ? <BankBrowser bank={bank} pool={bank.questions.filter((q) => !known.some((k) => k.id === q.id))} f={f} set={(x) => { setF(x); put({ places: x.places }); }} picked={[]} flip={() => undefined}>{(found) => <Assemble key={type} pool={found} amount={USUAL_QUESTIONS[type]} onAdd={(l) => { add(l); setStep(2); }} />}</BankBrowser>
           : way === 'past' ? <Retrieval classId={classId} count={USUAL_QUESTIONS[type]} used={d.tasks.flatMap((t) => (t.kind === 'bank' ? [t.question] : []))} onAdd={(l) => { add(l); setStep(2); }} />
           : way === 'reuse' ? <Reuse skip={d.id} onAdd={(t, b) => { put({ tasks: [...d.tasks, ...t].slice(0, 60), briefs: { ...d.briefs, ...b } }); setStep(2); }} />
-          : <TaskList tasks={d.tasks} briefs={d.briefs} onChange={(tasks) => put({ tasks })} onBriefs={(b) => setD((x) => ({ ...x, briefs: { ...x.briefs, ...b } }))} unit={unitOf(d.places, bank)} />}
+          : <TaskList tasks={d.tasks} briefs={d.briefs} onChange={(tasks) => put({ tasks })} onBriefs={(b) => setD((x) => ({ ...x, briefs: { ...x.briefs, ...b } }))} unit={unitOf(d.places, bank)} covers={aboutPlaces(d.places, bank)} />}
       </section>}
 
       {step === 2 && type && <section className="panel" aria-label="Review">
@@ -146,7 +146,7 @@ export function AssessmentBuilder() {
         <div className="hw-row"><label className="grow">Title<input value={d.title} maxLength={120} placeholder={autoTitle} onChange={(e) => put({ title: e.target.value })} /></label>
           <label>Time in minutes<input type="number" min={1} max={300} value={minutes} onChange={(e) => put({ minutes: Math.max(1, Math.min(300, Math.round(Number(e.target.value)) || 1)) })} /></label></div>
         <label>Instructions for pupils<input value={d.instructions} maxLength={600} placeholder="Optional" onChange={(e) => put({ instructions: e.target.value })} /></label>
-        <TaskList tasks={d.tasks} briefs={d.briefs} onChange={(tasks) => put({ tasks })} onBriefs={(b) => setD((x) => ({ ...x, briefs: { ...x.briefs, ...b } }))} unit={about.unit ?? unitOf(d.places, bank)} />
+        <TaskList tasks={d.tasks} briefs={d.briefs} onChange={(tasks) => put({ tasks })} onBriefs={(b) => setD((x) => ({ ...x, briefs: { ...x.briefs, ...b } }))} unit={about.unit ?? unitOf(d.places, bank)} covers={bank && aboutPlaces(d.places, bank)} />
         <p className="ls-soft">Suggested time for these questions is about {guess} min. To change the wording or marks of a bank question, edit it: you get your own copy.</p></section>}
 
       {step === 3 && type && <section className="panel" aria-label="Settings"><h2>How will pupils take it?</h2>

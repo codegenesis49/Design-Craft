@@ -1,6 +1,6 @@
 // The pupil's own pages: their classes, homework and assignments, and the
 // whiteboards they joined while signed in.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ClipboardList, PenLine, Users } from 'lucide-react';
 import { useLearning } from '../learning/session';
@@ -9,6 +9,9 @@ import type { PupilRound } from '../whiteboard/api';
 import { day, homework, KIND, message, NOT_READY, timeLeft, useHomework, when, type Kind, type Me, type WorkRow } from './api';
 import { NameForm } from './NameForm';
 import './homework.css';
+
+// Homework set from the assessment builder lives with the lessons.
+const SetForMe = lazy(() => import('../lessons/Mine').then((m) => ({ default: m.SetForMe })));
 
 function useMe() {
   const { client } = useLearning();
@@ -81,7 +84,8 @@ export function PupilSummary() {
       </div>
       <div className="panel">
         <h2><ClipboardList size={18} aria-hidden="true" /> Homework and assignments</h2>
-        {open.length ? <ul className="hw-list">{open.slice(0, 5).map((w) => <WorkLine key={w.id} w={w} />)}</ul> : <p>Nothing to hand in.</p>}
+        <Suspense fallback={null}><SetForMe none={open.length ? undefined : 'Nothing to hand in.'} /></Suspense>
+        {open.length > 0 && <ul className="hw-list">{open.slice(0, 5).map((w) => <WorkLine key={w.id} w={w} />)}</ul>}
         {recent.length > 0 && <><h3>Recent</h3><ul className="hw-list">{recent.map((w) => <WorkLine key={w.id} w={w} />)}</ul></>}
         <p><Link to="/dashboard/homework">See all homework</Link> · <Link to="/dashboard/classwork">See all assignments</Link></p>
       </div>
@@ -165,7 +169,8 @@ export function MyWork({ kind }: { kind: Kind }) {
         <>
           <section className="panel">
             <h2>To hand in</h2>
-            {open.length ? <ul className="hw-list">{open.map((w) => <WorkLine key={w.id} w={w} />)}</ul> : <p>Nothing to hand in.</p>}
+            {kind === 'homework' && <Suspense fallback={null}><SetForMe none={open.length ? undefined : 'Nothing to hand in.'} /></Suspense>}
+            {open.length ? <ul className="hw-list">{open.map((w) => <WorkLine key={w.id} w={w} />)}</ul> : kind !== 'homework' && <p>Nothing to hand in.</p>}
           </section>
           {past.length > 0 && (
             <section className="panel">

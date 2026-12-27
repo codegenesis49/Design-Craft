@@ -6,7 +6,7 @@
 .tw .panel > :is(h2, h3, p, ul, ol), .tw .panel header > :is(h2, p) { margin: 0; }
 .tw :is(ul, ol)[class^='tw-'] { list-style: none; margin: 0; padding: 0; }
 .tw small { color: var(--ink-soft); }
-.tw-tabs { flex: none; }
+.tw-tabs { flex: none; display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--border); }
 .platform .tw-tabs a { flex: none; padding: 10px 14px; border-bottom: 3px solid transparent; color: var(--ink-soft); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .platform .tw-tabs a:hover { color: var(--primary); }
 .platform .tw-tabs a.active { color: var(--primary); border-bottom-color: var(--primary); }
@@ -121,11 +121,11 @@
 .as-more[open] > summary { margin-bottom: 10px; }
 .as-delivery fieldset { flex: 1 1 260px; display: grid; gap: 4px; }
 .as-wide { flex: 1 1 100%; margin: 0; }
-.as-unit { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.as-unit { display: flex; align-items: center; gap: 8px; font-weight: 400; white-space: nowrap; }
 .as-classes { display: grid; gap: 0; }
 .as-classes > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
 .as-classes > div > .ls-tick { flex: 1 1 160px; }
-.hw .as-classes > div > label:not(.ls-tick) { flex: 0 1 auto; display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
+.hw .as-classes > div > label:not(.ls-tick) { flex: 0 1 auto; white-space: nowrap; display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; }
 .as-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; }
 .as-steps li { flex: 1; min-width: 104px; }
 .hw .as-steps button:not(.x) { width: 100%; justify-content: flex-start; gap: 9px; padding: 8px 6px; border: 0; border-top: 3px solid var(--border); border-radius: 0; background: none; color: var(--ink-soft); }
@@ -141,6 +141,8 @@
 .as-outcomes { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .as-launch { display: flex; align-items: center; gap: 14px; padding: 9px 15px; border: 1px solid var(--border); border-radius: 12px; }
 .as-launch > span { flex: 1; }
+.hw .as-outcomes .as-launch button { flex: none; width: auto; height: auto; justify-content: center; gap: 8px; padding: 8px 14px; }
+.as-outcomes .as-launch button svg { color: inherit; }
 .as-student { display: grid; gap: 26px; margin: 0; padding-left: 22px; }
 .as-student > li::marker { font-weight: 700; }
 .as-marks :is(td, thead th) { white-space: nowrap; }
@@ -161,6 +163,15 @@
 @media print {
   body:has(.as-results, .rp-page) :is(.dash-header, .dash-sidebar, aside.sidebar, .no-print, .tw-tabs, .dash-side) { display: none !important; }
   .as-results .hw-scroll { overflow: visible; }
+  /* The page fills the paper: without this it stays in the strip the side menu had, one screen tall. */
+  .platform .dash-layout:has(.as-results, .rp-page) { display: block; height: auto; min-height: 0; }
+  .platform .dash-layout:has(.as-results, .rp-page) > main { height: auto; overflow: visible; }
+  .platform .dash-layout:has(.as-results, .rp-page) .dash-content { max-width: none; padding: 0; }
+  .rp-page .hw-scroll { overflow: visible; }
+  .rp-page :is(.action, .hw-btn, .hw-link) { display: none !important; }
+  .rp-page :is(th, td) { font-size: 12px; padding: 6px 5px !important; overflow-wrap: normal; word-break: normal; min-width: 0 !important; }
+  :is(.as-results, .rp-page) :is(tr, .tw-rows li) { break-inside: avoid; }
+  :is(.as-results, .rp-page) h2 { break-after: avoid; }
 }
 
 /* The dashboard: today first, then what is waiting. */
@@ -195,6 +206,7 @@
 .tt { overflow: visible; }
 .tt-day { white-space: nowrap; }
 .tt .st-pop { min-width: 230px; }
+.platform .hw .ml-grid .st-item { min-height: 40px; padding-block: 6px; }
 @media (max-width: 1150px) { .tw-day { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .tw-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -261,6 +273,20 @@
 .rp-out { justify-content: flex-end; margin: 0; }
 .rp-sub th { padding-left: 28px !important; font-weight: 400; }
 .rp-only { display: none; }
+@media (max-width: 560px) {
+  .hw .tw-day .ml-seg { display: flex; }
+  .hw .tw-day .ml-seg button:not(.x) { flex: 1 1 auto; padding-inline: 3px; white-space: nowrap; }
+  /* Each lesson as a small card, so its button is on the screen. */
+  .hw .tw-day .hw-scroll table.as-table { display: block; min-width: 0; }
+  .tw-day .as-table thead { display: none; }
+  .tw-day .as-table tbody { display: block; }
+  .tw-day .as-table tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .tw-day .as-table tbody tr > :nth-child(n) { border: 0; padding-block: 3px; }
+  .tw-day .as-table tbody tr > :nth-child(3) { grid-row: 2; grid-column: 1 / -1; }
+  .tw-day .as-table tbody tr > :nth-child(5) { grid-row: 3; grid-column: 1 / -1; }
+  .bk-row { grid-template-columns: minmax(0, 1fr); }
+  .bk-row > .bk-tools { grid-column: 1; grid-row: auto; padding-left: 30px; }
+}
 @media (max-width: 860px) { .cl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cl-two { grid-template-columns: 1fr; } }
 @media print { .rp-only { display: block; } }
 

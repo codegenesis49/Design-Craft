@@ -1,6 +1,6 @@
 // The teacher's screen while a lesson or Do Now is running, and its results
 // afterwards: #/teacher/lessons/live/ID.
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, EyeOff, Eye, MonitorUp, Pause, Play, Power, Users, X } from 'lucide-react';
 import { lazyPart } from '../shared/updates';
@@ -26,6 +26,7 @@ export default function LiveLesson() {
   const offset = useOffset(data?.server_time);
   const { busy, note, setNote, run } = useAction();
   const [params] = useSearchParams();
+  const marking = params.has('item'); // opened from the Marking page
   const [open, setOpen] = useState<string | undefined>(params.get('item') ?? undefined); // the question under review
   const [pupil, setPupil] = useState<string>();
   const [tab, setTab] = useState<'questions' | 'pupils'>('questions');
@@ -43,7 +44,11 @@ export default function LiveLesson() {
   const ended = data?.session.status === 'ended';
   const current = data?.blocks.find((b) => b.id === data.session.current);
   const block = ended ? data?.blocks.find((b) => b.id === looking) ?? data?.blocks.find((b) => mainItems(data.items, b.id).length) ?? current : current;
-  useEffect(() => { setOpen(undefined); setPupil(undefined); }, [block?.id]);
+  const shownBlock = useRef<string>();
+  useEffect(() => { // the first activity to load keeps the question a marking link asked for
+    if (shownBlock.current && shownBlock.current !== block?.id) { setOpen(undefined); setPupil(undefined); }
+    shownBlock.current = block?.id;
+  }, [block?.id]);
 
   // The slides are fetched once: they do not change while the lesson runs.
   const [slides, setSlides] = useState<SlideSet>();
@@ -75,7 +80,7 @@ export default function LiveLesson() {
   return (
     <Screen title={session.title} className="ls-live">
       <header className="ls-bar">
-        <Link className="icon-btn" to="/teacher/lessons" aria-label="Back to My lessons"><ArrowLeft size={18} /></Link>
+        <Link className="icon-btn" to={marking ? '/teacher/assessments/marking' : '/teacher/lessons'} aria-label={marking ? 'Back to Marking' : 'Back to My lessons'}><ArrowLeft size={18} /></Link>
         <div className="ls-title"><strong>{session.title}</strong><small>{[session.class ?? 'No class', session.mode === 'set' && session.work_until ? `Finish by ${new Date(session.work_until).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}` : ended ? 'Finished' : `${people.length} joined`].join(' · ')}</small></div>
         {!ended && <button type="button" className="ls-codebtn" onClick={() => setDialog('join')} aria-label={`Join code ${session.code}. Show joining instructions`}><small>Code</small> <b>{spaced(session.code)}</b></button>}
         <span className="ls-space" />

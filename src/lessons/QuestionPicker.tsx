@@ -8,11 +8,12 @@ import { BankBrowser, facts, taskOf } from './BankBrowser';
 import type { Task } from './model';
 import { OwnQuestion } from './OwnQuestion';
 import { assemble, minutesOf, NO_FILTERS, placesFrom, readQuestions, unitOf, UPLOAD_SAMPLE, type Filters, type Recipe } from './questions';
+import { Retrieval } from './Retrieval';
 import { Preview, unitName } from './Tasks';
 import { Dialog, Note } from './ui';
 
-export type Way = 'lab' | 'mine' | 'new' | 'upload' | 'auto';
-const WAYS: [Way, string][] = [['lab', 'ITCraft Lab questions'], ['mine', 'My Question Bank'], ['new', 'Create a new question'], ['upload', 'Upload questions'], ['auto', 'Build it for me']];
+export type Way = 'lab' | 'mine' | 'past' | 'new' | 'upload' | 'auto';
+const WAYS: [Way, string][] = [['lab', 'ITCraft Lab questions'], ['mine', 'My Question Bank'], ['past', 'Earlier learning'], ['new', 'Create a new question'], ['upload', 'Upload questions'], ['auto', 'Build it for me']];
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : one + 's'}`;
 export { facts, taskOf };
 
@@ -51,6 +52,7 @@ export function QuestionPicker({ bank, unit, spec, specs, topics, subtopics, use
       <Note note={note ?? (mine.error && way === 'mine' ? { text: mine.error, bad: true } : undefined)} />
       {!bank ? <p role="status">Loading the question bank…</p>
         : way === 'new' ? <NewQuestion unit={near} spec={spec} onDone={(b) => { void mine.load(); add([b]); }} onCancel={() => setWay('lab')} />
+        : way === 'past' ? <Retrieval used={used} onAdd={add} />
         : way === 'upload' ? <UploadQuestions bank={bank} unit={near} spec={spec} onDone={(l) => { void mine.load(); add(l); }} />
         : (
           <>

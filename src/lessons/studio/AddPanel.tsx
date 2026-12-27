@@ -76,7 +76,7 @@ function FromLesson({ about, onAdd }: { about: Subject; onAdd: (a: Adding) => vo
   const rows = useMemo(() => (data ?? []).filter((l) => l.kind === 'lesson' && l.blocks > 0 && l.id !== about.id).sort((a, b) => near(b, about) - near(a, about) || Number(b.library) - Number(a.library)), [data, about]);
   if (full) return (
     <><p><button type="button" className="hw-quiet" onClick={() => { setFull(undefined); setOn([]); }}>Choose another lesson</button></p><h3>{full.title}</h3>
-      <ul className="ap-picks">{full.list.map((b) => <li key={b.id}><label className="ls-tick"><input type="checkbox" checked={on.includes(b.id)} onChange={() => setOn(on.includes(b.id) ? on.filter((x) => x !== b.id) : [...on, b.id])} /> <span>{b.title}<small>{[mins(b.minutes), b.tasks.length > 0 && `${b.tasks.length} questions`].filter(Boolean).join(' · ')}</small></span></label></li>)}</ul>
+      <ul className="ap-picks">{full.list.map((b) => <li key={b.id}><label className="ls-tick"><input type="checkbox" checked={on.includes(b.id)} onChange={() => setOn(on.includes(b.id) ? on.filter((x) => x !== b.id) : [...on, b.id])} /> <span>{b.title}<small>{[mins(b.minutes), b.tasks.length > 0 && `${b.tasks.length} ${b.tasks.length === 1 ? 'question' : 'questions'}`].filter(Boolean).join(' · ')}</small></span></label></li>)}</ul>
       <p className="ap-end"><button type="button" className="action primary" disabled={!on.length} onClick={() => onAdd({ blocks: full.list.filter((b) => on.includes(b.id)).map(cloneBlock), briefs: full.bank })}>Add {on.length || ''} to the lesson</button></p></>
   );
   return (
@@ -120,7 +120,7 @@ export function FileStep({ onAdd, verb = 'Choose a file' }: { onAdd: (a: Adding)
 function GameStep({ onAdd }: { onAdd: (a: Adding) => void }) {
   const { client } = useLearning();
   const { data, error } = useLessons<SavedGame[]>(client, 'games');
-  return <><Note note={error ? { text: error, bad: true } : undefined} />{!data ? !error && <p role="status">Loading…</p> : data.length ? <><p>You open it for the class when the lesson gets there.</p><ul className="ls-pick">{data.map((g) => <li key={g.id}><button type="button" onClick={() => onAdd({ blocks: [gameBlock(g)] })}><span>{g.title}</span><small>{g.questions.length} questions</small></button></li>)}</ul></> : <p>You have no saved games yet.</p>}
+  return <><Note note={error ? { text: error, bad: true } : undefined} />{!data ? !error && <p role="status">Loading…</p> : data.length ? <><p>You open it for the class when the lesson gets there.</p><ul className="ls-pick">{data.map((g) => <li key={g.id}><button type="button" onClick={() => onAdd({ blocks: [gameBlock(g)] })}><span>{g.title}</span><small>{g.questions.length} {g.questions.length === 1 ? 'question' : 'questions'}</small></button></li>)}</ul></> : <p>You have no saved games yet.</p>}
     <p><a className="hw-btn" href="#/teacher/games/new" target="_blank" rel="noopener"><Plus size={16} /> Make a new game in another tab</a></p></>;
 }
 

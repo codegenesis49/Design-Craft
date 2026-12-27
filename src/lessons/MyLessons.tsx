@@ -162,7 +162,7 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
                         : l.kind === 'template' ? <button type="button" className="hw-btn primary" disabled={!!busy} onClick={() => void copy(l, 'lesson', l.title)}>Use template</button>
                         : <>{l.blocks > 0 && <StartButton lesson={l.id} label="Present" />}{mine ? <Link className="hw-btn" to={to}><Pencil size={15} /> Edit</Link> : <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void copy(l, 'lesson', l.title)}><Copy size={15} /> Copy and edit</button>}</>}
                       <span className="ml-gap" />
-                      <Menu name={`More for ${l.title}`} className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => gone ? <>
+                      <Menu name={`More for ${l.title}`} className="icon-btn" side="right" float label={<MoreHorizontal size={19} />}>{(close) => gone ? <>
                         {item(Eye, 'Preview as a pupil', () => setPop({ kind: 'look', l }), close)}
                         {item(Trash2, 'Delete for good', () => { if (confirm(`Delete “${l.title}” for good? Results from lessons already taught are kept.`)) void act('delete', l, {}, 'Lesson deleted.'); }, close)}</> : <>
                         {mine && item(Pencil, 'Edit', () => navigate(to), close)}{item(Eye, 'Preview as a pupil', () => setPop({ kind: 'look', l }), close)}

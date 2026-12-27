@@ -198,12 +198,22 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
     api.current?.look({ a, ...(a ? { u: 1 } : { u: undefined }) });
   }
   // A new slide goes after the one being looked at.
-  const isBare = (c?: Canvas) => !!c && !c.bg.img && c.o.every((o) => o.k === 'shape' && (o.role === 'title' || (!!o.hint && !lengthOf(o.p ?? []))));
+  const isEmpty = (o: Obj) => o.k === 'shape' && !!o.hint && !lengthOf(o.p ?? []);
+  /** Nothing of the teacher's is on it: a title, places to fill in, and the numbers beside them. */
+  const isBare = (c?: Canvas) => !!c && !c.bg.img && c.o.every((o) => isEmpty(o) || (o.k === 'shape' && (o.role === 'title' || (c.o.some(isEmpty) && !(o.p ?? []).some((p) => p.r.some((r) => /\p{L}{2}/u.test(r.t)))))));
   const writeOut = (b: Block): Block => ({ ...b, content: { ...b.content, canvas: writeQuestions(b, b.tasks.map((t) => describe(t, briefs, bank).title)) } });
   /** A new activity's slide shows its questions, unless the teacher has put something on it. */
   const tasksDone = () => { if (block?.tasks.length && isBare(canvas)) put(writeOut(block)); setOpen(''); };
   const added = (a: Adding) => {
     if (a.briefs) setBriefs((x) => ({ ...x, ...a.briefs }));
+    // Questions for a Do Now go into the empty Do Now already in the plan.
+    const [one] = a.blocks, hole = a.blocks.length === 1 && one.tasks.length ? list.find((b) => b.type === one.type && !b.tasks.length) : undefined;
+    if (hole) {
+      const full = { ...hole, tasks: one.tasks };
+      setList((l) => l.map((b) => (b.id !== hole.id ? b : isBare(hole.content.canvas) ? { ...full, content: { ...full.content, canvas: writeQuestions(full, full.tasks.map((t) => describe(t, { ...briefs, ...a.briefs }, bank).title)) } } : full)));
+      setOpen('');
+      return setNote(`Added ${one.tasks.length === 1 ? 'a question' : `${one.tasks.length} questions`} to “${hole.title}”.`);
+    }
     // Questions that come with it are written on its slide straight away.
     insert(a.blocks.map((b) => (b.tasks.length && isBare(b.content.canvas) ? { ...b, content: { ...b.content, canvas: writeQuestions(b, b.tasks.map((t) => describe(t, { ...briefs, ...a.briefs }, bank).title)) } } : b)), list.length ? index : -1);
     setTab('activity');
@@ -318,7 +328,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
       {(open === 'layout' || open === 'relayout') && <LayoutPicker design={design} title={open === 'layout' ? 'Add a slide' : 'Use a layout'} note={open === 'relayout' ? 'Your words move into the new layout. Undo brings the old one back.' : undefined} onPick={fromLayout} onClose={() => setOpen('')} />}
       {open === 'activity' && <AddPanel about={{ id: loaded.id, unit: meta.unit, specs: meta.specs, details: meta.details }} onClose={() => setOpen('')} onLayout={() => setOpen('layout')} onImport={() => setOpen('import')} onAdd={added} />}
       {open === 'convert' && block && <Convert block={block} design={design} start={adding} onClose={() => setOpen('')} onDone={(a, r) => { put(become(block, a, r)); setTab('activity'); setOpen(''); setNote(`This slide now has an activity: ${a.name}. Your slide has not changed.`); }} />}
-      {open === 'tasks' && block && <TasksDialog block={block} briefs={briefs} onBriefs={(b) => setBriefs((x) => ({ ...x, ...b }))} onChange={(tasks) => put({ ...block, tasks })} unit={meta.unit} spec={meta.specs[0]} onClose={tasksDone}
+      {open === 'tasks' && block && <TasksDialog block={block} briefs={briefs} onBriefs={(b) => setBriefs((x) => ({ ...x, ...b }))} onChange={(tasks) => put({ ...block, tasks })} unit={meta.unit} spec={meta.specs[0]} covers={{ specs: meta.specs, topics: meta.details?.topics, subtopics: meta.details?.subtopics }} onClose={tasksDone}
         onWrite={canvas ? () => { if (canvas.o.filter((o) => o.k !== 'shape' || lengthOf(o.p ?? [])).length < 3 || confirm('Replace what is on this slide with the questions?')) { put(writeOut(block)); setOpen(''); } } : undefined} />}
       {open === 'theme' && <ThemeDialog design={design} imported={imported} onApply={onTheme} onClose={() => setOpen('')} />}
       {open === 'import' && <ImportDialog verb="Add to the lesson" onClose={() => setOpen('')} onDone={(blocks, name) => { insert(blocks, list.length ? index : -1); if (meta.title === 'Untitled lesson') setMeta({ title: name.slice(0, 120) }); setOpen(''); }} />}

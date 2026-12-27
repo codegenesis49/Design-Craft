@@ -7,6 +7,7 @@ import { message, upload } from '../api';
 import type { Design } from '../canvas/doc';
 import { mins, move, type Block, type Task } from '../model';
 import { Lines } from '../BlockEditor';
+import type { Where } from '../questions';
 import { TaskList, type Briefs } from '../Tasks';
 import { ACTIVITIES, isLinked, isWork, linkWork, newWork, plain } from './activities';
 import { Num } from './bits';
@@ -24,7 +25,7 @@ async function wordsIn(file: File): Promise<string> {
   return [...doc.getElementsByTagName('w:p')].map((p) => [...p.getElementsByTagName('*')].map((n) => (n.nodeName === 'w:t' ? n.textContent : n.nodeName === 'w:tab' ? '\t' : n.nodeName === 'w:br' ? '\n' : '')).join('')).join('\n');
 }
 
-export function WorkbookTab({ list, briefs, onBriefs, onList, design, unit, spec, onShow }: { list: Block[]; briefs: Briefs; onBriefs: (b: Briefs) => void; onList: (go: (l: Block[]) => Block[], tag?: string) => void; design: Design; unit?: string | null; spec?: string; onShow: (id: string) => void }) {
+export function WorkbookTab({ list, briefs, onBriefs, onList, design, unit, spec, covers, onShow }: { covers?: Where; list: Block[]; briefs: Briefs; onBriefs: (b: Briefs) => void; onList: (go: (l: Block[]) => Block[], tag?: string) => void; design: Design; unit?: string | null; spec?: string; onShow: (id: string) => void }) {
   const { client, user } = useLearning();
   const [note, setNote] = useState('');
   const [found, setFound] = useState<Block>();
@@ -65,7 +66,7 @@ export function WorkbookTab({ list, briefs, onBriefs, onList, design, unit, spec
           <div className="hw-row"><label className="grow">Part {i + 1}<input value={b.title} maxLength={160} onChange={(e) => put(b.id, { title: e.target.value }, 'title' + b.id)} /></label><Num label="Minutes" value={b.minutes} min={0} max={300} onChange={(minutes) => put(b.id, { minutes })} />
             <label className="grow"><span><Link2 size={14} /> Released on</span><select value={isLinked(b) ? b.id : ''} onChange={(e) => onList((l) => linkWork(l, b.id, e.target.value))}><option value="">Its own page, number {n(b)}</option>{list.filter((s) => (s.type === 'slide' && s.content.canvas) || (s.id === b.id && isLinked(b))).map((s) => <option key={s.id} value={s.id}>Slide {n(s)}: {s.title}</option>)}</select></label></div>
           <label>Instructions<textarea className="short" value={b.instructions} maxLength={2000} onChange={(e) => put(b.id, { instructions: e.target.value }, 'ins' + b.id)} /></label>
-          <TaskList tasks={b.tasks} briefs={briefs} onBriefs={onBriefs} onChange={(tasks) => put(b.id, { tasks })} unit={unit} spec={spec} help />
+          <TaskList tasks={b.tasks} briefs={briefs} onBriefs={onBriefs} onChange={(tasks) => put(b.id, { tasks })} unit={unit} spec={spec} covers={covers} help />
           <details><summary>Success criteria, support and files</summary><div className="ls-fields"><Lines label="Success criteria, one per line" value={b.content.criteria ?? []} onChange={(criteria) => put(b.id, { content: { ...b.content, criteria: criteria.length ? criteria : undefined } }, 'crit' + b.id)} />
             <label className="ls-tick"><input type="checkbox" checked={b.settings.support === 'full'} onChange={(e) => put(b.id, { settings: { ...b.settings, support: e.target.checked ? 'full' : 'none' } })} /> Word banks and sentence starters</label>
             <p className="hw-chips"><label className="hw-btn ls-upload"><Paperclip size={15} /> Attach a file for pupils<input type="file" onChange={(e) => { void attach(b, e.target.files?.[0]); e.target.value = ''; }} /></label>{b.content.links?.map((x, k) => <span key={k} className="hw-tag">{x.title} <button type="button" className="hw-quiet" onClick={() => put(b.id, { content: { ...b.content, links: b.content.links!.filter((_, m) => m !== k) } })}>Remove</button></span>)}</p></div></details>

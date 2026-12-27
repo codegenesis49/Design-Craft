@@ -15,6 +15,7 @@ import { craftName, craftPicks, CRAFTS } from './crafts';
 import { move, OWN_TYPES, type Draft, type OwnQuestion as Own, type Task } from './model';
 import { OwnQuestion } from './OwnQuestion';
 import { TaskView } from './TaskView';
+import type { Where } from './questions';
 import { Dialog } from './ui';
 
 /** The question bank's list, fetched once and shared by every picker. */
@@ -56,13 +57,15 @@ const pickHelp = (t: Task) => ({ example: t.example, help: t.help, stretch: t.st
 export type AddKind = 'bank' | 'own' | 'sql' | 'activity' | 'craft' | 'design' | 'file';
 const ADD: [AddKind, string][] = [['bank', 'Add questions'], ['design', 'DesignCraft task'], ['own', 'Write one here'], ['sql', 'SQL'], ['activity', 'Python, logic and systems labs'], ['craft', 'Open a Craft'], ['file', 'File upload']];
 
-export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help = false, only }: {
+export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, covers, help = false, only }: {
   tasks: Task[];
   briefs: Briefs;
   onChange: (t: Task[]) => void;
   onBriefs: (b: Briefs) => void;
   unit?: string | null;
   spec?: string;
+  /** Everything the lesson covers, so the bank opens there. */
+  covers?: Where;
   /** Workbooks can add worked examples, hints and extension tasks. */
   help?: boolean;
   only?: AddKind[];
@@ -128,7 +131,7 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
       </div>
       {(problem || error) && <p className="hw-alert" role="alert">{problem || error}</p>}
       {mine && bank && <EditMyQuestion brief={mine.q} bank={bank} onClose={() => setMine(undefined)} onSaved={(b) => { put(mine.at, taskOf(b), b); setMine(undefined); }} />}
-      {adding === 'bank' && <QuestionPicker bank={bank} unit={unit} spec={spec} used={tasks.flatMap((t) => (t.kind === 'bank' || t.kind === 'mine' ? [t.question] : []))} onClose={() => setAdding('')} onAdd={(list, found) => { onBriefs(Object.fromEntries(found.map((b) => [b.id, b]))); add(list); setAdding(''); }} />}
+      {adding === 'bank' && <QuestionPicker bank={bank} unit={unit} spec={spec} specs={covers?.specs?.length ? covers.specs : undefined} topics={covers?.topics} subtopics={covers?.subtopics} used={tasks.flatMap((t) => (t.kind === 'bank' || t.kind === 'mine' ? [t.question] : []))} onClose={() => setAdding('')} onAdd={(list, found) => { onBriefs(Object.fromEntries(found.map((b) => [b.id, b]))); add(list); setAdding(''); }} />}
       {adding === 'design' && <DesignTaskForm onClose={() => setAdding('')} onSave={(t) => { add([t]); setAdding(''); }} />}
       {drawing && <DesignTaskForm task={drawing} onClose={() => setEditing(undefined)} onSave={(t) => { onChange(tasks.map((x, i) => (i === editing ? t : x))); setEditing(undefined); }} />}
       {adding === 'own' && <OwnQuestion onClose={() => setAdding('')} onSave={(q) => { add([{ kind: 'own', q }]); setAdding(''); }} />}
