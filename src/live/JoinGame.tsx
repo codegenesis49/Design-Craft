@@ -7,7 +7,7 @@ import { AnswerTiles } from './Tiles';
 import { Arena, Podest } from './Arena';
 import { Character, PlayerName, preloadCharacters } from './Character';
 import { Picker } from './Picker';
-import { HEROES, OWN_COLOURS, asHero, cleanLook, defaultLook, pinFrom, type Look } from './look';
+import { AVATARS, asAvatar, cleanLook, defaultLook, pinFrom, type Look } from './look';
 import { CountUp } from './Stage';
 import Gift, { preloadGifts } from './Gift';
 import { giftFor, giftTitle, heatOf, type GiftKind } from './gifts';
@@ -175,9 +175,9 @@ function JoinForm({
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  // The pupil's own character in front, with two heroes who are not it.
+  // The pupil's own character in front, with two others.
   const mine = usualLook(nickname.trim());
-  const side = (step: number) => ({ ...asHero(mine, (mine.c + step) % HEROES.length), h: OWN_COLOURS, m: step % 2 ? 0 : 7 });
+  const side = (step: number) => ({ ...asAvatar(mine, (mine.c + step) % AVATARS.length), m: step % 2 ? 0 : 7 });
   const [sizes] = useState(() => (window.innerWidth < 720 ? [150, 96] : window.innerWidth < 1100 ? [230, 140] : [Math.min(340, window.innerWidth * 0.21), Math.min(220, window.innerWidth * 0.13)]));
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -209,7 +209,7 @@ function JoinForm({
   return (
     <div className="join-hall">
       <div className="join-cast" aria-hidden="true">
-        {[side(1), mine, side(8)].map((look, i) => (
+        {[side(1), mine, side(10)].map((look, i) => (
           <Podest key={i} className={i === 1 ? 'main' : 'side'}>
             <Character look={look} size={i === 1 ? sizes[0] : sizes[1]} enter />
           </Podest>
@@ -409,7 +409,7 @@ function Play({
           <h1>You&apos;re in!</h1>
           <p>
             You joined <strong>{data.title}</strong> as{' '}
-            <strong>{data.nickname}</strong>. Choose your hero.
+            <strong>{data.nickname}</strong>. Choose your character.
           </p>
         </div>
         <Picker look={look} nickname={data.nickname} onChange={choose} />

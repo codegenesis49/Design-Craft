@@ -129,33 +129,31 @@ try {
     await p.getByText("You're in!").waitFor();
   }
   // BlueFalcon builds a character; the teacher's screen receives it.
-  // RedPanda picks a hero, which the server stores as the same five numbers.
-  for (const pick of ['Shinoku']) await btn(s2, pick).click();
+  // RedPanda picks an avatar, which the server stores as five numbers.
+  await btn(s2, 'Skate penguin').click();
   await s2.waitForTimeout(900);
-  await shot(s2, '01d-pupil-hero');
+  await shot(s2, '01d-pupil-avatar');
   await btn(s2, 'Power').click();
   await btn(s2, 'Ice').click();
-  await btn(s1, 'Creatures').click();
-  await btn(s1, 'Penguin').click();
-  for (const [tab, pick] of [['Colour', 'Teal'], ['Hat', 'Wizard hat'], ['Name', 'Bubbly'], ['Move', 'Backflip']]) {
+  for (const [tab, pick] of [['Character', 'Emerald wings'], ['Power', 'Lightning'], ['Name', 'Bubbly'], ['Move', 'Backflip']]) {
     await btn(s1, tab).click();
     await btn(s1, pick).click();
-    if (tab === 'Hat') {
+    if (tab === 'Power') {
       await s1.waitForTimeout(900);
-      await shot(s1, '01b-pupil-hats');
+      await shot(s1, '01b-pupil-power');
     }
   }
-  await btn(s1, 'Creatures').click();
-  const chosen = { c: 4, h: 4, a: 5, f: 1, m: 4 };
+  await btn(s1, 'Character').click();
+  const chosen = { c: 16 + 33, h: 10, a: 2, f: 1, m: 2 };
   await s1.waitForTimeout(1500);
   await shot(s1, '01c-pupil-character');
   const stored = async () => (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'BlueFalcon').look;
   assert.deepEqual(await stored(), chosen);
   await s1.reload();
-  await btn(s1, 'Creatures').click();
-  assert.equal(await btn(s1, 'Penguin').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
+  await btn(s1, 'Character').click();
+  assert.equal(await btn(s1, 'Emerald wings').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
   const panda = (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'RedPanda').look;
-  assert.equal(panda.c, 16 + 3, 'the teacher gets the hero');
+  assert.equal(panda.c, 16 + 29, 'the teacher gets the avatar');
   assert.equal(panda.a, 3);
   const bots = [];
   const names = ['PixelFox', 'ByteBear', 'NeonNewt', 'CodeCat', 'TurboToad'];

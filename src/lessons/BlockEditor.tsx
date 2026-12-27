@@ -7,6 +7,7 @@ import { message, upload, type BlockType } from './api';
 import { ART, ART_NAMES } from './art';
 import { DEFAULT_STAGES, duration, type Block, type Content } from './model';
 import { uploadPicture } from './OwnQuestion';
+import { SetupEditor } from './design/Editors';
 import { SettingsForm } from './SettingsForm';
 import { TaskList, type Briefs } from './Tasks';
 import { Picture } from './ui';
@@ -14,7 +15,7 @@ import { Picture } from './ui';
 type Field = 'text' | 'items' | 'question' | 'stages' | 'steps' | 'criteria' | 'image' | 'art' | 'table' | 'code' | 'links';
 const MAIN: Record<string, Field[]> = {
   title: ['text'], objectives: ['items'], criteria: ['criteria'], slide: ['text', 'image'], modelling: ['steps'], whiteboard: ['question'],
-  think_pair_share: ['question', 'stages'], discussion: ['question', 'items'], turn_talk: ['question'], peer_assessment: ['text', 'criteria'], homework: ['text'],
+  think_pair_share: ['question', 'stages'], discussion: ['question', 'items'], turn_talk: ['question'], peer_assessment: ['text', 'criteria'], homework: ['text'], keywords: ['table'], starter_review: [], model_review: [], plenary: ['items'],
 };
 const ALL: [Field, string][] = [['text', 'Text'], ['question', 'Question'], ['items', 'Bullet points'], ['criteria', 'Success criteria'], ['steps', 'Worked steps'], ['image', 'Picture'], ['art', 'Diagram'], ['table', 'Table'], ['code', 'Code'], ['links', 'Links and files']];
 const ITEMS: Record<string, string> = { objectives: 'Objectives, one per line', discussion: 'Talking points, one per line' };
@@ -41,6 +42,9 @@ export function BlockEditor({ block: b, type, briefs, onChange, onBriefs, unit, 
       <label>Instructions for pupils<textarea className="short" value={b.instructions} maxLength={2000} placeholder={type?.hint} onChange={(e) => set({ instructions: e.target.value })} /></label>
       {b.content.slide && <Picture className="ls-slide" src={'lesson:' + b.content.slide.path} alt={`Slide ${b.content.slide.index + 1}`} width={b.content.slide.width} height={b.content.slide.height} />}
       {fields.filter((f) => !(b.content.slide && main.includes(f) && !filled(b.content, f))).map((f) => <FieldEditor key={f} field={f} block={b} put={put} set={set} />)}
+      {(b.type === 'modelling' || b.notes.design) && <SetupEditor setup={b.notes.design} onChange={(design) => set({ notes: { ...b.notes, design } })} />}
+      {b.type === 'starter_review' && <p className="ls-soft">In the lesson this shows the questions and answers from the Do Now before it. There is nothing to add.</p>}
+      {b.type === 'model_review' && <p className="ls-soft">In the lesson this shows the class’s work from the activity before it, with a button to release the model answer.</p>}
       {tasks && <section><h3>{type?.response === 'work' ? 'Workbook tasks' : 'Questions and tasks'}</h3>
         <TaskList tasks={b.tasks} briefs={briefs} onChange={(t) => set({ tasks: t })} onBriefs={onBriefs} unit={unit} spec={spec} help={type?.response === 'work'} /></section>}
       <div className="hw-chips ls-addmore" role="group" aria-label="Add more to this activity">

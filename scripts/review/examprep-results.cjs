@@ -45,7 +45,7 @@ const SHOTS = process.env.SHOTS;
   // ---- before there is a class
   const t = await person('teacher');
   await t.goto(BASE + '/teacher/dashboard');
-  await t.getByText('Create a class and share its join code').waitFor();
+  await t.getByText('Make your first class').waitFor();
   ok('a teacher with no class is told what to do');
 
   // ---- a class of pretend pupils with several weeks of practice
@@ -127,12 +127,11 @@ const SHOTS = process.env.SHOTS;
   await shot(p2, '4-pupil-dashboard', 1100);
 
   // ---- the teacher
-  await t.reload();
-  const box = t.locator('section.er');
-  await box.getByRole('link', { name: 'Ada Lovelace' }).waitFor();
-  await fits(t, 'teacher dashboard');
+  await t.goto(BASE + '/teacher/reports/examprep');
+  await t.getByRole('link', { name: 'Ada Lovelace' }).waitFor();
+  await fits(t, 'teacher reports');
   await shot(t, '1-teacher-dashboard', 1500);
-  await t.getByRole('link', { name: 'ExamPrep Results' }).first().click();
+  await t.goto(BASE + '/teacher/exam-prep');
   await t.getByRole('heading', { level: 1, name: 'ExamPrep results' }).waitFor();
   await t.getByRole('button', { name: 'Marks', exact: true }).click();
   const percents = (await t.locator('.er tbody td:nth-child(3)').allInnerTexts()).map((x) => parseInt(x)).filter((x) => !Number.isNaN(x));

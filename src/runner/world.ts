@@ -479,18 +479,21 @@ export function createWorld(canvas: HTMLCanvasElement, looks: { me: Look; rivals
     const air = o.y > 0.05;
     const slide = o.slide;
     if (r.rig.human) {
-      // Heroes have recorded movements. One stride is one turn of `stride`.
-      const mood = o.cheer ? 'cheer' : slide > 0.3 ? 'sit' : moving > 0.15 || air ? 'run' : 'idle';
+      // The avatars run, jump and cheer by themselves. One stride is one turn of `stride`.
+      const mood = o.cheer ? 'cheer' : moving > 0.15 || air ? 'run' : 'idle';
       if (o.cheer && !r.cheering) r.cheering = o.clock;
       if (!o.cheer) r.cheering = 0;
-      const t = mood === 'cheer' ? o.clock - r.cheering! : mood === 'run' ? (air ? 0.25 : (r.stride / (Math.PI * 2)) * 0.667) : o.clock;
+      const t = mood === 'cheer' ? o.clock - r.cheering! : slide > 0.3 ? 0.12 : mood === 'run' ? (air ? 0.12 : (r.stride / (Math.PI * 2)) * 0.667) : o.clock;
       r.rig.pose(t, { mood, enter: false, still: false });
       r.rig.root.position.set(o.x, shadowY, o.z);
-      // A slide is feet first, leaning well back.
-      root.position.set(0, o.y - slide * 0.04, -slide * 0.3);
-      root.rotation.set(o.cheer ? 0 : slide * 1.1 - 0.08 * moving * (1 - slide), 0, -o.bank);
+      // A slide is a skid on one side, low enough for the bars, in the middle of the lane.
+      const low = o.cheer ? 0 : slide;
+      const lie = low * 1.28;
+      const shake = low * Math.sin(o.clock * 34) * 0.025;
+      root.position.set(low * 0.95, o.y + low * 0.42 + shake, 0);
+      root.rotation.set(o.cheer ? 0 : -0.1 * moving * (1 - low), low * 0.25, lie + shake - o.bank * (1 - low));
       pivot.rotation.set(0, Math.PI, 0);
-      shadow.scale.setScalar(Math.max(0.3, 0.7 - o.y * 0.2));
+      shadow.scale.setScalar(Math.max(0.3, 0.7 - o.y * 0.2) * (1 + low * 0.5));
       return;
     }
     r.rig.root.position.set(o.x, shadowY, o.z);

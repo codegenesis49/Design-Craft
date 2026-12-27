@@ -1,7 +1,7 @@
 // Writing a question: only the boxes this type needs, then a preview of what
 // pupils will see. It becomes the same kind of question as the bank's, so the
 // same marking rules apply.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { draftProblem, draftToQuestion, emptyDraft, OWN_TYPES, type Draft, type OwnQuestion as Own, type OwnType } from './model';
@@ -18,7 +18,7 @@ export async function uploadPicture(client: Parameters<typeof upload>[0], uid: s
   return path;
 }
 
-export function OwnQuestion({ draft: first, onSave, onClose }: { draft?: Draft; onSave: (q: Own) => void; onClose: () => void }) {
+export function OwnQuestion({ draft: first, more, onSave, onClose }: { draft?: Draft; more?: ReactNode; onSave: (q: Own, d: Draft) => void; onClose: () => void }) {
   const { client, user } = useLearning();
   const [d, setDraft] = useState<Draft>(() => first ?? emptyDraft());
   const [preview, setPreview] = useState(false);
@@ -114,10 +114,11 @@ export function OwnQuestion({ draft: first, onSave, onClose }: { draft?: Draft; 
       </div>
       {d.image && <><Picture className="ls-thumb" src={d.image.src} alt={d.image.alt} /><label>Describe the picture for pupils who cannot see it<input value={d.image.alt} onChange={(e) => set({ image: { ...d.image!, alt: e.target.value } })} /></label></>}
       {d.type !== 'written' && <label>Explanation shown after the answer (optional)<textarea value={d.why} maxLength={2000} onChange={(e) => set({ why: e.target.value })} /></label>}
+      {more}
       {tried && problem && <p className="hw-alert" role="alert">{problem}</p>}
       {preview && question && <section className="panel" aria-label="Preview"><p className="ls-soft">Preview. This is what pupils see.</p><TaskView task={{ id: 'preview', kind: 'question', body: { ...question, id: 'own-preview' }, marks: question.marks }} response={answer} onChange={setAnswer} /></section>}
       <p className="hw-chips ls-sticky">
-        <button type="button" className="action primary" onClick={() => { setTried(true); if (question) onSave(question); }}>{first ? 'Save question' : 'Add question'}</button>
+        <button type="button" className="action primary" onClick={() => { setTried(true); if (question) onSave(question, d); }}>{first ? 'Save question' : 'Add question'}</button>
         <button type="button" className="hw-btn" aria-pressed={preview} onClick={() => { setTried(true); setPreview(!preview && !problem); }}>Preview</button>
         <button type="button" className="hw-btn" onClick={onClose}>Cancel</button>
       </p>

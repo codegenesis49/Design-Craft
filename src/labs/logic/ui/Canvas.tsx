@@ -17,6 +17,21 @@ export const uid = (p: string) => `${p}${Date.now().toString(36)}${(counter++).t
 
 type Pending = { node: string; port: string; dir: 'in' | 'out'; x: number; y: number };
 
+/**
+ * A connection point: a small square pin at the end of a lead. It is
+ * deliberately not a circle, so it can never be mistaken for the inversion
+ * bubble on NOT, NAND, NOR and XNOR gates. The larger invisible circle is
+ * the area that can be clicked or touched.
+ */
+function Pin() {
+  return (
+    <>
+      <circle r={12} className="lg-port-hit" />
+      <rect x={-4.5} y={-4.5} width={9} height={9} rx={1.5} className="lg-pin" />
+    </>
+  );
+}
+
 export function Canvas({
   circuit,
   onChange,
@@ -347,12 +362,10 @@ export function Canvas({
               return (
                 <g key={p}>
                   {open && t.kind === 'gate' && <line className="lg-open-stub" x1={pos.x} y1={pos.y} x2={pos.x + pos.dx * 14} y2={pos.y + pos.dy * 14} />}
-                  <circle
+                  <g
                     data-port={key}
-                    cx={pos.x}
-                    cy={pos.y}
-                    r={hoverPort === key ? 9 : 7}
-                    className={`lg-port${on && !hideValues ? ' on' : ''}${open ? ' open' : ''}${pending && pending.dir === 'out' ? ' target' : ''}`}
+                    transform={`translate(${pos.x},${pos.y})`}
+                    className={`lg-port${on && !hideValues ? ' on' : ''}${open ? ' open' : ''}${pending && pending.dir === 'out' ? ' target' : ''}${hoverPort === key ? ' hover' : ''}`}
                     tabIndex={0}
                     role="button"
                     aria-label={`${name} input ${p.toUpperCase()}${open ? ', not connected' : ''}`}
@@ -376,7 +389,9 @@ export function Canvas({
                         else startWire(n, p, 'in');
                       }
                     }}
-                  />
+                  >
+                    <Pin />
+                  </g>
                 </g>
               );
             })}
@@ -384,13 +399,11 @@ export function Canvas({
               const pos = port({ ...n, x: 0, y: 0 }, p, 'out');
               const key = `${n.id}:${p}:out`;
               return (
-                <circle
+                <g
                   key={p}
                   data-port={key}
-                  cx={pos.x}
-                  cy={pos.y}
-                  r={hoverPort === key ? 9 : 7}
-                  className={`lg-port out${outOn && !hideValues ? ' on' : ''}${pending && pending.dir === 'in' ? ' target' : ''}`}
+                  transform={`translate(${pos.x},${pos.y})`}
+                  className={`lg-port out${outOn && !hideValues ? ' on' : ''}${pending && pending.dir === 'in' ? ' target' : ''}${hoverPort === key ? ' hover' : ''}`}
                   tabIndex={0}
                   role="button"
                   aria-label={`${name} output`}
@@ -414,7 +427,9 @@ export function Canvas({
                       else startWire(n, p, 'out');
                     }
                   }}
-                />
+                >
+                  <Pin />
+                </g>
               );
             })}
           </g>

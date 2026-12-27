@@ -1,7 +1,7 @@
 // Teacher: classes, the pupils in them, and the link that lets pupils join.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Copy, Plus, Trash2, Users } from 'lucide-react';
+import { ChartColumn, ClipboardList, Copy, Plus, Trash2, Users } from 'lucide-react';
 import { qualifications, type QualificationId } from '../labs/core/curriculum';
 import { useLearning } from '../learning/session';
 import { classLink, copy, day, homework, message, useHomework, type ClassRow } from './api';
@@ -66,9 +66,10 @@ export default function Classes() {
                   <h2>{c.name}</h2>
                   <small>{qualifications[c.qualification as QualificationId]?.title} · {c.pupils.length} {c.pupils.length === 1 ? 'pupil' : 'pupils'}</small>
                 </div>
-                <Link className="action outline" to={'/teacher/assignments/new?class=' + c.id}>
-                  <ClipboardList size={16} /> Set work
-                </Link>
+                <span className="hw-chips">
+                  <Link className="action outline" to={'/teacher/reports?class=' + c.id}><ChartColumn size={16} /> Report</Link>
+                  <Link className="action primary" to={'/teacher/assessments?new&class=' + c.id}><ClipboardList size={16} /> Set assessment</Link>
+                </span>
               </header>
               <div className="hw-share">
                 <span>Join code <code>{c.code}</code></span>

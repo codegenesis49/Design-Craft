@@ -18,7 +18,7 @@ export function kindOf(b: Block, types: BlockType[]): { Icon: LucideIcon; name: 
 }
 
 export type Move = { duplicate: (i: number) => void; remove: (i: number) => void; hide: (i: number) => void; after: (i: number) => void; keep: (i: number) => void; section: (i: number) => void };
-export function Navigator({ list, types, design, at, onPick, onMove, act, minutes, onLength }: { list: Block[]; types: BlockType[]; design: Design; at?: string; onPick: (id: string) => void; onMove: (from: number, to: number) => void; act: Move; minutes: number; onLength: () => void }) {
+export function Navigator({ list, types, design, at, onPick, onMove, act, minutes, onLength, assess }: { list: Block[]; types: BlockType[]; design: Design; at?: string; onPick: (id: string) => void; onMove: (from: number, to: number) => void; act: Move; minutes: number; onLength: () => void; /** An assessment has no lesson to fill. */ assess?: boolean }) {
   const [from, setFrom] = useState<number>();
   const [over, setOver] = useState<number>();
   const [shut, setShut] = useState<string[]>([]);
@@ -55,7 +55,7 @@ export function Navigator({ list, types, design, at, onPick, onMove, act, minute
         })}
       </ol>
       <p className="sr-only" role="status">{said}</p>
-      <button type="button" className={'st-total' + (spare < 0 ? ' over' : '')} onClick={onLength} title="Change the lesson length"><span><b>{mins(total)}</b> of {minutes} planned</span><i aria-hidden="true"><b style={{ width: `${Math.min(100, (total / minutes) * 100)}%` }} /></i><small>{spare < 0 ? `${mins(-spare)} over` : spare ? `${mins(spare)} left to plan` : 'Exactly right'}</small></button>
+      {assess ? <p className="st-total"><span><b>{mins(total)}</b> in total</span></p> : <button type="button" className={'st-total' + (spare < 0 ? ' over' : '')} onClick={onLength} title="Change the lesson length"><span><b>{mins(total)}</b> of {minutes} planned</span><i aria-hidden="true"><b style={{ width: `${Math.min(100, (total / minutes) * 100)}%` }} /></i><small>{spare < 0 ? `${mins(-spare)} over` : spare ? `${mins(spare)} left to plan` : 'Exactly right'}</small></button>}
     </nav>
   );
 }

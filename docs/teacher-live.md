@@ -70,25 +70,26 @@ CHROME=/usr/bin/google-chrome node scripts/review/project.cjs [--canteen]
 - Pupils' streaks are counted on their own device and the teacher's screen
   works them out from the existing `report` action. Streaks never change the
   points.
-- Pupils build a character in the lobby: 16 characters, 10 colours, 10 hats, 8
-  name fonts and 8 moves (`src/live/look.ts`). A look is five small numbers,
-  so nothing a pupil types or uploads reaches the big screen. The last look is
-  kept on the device. `characters3d.ts` holds the models and moves;
-  `troupe.ts` draws every character on a page with one 3D context.
-- Pupils start as one of 14 heroes, original fighters and superheroes made for
-  this site (`heroes.ts`, files in `public/heroes`, how they were made in
-  `scripts/avatars/README.md`). They pick a hero, a colour for the suit or the
-  hero's own colours, a power, a move and lettering. The server accepts five
-  whole numbers from 0 to 63 and does not know what they mean, so heroes use
-  the character numbers from 16 up (`asHero`, `heroOf`) and a power uses the
-  number of a hat. No migration was needed. Only the heroes on screen are
-  fetched, and a portrait (`hNN.webp`) stands in until each one is ready or
-  where 3D is not available. There are no weapons and nobody is hit.
-- Capes, scarves and long hair swing by themselves (`cloth3d.ts`), and powers
-  burn in the hands and flare up in a move (`powers3d.ts`).
+- Pupils pick one of 35 avatars, artwork supplied by the owner of the site, and give it a move,
+  a power and lettering for the name (`Picker.tsx`, `look.ts`). A look is five
+  small numbers, so nothing a pupil types or uploads reaches the big screen,
+  and it is kept on the device. The server accepts whole numbers from 0 to 63
+  and does not know what they mean: avatars use the character numbers from 16
+  up (`asAvatar`, `avatarOf`) and a power uses the number of a hat. Only ever
+  add to the END of `AVATARS`, `AVATAR_MOVES` and `POWERS`. No migration was
+  needed. The 16 creatures of older games still show, but cannot be picked.
+- Each avatar is the picture itself, given depth, a skeleton and a back
+  (`puppets.ts`, files in `public/avatars`, made with `scripts/avatars`), so it
+  turns, somersaults and runs without being redrawn. Hair, coats and wings swing
+  by themselves, seven avatars have their own light effects, and the powers of
+  `powers3d.ts` burn in the hands. `troupe.ts` draws every character on a page
+  with one 3D context. Only the avatars on screen are fetched. The original
+  picture (`NNp.webp`) stands in until then, and where 3D is not available.
+- `/#/games` leads to the PIN box and to the games pupils play alone. Links and
+  QR codes still go straight to `/#/join-game?pin=`.
 - The join page and the lobbies stand in a 3D hall drawn with CSS only
   (`Arena.tsx`), so it needs no graphics card.
-- Characters act (`pose` in `characters3d.ts` and `heroes.ts`): think, look at the answer under
+- Characters act (`pose` in `characters3d.ts` and `puppets.ts`): think, look at the answer under
   the pointer, worry when five seconds are left, hope, cheer, and be sad for a
   moment before picking themselves up. `run` is there for other games.
 - Streaks light a fire round the character (`flames3d.ts`): orange from 2, blue

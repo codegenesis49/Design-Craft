@@ -181,10 +181,15 @@
 .lg-gate-body.on { fill: color-mix(in srgb, var(--lg-one) 16%, var(--lg-gate-fill)); stroke: var(--lg-one); }
 .lg-gate-line { fill: none; stroke: var(--lg-gate); stroke-width: 2.5; }
 .lg-lead { stroke: var(--lg-gate); stroke-width: 2.5; }
-.lg-port { fill: var(--lx-surface); stroke: var(--lg-zero); stroke-width: 2.5; cursor: crosshair; transition: r 0.1s; }
-.lg-port.on { fill: var(--lg-one); stroke: var(--lg-one); }
-.lg-port.open { stroke-dasharray: 3 2.5; stroke: var(--lx-faint); }
-.lg-port.target { stroke: var(--lx-accent); stroke-width: 3; }
+/* Connection points are small square pins, never circles: a circle on a gate means NOT. */
+.lg-port { cursor: crosshair; outline: none; }
+.lg-port-hit { fill: transparent; stroke: none; }
+.lg-pin { fill: var(--lg-zero); stroke: var(--lx-surface); stroke-width: 1.5; transition: transform 0.1s; }
+.lg-port.on .lg-pin { fill: var(--lg-one); }
+.lg-port.open .lg-pin { fill: var(--lx-surface); stroke: var(--lg-zero); stroke-width: 2; }
+.lg-port.hover .lg-pin, .lg-port:focus-visible .lg-pin { transform: scale(1.45); }
+.lg-port.target .lg-pin { stroke: var(--lx-accent); stroke-width: 2.5; stroke-dasharray: none; }
+.lg-port:focus-visible .lg-port-hit { stroke: var(--lx-accent); stroke-width: 2; fill: none; }
 .lg-open-stub { stroke: var(--lx-faint); stroke-width: 2.5; stroke-dasharray: 4 3; }
 .lg-canvas.reduced .lg-halo, .lx-app[data-reduced='true'] .lg-halo { animation: none; }
 
@@ -553,3 +558,4 @@
 /* The studio fills the window itself; the lab page must not add height under the site bar. */
 .lx-app:has(.lg-studio) { min-height: 0; }
 .lg-hint { display: block; margin-top: 4px; }
+.lg-gate-body, line.lg-lead, .lg-gate-line { vector-effect: non-scaling-stroke; }

@@ -2,7 +2,6 @@
 // or shown to the class. Question types and marking are ExamPrep's; SQL, code
 // and circuits use the labs' own editors.
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ReactFlowProvider } from '@xyflow/react';
 import { CheckCircle2, ExternalLink, RotateCcw, Upload } from 'lucide-react';
 import '@fontsource/lexend/400.css';
 import '@fontsource/lexend/600.css';
@@ -10,8 +9,9 @@ import '../examprep/examprep.css';
 import { lazyPart } from '../shared/updates';
 import { useWorkspace } from '../data/workspace';
 import { useLearning } from '../learning/session';
-import { newRecord, type SavedRecord } from '../types';
-import { SaveWarningContext } from '../components/builderShared';
+import { DesignCanvas } from './design/DesignCanvas';
+import { DesignPicture, ModelAnswer } from './design/DesignPicture';
+import { hasArt } from './design/doc';
 import { Figure } from '../examprep/ui/Art';
 import { Feedback } from '../examprep/ui/Feedback';
 import { ReadAloud, speakable } from '../examprep/ui/Reading';
@@ -26,9 +26,6 @@ import { Marked, openFile, Picture } from './ui';
 
 const LabView = lazyPart(() => import('./LabView'));
 const SqlView = lazyPart(() => import('./SqlView'));
-const MindMap = lazyPart(() => import('../components/MindMapBuilder'));
-const Flowchart = lazyPart(() => import('../components/FlowchartBuilder'));
-const Layout = lazyPart(() => import('../components/LayoutBuilder'));
 
 export type ViewTask = { id: string; kind: ItemKind; body: any; marks: number; extra?: Extra };
 export type TaskProps = {
@@ -57,8 +54,9 @@ export function TaskView(p: TaskProps) {
       {extra.example && <section className="ls-example"><h4>Worked example</h4><p>{extra.example}</p></section>}
       {t.kind === 'question' ? <QuestionTask {...p} /> : (
         <>
-          <Heading number={number} text={t.body.prompt || t.body.title} marks={t.marks} terms={p.terms} />
-          {t.body.prompt && t.body.title && t.body.prompt !== t.body.title && <p className="ls-soft">{t.body.title}</p>}
+          {/* A design task has a scenario to read, so its title is the heading. */}
+          <Heading number={number} text={t.kind === 'design' ? t.body.title || t.body.prompt : t.body.prompt || t.body.title} marks={t.marks} terms={p.terms} />
+          {t.body.prompt && t.body.title && t.body.prompt !== t.body.title && (t.kind === 'design' ? <div className="ls-text">{String(t.body.prompt).split(/\n+/).map((x) => <p key={x}><Marked text={x} terms={p.terms} /></p>)}</div> : <p className="ls-soft">{t.body.title}</p>)}
           <Suspense fallback={<p role="status">Loading the activity…</p>}>
             {t.kind === 'sql' && <SqlView id={t.body.id} response={p.response} onChange={p.onChange ?? none} locked={!!p.locked || !p.onChange} starter={extra.starter as string | undefined} />}
             {t.kind === 'activity' && <LabView body={t.body} response={p.response} onChange={p.onChange ?? none} locked={!!p.locked || !p.onChange} />}
@@ -184,37 +182,30 @@ function FileTask({ response, onChange, locked, folder }: TaskProps) {
   );
 }
 
-function DesignTask({ task: t, response, onChange, locked }: TaskProps) {
-  const tool = t.body.tool as 'mindmap' | 'flowchart' | 'wireframe';
-  const starter = t.extra?.starter as SavedRecord['artifactData'] | undefined;
+function DesignTask({ task: t, response, onChange, locked, shown }: TaskProps) {
+  const starter = (t.body.starter ?? t.extra?.starter) as import('../types').ArtifactData | undefined;
   const [version, setVersion] = useState(0);
-  const record = useMemo<SavedRecord>(
-    () => ({ ...newRecord(tool), supportLevel: 'independent', selectedMindMapType: tool === 'mindmap' ? 'library' : null, artifactData: response?.artefact ?? starter ?? { nodes: [], edges: [] } }),
-    // The editor owns the drawing once it is open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tool, version, t.id],
-  );
-  const last = useRef(JSON.stringify(record.artifactData));
-  const update = useCallback((patch: Partial<SavedRecord>) => {
-    if (!patch.artifactData || !onChange || locked) return;
-    const plain = { nodes: patch.artifactData.nodes.map(({ selected: _s, ...n }: any) => n), edges: patch.artifactData.edges.map(({ selected: _s, ...e }: any) => e) };
-    const text = JSON.stringify(plain);
-    if (text === last.current) return;
-    last.current = text;
-    onChange({ artefact: plain });
-  }, [onChange, locked]);
-  const props = { record, update, onStatus: none };
-  if (!onChange && !response?.artefact?.nodes?.length) return <p>Nothing drawn yet.</p>;
-  return (
-    <div className="ls-design" {...(locked || !onChange ? { inert: '' } : {})}>
-      <SaveWarningContext.Provider value="">
-        <ReactFlowProvider key={version + String(!onChange && last.current.length)}>
-          {tool === 'mindmap' ? <MindMap {...props} /> : tool === 'flowchart' ? <Flowchart {...props} /> : <Layout moduleId="wireframe" {...props} />}
-        </ReactFlowProvider>
-      </SaveWarningContext.Provider>
-      {onChange && !locked && starter && (
-        <button type="button" className="hw-quiet" onClick={() => { if (confirm('Start again from your teacher’s template?')) { last.current = ''; onChange({ artefact: starter }); setVersion(version + 1); } }}><RotateCcw size={14} /> Start again from the template</button>
-      )}
+  const save = useCallback((artefact: unknown) => onChange?.({ artefact }), [onChange]);
+  const art = response?.artefact;
+  const free = !!onChange && !locked;
+  // Once the model answer is out, the two are seen side by side.
+  if (shown && t.body.key && !onChange && response === undefined) return <ModelAnswer answer={t.body.key} type={t.body.map_type} />;
+  if (shown && t.body.key) return (
+    <div className="ds-compare">
+      <section className="ds-model"><h3>Your work</h3>{hasArt(art) ? <DesignPicture art={art} type={t.body.map_type} /> : <p>You did not draw anything.</p>}</section>
+      <ModelAnswer answer={t.body.key} type={t.body.map_type} />
     </div>
+  );
+  return (
+    <>
+      {onChange ? (
+        <>
+          <DesignCanvas tool={t.body.tool} mapType={t.body.map_type} brief={t.body.prompt} value={art ?? starter} version={version} onChange={free ? save : undefined} />
+          {free && hasArt(starter) && (
+            <button type="button" className="hw-quiet" onClick={() => { if (confirm('Start again from your teacher’s template?')) { onChange({ artefact: starter }); window.setTimeout(() => setVersion((v) => v + 1), 0); } }}><RotateCcw size={14} /> Start again from the template</button>
+          )}
+        </>
+      ) : hasArt(art) ? <div className="ds-large"><DesignPicture art={art} type={t.body.map_type} /></div> : response !== undefined && <p>Nothing drawn yet.</p>}
+    </>
   );
 }

@@ -1,9 +1,13 @@
 // What a lesson is made of, and the pure rules around it: timings, planning
 // and turning a teacher's question into the question bank's shape.
 import type { QuestionRow } from '../examprep/content/map';
+import type { ArtifactData, MindMapType } from '../types';
 import { copyCanvas, type Canvas } from './canvas/doc';
+import type { DesignKey, DesignSetup, DesignTool, Scenario } from './design/doc';
 
-export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide';
+export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide' | 'assessment';
+/** What an assessment is for. It decides how it is listed, not what it can hold. */
+export type Assess = 'do_now' | 'knowledge_check' | 'classwork' | 'homework' | 'quiz' | 'test' | 'mock' | 'plenary';
 export type Stage = { title: string; text: string; seconds: number };
 export type Timer = {
   stages: Stage[];
@@ -18,11 +22,13 @@ export type Task = Help &
   (
     | { kind: 'bank'; question: string }
     | { kind: 'own'; q: OwnQuestion }
+    /** From the teacher's own bank, at the version they chose. */
+    | { kind: 'mine'; question: string; v: number }
     | { kind: 'sql'; id: number; title: string; prompt: string; level: string; marks: number }
     | { kind: 'activity'; id: string; title?: string; marks?: number }
     | { kind: 'craft'; craft: string; ref: string; title: string; route: string; prompt?: string; marks: number }
     | { kind: 'file'; title: string; prompt: string; marks: number }
-    | { kind: 'design'; tool: 'mindmap' | 'flowchart' | 'wireframe'; title: string; prompt: string; marks: number }
+    | { kind: 'design'; tool: DesignTool; map_type?: MindMapType; title: string; prompt: string; marks: number; scenario?: Scenario; starter?: ArtifactData | unknown; key?: DesignKey }
   );
 /** Everything here is shown to pupils. */
 export type Content = {
@@ -70,6 +76,8 @@ export type Notes = {
   asks?: Ask[];
   /** The words on a slide kept as a picture. */
   words?: string;
+  /** Prepared for modelling in DesignCraft. */
+  design?: DesignSetup;
 };
 export type Block = {
   id: string;
@@ -90,7 +98,7 @@ export const DEFAULT_STAGES: Stage[] = [
   { title: 'Pair', text: 'Share your idea with your partner. Improve both answers.', seconds: 60 },
   { title: 'Share', text: 'Be ready to share your partner’s idea with the class.', seconds: 60 },
 ];
-const TITLES: Record<string, string> = { do_now: 'Do Now', whiteboard: 'Whiteboard question', turn_talk: 'Turn and Talk', think_pair_share: 'Think, Pair, Share' };
+const TITLES: Record<string, string> = { starter_review: 'Review the Do Now', model_review: 'Review the model answer', do_now: 'Do Now', whiteboard: 'Whiteboard question', turn_talk: 'Turn and Talk', think_pair_share: 'Think, Pair, Share' };
 
 export function newBlock(type: string, label: string, minutes: number): Block {
   const tps = type === 'think_pair_share';
@@ -100,7 +108,7 @@ export function newBlock(type: string, label: string, minutes: number): Block {
     title: TITLES[type] ?? label,
     instructions: '',
     minutes: tps ? 2.5 : minutes,
-    content: tps ? { question: '', stages: DEFAULT_STAGES.map((s) => ({ ...s })) } : {},
+    content: tps ? { question: '', stages: DEFAULT_STAGES.map((s) => ({ ...s })) } : type === 'keywords' ? { table: { head: ['Word', 'Meaning'], rows: [['', '']] } } : {},
     tasks: [],
     notes: {},
     settings: type === 'do_now' ? { autostart: true } : type === 'workbook' ? { support: 'full' } : {},
@@ -297,6 +305,47 @@ export function draftToQuestion(d: Draft, at: { course?: string; unit?: string; 
         content: { lines: Math.min(12, Math.max(3, base.marks * 2)) }, answer: {} };
     }
   }
+}
+
+type Cells = ({ given?: string; bank?: string[] } & Record<string, unknown>)[][];
+/** A bank question as the plain form, or nothing when its type has no form. */
+export function draftFrom(q: OwnQuestion): Draft | undefined {
+  const kept = (q as { draft?: Draft }).draft;
+  if (kept) return kept;
+  const c = q.content as Record<string, any>, a = q.answer as Record<string, any>;
+  const picture = q.assets?.find((x) => x.type === 'image') as { src: string; alt: string } | undefined;
+  const base = { prompt: q.prompt, marks: q.marks, why: String(a.why ?? ''), misconception: q.misconceptions?.[0] ?? '', ...(picture ? { image: { src: picture.src, alt: picture.alt } } : {}) };
+  switch (q.kind) {
+    case 'choice':
+      return String(c.options) === 'True,False' ? { ...emptyDraft('truefalse'), ...base, right: [a.answer] } : { ...emptyDraft('choice'), ...base, options: [...c.options], right: [a.answer] };
+    case 'multi': return { ...emptyDraft('multi'), ...base, options: [...c.options], right: [...a.answers] };
+    case 'short': return q.accepted.length ? { ...emptyDraft('short'), ...base, accept: q.accepted.map((x) => x.join(' / ')).join('\n'), count: c.answers ?? 1 } : undefined;
+    case 'table': {
+      const rows = a.rows as Cells;
+      if (!rows?.every((r) => r.every((x) => typeof x.given === 'string' || (Array.isArray(x.bank) && Object.keys(x).length === 1)))) return undefined;
+      const words = new Set(rows.flat().flatMap((x) => (x.bank ? [x.bank[0]] : [])));
+      return { ...emptyDraft('table'), ...base, columns: [...c.columns], rows: rows.map((r) => r.map((x) => (x.bank ? '=' + x.bank.join('/') : x.given!))), typed: !c.bank, extra: ((c.bank ?? []) as string[]).filter((w) => !words.has(w)).join('\n') };
+    }
+    case 'match': return { ...emptyDraft('match'), ...base, pairs: (c.left as string[]).map((l, i) => [l, c.right[a.pairs[i]]]), extra: (c.right as string[]).filter((_, i) => !a.pairs.includes(i)).join('\n') };
+    case 'categorise': return { ...emptyDraft('categorise'), ...base, why: String(a.cards?.[0]?.why ?? ''), categories: [...c.categories], cards: a.cards.map((x: { text: string; category: number }) => ({ text: x.text, category: x.category })) };
+    case 'written': return { ...emptyDraft('written'), ...base, model: q.model ?? '', points: q.points.map((x) => x.text).join('\n') };
+    default: return undefined;
+  }
+}
+const gaps = (q: OwnQuestion) => JSON.stringify((q.answer as { rows?: Cells }).rows?.map((r) => r.map((x) => !!x.bank)));
+/** The form's answers put back into the question it came from. Its topic, scenario, drawings and hints stay. */
+export function mergeDraft(q: OwnQuestion, d: Draft): OwnQuestion {
+  const n = draftToQuestion(d);
+  const same = q.kind === n.kind;
+  const { draft: _d, format: _f, ...old } = q as OwnQuestion & { draft?: Draft };
+  return {
+    ...old, draft: d, kind: n.kind, prompt: n.prompt, content: n.content, answer: n.answer, accepted: n.accepted, model: n.model,
+    marks: same && n.kind === 'table' && gaps(q) === gaps(n) ? q.marks : n.marks,
+    points: n.points.map((x) => q.points.find((y) => y.text === x.text) ?? x),
+    assets: [...(q.assets ?? []).filter((x) => x.type !== 'image'), ...n.assets],
+    misconceptions: n.misconceptions.length ? n.misconceptions : q.misconceptions,
+    ...(n.format ?? (same ? q.format : undefined) ? { format: n.format ?? q.format } : {}),
+  } as OwnQuestion;
 }
 
 // ---------------------------------------------------------------- planning

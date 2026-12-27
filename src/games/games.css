@@ -1,0 +1,196 @@
+/* The Games page. Colours follow the page colour the pupil picked. */
+.games {
+  display: grid;
+  gap: 18px;
+}
+.games > h1,
+.games > h2 {
+  margin: 0;
+}
+.games > h2 {
+  margin-top: 14px;
+}
+.games a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.games-join {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(circle at 82% 30%, #6d4bd8, #3b2a94 55%, #2a1f70);
+  color: #fff;
+}
+.games-join > div:first-child {
+  flex: 1 1 380px;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 36px);
+}
+.games-join h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #fff;
+}
+.games-join p {
+  margin: 8px 0 18px;
+  color: #e9e4ff;
+}
+.games-join p[role='alert'] {
+  margin: 12px 0 0;
+  color: #ffd9d9;
+  font-weight: 600;
+}
+.games-pin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.games .games-pin input {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 260px;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1a33;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.games-pin input::placeholder {
+  color: #767390;
+}
+.games .games-pin button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffd23f;
+  color: #2a1f00;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.games-pin :is(input, button):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.games-crew {
+  display: flex;
+  flex: 0 1 400px;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 12px 12px 0 0;
+}
+.games-crew img {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: auto;
+  margin-inline: -4%;
+}
+.games-crew img:nth-child(2) {
+  flex-grow: 1.25;
+}
+.games-solo,
+.games-more {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.games-more {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.games-solo > a,
+.games-more > a {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.games-solo > a:is(:hover, :focus-visible),
+.games-more > a:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+}
+.games-solo > a {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.games-solo img {
+  width: 100%;
+  height: auto;
+}
+.games-solo > a > span {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+.games-solo strong {
+  font-size: 20px;
+}
+.games-solo em {
+  color: var(--ink-soft);
+  font-style: normal;
+  font-weight: 600;
+}
+.games-solo b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.games-more > a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+}
+.games-more svg {
+  flex: none;
+  color: var(--primary);
+}
+.games-more a > span {
+  display: grid;
+  gap: 2px;
+}
+.games-more a > span > span {
+  color: var(--ink-soft);
+}
+@media (max-width: 760px) {
+  .games-join {
+    flex-direction: column-reverse;
+    gap: 0;
+  }
+  .games-join > div:first-child {
+    flex: none;
+  }
+  .games-crew {
+    flex: none;
+    width: min(100%, 330px);
+    margin-inline: auto;
+    padding: 12px 12px 0;
+  }
+  .games .games-pin :is(input, button) {
+    flex: 1 1 100%;
+    max-width: none;
+    justify-content: center;
+  }
+}

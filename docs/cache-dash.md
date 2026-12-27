@@ -1,6 +1,7 @@
 # Cache Dash
 
-A 3D running game at `/#/cache-dash`, linked from every Challenges page. The
+A 3D running game at `/#/cache-dash`, linked from the Games page and
+every Challenges page. `?mode=race` or `?mode=endless` opens it on that game. The
 player runs along a circuit board, collects coins, jumps, slides and changes
 lane, then runs through the gate with the right answer. Original name, world and
 artwork; everything is modelled in code.
@@ -18,8 +19,8 @@ artwork; everything is modelled in code.
 
 Characters are the ITCraft Live ones (`buildCharacter`, `Picker`) and the choice
 is shared with ITCraft Live. `buildCharacter` returns `limbs` so the game can
-move a creature's arms and feet. Heroes run, sit and cheer with their own
-recorded movements (`rig.pose`).
+move a creature's arms and feet. Avatars run, jump and cheer by themselves
+(`rig.pose`); a slide lays them on one side.
 
 Reading never costs places: everyone jogs while a question is on screen, time is
 set from the length of the wording, it can be switched off, and "Read aloud"

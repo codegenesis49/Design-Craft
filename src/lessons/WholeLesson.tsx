@@ -88,7 +88,7 @@ export function stepsOf(sections: Section[], end?: string): Step[] {
 
 type Part = { key: string; title: string; to: string };
 
-export function WholeLesson({ t, group = '', root, back, teacher, practice }: { t: Topic; group?: string; root: string; back: ReactNode; teacher?: ReactNode; practice?: ReactNode }) {
+export function WholeLesson({ t, group = '', root, back, teach, teacher, practice }: { t: Topic; group?: string; root: string; back: ReactNode; /** For teachers, before the reading: ways to teach it. */ teach?: ReactNode; teacher?: ReactNode; practice?: ReactNode }) {
   const store = useExamState();
   const [params] = useSearchParams();
   const [showing, setShowing] = useState<number>();
@@ -106,7 +106,7 @@ export function WholeLesson({ t, group = '', root, back, teacher, practice }: { 
   const parts: Part[] = groups.length
     ? groups.map((g) => ({ key: g, title: g, to: `${home}/${slug(g)}` }))
     : area?.points.some((p) => p.code === t.code)
-      ? area.points.filter((p) => p.page || p.code === t.code).map((p) => ({ key: p.code, title: `${p.code} ${p.title}`, to: `${root}/${t.unit}/${encodeURIComponent(p.code)}` }))
+      ? area.points.filter((p) => p.page || p.code === t.code).map((p) => ({ key: p.code, title: p.code.startsWith('intro-') ? p.title : `${p.code} ${p.title}`, to: `${root}/${t.unit}/${encodeURIComponent(p.code)}` }))
       : [{ key: t.code, title: `${t.code} ${t.title}`, to: home }];
   const part = parts.findIndex((p) => p.key === (now ?? t.code));
   const title = now ?? t.title;
@@ -168,7 +168,8 @@ export function WholeLesson({ t, group = '', root, back, teacher, practice }: { 
           {staff && <button type="button" className="hw-btn" onClick={() => setShowing(here.section ? sections.findIndex((s) => keyOf(s) === keyOf(here.section!)) : 0)}><MonitorUp size={16} aria-hidden="true" /> Show to class</button>}
           <button type="button" className="hw-btn" onClick={() => void print()}><Printer size={16} aria-hidden="true" /> Print</button>
         </span></header>
-      <TopicLinks t={t} links={body.links} whole={!!body.continuous} />
+      <TopicLinks t={t} links={body.links} whole={!!body.continuous || t.code.startsWith('intro-')} />
+      {teach}
       {staff && t.status !== 'published' && <Note note={{ text: 'This lesson is a draft. Students cannot see it until it is published in Content management.' }} />}
       {store.problem && <Note note={{ text: store.problem, bad: true }} />}
       <div className="ls-lesson">
@@ -176,7 +177,7 @@ export function WholeLesson({ t, group = '', root, back, teacher, practice }: { 
         <div className="ls-lesson-main">
           <article className="panel ls-read" aria-label="Read and Learn" ref={top}>
             <div className="ls-where no-print">
-              <span>{t.code}</span><span>Step {step + 1} of {steps.length}</span>
+              <span>{t.code.startsWith('intro-') ? 'Introduction' : t.code}</span><span>Step {step + 1} of {steps.length}</span>
               <progress max={steps.length} value={step + 1} aria-label="How far you are in this lesson" />
             </div>
             <div className="ls-stepbox">{whole ? steps.map(show) : show(here, step)}</div>

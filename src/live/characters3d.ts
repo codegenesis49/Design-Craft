@@ -1,12 +1,12 @@
 // The game characters, modelled in code: rounded toy shapes, a face, arms and
-// feet, and an optional hat. No model or texture files. Heroes are
-// models instead, in heroes.ts.
+// feet, and an optional hat. No model or texture files. The avatars
+// are pictures brought to life instead, in puppets.ts.
 import { CircleGeometry, CylinderGeometry, Group, Mesh, type Material, type Object3D } from 'three';
 import { flames } from './flames3d';
 import { INK, Kit, flat, ink, mix, paint, shape, white } from './kit3d';
-import { buildHero } from './heroes';
 import { addExtra } from './outfit3d';
-import { COLOURS, isHero, type Look } from './look';
+import { buildAvatar } from './puppets';
+import { COLOURS, isAvatar, type Look } from './look';
 
 export type Plan = {
   /** Where the face sits: height, distance forward, half the eye gap. */
@@ -305,10 +305,6 @@ export type Acting = {
   gaze?: [number, number] | null;
   /** Flames round the feet: 1 orange, 2 blue, 3 cosmic. */
   heat?: number;
-  /** Seen from the waist up, so the fire has to burn higher. */
-  close?: boolean;
-  /** Only head and shoulders fit in the picture. */
-  tiny?: boolean;
 };
 
 export type Rig = {
@@ -322,12 +318,12 @@ export type Rig = {
     feet: Object3D[];
     eyes: Group[];
     shadow: Object3D;
-    /** A hero's head, once they have been fetched. */
+    /** An avatar's head, once they have been fetched. */
     head?: Object3D;
   };
-  /** Heroes move like people: their arms and feet are not in `limbs`. */
+  /** Avatars have a skeleton: their arms and feet are not in `limbs`. */
   human?: boolean;
-  /** Heroes are fetched. Until this settles there is nothing to see. */
+  /** Avatars are fetched. Until this settles there is nothing to see. */
   ready?: Promise<void>;
 };
 
@@ -337,7 +333,7 @@ const { sin, cos, abs, PI, floor } = Math;
 
 /** Builds one character. `pose(t)` sets it for `t` seconds after it appeared. */
 export function buildCharacter(look: Look, small = false): Rig {
-  if (isHero(look)) return buildHero(look, small);
+  if (isAvatar(look)) return buildAvatar(look, small);
   const hex = COLOURS[look.h].hex;
   const paints: Paints = {
     hex,

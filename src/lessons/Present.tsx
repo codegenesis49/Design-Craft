@@ -15,6 +15,8 @@ import { progressOf } from './marking';
 import { clock, mins, timerNow, type Ask } from './model';
 import { mainItems, Polls, PupilTable, PupilWork, QuestionCards, Summary, WorkbookGrid, type SaveMark } from './Results';
 import { Review } from './Review';
+import { Designs, StageParts } from './StageParts';
+import { isDesign } from './design/DesignWall';
 import { asksOn, questionsIn, toAsk } from './studio/activities';
 import { Menu } from './studio/bits';
 import { kindOf } from './studio/Navigator';
@@ -127,7 +129,7 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
     const key = (e: KeyboardEvent) => {
       const at = e.target as HTMLElement;
       if (e.ctrlKey || e.metaKey || e.altKey || at.isContentEditable || document.querySelector('dialog[open]')) return;
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) || at.closest('.st-pop, .pr-board, [role=application]')) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) || at.closest('.st-pop, .pr-board, .ds-desk, [role=application]')) return;
       if ((e.key === ' ' || e.key === 'Enter') && at.closest('button, a, summary')) return;
       if (keys.current(e.key)) e.preventDefault();
     };
@@ -192,8 +194,9 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
   const results = items.length === 0 ? null : (
     <section className="ls-results hw" aria-label="Responses">
       <Summary people={people} answers={answers} items={items} />
+      {(centre?.results || !isWork(block)) && <Designs lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={false} />}
       {block.type === 'poll' ? <Polls items={items} people={people} answers={answers} showing={session.view.item} onShow={(i) => void project(i ? { item: i } : {})} />
-        : isWork(block) && centre?.results ? <WorkbookGrid {...shared} items={items} onOpen={(p) => setCentre({ person: p })} />
+        : items.every(isDesign) ? null : isWork(block) && centre?.results ? <WorkbookGrid {...shared} items={items} onOpen={(p) => setCentre({ person: p })} />
         : <QuestionCards {...shared} items={items} onOpen={(i) => setCentre({ item: i })} />}
       {block.type !== 'poll' && <button type="button" className="hw-btn" aria-pressed={block.answers_out} disabled={!!busy} onClick={release}>{block.answers_out ? <Eye size={16} /> : <EyeOff size={16} />} {block.answers_out ? 'Answers released' : 'Release all answers'}</button>}
     </section>
@@ -240,7 +243,8 @@ export default function Present({ id, lesson, data, slides, act, save, project, 
                   <SlideView canvas={canvas} design={slides.design} steps={cur.step} number={cur.n + 1} label={block.title} links={!tool} />
                   {tool ? <InkPad strokes={marks} onChange={draw} tool={tool} colour={colour} w={canvas.w} h={canvas.h} /> : <InkView strokes={marks} w={canvas.w} h={canvas.h} />}
                 </div></div>
-              ) : <div className="pr-scroll"><section className="panel ls-board-main"><h1>{block.title}</h1><BlockContent big design={slides.design} block={{ ...block, content: { ...block.content, ...(block.content.steps ? { steps: block.content.steps.slice(0, cur.step) } : {}) }, show: 'all', model: null }} /></section></div>}
+              ) : <div className="pr-scroll"><section className="panel ls-board-main"><h1>{block.title}</h1><BlockContent big design={slides.design} block={{ ...block, content: { ...block.content, ...(block.content.steps ? { steps: block.content.steps.slice(0, cur.step) } : {}) }, show: 'all', model: null, demo: null }} /></section>
+                <div className="hw"><StageParts lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={false} onItem={(i) => setCentre({ item: i })} /></div></div>}
             {tool && canvas && !board && !centre && (
               <div className="pr-pens hw" role="toolbar" aria-label="Drawing tools">
                 {PENS.map(([t, name, Icon]) => <button key={t} type="button" className="icon-btn" title={name} aria-label={name} aria-pressed={tool === t} onClick={() => setTool(t)}><Icon size={18} /></button>)}

@@ -3,7 +3,7 @@
 // keep up. Everything shown here is what the server released to this pupil.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Check, Lock, MessageSquareText, MonitorUp, Printer, Send, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Check, Lock, MessageSquareText, PauseCircle, MonitorUp, Printer, Send, Wifi, WifiOff } from 'lucide-react';
 import { remember } from '../auth/pending';
 import { lazyPart } from '../shared/updates';
 import { Suspense } from 'react';
@@ -177,7 +177,7 @@ function Lesson({ id }: { id: string }) {
     <Screen title={data.title} className="ls-pupil">
       <header className="ls-bar">
         <div className="ls-title"><strong>{data.title}</strong><small>{[data.class, data.name].filter(Boolean).join(' · ')}</small></div>
-        {!ended && data.kind === 'lesson' && (
+        {!ended && data.kind !== 'do_now' && data.steps > 1 && (
           <div className="ls-progress" role="img" aria-label={`Activity ${data.step} of ${data.steps}`}><i style={{ width: `${(data.step / Math.max(1, data.steps)) * 100}%` }} /></div>
         )}
         <span className="ls-space" />
@@ -243,10 +243,14 @@ function Activity({ data, block, answers, session, offset }: { data: PupilState;
       )}
       {waiting && <p className="hw-notice" role="status">Watch the board. Your teacher will send you the {block.type === 'workbook' ? 'tasks' : 'questions'} in a moment.</p>}
       <Teaching block={block} design={data.design} folded={items.length > 0} />
+      {block.paused && <Paused />}
+      {block.type === 'model_review' && data.workbooks.slice(-1).map((b) => <Tasks key={b.id} block={b} answers={answers} session={session} />)}
       {waiting ? null : block.type === 'workbook' ? <Tasks block={block} answers={answers} session={session} /> : items.length > 0 && <Questions data={data} block={block} answers={answers} session={session} />}
     </>
   );
 }
+
+const Paused = () => <p className="hw-notice" role="status"><PauseCircle size={17} aria-hidden="true" /> Your teacher has paused this activity. Your work is saved. Look at the board.</p>;
 
 const ORDINAL = ['', '', 'Second try', 'Third try', 'Fourth try'];
 const support = (b: PupilBlock) => b.support ?? 'none';
@@ -275,7 +279,7 @@ function Questions({ data, block, answers, session }: { data: PupilState; block:
   const done = items.filter((i) => answers.get(i)?.status === 'submitted').length;
   const has = isAnswered(item, mine?.response, support(block));
   const instant = block.answers === 'on_submit';
-  const locked = item.closed || item.shown || (sent && !block.can_edit);
+  const locked = item.closed || item.shown || !!block.paused || (sent && !block.can_edit);
   const saved = item.answers.find((a) => a.attempt === item.round);
   async function send() {
     if (has) await answers.change(item, mine!.response, true);
@@ -333,6 +337,7 @@ export function Returned({ answer, marks }: { answer?: PupilItem['answers'][numb
 
 /** What the teacher is showing. Once there are questions to answer, the slide folds away under them. */
 function Teaching({ block, design, folded }: { block: PupilBlock; design?: Design; folded: boolean }) {
+  if (block.demo) return <BlockContent block={{ ...block, content: { ...block.content, canvas: undefined } }} design={design} />;
   if (!folded || !block.content.canvas) return <BlockContent block={block} design={design} />;
   const { canvas, ...rest } = block.content;
   return (
@@ -376,6 +381,7 @@ export function Workbook({ block, answers, session, design }: { design?: Design;
     <>
       <header className="ls-activity-head"><h1>{block.title}</h1></header>
       <Teaching block={block} design={design} folded />
+      {block.paused && <Paused />}
       <Tasks block={block} answers={answers} session={session} />
     </>
   );
@@ -402,20 +408,21 @@ function Tasks({ block, answers, session }: { block: PupilBlock; answers: Answer
       {items.map((i, n) => {
         const a = answers.get(i);
         const sent = a?.status === 'submitted';
-        const locked = i.closed || i.shown || sent;
-        const hidden = HEAVY.has(i.kind) && !opened[i.id];
+        const locked = i.closed || i.shown || sent || !!block.paused;
+        // A design opens by itself when it is the only task, or to show its model answer.
+        const hidden = HEAVY.has(i.kind) && !opened[i.id] && !(i.kind === 'design' && (i.shown || items.length === 1));
         const s = state(i);
         return (
           <section className="panel" key={i.id + i.round}>
             <p className="ls-task-state"><span className={'hw-tag ' + (s === 'Handed in' ? 'on' : s === 'Improve this' ? 'off' : 'quiet')}>{s}</span></p>
             {hidden ? (
-              <header className="ls-task-head"><span className="ls-number" aria-hidden="true">{n + 1}</span><h3>{i.body.prompt || i.body.title}</h3>
+              <header className="ls-task-head"><span className="ls-number" aria-hidden="true">{n + 1}</span><h3>{(i.kind === 'design' && i.body.title) || i.body.prompt || i.body.title}</h3>
                 <button type="button" className="hw-btn primary" onClick={() => setOpened({ ...opened, [i.id]: true })}>{a?.response ? 'Continue' : 'Start'}</button></header>
             ) : (
               <TaskView task={i} number={String(n + 1)} response={a?.response} support={support(block)} locked={locked} shown={i.shown} explained={i.explained} folder={folder(session, i, uid)} onChange={(r) => void answers.change(i, r)} />
             )}
             <Returned answer={i.answers.find((x) => x.attempt === i.round)} marks={i.marks} />
-            {!i.closed && !i.shown && !hidden && (
+            {!i.closed && !i.shown && !hidden && !block.paused && (
               <footer className="ls-actions"><span className="ls-soft">Your work saves as you go.</span>
                 {sent ? <button type="button" className="hw-btn" onClick={() => void answers.change(i, a!.response)}>Change my answer</button>
                   : <button type="button" className="action primary" disabled={!isAnswered(i, a?.response, support(block))} onClick={() => void answers.change(i, a!.response, true)}><Send size={16} /> Hand in</button>}</footer>

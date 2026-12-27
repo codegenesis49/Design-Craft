@@ -5,6 +5,9 @@ import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { challenges, pathway } from '../sqlcraft/challenges';
 import { bankList, lessons, message, VARIANTS, type Bank, type Body, type Brief } from './api';
+import { MAP_NAMES, TOOL_NAMES } from './design/doc';
+import { DesignTaskForm } from './design/Editors';
+import { QuestionPicker } from './QuestionPicker';
 import { useDesignActivities } from '../data/designActivities';
 import { craftName, craftPicks, CRAFTS } from './crafts';
 import { move, OWN_TYPES, type Draft, type OwnQuestion as Own, type Task } from './model';
@@ -34,17 +37,21 @@ export function describe(t: Task, briefs: Briefs, bank?: Bank): { title: string;
       const b = briefs[t.question] ?? bank?.questions.find((q) => q.id === t.question);
       return b ? { title: b.prompt, note: [b.label, b.spec, b.variant && VARIANTS[b.variant]].filter(Boolean).join(' · '), marks: b.marks } : { title: 'This question is no longer in the bank', note: 'Remove it', marks: 0 };
     }
+    case 'mine': {
+      const b = briefs[t.question];
+      return b ? { title: b.prompt, note: ['My Question Bank', b.label, b.version && b.version > t.v ? 'A newer version is in your bank' : ''].filter(Boolean).join(' · '), marks: b.marks } : { title: 'A question from My Question Bank', note: 'My Question Bank', marks: 0 };
+    }
     case 'own': return { title: t.q.prompt.split('\n')[0], note: `Your question · ${OWN_TYPES[(t.q as { draft?: Draft }).draft?.type ?? 'choice'] ?? t.q.kind}`, marks: t.q.marks };
     case 'sql': return { title: t.prompt || t.title, note: `SQL · ${t.title}`, marks: t.marks };
     case 'activity': { const a = bank?.activities.find((x) => x.id === t.id); return { title: a?.title ?? t.title ?? t.id, note: 'Lab activity inside the lesson', marks: a?.marks ?? t.marks ?? 0 }; }
     case 'craft': return { title: t.title, note: `Opens ${craftName(t.craft)}`, marks: t.marks };
     case 'file': return { title: t.prompt || t.title, note: 'File upload', marks: t.marks };
-    default: return { title: t.prompt || t.title, note: { mindmap: 'Mind map', flowchart: 'Flowchart', wireframe: 'Wireframe' }[t.tool], marks: t.marks };
+    default: return { title: t.title || t.prompt, note: ['DesignCraft', TOOL_NAMES[t.tool], t.tool === 'mindmap' && t.map_type && MAP_NAMES[t.map_type], t.starter ? 'Part-finished' : '', t.key ? 'Model answer ready' : ''].filter(Boolean).join(' · '), marks: t.marks };
   }
 }
 
-export type AddKind = 'bank' | 'own' | 'sql' | 'activity' | 'craft' | 'other';
-const ADD: [AddKind, string][] = [['bank', 'Question bank'], ['own', 'Write my own'], ['sql', 'SQL'], ['activity', 'Python, logic and systems labs'], ['craft', 'Open a Craft'], ['other', 'File, mind map or flowchart']];
+export type AddKind = 'bank' | 'own' | 'sql' | 'activity' | 'craft' | 'design' | 'file';
+const ADD: [AddKind, string][] = [['bank', 'Add questions'], ['design', 'DesignCraft task'], ['own', 'Write one here'], ['sql', 'SQL'], ['activity', 'Python, logic and systems labs'], ['craft', 'Open a Craft'], ['file', 'File upload']];
 
 export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help = false, only }: {
   tasks: Task[];
@@ -64,6 +71,7 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
   const [helping, setHelping] = useState<number>();
   const add = (list: Task[]) => onChange([...tasks, ...list]);
   const total = tasks.reduce((s, t) => s + describe(t, briefs, bank).marks, 0);
+  const drawing = editing !== undefined && tasks[editing]?.kind === 'design' ? (tasks[editing] as Extract<Task, { kind: 'design' }>) : undefined;
   const own = editing !== undefined && tasks[editing]?.kind === 'own' ? (tasks[editing] as Extract<Task, { kind: 'own' }>) : undefined;
   return (
     <section className="ls-tasks">
@@ -76,7 +84,7 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
               <div><span>{d.title}</span><small>{d.note}{d.marks > 0 && ` · ${d.marks} ${d.marks === 1 ? 'mark' : 'marks'}`}{t.stretch && ' · Extension'}{t.example && ' · Worked example'}</small></div>
               <span className="ls-rowtools">
                 <button type="button" className="icon-btn" aria-label={`Preview task ${i + 1}`} onClick={() => setLooking(t)}><Eye size={17} /></button>
-                {(t.kind === 'own' || help) && <button type="button" className="icon-btn" aria-label={`Edit task ${i + 1}`} onClick={() => (t.kind === 'own' && !help ? setEditing(i) : setHelping(i))}><Pencil size={17} /></button>}
+                {(t.kind === 'own' || t.kind === 'design' || help) && <button type="button" className="icon-btn" aria-label={`Edit task ${i + 1}`} onClick={() => (t.kind === 'design' || (t.kind === 'own' && !help) ? setEditing(i) : setHelping(i))}><Pencil size={17} /></button>}
                 <button type="button" className="icon-btn" aria-label={`Move task ${i + 1} up`} disabled={i === 0} onClick={() => onChange(move(tasks, i, i - 1))}><ArrowUp size={17} /></button>
                 <button type="button" className="icon-btn" aria-label={`Move task ${i + 1} down`} disabled={i === tasks.length - 1} onClick={() => onChange(move(tasks, i, i + 1))}><ArrowDown size={17} /></button>
                 <button type="button" className="icon-btn" aria-label={`Remove task ${i + 1}`} onClick={() => onChange(tasks.filter((_, n) => n !== i))}><Trash2 size={17} /></button>
@@ -90,13 +98,15 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
         {ADD.filter(([k]) => !only || only.includes(k)).map(([k, label]) => <button key={k} type="button" className="hw-btn" onClick={() => setAdding(k)}><Plus size={15} /> {label}</button>)}
       </div>
       {error && <p className="hw-alert" role="alert">{error}</p>}
-      {adding === 'bank' && <BankPicker bank={bank} unit={unit} spec={spec} used={tasks.flatMap((t) => (t.kind === 'bank' ? [t.question] : []))} onClose={() => setAdding('')} onAdd={(list) => { onBriefs(Object.fromEntries(list.map((b) => [b.id, b]))); add(list.map((b) => ({ kind: 'bank', question: b.id }))); setAdding(''); }} />}
+      {adding === 'bank' && <QuestionPicker bank={bank} unit={unit} spec={spec} used={tasks.flatMap((t) => (t.kind === 'bank' || t.kind === 'mine' ? [t.question] : []))} onClose={() => setAdding('')} onAdd={(list, found) => { onBriefs(Object.fromEntries(found.map((b) => [b.id, b]))); add(list); setAdding(''); }} />}
+      {adding === 'design' && <DesignTaskForm onClose={() => setAdding('')} onSave={(t) => { add([t]); setAdding(''); }} />}
+      {drawing && <DesignTaskForm task={drawing} onClose={() => setEditing(undefined)} onSave={(t) => { onChange(tasks.map((x, i) => (i === editing ? t : x))); setEditing(undefined); }} />}
       {adding === 'own' && <OwnQuestion onClose={() => setAdding('')} onSave={(q) => { add([{ kind: 'own', q }]); setAdding(''); }} />}
       {own && <OwnQuestion draft={(own.q as { draft?: Draft }).draft} onClose={() => setEditing(undefined)} onSave={(q: Own) => { onChange(tasks.map((t, i) => (i === editing ? { ...t, kind: 'own', q } as Task : t))); setEditing(undefined); }} />}
       {adding === 'sql' && <SqlPicker onClose={() => setAdding('')} onAdd={(t) => { add(t); setAdding(''); }} />}
       {adding === 'activity' && <ActivityPicker bank={bank} onClose={() => setAdding('')} onAdd={(t) => { add(t); setAdding(''); }} />}
       {adding === 'craft' && <CraftPicker onClose={() => setAdding('')} onAdd={(t) => { add([t]); setAdding(''); }} />}
-      {adding === 'other' && <OtherTask onClose={() => setAdding('')} onAdd={(t) => { add([t]); setAdding(''); }} />}
+      {adding === 'file' && <FileTask onClose={() => setAdding('')} onAdd={(t) => { add([t]); setAdding(''); }} />}
       {looking && <Preview task={looking} bank={bank} onClose={() => setLooking(undefined)} />}
       {helping !== undefined && tasks[helping] && (
         <TaskHelp task={tasks[helping]} onClose={() => setHelping(undefined)} onEdit={tasks[helping].kind === 'own' ? () => { setEditing(helping); setHelping(undefined); } : undefined}
@@ -106,40 +116,6 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
   );
 }
 
-function BankPicker({ bank, unit, spec, used, onAdd, onClose }: { bank?: Bank; unit?: string | null; spec?: string; used: string[]; onAdd: (b: Brief[]) => void; onClose: () => void }) {
-  const [at, setAt] = useState({ unit: unit ?? '', spec: spec ?? '', kind: '', difficulty: '', find: '' });
-  const [picked, setPicked] = useState<string[]>([]);
-  const [show, setShow] = useState(40);
-  const here = at.unit || bank?.units[0]?.id || '';
-  const list = useMemo(() => {
-    const words = at.find.trim().toLowerCase();
-    return (bank?.questions ?? []).filter((q) => (words ? true : q.unit === here) && (!at.spec || q.spec === at.spec) && (!at.kind || q.kind === at.kind) && (!at.difficulty || q.difficulty === Number(at.difficulty))
-      && !used.includes(q.id) && (!words || (q.prompt + ' ' + q.spec + ' ' + q.label).toLowerCase().includes(words)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bank, here, at]);
-  return (
-    <Dialog title="Question bank" onClose={onClose} wide>
-      {!bank ? <p role="status">Loading the question bank…</p> : (
-        <>
-          <div className="hw-row">
-            <label>Unit<select value={here} onChange={(e) => setAt({ ...at, unit: e.target.value, spec: '' })}>{bank.units.map((u) => <option key={u.id} value={u.id}>{unitName(bank, u.id)}</option>)}</select></label>
-            <label>Specification point<select value={at.spec} onChange={(e) => setAt({ ...at, spec: e.target.value })}><option value="">All</option>{bank.specs.filter((s) => s.unit === here).map((s) => <option key={s.code} value={s.code}>{s.code} {s.title}</option>)}</select></label>
-            <label>Type<select value={at.kind} onChange={(e) => setAt({ ...at, kind: e.target.value })}><option value="">All</option>{bank.types.map((t) => <option key={t.kind} value={t.kind}>{t.label}</option>)}</select></label>
-            <label>Difficulty<select value={at.difficulty} onChange={(e) => setAt({ ...at, difficulty: e.target.value })}><option value="">All</option>{['Foundation', 'Standard', 'Challenge'].map((t, i) => <option key={t} value={i + 1}>{t}</option>)}</select></label>
-          </div>
-          <label>Search<input type="search" value={at.find} onChange={(e) => setAt({ ...at, find: e.target.value })} placeholder="Search every unit" /></label>
-          <div className="hw-pick tall">
-            {list.slice(0, show).map((q) => <label key={q.id}><input type="checkbox" checked={picked.includes(q.id)} onChange={() => setPicked(picked.includes(q.id) ? picked.filter((x) => x !== q.id) : [...picked, q.id])} />
-              <span><b>{q.prompt}</b><small>{[q.label, q.spec, `${q.marks} ${q.marks === 1 ? 'mark' : 'marks'}`, q.variant && VARIANTS[q.variant]].filter(Boolean).join(' · ')}</small></span></label>)}
-            {!list.length && <p>No questions match. Remove a filter.</p>}
-            {list.length > show && <button type="button" className="hw-btn" onClick={() => setShow(show + 60)}>Show more ({list.length - show})</button>}
-          </div>
-          <p className="hw-chips ls-sticky"><button type="button" className="action primary" disabled={!picked.length} onClick={() => onAdd(picked.map((id) => bank.questions.find((q) => q.id === id)!))}>Add {picked.length || ''} {picked.length === 1 ? 'question' : 'questions'}</button><button type="button" className="hw-btn" onClick={onClose}>Cancel</button></p>
-        </>
-      )}
-    </Dialog>
-  );
-}
 export function unitName(bank: Bank, id: string) {
   const u = bank.units.find((x) => x.id === id);
   const c = bank.courses.find((x) => x.id === u?.course);
@@ -196,17 +172,14 @@ export function CraftPicker({ onAdd, onClose }: { onAdd: (t: Task) => void; onCl
     </Dialog>
   );
 }
-function OtherTask({ onAdd, onClose }: { onAdd: (t: Task) => void; onClose: () => void }) {
-  const [kind, setKind] = useState<'mindmap' | 'flowchart' | 'wireframe' | 'file'>('mindmap');
+function FileTask({ onAdd, onClose }: { onAdd: (t: Task) => void; onClose: () => void }) {
   const [prompt, setPrompt] = useState('');
   const [marks, setMarks] = useState(4);
-  const title = { mindmap: 'Mind map', flowchart: 'Flowchart', wireframe: 'Wireframe', file: 'File upload' }[kind];
   return (
-    <Dialog title="Add a task you mark yourself" onClose={onClose}>
-      <label>Type<select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}><option value="mindmap">Mind map</option><option value="flowchart">Flowchart</option><option value="wireframe">Wireframe</option><option value="file">Upload a file</option></select></label>
+    <Dialog title="Add a file upload" onClose={onClose}>
       <label>Instructions for pupils<textarea autoFocus value={prompt} maxLength={2000} onChange={(e) => setPrompt(e.target.value)} /></label>
       <label>Marks (0 for none)<input type="number" min={0} max={60} value={marks} onChange={(e) => setMarks(Number(e.target.value))} /></label>
-      <p className="hw-chips"><button type="button" className="action primary" disabled={!prompt.trim()} onClick={() => onAdd(kind === 'file' ? { kind: 'file', title, prompt: prompt.trim(), marks } : { kind: 'design', tool: kind, title, prompt: prompt.trim(), marks })}>Add</button><button type="button" className="hw-btn" onClick={onClose}>Cancel</button></p>
+      <p className="hw-chips"><button type="button" className="action primary" disabled={!prompt.trim()} onClick={() => onAdd({ kind: 'file', title: 'File upload', prompt: prompt.trim(), marks })}>Add</button><button type="button" className="hw-btn" onClick={onClose}>Cancel</button></p>
     </Dialog>
   );
 }
@@ -230,9 +203,11 @@ export function Preview({ task, bank, onClose }: { task: Task; bank?: Bank; onCl
   const [error, setError] = useState('');
   const [response, setResponse] = useState<any>();
   const [shown, setShown] = useState(false);
-  useEffect(() => { if (task.kind === 'bank') lessons<Body>(client, 'question', { id: task.question }).then(setBody, (e) => setError(message(e))); }, [client, task]);
+  useEffect(() => { const failed = (e: unknown) => setError(message(e));
+    if (task.kind === 'bank') lessons<Body>(client, 'question', { id: task.question }).then(setBody, failed);
+    if (task.kind === 'mine') lessons<{ q: Body }>(client, 'my_question', { id: task.question, v: task.v }).then((x) => setBody({ ...x.q, id: task.question }), failed); }, [client, task]);
   const act = task.kind === 'activity' ? bank?.activities.find((a) => a.id === task.id) : undefined;
-  const view = task.kind === 'bank' ? body && { id: 'bank', kind: 'question' as const, body, marks: body.marks }
+  const view = task.kind === 'bank' || task.kind === 'mine' ? body && { id: 'bank', kind: 'question' as const, body, marks: body.marks }
     : task.kind === 'own' ? { id: 'own', kind: 'question' as const, body: { ...task.q, id: 'own-preview' }, marks: task.q.marks }
     : task.kind === 'activity' ? act && { id: task.id, kind: task.kind, body: act, marks: act.marks }
     : { id: 'x', kind: task.kind, body: task, marks: task.marks };
@@ -240,7 +215,7 @@ export function Preview({ task, bank, onClose }: { task: Task; bank?: Bank; onCl
     <Dialog title="Preview" onClose={onClose} wide>
       {error && <p role="alert">{error}</p>}
       {view ? <TaskView task={{ ...view, extra: { example: task.example, help: task.help, stretch: task.stretch } }} response={response} onChange={setResponse} shown={shown} explained={shown} /> : !error && <p role="status">Loading…</p>}
-      {(task.kind === 'bank' || task.kind === 'own') && view && <button type="button" className="hw-btn" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide the answer' : 'Show the answer'}</button>}
+      {(task.kind === 'bank' || task.kind === 'own' || task.kind === 'mine' || (task.kind === 'design' && task.key)) && view && <button type="button" className="hw-btn" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide the answer' : 'Show the answer'}</button>}
     </Dialog>
   );
 }

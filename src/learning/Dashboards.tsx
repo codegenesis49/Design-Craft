@@ -40,10 +40,14 @@ import { useWorkspace } from '../data/workspace';
 import { validActivity } from '../sqlcraft/preferences';
 
 const TeacherLive = lazyPage(() => import('../live/TeacherLive'));
+const Games = lazyPage(() => import('../games/Games'));
 const Classes = lazyPage(() => import('../homework/Classes'));
 const Assignments = lazyPage(() => import('../homework/Assignments'));
 const ExamPrepResults = lazyPage(() => import('../examprep/results/ClassResults'));
 const ExamPrepPupil = lazyPage(() => import('../examprep/results/ClassResults').then((m) => ({ default: m.PupilPage })));
+const TeacherGames = lazyPage(() => import('../teacher/Games'));
+const Tools = lazyPage(() => import('../teacher/Tools'));
+const Reports = lazyPage(() => import('../teacher/Reports'));
 const LessonPages = lazyPage(() => import('../lessons/TeacherPages'));
 const TeacherWhiteboard = lazyPage(() => import('../whiteboard/TeacherHome'));
 
@@ -338,6 +342,12 @@ export function Guest({ toggle }: { toggle: () => void }) {
   );
   if (page === 'projects') return <ProjectLibrary />;
   if (page === 'labs') return <Labs />;
+  if (page === 'games')
+    return (
+      <Suspense fallback={<p role="status">Loading games…</p>}>
+        <Games />
+      </Suspense>
+    );
   if (page === 'challenges')
     return (
       <>
@@ -881,10 +891,16 @@ export function Teacher() {
         <TeacherLive />
       </Suspense>
     );
-  if (page === 'do-now' || page === 'lessons' || page === 'planner' || page === 'curriculum')
+  if (['do-now', 'lessons', 'planner', 'curriculum', 'assessments', 'model'].includes(page))
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>
         <LessonPages />
+      </Suspense>
+    );
+  if (page === 'games' || page === 'tools' || (page === 'reports' && !classroomEnabled))
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        {page === 'games' ? <TeacherGames /> : page === 'tools' ? <Tools /> : <Reports />}
       </Suspense>
     );
   if (page === 'projects') return <ProjectLibrary />;
@@ -913,7 +929,7 @@ export function Teacher() {
         <Classes />
       </Suspense>
     );
-  if (!classroomEnabled && (page === 'assignments' || page === 'reports'))
+  if (!classroomEnabled && page === 'assignments')
     return (
       <Suspense fallback={<p role="status">Loading homework…</p>}>
         <Assignments />

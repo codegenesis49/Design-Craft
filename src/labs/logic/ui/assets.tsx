@@ -35,12 +35,16 @@ export function GateSymbol({ type, on = false, className = '' }: { type: string;
   const bubble = type === 'nand' || type === 'nor' || type === 'xnor' || type === 'not';
   const orLike = type === 'or' || type === 'nor' || type === 'xor' || type === 'xnor';
   const end = type === 'not' ? 58 : orLike ? 64 : 62;
+  // The body is drawn a little narrower than the box so the output always has
+  // a clear lead between the gate (or its NOT bubble) and the connection pin.
+  const k = 0.85;
   return (
     <g>
+      <line className="lg-lead" x1={(bubble ? end + 10 : end) * k} y1={28} x2={80} y2={28} />
+      <g transform={`scale(${k},1)`}>
       {ys.map((y) => (
         <line key={y} className="lg-lead" x1={0} y1={y} x2={orLike ? 18 : 14} y2={y} />
       ))}
-      <line className="lg-lead" x1={bubble ? end + 10 : end} y1={28} x2={80} y2={28} />
       {(type === 'and' || type === 'nand') && <path className={body} d="M14,6 H40 A22,22 0 0 1 40,50 H14 Z" />}
       {orLike && (
         <>
@@ -49,7 +53,9 @@ export function GateSymbol({ type, on = false, className = '' }: { type: string;
         </>
       )}
       {type === 'not' && <path className={body} d="M16,8 L58,28 L16,48 Z" />}
-      {bubble && <circle className={body} cx={end + 5} cy={28} r={5} />}
+      </g>
+      {/* The NOT bubble stays a true circle (drawn outside the narrowing). */}
+      {bubble && <circle className={`${body} lg-bubble`} cx={end * k + 5} cy={28} r={5} />}
     </g>
   );
 }

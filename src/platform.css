@@ -477,6 +477,35 @@
   border-top: 1px solid var(--border);
   padding-top: 16px;
 }
+/* The teacher's menu has five short groups, so each row is a little lower and
+   the whole menu fits a school laptop without scrolling. */
+.dash-sidebar.grouped {
+  gap: 8px;
+}
+.dash-sidebar.grouped .overline {
+  margin: 4px 12px 2px;
+  font-size: 12.5px;
+}
+.platform .dash-sidebar.grouped :is(a, button) {
+  height: 44px;
+}
+.dash-sidebar.grouped .sidebar-bottom {
+  padding-top: 8px;
+}
+@media (max-height: 760px) {
+  .dash-sidebar.grouped {
+    gap: 2px;
+    padding-block: 8px;
+  }
+  .platform .dash-sidebar.grouped :is(a, button) {
+    height: 38px;
+    font-size: 16px;
+  }
+  .dash-sidebar.grouped svg {
+    width: 22px;
+    height: 22px;
+  }
+}
 [data-collapsed='true'] .desktop-sidebar :is(span:not([role]), .overline) {
   display: none;
 }

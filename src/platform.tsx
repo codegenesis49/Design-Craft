@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Activity,
-  Users,
-  Trophy,
   BookOpen,
-  CalendarDays,
   ChartColumn,
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
   FlaskConical,
   Folder,
   FolderKanban,
+  Gamepad2,
   GraduationCap,
   House,
   Layers,
@@ -19,12 +17,14 @@ import {
   Library,
   Menu,
   Moon,
-  PenLine,
   PanelLeft,
+  PenLine,
   Presentation,
   Settings,
   Sun,
-  Timer,
+  Trophy,
+  Users,
+  Wrench,
   X,
   Zap,
 } from 'lucide-react';
@@ -96,7 +96,7 @@ export function isPlatformPath(path: string) {
     path === '/' ||
     /^\/projects\/?$/.test(path) ||
     path === '/whiteboard' ||
-    /^\/(curriculum|labs|project-library|classwork|homework|about|privacy|contact)(\/|$)/.test(
+    /^\/(curriculum|labs|project-library|games|classwork|homework|about|privacy|contact)(\/|$)/.test(
       path,
     )
   );
@@ -186,8 +186,8 @@ function PublicLayout({
             >
               <PenLine size={16} /> <span>Whiteboards</span>
             </Link>
-            <Link className="join-game" to="/join-game" aria-label="Join Game">
-              <Zap size={16} /> <span>Join Game</span>
+            <Link className="join-game" to="/games" aria-label="Games">
+              <Gamepad2 size={16} /> <span>Games</span>
             </Link>
             {user || visitor ? (
               <Link className="action primary" to={home(user, visitor)}>
@@ -235,6 +235,7 @@ const navigation = [
     [
       ['', 'Dashboard', LayoutDashboard],
       ['/class', 'My Class', Users],
+      ['/games', 'Games', Gamepad2],
       ['/challenges', 'Challenges', Trophy],
       ['/curriculum', 'Curriculum', BookOpen],
       ['/labs', 'Labs', FlaskConical],
@@ -256,32 +257,45 @@ const navigation = [
 ] as const;
 
 const teaching = [
+  ['Overview', [['/dashboard', 'Dashboard', LayoutDashboard]]],
   [
     'Teaching',
     [
-      ['/dashboard', 'Dashboard', LayoutDashboard],
-      ['/do-now', 'Do Now', Timer],
-      ['/lessons', 'My Lessons', Presentation],
-      ['/planner', 'Planner', CalendarDays],
       ['/curriculum', 'Curriculum', BookOpen],
+      ['/lessons', 'My Lessons', Presentation],
       ['/classes', 'My Classes', Users],
-      ['/assignments', 'Homework', ClipboardList],
-      ['/exam-prep', 'ExamPrep Results', GraduationCap],
-      ['/whiteboard', 'Digital Whiteboard', PenLine],
-      ['/itcraft-live', 'ITCraft Live', Zap],
     ],
   ],
   [
-    'More',
+    'Assessment',
     [
-      ['/projects', 'Projects', FolderKanban],
-      ['/challenges', 'Challenges', Trophy],
-      ['/live', 'Live Monitor', Activity],
+      ['/assessments', 'Assessments', ClipboardCheck],
       ['/reports', 'Reports', ChartColumn],
-      ['/resources', 'Resources', Library],
     ],
   ],
+  [
+    'Interactive tools',
+    [
+      ['/games', 'Games', Gamepad2],
+      ['/whiteboard', 'Digital Whiteboard', PenLine],
+      ['/tools', 'Tools', Wrench],
+    ],
+  ],
+  ['Account', [['/settings', 'Settings', Settings]]],
 ] as const;
+/** Pages that live inside another one. Their old addresses still open them. */
+const inside: Record<string, string> = {
+  '/planner': '/lessons',
+  '/model': '/curriculum',
+  '/do-now': '/assessments',
+  '/assignments': '/assessments',
+  '/exam-prep': '/reports',
+  '/itcraft-live': '/games',
+  '/projects': '/tools',
+  '/challenges': '/tools',
+  '/resources': '/tools',
+  '/live': '/tools',
+};
 const guestMenu = [
   [
     'Workspace',
@@ -289,6 +303,7 @@ const guestMenu = [
       ['/dashboard', 'Dashboard', LayoutDashboard],
       ['/labs', 'Labs', FlaskConical],
       ['/projects', 'Projects', FolderKanban],
+      ['/games', 'Games', Gamepad2],
       ['/challenges', 'Challenges', Trophy],
       ['/exam-prep', 'ExamPrep', GraduationCap],
     ],
@@ -315,6 +330,7 @@ const tones: Record<string, string> = {
   '/planner': 'emerald',
   '/projects': 'emerald',
   '/my-projects': 'emerald',
+  '/games': 'violet',
   '/challenges': 'gold',
   '/curriculum': 'blue',
   '/labs': 'teal',
@@ -325,6 +341,9 @@ const tones: Record<string, string> = {
   '/live': 'rose',
   '/reports': 'blue',
   '/progress': 'blue',
+  '/assessments': 'sky',
+  '/tools': 'emerald',
+  '/settings': 'indigo',
   '/resources': 'pink',
 };
 function useRoot() {
@@ -337,9 +356,11 @@ function useRoot() {
 }
 function DashboardSidebar({ logout }: { logout: ReactNode }) {
   const root = useRoot();
+  const { pathname } = useLocation();
   const { user } = useLearning();
+  const home = root === '/teacher' && inside['/' + pathname.split('/')[2]];
   return (
-    <aside className="dash-sidebar">
+    <aside className={'dash-sidebar' + (root === '/teacher' ? ' grouped' : '')}>
       {(root === '/teacher'
         ? teaching
         : root === '/guest'
@@ -356,6 +377,9 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
               data-tone={tones[path]}
               to={root + path}
               end={!path}
+              className={({ isActive }) =>
+                isActive || home === path ? 'active' : ''
+              }
             >
               <Icon size={26} />
               <span>{label}</span>
@@ -382,10 +406,12 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
             <span>Content management</span>
           </Link>
         )}
-        <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
-          <Settings size={26} />
-          <span>Settings</span>
-        </NavLink>
+        {root !== '/teacher' && (
+          <NavLink aria-label="Settings" title="Settings" to={root + '/settings'}>
+            <Settings size={26} />
+            <span>Settings</span>
+          </NavLink>
+        )}
         {logout}
       </div>
     </aside>

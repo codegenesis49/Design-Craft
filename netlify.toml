@@ -140,9 +140,9 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
-# Heroes and their movements for ITCraft Live. They rarely change, and a whole
+# Avatars for ITCraft Live and Cache Dash. They rarely change, and a whole
 # class uses them again and again.
 [[headers]]
-  for = "/heroes/*"
+  for = "/avatars/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"

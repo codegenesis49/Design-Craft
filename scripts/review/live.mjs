@@ -145,8 +145,10 @@ try {
   // Students join in separate contexts.
   const s1 = await context(false);
   await s1.goto(url);
-  await s1.getByRole('link', { name: 'Join Game' }).click();
+  await s1.getByRole('link', { name: 'Games' }).first().click();
   await s1.getByLabel('Game PIN').fill('000000');
+  await btn(s1, 'Join game').click();
+  await s1.getByRole('heading', { name: 'Join a game' }).waitFor();
   await s1.getByLabel('Nickname').fill('BlueFalcon');
   await btn(s1, 'Join game').click();
   await s1.getByText('Check the game PIN').waitFor();

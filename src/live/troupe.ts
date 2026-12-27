@@ -13,19 +13,14 @@ type Member = Acting & {
   born: number;
   size: number;
   drawn: boolean;
-  /** Close enough to see the face, for heroes in small boxes. */
-  close: boolean;
-  tiny: boolean;
-  /** A hero still being fetched. */
+  /** An avatar still being fetched. */
   waiting: boolean;
 };
 
 const SHEET = 1024;
-/** Canvases smaller than this show heroes from the waist up. */
-const CLOSE = 175;
 const members = new Set<Member>();
 type Set3D = { scene: Scene; camera: PerspectiveCamera };
-let gl: { renderer: WebGLRenderer; toys: Set3D; people: Set3D; near: PerspectiveCamera; face: PerspectiveCamera } | null = null;
+let gl: { renderer: WebGLRenderer; toys: Set3D; people: Set3D } | null = null;
 let id = 0;
 let last = 0;
 let tick = 0;
@@ -34,7 +29,7 @@ let share = 1;
 let slow = 0;
 
 export const ROOM = 0.85;
-/** Lamps for heroes. */
+/** Lamps for what flies round an avatar; the drawings bring their own light. */
 export function studio() {
   const lamp = new DirectionalLight('#fff4e8', 2.1);
   lamp.position.set(-2.5, 4.5, 7);
@@ -66,31 +61,21 @@ function open() {
   const camera = new PerspectiveCamera(28.6, 1, 0.1, 40);
   camera.position.set(0, 2.35, 8.2);
   camera.lookAt(0, 1.77, 0);
-  // Heroes are lit like a photograph: soft light from a room, a warm lamp in
-  // front and a cool edge from behind.
   const photo = new Scene();
   photo.add(...studio());
   photo.environment = room(renderer);
   photo.environmentIntensity = ROOM;
-  // Head to waist, with space for raised hands.
-  const near = new PerspectiveCamera(28.6, 1, 0.1, 40);
-  near.position.set(0, 2.6, 4.4);
-  near.lookAt(0, 2.46, 0);
-  // Head and shoulders, for the smallest pictures.
-  const face = new PerspectiveCamera(28.6, 1, 0.1, 40);
-  face.position.set(0, 2.62, 2.9);
-  face.lookAt(0, 2.55, 0);
   renderer.domElement.addEventListener('webglcontextlost', () => {
     // Start again with a new context when the browser takes this one away.
     gl = null;
     members.forEach((m) => (m.drawn = false));
   });
-  gl = { renderer, toys: { scene, camera }, people: { scene: photo, camera }, near, face };
+  gl = { renderer, toys: { scene, camera }, people: { scene: photo, camera } };
   return gl;
 }
 
 function draw(list: Member[], now: number) {
-  const { renderer, toys, people, near, face } = open();
+  const { renderer, toys, people } = open();
   const bySize = new Map<number, Member[]>();
   for (const m of list) bySize.set(m.size, [...(bySize.get(m.size) ?? []), m]);
   for (const [size, group] of bySize) {
@@ -107,22 +92,12 @@ function draw(list: Member[], now: number) {
         m.rig.pose((now - m.born) / 1000, m);
         const { scene, camera } = m.rig.human ? people : toys;
         scene.add(m.rig.root);
-        renderer.render(scene, !m.close ? camera : m.tiny ? face : near);
+        renderer.render(scene, camera);
         scene.remove(m.rig.root);
       });
       part.forEach((m, i) => {
         m.paper.clearRect(0, 0, size, size);
         m.paper.drawImage(renderer.domElement, (i % across) * size, Math.floor(i / across) * size, size, size, 0, 0, size, size);
-        if (m.close) {
-          // The body fades out below the chest instead of being cut off.
-          const fade = m.paper.createLinearGradient(0, size * 0.74, 0, size * 0.97);
-          fade.addColorStop(0, 'rgba(0,0,0,0)');
-          fade.addColorStop(1, '#000');
-          m.paper.globalCompositeOperation = 'destination-out';
-          m.paper.fillStyle = fade;
-          m.paper.fillRect(0, size * 0.74, size, size * 0.26 + 1);
-          m.paper.globalCompositeOperation = 'source-over';
-        }
         m.drawn = true;
       });
     }
@@ -159,7 +134,7 @@ function start() {
 
 /**
  * Puts a character on a canvas. Throws where 3D is unavailable. `onReady` is
- * told when a hero has been fetched, or that they could not be.
+ * told when an avatar has been fetched, or that they could not be.
  */
 export function join(canvas: HTMLCanvasElement, look: Look, css: number, acting: Acting, onReady?: (ok: boolean) => void) {
   open();
@@ -167,9 +142,9 @@ export function join(canvas: HTMLCanvasElement, look: Look, css: number, acting:
   if (!paper) throw new Error('No canvas');
   const size = Math.min(800, Math.round(css * Math.min(window.devicePixelRatio || 1, 2)));
   // Setting a size wipes the canvas, so a changed character would blink.
-  if (canvas.width !== size) canvas.width = canvas.height = size;
-  const m: Member = { ...acting, canvas, paper, rig: buildCharacter(look, size < 400), born: performance.now(), size, drawn: false, close: false, tiny: css < 125, waiting: false };
-  m.close = !!m.rig.human && css < CLOSE;
+  // An untouched canvas is 300 by 150, so the width alone can match by chance.
+  if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size;
+  const m: Member = { ...acting, canvas, paper, rig: buildCharacter(look, size < 400), born: performance.now(), size, drawn: false, waiting: false };
   members.add(m);
   if (m.rig.ready) {
     m.waiting = true;

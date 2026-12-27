@@ -1,4 +1,4 @@
-// The energy a hero carries: it burns in both hands, circles the body and
+// The energy an avatar carries: it burns in both hands, circles the body and
 // flares up during their moves. Light only, so nothing has to be fetched.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { Dots, dice } from './glow3d';

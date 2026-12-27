@@ -112,6 +112,7 @@
 .ls-lab.lx-app { --lx-accent: #4054d8; min-height: 0; border-radius: 12px; padding: 8px; }
 /* A lab needs room to build in: widen the page, then lay the lab out by its own width. */
 .ls-main:has(.ls-lab) { max-width: 1440px; }
+.ls-main:has(.ds-mindmap, .ds-flowchart, .ds-wireframe) { max-width: 1180px; }
 .ls-lab { container: ls-lab / inline-size; }
 @container ls-lab (max-width: 1150px) {
   .ls-lab :is(.cc-layout, .em-layout, .gh-layout) { grid-template-columns: 1fr 1fr; }
@@ -602,3 +603,20 @@ div.ls-tone { display: grid; gap: 20px; }
 }
 
 /* Curriculum: a topic opens to its specification sections and subtopics. */
+
+/* Adding questions from either bank. */
+.qp-filters { display: grid; gap: 12px; }
+.qp-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qp-picks small { min-width: 72px; color: var(--ink-soft); }
+.hw .qp-picks button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 500; }
+.hw .qp-picks button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.qp-list { list-style: none; margin: 0; padding: 0; display: grid; max-height: 46vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+.qp-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); }
+.qp-list li:first-child { border-top: 0; }
+.hw .qp-list label { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; flex: 1; font-weight: 400; cursor: pointer; }
+.qp-list input[type='checkbox'] { flex: none; width: 18px; height: 18px; min-height: 0; margin-top: 3px; }
+.qp-list li span { display: grid; gap: 3px; }
+.qp-list li b { font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.qp-list li small { color: var(--ink-soft); }
+.qp-list .ls-rowtools { display: flex; }
+.qp-auto { display: grid; gap: 14px; }

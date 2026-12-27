@@ -29,7 +29,7 @@ export default function Planner() {
   const put = useCallback((p: Plan) => setData((all) => (all?.some((x) => x.id === p.id) ? all.map((x) => (x.id === p.id ? p : x)) : [p, ...(all ?? [])])), [setData]);
   return (
     <div className="hw ls-planner">
-      <header className="hw-head"><div><h1>Planner</h1><p>Plan a half-term, then teach from it.</p></div>
+      <header className="hw-head"><div><h2>Planner</h2><p>Plan a half-term, then teach from it.</p></div>
         <button type="button" className="action primary" disabled={!classes?.length} onClick={() => setMaking(true)}><Plus size={17} /> New half-term</button></header>
       {error && <Note note={{ text: error, bad: true }} />}
       {!plans && !error && <p role="status">Loading your plans…</p>}

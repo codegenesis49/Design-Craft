@@ -1,8 +1,8 @@
 // The teacher's screen while a lesson or Do Now is running, and its results
 // afterwards: #/teacher/lessons/live/ID.
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, ClipboardList, EyeOff, Eye, MonitorUp, Power, Users, X } from 'lucide-react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check, EyeOff, Eye, MonitorUp, Power, Users, X } from 'lucide-react';
 import { lazyPart } from '../shared/updates';
 import { useLearning } from '../learning/session';
 import { lessonLive, type LiveBlock, type SlideSet, type View } from './api';
@@ -11,6 +11,8 @@ import { mins } from './model';
 import Present from './Present';
 import { mainItems, Polls, PupilTable, PupilWork, QuestionCards, Summary, WorkbookGrid, type SaveMark } from './Results';
 import { Review } from './Review';
+import { Designs, StageParts } from './StageParts';
+import { isDesign } from './design/DesignWall';
 import { Note, Screen, ThemeControls, useAction, useOffset } from './ui';
 import { useLesson } from './useLesson';
 
@@ -23,7 +25,8 @@ export default function LiveLesson() {
   const { data, error, online, refresh, answers } = lesson;
   const offset = useOffset(data?.server_time);
   const { busy, note, setNote, run } = useAction();
-  const [open, setOpen] = useState<string>(); // the question under review
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<string | undefined>(params.get('item') ?? undefined); // the question under review
   const [pupil, setPupil] = useState<string>();
   const [tab, setTab] = useState<'questions' | 'pupils'>('questions');
   const [looking, setLooking] = useState<string>(); // block shown in results
@@ -111,15 +114,16 @@ export default function LiveLesson() {
               <PupilWork person={person} items={isWork(block) ? items : data.items.filter((i) => i.block === block.id)} answers={answers} support={support} save={save} corrections={isWork(block)} />
             </section>
           ) : item ? (
-            <Review lesson={lesson} data={data} item={item} onBack={() => setOpen(undefined)} onItem={setOpen} act={act} project={project} save={save} ended={ended} busy={busy} />
+            <Review lesson={lesson} data={data} item={item} onBack={() => setOpen(undefined)} onItem={setOpen} act={act} project={project} save={save} ended={ended} busy={busy} onReturn={!ended && item.block !== block.id ? () => go(blocks.find((b) => b.id === item.block)) : undefined} />
           ) : (
             <div className="hw">
               <header className="ls-review-head"><h1>{block.title}</h1>
                 {!ended && !single && <span className="ls-row"><button type="button" className="hw-btn" disabled={at === 0 || !!busy} onClick={() => go(blocks[at - 1])}><ArrowLeft size={16} /> Previous</button>
                   <button type="button" className="action primary" disabled={!next || !!busy} onClick={() => go(next)}>Next: {next?.title ?? 'end of lesson'} <ArrowRight size={16} /></button></span>}</header>
               <TeacherBlock design={slides?.design} block={slides?.canvas[block.id] ? { ...block, content: { ...block.content, canvas: slides.canvas[block.id] } } : block} act={act} ended={ended} busy={busy} />
-              {block.type === 'homework' && <p><a className="hw-btn" target="_blank" rel="noopener" href={`#/teacher/assignments/new?class=${session.class_id ?? ''}&title=${encodeURIComponent(session.title.slice(0, 100) + ': homework')}`}><ClipboardList size={16} /> Set homework from this lesson</a></p>}
-              {items.length > 0 && (
+              <StageParts lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={ended} onItem={setOpen} />
+              {!person && <Designs lesson={lesson} data={data} block={block} act={act} project={project} save={save} busy={busy} ended={ended} />}
+              {items.length > 0 && !(block.type === 'homework' && !ended && block.held) && (
                 <section className="ls-results" aria-label="Live results">
                   <Summary people={people} answers={answers} items={items} />
                   <p className="ls-row">
@@ -128,9 +132,9 @@ export default function LiveLesson() {
                     <button type="button" className="hw-btn" aria-pressed={block.answers_out} disabled={!!busy} onClick={() => { if (block.answers_out || confirm('Show pupils the answers and explanations for every question in this activity?')) void act('answers', 'block', { op: 'answers', block: block.id, on: !block.answers_out }); }}>{block.answers_out ? <Eye size={16} /> : <EyeOff size={16} />} {block.answers_out ? 'All answers released' : 'Release all answers'}</button>
                   </p>
                   {tab === 'pupils' ? <PupilTable people={people} answers={answers} items={items} onOpen={setPupil} absent={absent} />
-                    : isWork(block) ? <WorkbookGrid {...shared} items={items} onOpen={setPupil} />
-                    : block.type === 'poll' ? <Polls items={items} people={people} answers={answers} /> : <QuestionCards {...shared} items={items} onOpen={setOpen} />}
-                  {isWork(block) && tab === 'questions' && <details className="ls-help"><summary>Results by task</summary><QuestionCards {...shared} items={items} onOpen={setOpen} /></details>}
+                    : isWork(block) ? (items.every(isDesign) ? null : <WorkbookGrid {...shared} items={items} onOpen={setPupil} />)
+                    : block.type === 'poll' ? <Polls items={items} people={people} answers={answers} /> : <QuestionCards {...shared} items={items.filter((i) => !isDesign(i))} numbers={items.flatMap((i, n) => (isDesign(i) ? [] : [n + 1]))} onOpen={setOpen} />}
+                  {isWork(block) && !items.every(isDesign) && tab === 'questions' && <details className="ls-help"><summary>Results by task</summary><QuestionCards {...shared} items={items} onOpen={setOpen} /></details>}
                 </section>
               )}
               {!items.length && !ended && <p className="ls-soft">{people.length} {people.length === 1 ? 'pupil' : 'pupils'} joined.{absent.length > 0 && ` Not here yet: ${absent.join(', ')}.`}</p>}
