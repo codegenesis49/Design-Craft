@@ -342,7 +342,6 @@ const tones: Record<string, string> = {
   '/reports': 'blue',
   '/progress': 'blue',
   '/assessments': 'sky',
-  '/games': 'orange',
   '/tools': 'emerald',
   '/settings': 'indigo',
   '/resources': 'pink',
