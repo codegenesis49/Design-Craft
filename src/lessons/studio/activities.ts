@@ -28,12 +28,13 @@ export const ACTIVITIES: Activity[] = [
   { id: 'exam', name: 'Exam question', note: 'From the question bank, or your own.', type: 'exam_question', minutes: 6, use: 'questions', convert: true },
   { id: 'flashcards', name: 'Flashcards', note: 'Pupils turn cards over and test themselves.', type: 'flashcards', minutes: 4, use: 'cards' },
   { id: 'exit', name: 'Exit ticket', note: 'What did they learn today?', type: 'exit_ticket', minutes: 4, use: 'questions', convert: true },
+  { id: 'plenary', name: 'Plenary', note: 'Check the objectives and bring the lesson together.', type: 'plenary', minutes: 5, use: 'questions', convert: true },
   { id: 'homework', name: 'Homework', note: 'Tell the class what to do next.', type: 'homework', minutes: 1, use: 'show', tpl: 'homework' },
 ];
 const OTHER: Record<string, string> = { retrieval: 'do_now', hinge: 'diagnostic', guided: 'independent', practical: 'simulation', simulation: 'simulation', turn_talk: 'discussion', prediction: 'diagnostic', self_assessment: 'poll' };
 export const activityOf = (type: string) => ACTIVITIES.find((a) => a.type === type) ?? ACTIVITIES.find((a) => a.id === OTHER[type]);
 /** Shows something, with nothing for pupils to send. */
-export const isPlain = (b: Pick<Block, 'type' | 'tasks'>) => !b.tasks.length && ['slide', 'title', 'objectives', 'criteria', 'modelling'].includes(b.type);
+export const isPlain = (b: Pick<Block, 'type' | 'tasks'>) => !b.tasks.length && ['slide', 'title', 'objectives', 'criteria', 'modelling', 'keywords', 'starter_review', 'model_review'].includes(b.type);
 
 /** What to ask on whiteboards from this slide: chosen by the teacher, or found on it. */
 export function asksOn(b: Pick<Block, 'type' | 'content' | 'notes'>): Ask[] {

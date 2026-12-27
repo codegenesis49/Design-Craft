@@ -8,6 +8,7 @@ import { useTheme } from '../examprep/ui/Shell';
 import { useLearning } from '../learning/session';
 import { fileUrl, type PublicBlock } from './api';
 import { ART } from './art';
+import { DemoView } from './design/DemoView';
 import { textOf, type Canvas, type Design } from './canvas/doc';
 import { SlideView } from './canvas/SlideView';
 import { clock, duration, timerNow, type Timer } from './model';
@@ -164,6 +165,7 @@ export function BlockContent({ block, big = false, design }: { block: PublicBloc
       {c.canvas && (big ? <SlideView canvas={c.canvas} design={design} label={block.title} /> : <PupilSlide canvas={c.canvas} design={design} label={block.title} />)}
       {(c.cards?.length ?? 0) > 0 && (big ? <p className="ls-instructions">{c.cards!.length} cards on your device. Test yourself.</p> : <Flashcards cards={c.cards!} />)}
       {block.instructions && <p className="ls-instructions">{block.instructions}</p>}
+      {block.demo && block.demo.on !== false && <DemoView demo={block.demo} big={big} />}
       {c.slide && <Picture className="ls-slide" src={'lesson:' + c.slide.path} alt={`Slide ${c.slide.index + 1}`} width={c.slide.width} height={c.slide.height} />}
       {c.question && <p className="ls-question">{c.question}</p>}
       {c.text && <div className="ls-text">{c.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>}

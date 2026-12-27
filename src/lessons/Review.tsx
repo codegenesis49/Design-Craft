@@ -10,7 +10,7 @@ import { Dialog } from './ui';
 import type { Lesson } from './useLesson';
 
 type Do = (name: string, action: string, payload?: object, done?: string) => Promise<any>;
-export function Review({ lesson, data, item, onBack, act, project, onItem, save, ended, busy }: {
+export function Review({ lesson, data, item, onBack, act, project, onItem, save, ended, busy, onReturn }: {
   lesson: Lesson;
   data: LiveState;
   item: LiveItem;
@@ -21,6 +21,8 @@ export function Review({ lesson, data, item, onBack, act, project, onItem, save,
   save: SaveMark;
   ended: boolean;
   busy: string;
+  /** Goes back to the activity this question belongs to. */
+  onReturn?: () => void;
 }) {
   const { answers } = lesson;
   const support = lesson.support(item.block);
@@ -70,7 +72,7 @@ export function Review({ lesson, data, item, onBack, act, project, onItem, save,
           <button type="button" aria-pressed={item.retrieval} disabled={!!busy} onClick={() => void act('retrieval', 'item', { item: item.id, op: 'retrieval', on: !item.retrieval }, item.retrieval ? '' : 'Added. Use it in a future Do Now.')}><BookmarkPlus size={17} /> {item.retrieval ? 'In future retrieval' : 'Add to future retrieval'}</button>
         </div>
       )}
-      {!live && !ended && <p className="hw-notice">The class has moved on. Go back to “{block.title}” to ask this again.</p>}
+      {!live && !ended && <p className="hw-notice">To ask a follow-up, a similar question or this one again, go back to “{block.title}”. {onReturn && <button type="button" className="hw-btn" disabled={!!busy} onClick={onReturn}>Go back to it</button>}</p>}
       <div className="ls-two">
         <div className="panel">
           <p className="ls-row"><span className="ls-soft">{mine ? 'Only you can see the answer here.' : 'This is what pupils see.'}</span><button type="button" className="hw-quiet" onClick={() => setMine(!mine)}>{mine ? 'Hide answer' : 'Show answer to me'}</button></p>

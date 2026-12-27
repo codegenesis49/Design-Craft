@@ -6,7 +6,7 @@ import type { Answer, LiveBlock, LiveItem, LiveState, Person } from './api';
 import { answerText, given, isAnswered, itemStats, keyOf, markOf, percent, progressOf, type Index, type Mark, type Support } from './marking';
 import { TaskView } from './TaskView';
 
-export const nameOf = (i: LiveItem) => String(i.body.prompt || i.body.title || 'Task');
+export const nameOf = (i: LiveItem) => String((i.kind === 'design' && i.body.title) || i.body.prompt || i.body.title || 'Task');
 const MARKS: Record<Mark, [string, typeof Check]> = {
   right: ['Correct', Check], part: ['Partly correct', Minus], wrong: ['Incorrect', X], waiting: ['Waiting for a mark', Clock3], working: ['Working', Pencil], none: ['Not answered', Circle],
 };
@@ -57,7 +57,7 @@ export function Summary({ people, answers, items }: { people: Person[]; answers:
   return <dl className="ls-stats">{stats.map(([n, t]) => <div key={t}><dd>{n}</dd><dt>{t}</dt></div>)}</dl>;
 }
 
-export function QuestionCards({ items, onOpen, people, answers, support }: Shared & { items: LiveItem[]; onOpen: (id: string) => void }) {
+export function QuestionCards({ items, onOpen, people, answers, support, numbers }: Shared & { items: LiveItem[]; onOpen: (id: string) => void; /** When they are not in their own order. */ numbers?: number[] }) {
   return (
     <ol className="ls-cards">
       {items.map((i, n) => {
@@ -65,7 +65,7 @@ export function QuestionCards({ items, onOpen, people, answers, support }: Share
         return (
           <li key={i.id}>
             <button type="button" className="panel" onClick={() => onOpen(i.id)}>
-              <span className="ls-card-head"><b>{n + 1}</b><span>{nameOf(i)}</span>{s.accuracy !== null && <strong>{percent(s.accuracy)}</strong>}</span>
+              <span className="ls-card-head"><b>{numbers?.[n] ?? n + 1}</b><span>{nameOf(i)}</span>{s.accuracy !== null && <strong>{percent(s.accuracy)}</strong>}</span>
               <Bar stats={s} total={people.length} />
               {s.common[0] && <span className="ls-common">Most common wrong answer: <b>{s.common[0].text.slice(0, 90)}</b> ({s.common[0].count})</span>}
               <span className="ls-card-foot">Review <ChevronRight size={15} /></span>

@@ -14,6 +14,7 @@ import { lessonLive, type Projection } from './api';
 import type { Canvas } from './canvas/doc';
 import { SlideView } from './canvas/SlideView';
 import { InkView } from './Ink';
+import { WorkPicture } from './design/DesignWall';
 import { answerText } from './marking';
 import { duration } from './model';
 import { TaskView } from './TaskView';
@@ -44,7 +45,7 @@ export default function LessonProjector() {
   if (!data) return <Screen title="Board view"><main className="ls-join"><p role="status">{error || 'Opening…'}</p></main></Screen>;
   const { block, item } = data;
   const url = `${window.location.origin}${window.location.pathname}#/lesson?code=${data.code}`;
-  const canvas = data.status === 'active' && !data.blank && !item && !data.responses.length && block.show !== 'teacher' ? block.content.canvas : undefined;
+  const canvas = data.status === 'active' && !data.blank && !item && !data.responses.length && !block.demo && block.show !== 'teacher' ? block.content.canvas : undefined;
   if (canvas && data.board) return <Asking data={data} board={data.board} canvas={canvas} offset={offset} url={url} />;
   if (canvas) return <SlideBoard data={data} canvas={canvas} offset={offset} url={url} />;
   return (
@@ -81,7 +82,7 @@ export default function LessonProjector() {
                   </>
                 )}
                 {data.responses.length > 0 && (
-                  <ul className="ls-anon">{data.responses.map((r) => <li key={r.label}><b>{r.label}</b><p className={r.item.kind === 'sql' ? 'ls-code' : ''}><Marked text={answerText(r.item, r.response, 'full') || 'Blank'} terms={data.terms} /></p></li>)}</ul>
+                  <ul className={'ls-anon' + (data.responses[0].item.kind === 'design' ? ' ds-shown' : '')}>{data.responses.map((r) => <li key={r.label}><b>{r.label}</b>{r.item.kind === 'design' ? <WorkPicture item={r.item} response={r.response} title={r.label} /> : <p className={r.item.kind === 'sql' ? 'ls-code' : ''}><Marked text={answerText(r.item, r.response, 'full') || 'Blank'} terms={data.terms} /></p>}</li>)}</ul>
                 )}
               </section>
               <aside>

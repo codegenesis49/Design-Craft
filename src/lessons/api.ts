@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { QuestionRow, ScenarioRow } from '../examprep/content/map';
 import type { Canvas, Design } from './canvas/doc';
-import type { Block, LessonKind, Task, Timer } from './model';
+import type { Demo } from './design/doc';
+import type { Assess, Block, LessonKind, Task, Timer } from './model';
 
 export type Body = QuestionRow & { context?: ScenarioRow };
 
@@ -36,6 +37,11 @@ export type LessonRow = {
   classes?: string[];
   /** How many colleagues it is shared with. */
   shares?: number;
+  /** The type of assessment, when it is one. */
+  assess?: Assess | null;
+  /** The lesson it was copied from. */
+  from?: string | null;
+  slug?: string | null;
 };
 export type Covers = Record<string, { design: Design; block: Pick<Block, 'type' | 'title' | 'content'> }>;
 export type Brief = {
@@ -53,8 +59,16 @@ export type Brief = {
   family: string | null;
   variant: string | null;
   asked_at?: string | null;
+  command?: string | null;
+  /** From the teacher's own bank. `version` is the latest one. */
+  mine?: boolean;
+  version?: number;
+  copied_from?: string | null;
+  archived?: boolean;
+  updated_at?: string;
 };
-export type FullLesson = LessonRow & { list: Block[]; bank: Record<string, Brief> };
+/** `bank` also holds the teacher's own bank questions, by their ID. */
+export type FullLesson = LessonRow & { list: Block[]; bank: Record<string, Brief>; mine?: Record<string, Brief> };
 export type BlockType = {
   type: string;
   label: string;
@@ -94,7 +108,8 @@ export type QueueRow = {
 export type Revisit = 'off' | 'seen' | 'all';
 export type SessionInfo = {
   id: string;
-  kind: 'do_now' | 'lesson';
+  kind: 'do_now' | 'lesson' | 'assessment';
+  assess?: Assess | null;
   title: string;
   code: string;
   status: 'active' | 'ended';
@@ -127,6 +142,10 @@ export type LiveBlock = Block & {
   spent: number;
   /** It has an editable slide, fetched separately. */
   slide: boolean;
+  /** Pupils can see their work and not change it. */
+  paused?: boolean;
+  /** What the teacher is modelling, kept while the lesson lasts. */
+  demo?: Demo | null;
 };
 export type ItemKind = 'question' | 'sql' | 'activity' | 'craft' | 'file' | 'design';
 export type Extra = { example?: string; help?: string; stretch?: boolean; starter?: unknown };
@@ -219,6 +238,8 @@ export type PublicBlock = {
   held?: boolean;
   show: 'all' | 'projector' | 'teacher';
   model?: string | null;
+  paused?: boolean;
+  demo?: Demo | null;
 };
 export type PupilBlock = PublicBlock & { answers?: string; can_edit?: boolean; support?: 'none' | 'full'; items?: PupilItem[] };
 export type PupilState = {
@@ -228,7 +249,7 @@ export type PupilState = {
   topic: string;
   id: string;
   title: string;
-  kind: 'do_now' | 'lesson';
+  kind: 'do_now' | 'lesson' | 'assessment';
   status: 'active' | 'ended';
   class: string | null;
   name: string;
@@ -286,8 +307,14 @@ async function call<T>(client: SupabaseClient | null, fn: string, args: object):
   if (data && typeof data === 'object' && 'join_error' in data) throw new Error(String(data.join_error));
   return data as T;
 }
-export const lessons = <T = unknown>(client: SupabaseClient | null, action: string, payload: object = {}) =>
-  call<T>(client, 'lessons', { action, payload });
+export const lessons = async <T = unknown>(client: SupabaseClient | null, action: string, payload: object = {}): Promise<T> => {
+  const r = await call<T>(client, 'lessons', { action, payload });
+  if (action !== 'get') return r;
+  // Both banks answer to a question's ID, so a lesson needs one list.
+  const l = r as FullLesson;
+  return { ...l, bank: { ...l.bank, ...asMine(l.mine) } } as T;
+};
+export const asMine = (list: Record<string, Brief> = {}): Record<string, Brief> => Object.fromEntries(Object.entries(list).map(([k, b]) => [k, { ...b, mine: true }]));
 export const lessonLive = <T = unknown>(client: SupabaseClient | null, action: string, payload: object = {}) =>
   call<T>(client, 'lesson_live', { action, payload });
 export const curriculum = <T = unknown>(client: SupabaseClient | null, unit?: string, spec?: string) =>
@@ -304,6 +331,11 @@ export function bankList(client: SupabaseClient | null): Promise<Bank> {
   }
   return kept.bank;
 }
+
+/** The teacher's own bank. Asked for each time, because it changes as they work. */
+export const myBank = (client: SupabaseClient | null, archived = false) => lessons<Brief[]>(client, 'my_questions', { archived }).then((l) => l.map((b) => ({ ...b, mine: true })));
+export type Overview = { topic: string; unit: string; code: string; topic_title: string; title: string; body: import('./TopicBody').TopicBody; status: string; version: number; terms: import('./TopicBody').LessonTerm[]; checks: Record<string, { marks: number; status: string }> };
+export const topicOverview = (client: SupabaseClient | null, topic: string) => call<Overview | null>(client, 'topic_overview', { topic });
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');
 export const isOffline = (e: unknown) => message(e) === OFFLINE;

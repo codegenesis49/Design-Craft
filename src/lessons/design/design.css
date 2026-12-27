@@ -1,0 +1,83 @@
+/* Diagrams inside lessons: modelling, thumbnails and model answers. */
+.dp { display: block; width: 100%; height: 100%; max-height: 100%; background: var(--surface); }
+.dp text { font-family: inherit; }
+.dp-empty { display: grid; place-items: center; min-height: 120px; color: var(--ink-soft); font-size: 14px; }
+.ds-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.ds-bar h3 { margin: 0; }
+.ds-desk { display: grid; gap: 12px; }
+.ds-desk.big { position: fixed; inset: 0; z-index: 60; padding: 14px 18px; background: var(--bg); grid-template-rows: auto auto minmax(0, 1fr); overflow: auto; }
+.ds-locked, .ds-locked body { overflow: hidden; }
+.ds-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-soft); }
+.ds-status i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-soft); }
+.ds-status i.on { background: #12805c; }
+.ds-work { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 14px; min-height: 560px; }
+.ds-work.alone { grid-template-columns: minmax(0, 1fr); }
+.ds-side { display: grid; gap: 14px; align-content: start; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: auto; max-height: 720px; }
+.ds-desk.big .ds-side { max-height: none; }
+.ds-canvas { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; min-width: 0; }
+.ds-canvas > .dp { min-height: 440px; border: 1px solid var(--border); border-radius: 12px; }
+.ls-design.ds-editor { height: 100%; min-height: 560px; }
+.ds-editor .builder-left > p:first-of-type { max-height: 6em; overflow: auto; }
+.ds-choose { display: grid; gap: 10px; align-content: center; justify-items: center; text-align: center; padding: 30px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); }
+.ds-choose p { margin: 0; justify-content: center; }
+.ds-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ds-steps p { flex: 1 1 180px; margin: 0; text-align: center; display: grid; }
+.ds-steps small { color: var(--ink-soft); }
+.ds-scenario { display: grid; gap: 10px; }
+.ds-scenario h3, .ds-scenario p { margin: 0; }
+.ds-scenario p { line-height: 1.75; }
+.ds-word { font: inherit; color: inherit; border: 0; padding: 1px 4px; border-radius: 5px; background: none; }
+button.ds-word { cursor: pointer; display: inline; min-height: 0; }
+.ds-word.ready { text-decoration: underline dotted 2px; text-underline-offset: 4px; }
+.ds-word.central { background: color-mix(in srgb, #3d5ae0 26%, var(--surface)); box-shadow: inset 0 -2px #3d5ae0; }
+.ds-word.main { background: color-mix(in srgb, #0e8a7b 26%, var(--surface)); box-shadow: inset 0 -2px #0e8a7b; }
+.ds-word.sub { background: color-mix(in srgb, #d98a00 28%, var(--surface)); box-shadow: inset 0 -2px #b45309; }
+.ds-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 0; font-size: 14px; color: var(--ink-soft); }
+.ds-legend i { display: inline-block; width: 18px; height: 14px; vertical-align: -2px; }
+.ds-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.ds-pick b { flex-basis: 100%; }
+.ds-adder h3 { margin: 0 0 8px; }
+.ds-adder ul { list-style: none; display: grid; gap: 8px; padding: 0; margin: 0; }
+.ds-adder li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; }
+.ds-adder li small { grid-row: 2; color: var(--ink-soft); }
+.ds-adder li > :is(button, select) { grid-row: 1 / 3; grid-column: 2; max-width: 130px; }
+.ds-demo { display: grid; gap: 18px; }
+.ds-demo:has(.ds-scenario) { grid-template-columns: minmax(230px, 1fr) minmax(0, 2.2fr); align-items: start; }
+.ds-demo figure { margin: 0; display: grid; gap: 10px; }
+.ds-demo .dp { height: min(62vh, 620px); border: 1px solid var(--border); border-radius: 12px; }
+.ds-demo figcaption { text-align: center; font-weight: 650; }
+.ds-demo.large { font-size: clamp(18px, 1.5vw, 25px); }
+.ds-wall { display: grid; gap: 14px; }
+.ds-counts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; color: var(--ink-soft); }
+.ds-counts b { color: var(--ink); }
+.ds-thumbs { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.hw .ds-thumbs button.panel { display: grid; grid-template-rows: 150px auto auto; gap: 8px; width: 100%; padding: 10px 12px; text-align: left; justify-content: stretch; justify-items: stretch; align-items: start; font-weight: 400; border-radius: 12px; }
+.ds-thumbs .dp { height: 150px; min-height: 0; border-radius: 8px; }
+.ds-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ds-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-state { margin-left: auto; white-space: nowrap; padding: 2px 8px; border-radius: 20px; background: var(--tint-1, var(--bg)); }
+.ds-state.in, .ds-state.marked { background: color-mix(in srgb, #12805c 18%, var(--surface)); }
+.ds-state.working, .ds-state.returned { background: color-mix(in srgb, #3d5ae0 16%, var(--surface)); }
+.ds-large { height: min(56vh, 560px); border: 1px solid var(--border); border-radius: 12px; overflow: auto; }
+.ds-checks { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ds-checks .pass { color: #12805c; }
+.ds-model { display: grid; gap: 10px; }
+.ds-model h3, .ds-model p { margin: 0; }
+.ds-model .dp { height: min(52vh, 420px); border: 1px solid var(--border); border-radius: 12px; }
+.ds-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.ls-anon.ds-shown li { padding: 12px 14px; }
+.ls-anon.ds-shown .dp { height: min(56vh, 560px); }
+.ds-setup { display: grid; gap: 14px; }
+.ds-setup .ls-design { height: 520px; }
+.ds-words { display: grid; gap: 8px; }
+.ds-words > div { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+.ds-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.ds-previews > div { display: grid; gap: 8px; align-content: start; }
+.ds-previews .dp { height: 180px; border: 1px solid var(--border); border-radius: 10px; }
+@media (max-width: 900px) {
+  .ds-work, .ds-demo:has(.ds-scenario) { grid-template-columns: minmax(0, 1fr); }
+  .ds-side { max-height: 320px; }
+}
+@media (max-width: 1366px) and (min-width: 901px) {
+  .ds-work { grid-template-columns: 250px minmax(0, 1fr); }
+}

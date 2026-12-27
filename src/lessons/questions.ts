@@ -1,0 +1,118 @@
+// Finding questions, building a set automatically and reading an uploaded
+// list. Pure rules: nothing here talks to a server or to an AI.
+import type { Brief } from './api';
+import { draftProblem, draftToQuestion, emptyDraft, type Draft, type OwnQuestion, type OwnType } from './model';
+
+export type Filters = {
+  unit: string; topics: string[]; subtopic: string; specs: string[]; kinds: string[]; difficulty: string[]; command: string; marks: string; minutes: string; objective: string; find: string;
+};
+export const NO_FILTERS: Filters = { unit: '', topics: [], subtopic: '', specs: [], kinds: [], difficulty: [], command: '', marks: '', minutes: '', objective: '', find: '' };
+export const LEVELS = ['Foundation', 'Standard', 'Challenge'];
+
+/** About how long a question takes. Exam papers allow a little over a minute a
+ *  mark; choosing is quicker than writing. */
+export function minutesFor(q: Pick<Brief, 'kind' | 'marks'> & { scenario?: boolean }): number {
+  const rate = q.kind === 'choice' ? 0.75 : q.kind === 'written' || q.kind === 'extended' ? 1.3 : ['match', 'multi', 'categorise', 'label', 'table'].includes(q.kind) ? 0.5 : 0.9;
+  return Math.max(0.5, Math.round((q.marks * rate + (q.scenario ? 0.5 : 0)) * 2) / 2);
+}
+export const minutesOf = (list: Parameters<typeof minutesFor>[0][]) => Math.round(list.reduce((n, q) => n + minutesFor(q), 0) * 2) / 2;
+
+export function matches(q: Brief, f: Filters): boolean {
+  const words = f.find.trim().toLowerCase();
+  const m = minutesFor(q);
+  return (!!words && !f.unit ? true : !f.unit || q.unit === f.unit)
+    && (!f.topics.length || f.topics.includes(q.topic)) && (!f.subtopic || q.subtopic === f.subtopic)
+    && (!f.specs.length || f.specs.includes(q.spec)) && (!f.kinds.length || f.kinds.includes(q.kind))
+    && (!f.difficulty.length || f.difficulty.includes(String(q.difficulty))) && (!f.command || q.command === f.command)
+    && (!f.marks || (f.marks === '6' ? q.marks >= 6 : f.marks === '3' ? q.marks >= 3 && q.marks <= 5 : q.marks === Number(f.marks)))
+    && (!f.minutes || (f.minutes === '1' ? m <= 1 : f.minutes === '3' ? m > 1 && m <= 3 : m > 3))
+    && (!f.objective || q.family === f.objective)
+    && (!words || `${q.prompt} ${q.spec} ${q.label} ${q.command ?? ''}`.toLowerCase().includes(words));
+}
+
+export type Recipe = { by: 'questions' | 'marks' | 'minutes'; amount: number; mix: 'even' | 'easier' | 'harder' };
+const MIX: Record<Recipe['mix'], number[]> = { even: [0.4, 0.4, 0.2], easier: [0.6, 0.35, 0.05], harder: [0.15, 0.45, 0.4] };
+/** Chooses questions already in the bank: every topic covered in turn, the mix
+ *  of difficulty asked for, never two versions of one question, and those the
+ *  class has not seen first. The same seed gives the same set. */
+export function assemble(pool: Brief[], r: Recipe, seed = 1): Brief[] {
+  const size = (q: Brief) => (r.by === 'questions' ? 1 : r.by === 'marks' ? q.marks : minutesFor(q));
+  const dice = (id: string) => { let h = seed * 2654435761; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
+  const left = [...new Map(pool.map((q) => [q.id, q])).values()].sort((a, b) => Number(!!a.asked_at) - Number(!!b.asked_at) || dice(a.id) - dice(b.id));
+  const out: Brief[] = [];
+  const share = MIX[r.mix], levels = [0, 0, 0], topics = new Map<string, number>(), kinds = new Map<string, number>();
+  const families = new Set<string>();
+  let total = 0;
+  while (total < r.amount && left.length && out.length < 60) {
+    let best = -1, score = -Infinity;
+    left.forEach((q, i) => {
+      if (total + size(q) > r.amount + (r.by === 'minutes' ? 0.5 : 0)) return;
+      if (q.family && families.has(q.family)) return;
+      const d = Math.min(2, Math.max(0, q.difficulty - 1));
+      const want = share[d] * (out.length + 1) - levels[d];
+      const s = want * 2 - (topics.get(q.spec || q.topic) ?? 0) * 1.5 - (kinds.get(q.kind) ?? 0) * 0.35 - (q.asked_at ? 3 : 0) - i / 10_000;
+      if (s > score) { score = s; best = i; }
+    });
+    if (best < 0) break;
+    const [q] = left.splice(best, 1);
+    out.push(q);
+    total += size(q);
+    levels[Math.min(2, Math.max(0, q.difficulty - 1))]++;
+    topics.set(q.spec || q.topic, (topics.get(q.spec || q.topic) ?? 0) + 1);
+    kinds.set(q.kind, (kinds.get(q.kind) ?? 0) + 1);
+    if (q.family) families.add(q.family);
+  }
+  return out.sort((a, b) => a.difficulty - b.difficulty);
+}
+
+// ----------------------------------------------------------------- uploading
+/** Rows of a CSV file, or of cells pasted from a spreadsheet. */
+export function readRows(text: string): string[][] {
+  const tab = text.split('\n')[0].includes('\t');
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  const t = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quoted) { if (c === '"' && t[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
+    else if (c === '"' && !cell) quoted = true;
+    else if (c === (tab ? '\t' : ',')) { row.push(cell.trim()); cell = ''; }
+    else if (c === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  row.push(cell.trim());
+  rows.push(row);
+  return rows.filter((r) => r.some(Boolean));
+}
+export const UPLOAD_HEAD = ['Type', 'Question', 'Marks', 'Correct answer', 'Wrong answer 1', 'Wrong answer 2', 'Wrong answer 3', 'Explanation'];
+export const UPLOAD_SAMPLE = [UPLOAD_HEAD,
+  ['choice', 'Which node is joined directly to the central idea?', '1', 'Main node', 'Sub-node', 'Branch', 'Image', 'Main nodes join to the central idea.'],
+  ['true', 'A mind map shows the order of steps.', '1', 'False', '', '', '', 'A flowchart shows steps in order.'],
+  ['short', 'Name one component of a mind map.', '1', 'Central idea / Main node / Sub-node / Branch', '', '', '', ''],
+  ['written', 'Explain one advantage of using a mind map.', '2', 'Ideas can be added at any time, so nobody has to start again.', '', '', '', ''],
+].map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\n');
+const TYPE: [RegExp, OwnType][] = [[/^(multiple.?choice|choice|mcq?)$/i, 'choice'], [/^(true|true.?(or|\/)?.?false|tf)$/i, 'truefalse'], [/^short/i, 'short'], [/^(written|long|explain|extended)/i, 'written']];
+/** Each row becomes a question, or says what is wrong with it. */
+export function readQuestions(text: string, at: { course?: string; unit?: string; topic?: string; spec?: string } = {}): { row: number; q?: OwnQuestion; problem?: string; prompt: string }[] {
+  const rows = readRows(text);
+  const first = rows[0]?.map((c) => c.toLowerCase()) ?? [];
+  const headed = first.includes('question') || first.includes('type');
+  return rows.slice(headed ? 1 : 0).slice(0, 200).map((r, i) => {
+    const row = i + (headed ? 2 : 1);
+    const [kind = '', prompt = '', marks = '', right = '', ...rest] = r;
+    const type = TYPE.find(([re]) => re.test(kind.trim()))?.[1];
+    if (!type) return { row, prompt, problem: `“${kind || 'Empty'}” is not a type. Use choice, true, short or written.` };
+    const wrong = rest.slice(0, 3).filter(Boolean), why = rest[3] ?? '';
+    const d: Draft = { ...emptyDraft(type), prompt, marks: Number(marks) || 1, why };
+    if (type === 'choice') {
+      const options = [right, ...wrong].filter(Boolean).sort((a, b) => a.localeCompare(b));
+      Object.assign(d, { options, right: [options.indexOf(right)] });
+      if (!right) return { row, prompt, problem: 'Add the correct answer.' };
+    }
+    if (type === 'truefalse') { if (!/^(true|false)$/i.test(right)) return { row, prompt, problem: 'The correct answer must be True or False.' }; d.right = [/^false$/i.test(right) ? 1 : 0]; }
+    if (type === 'short') d.accept = right.split(/;|\n/).join('\n');
+    if (type === 'written') { d.model = right; d.points = right; if (!right) return { row, prompt, problem: 'Add a model answer.' }; }
+    const problem = draftProblem(d);
+    return problem ? { row, prompt, problem } : { row, prompt, q: draftToQuestion(d, at) };
+  });
+}

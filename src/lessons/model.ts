@@ -1,9 +1,13 @@
 // What a lesson is made of, and the pure rules around it: timings, planning
 // and turning a teacher's question into the question bank's shape.
 import type { QuestionRow } from '../examprep/content/map';
+import type { ArtifactData, MindMapType } from '../types';
 import { copyCanvas, type Canvas } from './canvas/doc';
+import type { DesignKey, DesignSetup, DesignTool, Scenario } from './design/doc';
 
-export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide';
+export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide' | 'assessment';
+/** What an assessment is for. It decides how it is listed, not what it can hold. */
+export type Assess = 'do_now' | 'knowledge_check' | 'classwork' | 'homework' | 'quiz' | 'test' | 'mock' | 'plenary';
 export type Stage = { title: string; text: string; seconds: number };
 export type Timer = {
   stages: Stage[];
@@ -18,11 +22,13 @@ export type Task = Help &
   (
     | { kind: 'bank'; question: string }
     | { kind: 'own'; q: OwnQuestion }
+    /** From the teacher's own bank, at the version they chose. */
+    | { kind: 'mine'; question: string; v: number }
     | { kind: 'sql'; id: number; title: string; prompt: string; level: string; marks: number }
     | { kind: 'activity'; id: string; title?: string; marks?: number }
     | { kind: 'craft'; craft: string; ref: string; title: string; route: string; prompt?: string; marks: number }
     | { kind: 'file'; title: string; prompt: string; marks: number }
-    | { kind: 'design'; tool: 'mindmap' | 'flowchart' | 'wireframe'; title: string; prompt: string; marks: number }
+    | { kind: 'design'; tool: DesignTool; map_type?: MindMapType; title: string; prompt: string; marks: number; scenario?: Scenario; starter?: ArtifactData | unknown; key?: DesignKey }
   );
 /** Everything here is shown to pupils. */
 export type Content = {
@@ -70,6 +76,8 @@ export type Notes = {
   asks?: Ask[];
   /** The words on a slide kept as a picture. */
   words?: string;
+  /** Prepared for modelling in DesignCraft. */
+  design?: DesignSetup;
 };
 export type Block = {
   id: string;
@@ -90,7 +98,7 @@ export const DEFAULT_STAGES: Stage[] = [
   { title: 'Pair', text: 'Share your idea with your partner. Improve both answers.', seconds: 60 },
   { title: 'Share', text: 'Be ready to share your partner’s idea with the class.', seconds: 60 },
 ];
-const TITLES: Record<string, string> = { do_now: 'Do Now', whiteboard: 'Whiteboard question', turn_talk: 'Turn and Talk', think_pair_share: 'Think, Pair, Share' };
+const TITLES: Record<string, string> = { starter_review: 'Review the Do Now', model_review: 'Review the model answer', do_now: 'Do Now', whiteboard: 'Whiteboard question', turn_talk: 'Turn and Talk', think_pair_share: 'Think, Pair, Share' };
 
 export function newBlock(type: string, label: string, minutes: number): Block {
   const tps = type === 'think_pair_share';
@@ -100,7 +108,7 @@ export function newBlock(type: string, label: string, minutes: number): Block {
     title: TITLES[type] ?? label,
     instructions: '',
     minutes: tps ? 2.5 : minutes,
-    content: tps ? { question: '', stages: DEFAULT_STAGES.map((s) => ({ ...s })) } : {},
+    content: tps ? { question: '', stages: DEFAULT_STAGES.map((s) => ({ ...s })) } : type === 'keywords' ? { table: { head: ['Word', 'Meaning'], rows: [['', '']] } } : {},
     tasks: [],
     notes: {},
     settings: type === 'do_now' ? { autostart: true } : type === 'workbook' ? { support: 'full' } : {},
