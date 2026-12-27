@@ -3,9 +3,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CHALLENGE_DEFS, testConfig, outputLines, type ChallengeArtefact } from '../labs/code/challenges';
+import { CHALLENGE_DEFS, testConfig, outputLines, testProblem, type ChallengeArtefact } from '../labs/code/challenges';
 import { PYODIDE_VERSION, type PyResult } from '../labs/code/runtime';
-import { friendlyError } from '../labs/code/PythonIDE';
+import { friendlyError } from '../labs/code/errors';
 
 let run: (code: string, cfg: string) => string;
 beforeAll(async () => {
@@ -18,6 +18,21 @@ beforeAll(async () => {
 const py = (code: string, cfg: object) => JSON.parse(run(code, JSON.stringify(cfg))) as PyResult;
 
 const ANSWERS: Record<string, string> = {
+  temperature: 'def to_fahrenheit(celsius):\n    return celsius * 1.8 + 32\n\nc = float(input("Celsius? "))\nprint(to_fahrenheit(c))\n',
+  coins: 'pence = int(input("How many pence? "))\nprint("Pounds:", pence // 100)\nprint("Pence:", pence % 100)\n',
+  'odd-or-even': 'number = int(input("Number: "))\nif number % 2 == 0:\n    print("Even")\nelse:\n    print("Odd")\n',
+  'cinema-ticket': 'age = int(input("Age: "))\nif age < 5:\n    price = 0\nelif age <= 15 or age >= 65:\n    price = 6\nelse:\n    price = 9\nprint("Price:", price)\n',
+  fizzbuzz: 'for i in range(1, 16):\n    if i % 3 == 0 and i % 5 == 0:\n        print("FizzBuzz")\n    elif i % 3 == 0:\n        print("Fizz")\n    elif i % 5 == 0:\n        print("Buzz")\n    else:\n        print(i)\n',
+  'guess-the-number':
+    'secret = 37\nguesses = 0\nguess = 0\nwhile guess != secret:\n    guess = int(input("Guess: "))\n    guesses = guesses + 1\n    if guess > secret:\n        print("Too high")\n    elif guess < secret:\n        print("Too low")\nprint("Guesses:", guesses)\n',
+  username: 'first = input("First name: ")\nsurname = input("Surname: ")\nyear = input("Year: ")\nprint((first[0] + surname[0:4] + year[2:4]).lower())\n',
+  palindrome: 'word = input("Word: ").lower()\nbackwards = ""\nfor letter in word:\n    backwards = letter + backwards\nif word == backwards:\n    print("Palindrome")\nelse:\n    print("Different")\n',
+  'caesar-cipher': 'word = input("Word: ")\nshift = int(input("Shift: "))\ncoded = ""\nfor letter in word:\n    coded = coded + chr((ord(letter) - 97 + shift) % 26 + 97)\nprint(coded)\n',
+  'class-results':
+    'results = [["Ali", 72], ["Bea", 48], ["Cai", 60], ["Dev", 20]]\ntotal = 0\nfor row in results:\n    total = total + row[1]\n    if row[1] >= 60:\n        print(row[0])\nprint("Average:", total / len(results))\n',
+  'sort-the-list':
+    'numbers = []\nfor i in range(5):\n    numbers.append(int(input("Number: ")))\nfor turn in range(4):\n    for i in range(4):\n        if numbers[i] > numbers[i + 1]:\n            temp = numbers[i]\n            numbers[i] = numbers[i + 1]\n            numbers[i + 1] = temp\nprint(numbers)\n',
+  login: 'users = {"amy": "sunset", "ben": "rocket"}\n\ndef login(username, password):\n    return username in users and users[username] == password\n\nname = input("Username: ")\npw = input("Password: ")\nif login(name, pw):\n    print("Welcome")\nelse:\n    print("Login failed")\n',
   greeting: 'name = input("What is your name? ")\nprint("Hello", name)\n',
   'next-birthday': 'age = input("How old are you? ")\nprint("Next year you will be", int(age) + 1)\n',
   'pass-or-fail': 'mark = int(input("Enter the mark to see if you pass: "))\nif mark >= 50:\n    print("Pass")\nelse:\n    print("Fail")\n',
@@ -69,6 +84,57 @@ describe('CodeCraft Python challenges', () => {
     const a = attempt('greeting', ANSWERS.greeting);
     expect(def.mark({ ...a, code: a.code + '\n# changed\n' }).score).toBe(0);
   });
+});
+
+describe('Marking', () => {
+  const task = (expect: string[], more = {}) => ({ id: 't', label: '', inputs: [], expect, ...more });
+  const mark = (code: string, expect: string[], more = {}) => testProblem(task(expect, more), py(code, { world: 'console' }));
+  it('matches whole numbers only', () => {
+    expect(mark('print(13)', ['3'])).toMatch(/printed “13”/);
+    expect(mark('print(120)', ['12'])).toBeTruthy();
+    expect(mark('print(-3)', ['3'])).toBeTruthy();
+    expect(mark('print(3.5)', ['3'])).toBeTruthy();
+    expect(mark('print("Total:", 3.0)', ['Total: 3'])).toBeNull();
+    expect(mark('print("£3")', ['3'])).toBeNull();
+  });
+  it('does not mind capitals, spacing or punctuation', () => {
+    expect(mark('print("hello, Sam!")', ['Hello Sam'])).toBeNull();
+    expect(mark('print(f"Total:{8}")', ['Total: 8'])).toBeNull();
+  });
+  it('minds capitals when the task is about them', () => {
+    expect(mark('print("cat")', ['CAT'], { exactCase: true })).toBeTruthy();
+  });
+  it('accepts a printed list only where the task allows it', () => {
+    expect(mark('print([1, 2, 3])', ['1', '2', '3'])).toBeTruthy();
+    expect(mark('print([1, 2, 3])', ['1', '2', '3'], { sameLine: true })).toBeNull();
+    expect(mark('print([3, 2, 1])', ['1', '2', '3'], { sameLine: true })).toBeTruthy();
+  });
+  it('says what the program printed instead', () => {
+    expect(mark('print("Fail")', ['Pass'])).toBe('Expected to see “Pass”. Your program printed “Fail”.');
+    expect(mark('x = 1', ['Pass'])).toMatch(/did not print anything/);
+  });
+});
+
+describe('Error messages', () => {
+  const says = (code: string) => friendlyError(py(code, { world: 'console' }).error!, code);
+  it.each([
+    ['total = 5\nprint(totl)', /Did you mean “total”/],
+    ['Print("hi")', /Did you mean “print”/],
+    ['prnit("hi")', /Did you mean “print”/],
+    ['print(hello)', /quote marks/],
+    ['print("hi"', /not closed/],
+    ['print("hi)', /quote mark is missing/],
+    ['x = 5\nif x = 5:\n    print(x)', /two equals/],
+    ['for i in range(3)\n    print(i)', /colon/],
+    ['for i in range(3):\nprint(i)', /move in by 4 spaces/],
+    ['a = [1]\nprint(a[4])', /list position/],
+    ['d = {"a": 1}\nprint(d["b"])', /no key 'b'/],
+    ['a = "cat"\na.append("s")', /A string does not have “.append”/],
+    ['print = 3\nprint(4)', /not a function/],
+    ['def f(a):\n    print(a)\nf()', /without giving it all the values/],
+    ['x = 1\ndef f():\n    x = x + 1\nf()', /inside your function/],
+    ['for i in range(9 / 3):\n    print(i)', /Use \/\//],
+  ])('%s', (code, message) => expect(says(code)).toMatch(message));
 });
 
 describe('Interactive Python', () => {

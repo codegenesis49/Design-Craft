@@ -4,6 +4,9 @@
 import { CHALLENGES as LOGIC } from '../labs/logic/challenges';
 import { SCENARIOS } from '../labs/logic/scenarios';
 import { CHALLENGES as CODE } from '../labs/code/challenges';
+import { CHAPTERS, progressId } from '../labs/code/lessons';
+import { KINDS, PUZZLES, puzzleProgressId } from '../labs/code/puzzles';
+import { algoProgressId, ALGORITHMS } from '../labs/code/algorithms';
 import { pathway } from '../sqlcraft/challenges';
 import type { DesignActivity } from '../data/designActivities';
 import { toolNames } from '../data/projects';
@@ -41,7 +44,10 @@ export function craftPicks(craft: string, designs: DesignActivity[] = []): Craft
     case 'codecraft':
       return [
         ...CODE.map((c) => ({ craft, ref: `code.py.${c.slug}`, title: c.title, route: `/codecraft/challenge/${c.slug}`, group: c.level, marks: 1 })),
-        ...page(craft, 'Editor', [['/codecraft', 'CodeCraft home']]),
+        ...CHAPTERS.flatMap((ch) => ch.lessons.map((l) => ({ craft, ref: progressId(l), title: l.title, route: `/codecraft/learn/${l.slug}`, group: `Lessons: ${ch.title}`, marks: 1 }))),
+        ...PUZZLES.map((p) => ({ craft, ref: puzzleProgressId(p), title: p.title, route: `/codecraft/puzzle/${p.slug}`, group: `Puzzles: ${KINDS.find((k) => k.id === p.kind)!.title}`, marks: 1 })),
+        ...ALGORITHMS.map((a) => ({ craft, ref: algoProgressId(a), title: a.title, route: `/codecraft/algorithms/${a.slug}`, group: 'Searching and sorting', marks: 1 })),
+        ...page(craft, 'Pages', [['/codecraft', 'CodeCraft home'], ['/codecraft/python', 'Python Editor'], ['/codecraft/cheat-sheet', 'Python and OCR exam language']]),
       ];
     case 'sqlcraft':
       return pathway.map((c) => ({ craft, ref: String(c.id), title: c.title, route: `/sqlcraft/challenges/${c.id}`, group: c.level, marks: 1 }));

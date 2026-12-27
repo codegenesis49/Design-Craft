@@ -29,7 +29,7 @@ export function ChallengeActivity({
   onCheck?: (r: MarkResult) => void;
   options?: ReactNode;
 }) {
-  const { run, stepper, runLine, errorLine } = useRunner(a.code);
+  const { run, stepper, runLine, errorLine, go } = useRunner(a.code);
   const [checked, setChecked] = useState<{ code: string; result: MarkResult } | null>(null);
   const exam = mode === 'exam';
   const next = CHALLENGES[CHALLENGES.indexOf(c) + 1];
@@ -63,7 +63,7 @@ export function ChallengeActivity({
             <strong>Your code</strong>
             <RunButtons code={a.code} run={run} stepper={stepper} step={!exam} />
           </div>
-          <CodeEditor value={a.code} onChange={(code) => onChange({ ...a, code })} label="Python code" runLine={runLine} errorLine={errorLine} complete={!exam} />
+          <CodeEditor value={a.code} onChange={(code) => onChange({ ...a, code })} label="Python code" runLine={runLine} errorLine={errorLine} complete={!exam} onRun={go} />
         </section>
         <section className="cx-pane">
           <div className="cx-bar">
@@ -72,7 +72,8 @@ export function ChallengeActivity({
           <InteractiveConsole run={run} />
           <StepPanel stepper={stepper} code={a.code} />
           <p className="cx-example">
-            <b>Example.</b> If the user types <code>{c.example.inputs.join(', ')}</code>, your program prints <code>{c.example.output.join(', ')}</code>
+            <b>Example.</b> {c.example.inputs.length > 0 && <>If the user types <code>{c.example.inputs.join(', ')}</code>, your</>}
+            {!c.example.inputs.length && 'Your'} program prints <code>{c.example.output.join(', ')}</code>
           </p>
           <Results def={def} result={checked?.code === a.code ? checked.result : null} feedback={feedback}>
             {next ? (

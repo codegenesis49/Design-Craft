@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { Link, Route, Routes, useParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, TerminalSquare, Trophy } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowRight, BookOpen, CheckCircle2, Puzzle, ScrollText, TerminalSquare, Trophy } from 'lucide-react';
 import '@fontsource/lexend/400.css';
 import '@fontsource/lexend/600.css';
 import { LabShell } from '../shell';
 import { useArtefact, useProgress } from '../core/store';
 import type { Mode } from '../core/activity';
 import { CodeActivity } from './CodeActivity';
-import { PythonIDE } from './PythonIDE';
+import { EditorPage } from './Editor';
+import { PuzzleList, PuzzlePage, puzzlesDone } from './Puzzles';
+import { PUZZLES } from './puzzles';
+import { AlgorithmList, AlgorithmPage, algorithmsDone } from './Algorithms';
+import { ALGORITHMS } from './algorithms';
+import { CheatSheet } from './CheatSheet';
 import { ChallengeActivity } from './ChallengeActivity';
 import { CHALLENGES, challenge, type ChallengeArtefact } from './challenges';
 import { CODE_ACTIVITIES, type CodeArtefact } from './traffic';
@@ -96,16 +101,6 @@ function ChallengePlayer({ entry }: { entry: NonNullable<ReturnType<typeof chall
   );
 }
 
-function EditorPage() {
-  const [code, setCode] = useArtefact<string>('code.console', () => 'name = input("What is your name? ")\nfor i in range(3):\n    print("Hello", name, i + 1)\n');
-  return (
-    <LabShell title="CodeCraft" subtitle="Python Editor" accent={ACCENT} back="/codecraft" nav={CODE_NAV}>
-      <PythonIDE code={code} onChange={setCode} />
-      <p className="cx-foot">Your code is saved in this browser. Programs that run for more than 6 seconds are stopped.</p>
-    </LabShell>
-  );
-}
-
 function ChallengeList() {
   const { progress } = useProgress();
   let n = 0;
@@ -123,7 +118,12 @@ function ChallengeList() {
         <p className="cx-lead">Write a program that does the job, then check it.</p>
         {groups.map((g) => (
           <section key={g.level}>
-            <h2>{g.level}</h2>
+            <h2 className="cx-kind">
+              {g.level}
+              <small>
+                {g.items.filter((c) => progress[c.id]?.passed).length} of {g.items.length} done
+              </small>
+            </h2>
             <ul className="cx-list">
               {g.items.map((c) => {
                 n += 1;
@@ -154,6 +154,14 @@ function Hub() {
   const learnt = lessonsDone(progress);
   const solved = [...CHALLENGES.map((c) => `code.py.${c.slug}`), ...CODE_ACTIVITIES.map((a) => a.def.id)].filter((id) => progress[id]?.passed).length;
   const next = nextLesson(progress);
+  const tiles = [
+    { to: '/codecraft/learn', icon: BookOpen, title: 'Lessons', text: 'Short lessons with code you can run.', done: learnt, of: LESSONS.length },
+    { to: '/codecraft/puzzles', icon: Puzzle, title: 'Puzzles', text: 'Predict, reorder, fix and trace code.', done: puzzlesDone(progress), of: PUZZLES.length },
+    { to: '/codecraft/challenges', icon: Trophy, title: 'Challenges', text: 'Write a whole program on your own.', done: solved, of: CHALLENGE_COUNT },
+    { to: '/codecraft/algorithms', icon: ArrowDownWideNarrow, title: 'Algorithms', text: 'Watch searches and sorts, then test yourself.', done: algorithmsDone(progress), of: ALGORITHMS.length },
+    { to: '/codecraft/python', icon: TerminalSquare, title: 'Python Editor', text: 'Write, save and download your own programs.' },
+    { to: '/codecraft/cheat-sheet', icon: ScrollText, title: 'Cheat sheet', text: 'Python next to the OCR exam language.' },
+  ];
   return (
     <LabShell title="CodeCraft" subtitle="Python programming" accent={ACCENT} nav={CODE_NAV}>
       <div className="cx-page">
@@ -174,25 +182,19 @@ function Hub() {
           </div>
         </section>
         <nav className="cx-tiles" aria-label="CodeCraft">
-          <Link to="/codecraft/learn">
-            <BookOpen size={26} aria-hidden="true" />
-            <b>Lessons</b>
-            <small>Short lessons with code you can run.</small>
-            <progress value={learnt} max={LESSONS.length} aria-hidden="true" />
-            <span>{learnt} of {LESSONS.length} done</span>
-          </Link>
-          <Link to="/codecraft/challenges">
-            <Trophy size={26} aria-hidden="true" />
-            <b>Challenges</b>
-            <small>Solve a problem on your own.</small>
-            <progress value={solved} max={CHALLENGE_COUNT} aria-hidden="true" />
-            <span>{solved} of {CHALLENGE_COUNT} done</span>
-          </Link>
-          <Link to="/codecraft/python">
-            <TerminalSquare size={26} aria-hidden="true" />
-            <b>Python Editor</b>
-            <small>A blank page for your own programs.</small>
-          </Link>
+          {tiles.map(({ to, icon: Icon, title, text, done, of }) => (
+            <Link key={to} to={to}>
+              <Icon size={26} aria-hidden="true" />
+              <b>{title}</b>
+              <small>{text}</small>
+              {of && (
+                <>
+                  <progress value={done} max={of} aria-hidden="true" />
+                  <span>{done} of {of} done</span>
+                </>
+              )}
+            </Link>
+          ))}
         </nav>
       </div>
     </LabShell>
@@ -209,6 +211,11 @@ export default function CodeCraftApp() {
       <Route path="challenge/:slug" element={<ChallengePage />} />
       <Route path="traffic/:slug" element={<TrafficPage />} />
       <Route path="python" element={<EditorPage />} />
+      <Route path="puzzles" element={<PuzzleList />} />
+      <Route path="puzzle/:slug" element={<PuzzlePage />} />
+      <Route path="algorithms" element={<AlgorithmList />} />
+      <Route path="algorithms/:slug" element={<AlgorithmPage />} />
+      <Route path="cheat-sheet" element={<CheatSheet />} />
     </Routes>
   );
 }

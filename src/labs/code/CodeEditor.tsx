@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { basicSetup, minimalSetup } from 'codemirror';
-import { EditorState, StateEffect, StateField, type Extension } from '@codemirror/state';
+import { EditorState, Prec, StateEffect, StateField, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, highlightActiveLine, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
 import { indentUnit, HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { indentWithTab } from '@codemirror/commands';
@@ -52,6 +52,7 @@ export function CodeEditor({
   errorLine = null,
   readOnly = false,
   complete = true,
+  onRun,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -61,21 +62,26 @@ export function CodeEditor({
   readOnly?: boolean;
   /** Exam mode turns off autocompletion. */
   complete?: boolean;
+  /** Ctrl + Enter. */
+  onRun?: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>();
   const latest = useRef(onChange);
   latest.current = onChange;
+  const runNow = useRef(onRun);
+  runNow.current = onRun;
   useEffect(() => {
     if (!host.current) return;
     const ext: Extension[] = [
-      complete ? basicSetup : [minimalSetup, lineNumbers(), highlightActiveLine()],
+      complete ? basicSetup : [minimalSetup, lineNumbers(), readOnly ? [] : highlightActiveLine()],
       python(),
       indentUnit.of('    '),
       colors,
       theme,
       marks,
       keymap.of([indentWithTab]),
+      Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => (runNow.current ? (runNow.current(), true) : false) }])),
       EditorView.contentAttributes.of({ 'aria-label': label }),
       EditorState.readOnly.of(readOnly),
       EditorView.updateListener.of((u) => {

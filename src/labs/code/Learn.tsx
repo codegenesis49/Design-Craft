@@ -13,7 +13,7 @@ import { CodeEditor } from './CodeEditor';
 import { InteractiveConsole, RunButtons, StepPanel, useRunner } from './PythonIDE';
 import { runPython, type PyResult } from './runtime';
 import { challenge } from './challenges';
-import { CHAPTERS, LESSONS, lessonById, progressId, taskConfig, taskProblem, type Lesson, type Part } from './lessons';
+import { CHAPTERS, LESSONS, lessonById, progressId, taskConfig, taskProblem, type Lesson, type Part, type Task } from './lessons';
 import { ACCENT, CODE_NAV } from './nav';
 import './codecraft.css';
 
@@ -27,7 +27,7 @@ export const nextLesson = (p: Progress) => LESSONS.find((l) => !p[progressId(l)]
 
 function TryIt({ start }: { start: string }) {
   const [code, setCode] = useState(start);
-  const { run, stepper, runLine, errorLine } = useRunner(code);
+  const { run, stepper, runLine, errorLine, go } = useRunner(code);
   return (
     <div className="cx-try" role="group" aria-label="Try it yourself">
       <div className="cx-bar">
@@ -39,7 +39,7 @@ function TryIt({ start }: { start: string }) {
         )}
         <RunButtons code={code} run={run} stepper={stepper} />
       </div>
-      <CodeEditor value={code} onChange={setCode} label="Example code. You can change it." runLine={runLine} errorLine={errorLine} complete={false} />
+      <CodeEditor value={code} onChange={setCode} label="Example code. You can change it." runLine={runLine} errorLine={errorLine} complete={false} onRun={go} />
       {(run.result || run.busy) && <InteractiveConsole run={run} label="Output" />}
       <StepPanel stepper={stepper} code={code} />
     </div>
@@ -94,10 +94,25 @@ function PartView({ part }: { part: Part }) {
 
 type Outcome = { code: string; problem: string | null };
 
-function YourTurn({ lesson, passed, onResult }: { lesson: Lesson; passed: boolean; onResult: (ok: boolean) => void }) {
-  const { task } = lesson;
-  const [code, setCode] = useArtefact<string>(progressId(lesson), () => task.starter);
-  const { run, stepper, runLine, errorLine } = useRunner(code);
+/** A small checked task: editor, Check, a hint, and an answer after two tries. Shared with the code puzzles. */
+export function TaskEditor({
+  id,
+  task,
+  label,
+  success,
+  onResult,
+  children,
+}: {
+  id: string;
+  task: Pick<Task, 'starter' | 'answer' | 'hint' | 'tests' | 'features'>;
+  label: string;
+  success: string;
+  onResult: (ok: boolean) => void;
+  /** Where to go next, shown when it is right. */
+  children?: ReactNode;
+}) {
+  const [code, setCode] = useArtefact<string>(id, () => task.starter);
+  const { run, stepper, runLine, errorLine, go } = useRunner(code);
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<Outcome | null>(null);
   const [hint, setHint] = useState(false);
@@ -107,30 +122,26 @@ function YourTurn({ lesson, passed, onResult }: { lesson: Lesson; passed: boolea
     setBusy(true);
     const runs: PyResult[] = [];
     for (const t of task.tests) runs.push(await runPython(code, taskConfig(t)));
-    const problem = taskProblem(task, runs);
+    const problem = taskProblem(task, runs, code);
     setOut({ code, problem });
     if (problem) setTries((n) => n + 1);
     onResult(!problem);
     setBusy(false);
   };
   const shown = out?.code === code ? out : null;
-  const i = LESSONS.indexOf(lesson);
-  const next = LESSONS[i + 1];
-  const extra = lesson.challenge ? challenge(lesson.challenge)?.challenge : undefined;
   return (
-    <section className="cx-turn" aria-labelledby="your-turn">
-      <h2 id="your-turn">
-        Your turn {passed && <CheckCircle2 size={20} className="ok" aria-label="Done" />}
-      </h2>
-      <p>
-        <Rich>{task.text}</Rich>
-      </p>
-      <div className="cx-try" role="group" aria-label="Your turn">
+    <>
+      <div className="cx-try" role="group" aria-label={label}>
         <div className="cx-bar">
           <strong>Your code</strong>
+          {code !== task.starter && (
+            <button type="button" className="cx-btn ghost" onClick={() => { setCode(task.starter); run.clear(); }}>
+              <RotateCcw size={16} /> Start again
+            </button>
+          )}
           <RunButtons code={code} run={run} stepper={stepper} />
         </div>
-        <CodeEditor value={code} onChange={setCode} label="Your code" runLine={runLine} errorLine={errorLine} complete={false} />
+        <CodeEditor value={code} onChange={setCode} label="Your code" runLine={runLine} errorLine={errorLine} complete={false} onRun={go} />
         {(run.result || run.busy) && <InteractiveConsole run={run} label="Output" />}
         <StepPanel stepper={stepper} code={code} />
       </div>
@@ -154,36 +165,63 @@ function YourTurn({ lesson, passed, onResult }: { lesson: Lesson; passed: boolea
           <Lightbulb size={18} aria-hidden="true" /> <span>{task.hint}</span>
         </p>
       )}
-      <div role="status">
-        {shown?.problem && (
-          <p className="cx-not-yet">
-            <XCircle size={20} aria-hidden="true" /> <span><b>Not yet.</b> {shown.problem}</span>
-          </p>
-        )}
-        {shown && !shown.problem && (
-          <div className="cx-correct">
-            <p>
-              <CheckCircle2 size={22} aria-hidden="true" /> <b>Correct! Lesson complete.</b>
-            </p>
-            {next && (
-              <Link className="cx-btn" to={`/codecraft/learn/${next.slug}`}>
-                Next: {next.title} <ArrowRight size={16} />
-              </Link>
-            )}
-            {extra && (
-              <Link className="cx-btn ghost" to={`/codecraft/challenge/${extra.slug}`}>
-                Try the challenge: {extra.title}
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
+      <Verdict problem={shown ? shown.problem : undefined} success={success}>
+        {children}
+      </Verdict>
       {answer && (
         <div className="cx-answer">
           <b>One way to do it</b>
           <pre>{task.answer.trimEnd()}</pre>
         </div>
       )}
+    </>
+  );
+}
+
+/** “Not yet” with the reason, or “Correct” with what to do next. Nothing while problem is undefined. */
+export function Verdict({ problem, success, children }: { problem: string | null | undefined; success: string; children?: ReactNode }) {
+  return (
+    <div role="status">
+      {problem && (
+        <p className="cx-not-yet">
+          <XCircle size={20} aria-hidden="true" /> <span><b>Not yet.</b> {problem}</span>
+        </p>
+      )}
+      {problem === null && (
+        <div className="cx-correct">
+          <p>
+            <CheckCircle2 size={22} aria-hidden="true" /> <b>{success}</b>
+          </p>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function YourTurn({ lesson, passed, onResult }: { lesson: Lesson; passed: boolean; onResult: (ok: boolean) => void }) {
+  const next = LESSONS[LESSONS.indexOf(lesson) + 1];
+  const extra = lesson.challenge ? challenge(lesson.challenge)?.challenge : undefined;
+  return (
+    <section className="cx-turn" aria-labelledby="your-turn">
+      <h2 id="your-turn">
+        Your turn {passed && <CheckCircle2 size={20} className="ok" aria-label="Done" />}
+      </h2>
+      <p>
+        <Rich>{lesson.task.text}</Rich>
+      </p>
+      <TaskEditor id={progressId(lesson)} task={lesson.task} label="Your turn" success="Correct! Lesson complete." onResult={onResult}>
+        {next && (
+          <Link className="cx-btn" to={`/codecraft/learn/${next.slug}`}>
+            Next: {next.title} <ArrowRight size={16} />
+          </Link>
+        )}
+        {extra && (
+          <Link className="cx-btn ghost" to={`/codecraft/challenge/${extra.slug}`}>
+            Try the challenge: {extra.title}
+          </Link>
+        )}
+      </TaskEditor>
     </section>
   );
 }
