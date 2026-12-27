@@ -30,7 +30,8 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { usePreference } from './sqlcraft/preferences';
-import { ColourMenu } from './reading/colour';
+import { ColourMenu, useWhitePages } from './reading/colour';
+import { CreateMenu } from './teacher/CreateMenu';
 import { DashboardPages, displayName } from './platform/Dashboard';
 import './platform.css';
 import { useLearning, home, teacher } from './learning/session';
@@ -463,6 +464,7 @@ function DashboardLayout({
   const drawer = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
+  useWhitePages(root === '/teacher');
   useEffect(() => {
     if (drawer.current?.open) drawer.current.close();
     if (main.current) main.current.scrollTop = 0;
@@ -495,7 +497,7 @@ function DashboardLayout({
           <Menu />
         </button>
         <ThemeToggle {...theme} />
-        {teacher(user) && <span>Teacher workspace</span>}
+        {root === '/teacher' && <CreateMenu />}
         {user ? (
           <AccountMenu user={user} logout={logout} />
         ) : (

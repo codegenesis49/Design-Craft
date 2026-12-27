@@ -183,6 +183,8 @@ language sql stable security definer set search_path = '' as $$
     'shared', l.owner_id is not null and l.owner_id is distinct from auth.uid(),
     'blocks', (select count(*) from lessons.blocks b where b.lesson_id = l.id),
     'questions', (select coalesce(sum(jsonb_array_length(b.tasks)), 0) from lessons.blocks b where b.lesson_id = l.id),
+    'ready', lessons.is_ready(l),
+    'types', (select coalesce(jsonb_agg(distinct b.type), '[]') from lessons.blocks b where b.lesson_id = l.id),
     'planned', (select coalesce(sum(b.minutes), 0) from lessons.blocks b where b.lesson_id = l.id and not coalesce((b.settings ->> 'hidden')::boolean, false)));
 $$;
 

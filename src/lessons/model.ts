@@ -5,7 +5,7 @@ import type { ArtifactData, MindMapType } from '../types';
 import { copyCanvas, type Canvas } from './canvas/doc';
 import type { DesignKey, DesignSetup, DesignTool, Scenario } from './design/doc';
 
-export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide' | 'assessment';
+export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide' | 'assessment' | 'activity';
 /** What an assessment is for. It decides how it is listed, not what it can hold. */
 export type Assess = 'do_now' | 'knowledge_check' | 'classwork' | 'homework' | 'quiz' | 'test' | 'mock' | 'plenary';
 export type Stage = { title: string; text: string; seconds: number };
@@ -50,6 +50,8 @@ export type Content = {
   /** The file and slide it came from, so the original can be found again. */
   from?: { resource: string; index: number };
   cards?: { front: string; back: string }[];
+  /** A saved game. `pin` and `live` are there once it has been opened for the class. */
+  game?: { id: string; title: string; pin?: string; live?: string };
 };
 /** A question on a slide that the class answers on whiteboards. */
 export type Ask = { q: string; a: string; st?: number };
@@ -70,6 +72,15 @@ export type Settings = {
   advance?: boolean;
   /** Starts a named section of the lesson here. */
   section?: string;
+  /** Left out of the lesson being taught now. The saved lesson keeps it. */
+  skipped?: boolean;
+};
+/** What a lesson covers, besides its unit and specification points. */
+export type LessonDetails = { topics?: string[]; subtopics?: string[]; objectives?: string[]; criteria?: string[]; /** Set by the teacher. Left out, it is worked out. */ ready?: boolean };
+/** How work is set. Kept with an assessment as its usual settings, and frozen each time it is set. */
+export type Delivery = {
+  mode?: 'live' | 'set'; time_limit?: number; /** 0 is no limit. */ attempts?: number; shuffle_questions?: boolean; shuffle_answers?: boolean;
+  feedback?: 'teacher' | 'on_submit' | 'at_end'; marking?: 'auto' | 'teacher'; late_days?: number; resubmit?: boolean;
 };
 export type Notes = {
   teacher?: string; model?: string; vocab?: string; ask?: string; expect?: string; misconceptions?: string; next?: string; marking?: string; adapt?: string; extend?: string;

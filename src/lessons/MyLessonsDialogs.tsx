@@ -38,19 +38,6 @@ export function TemplatePicker({ mine, busy, onBuiltIn, onMine, onClose, verb = 
   );
 }
 
-export function CopyPicker({ rows, busy, onCopy, onClose, title = 'Duplicate a lesson', verb = 'Duplicate', note = 'You get your own copy. The first one does not change.' }: { title?: string; verb?: string; note?: string; rows: LessonRow[]; busy: boolean; onCopy: (l: LessonRow) => void; onClose: () => void }) {
-  const [find, setFind] = useState('');
-  const seen = rows.filter((l) => l.title.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 40);
-  return (
-    <Dialog title={title} onClose={onClose}>
-      <p>{note}</p>
-      <label>Find a lesson<input type="search" value={find} onChange={(e) => setFind(e.target.value)} /></label>
-      <ul className="ls-files">{seen.map((l) => <li key={l.id}><span><b>{l.title}</b><small>{[l.library ? 'Curriculum lesson' : l.shared ? 'Shared with you' : l.folder, `${l.blocks} slides`, `${l.minutes} min`].filter(Boolean).join(' · ')}</small></span><button type="button" className="hw-btn" disabled={busy} onClick={() => onCopy(l)}>{verb}</button></li>)}</ul>
-      {!seen.length && <p className="ls-soft">No lesson matches.</p>}
-    </Dialog>
-  );
-}
-
 export function Schedule({ lesson, onClose }: { lesson: LessonRow; onClose: () => void }) {
   const { client } = useLearning();
   const { data: plans, error } = useLessons<Plan[]>(client, 'plans');

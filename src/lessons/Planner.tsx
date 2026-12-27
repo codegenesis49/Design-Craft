@@ -1,7 +1,7 @@
 // The half-term planner: one plan per class, a box per week, and lessons that
 // can be dragged between weeks. Each class keeps its own progress.
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Copy, GripVertical, Plus, Settings2, Trash2 } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { lessons, message, useLessons, type ClassReport, type LessonRow } from './api';
@@ -22,14 +22,16 @@ export default function Planner() {
   const { data: plans, error, load, setData } = useLessons<Plan[]>(client, 'plans');
   const { data: classes } = useClasses();
   const [id, setId] = useState(() => localStorage.getItem(LAST) ?? '');
-  const [making, setMaking] = useState(false);
-  useEffect(() => { document.title = 'Planner · ITCraft Lab'; }, []);
+  const [params, setParams] = useSearchParams();
+  const [making, setMaking] = useState(params.has('new'));
+  useEffect(() => { if (params.has('new')) { setMaking(true); setParams({}, { replace: true }); } }, [params, setParams]);
+  useEffect(() => { document.title = 'Unit planning · ITCraft Lab'; }, []);
   const plan = plans?.find((p) => p.id === id) ?? plans?.[0];
   const open = (p: string) => { setId(p); localStorage.setItem(LAST, p); };
   const put = useCallback((p: Plan) => setData((all) => (all?.some((x) => x.id === p.id) ? all.map((x) => (x.id === p.id ? p : x)) : [p, ...(all ?? [])])), [setData]);
   return (
     <div className="hw ls-planner">
-      <header className="hw-head"><div><h2>Planner</h2><p>Plan a half-term, then teach from it.</p></div>
+      <header className="hw-head"><div><h2>Unit planning</h2><p>Map a scheme of work across a half-term, then teach from it.</p></div>
         <button type="button" className="action primary" disabled={!classes?.length} onClick={() => setMaking(true)}><Plus size={17} /> New half-term</button></header>
       {error && <Note note={{ text: error, bad: true }} />}
       {!plans && !error && <p role="status">Loading your plans…</p>}

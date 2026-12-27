@@ -74,6 +74,7 @@ export function blockFrom(s: SlideTemplate): Block {
 // ----------------------------------------------------------- whole lessons
 export type LessonTemplate = { id: string; name: string; about: string; minutes: number; slides: [string, number, string?][] };
 export const LESSONS: LessonTemplate[] = [
+  { id: 'full', name: 'Full lesson sequence', about: 'Do Now, introduction, I Do, We Do, check, You Do, plenary and homework.', minutes: 50, slides: [['do_now', 5], ['objectives', 5, 'Introduction'], ['i_do', 8], ['we_do', 7], ['diagnostic', 5, 'Check for understanding'], ['you_do', 15], ['exit', 5, 'Plenary'], ['homework', 0]] },
   { id: 'std50', name: 'Standard 50-minute lesson', about: 'Retrieve, explain, check, practise, review.', minutes: 50, slides: [['welcome', 1], ['do_now', 6], ['objectives', 2], ['vocab', 3], ['explain', 6], ['whiteboard', 3], ['worked', 6], ['diagnostic', 3], ['you_do', 14], ['exit', 5], ['homework', 1]] },
   { id: 'std60', name: 'Standard 60-minute lesson', about: 'As the 50-minute lesson, with time to discuss.', minutes: 60, slides: [['welcome', 1], ['do_now', 7], ['objectives', 2], ['vocab', 3], ['explain', 7], ['whiteboard', 3], ['tps', 3], ['worked', 7], ['diagnostic', 3], ['you_do', 17], ['exit', 6], ['homework', 1]] },
   { id: 'iwy', name: 'I Do, We Do, You Do', about: 'Model it, do it together, then on their own.', minutes: 50, slides: [['welcome', 1], ['do_now', 5], ['objectives', 2], ['explain', 5], ['i_do', 7], ['we_do', 8], ['hinge', 3], ['you_do', 14], ['exit', 5]] },
@@ -90,5 +91,22 @@ export const lessonBlocks = (l: LessonTemplate): Block[] => l.slides.flatMap(([i
   const s = SLIDES.find((x) => x.id === id);
   if (!s) return [];
   const b = blockFrom(s);
-  return [{ ...b, minutes, title: name ?? b.title }];
+  return [{ ...b, minutes, title: name ?? b.title, ...(name === 'Plenary' ? { type: 'plenary' } : {}) }];
 });
+/** Writes the objectives and success criteria on the lesson's objectives slide. */
+export function withAims(list: Block[], objectives: string[], criteria: string[]): Block[] {
+  if (!objectives.length && !criteria.length) return list;
+  return list.map((b) => {
+    const c = b.content.canvas;
+    if (b.type !== 'objectives' || !c) return b;
+    let first = true, n = 0;
+    const o = c.o.map((x): Obj => {
+      if (x.k !== 'shape' || !x.hint || x.role === 'title') return x;
+      const words = first ? objectives.join('\n') : criteria[n++];
+      const lines = words ? words.split('\n') : [], { t: _t, ...look } = x.p?.[0]?.r[0] ?? { t: '' };
+      first = false;
+      return lines.length ? { ...x, p: lines.map((l) => para(l, { ...look, s: lines.length > 2 ? 18 : look.s ?? 22 })) } : x;
+    });
+    return { ...b, content: { ...b.content, canvas: { ...c, o } } };
+  });
+}

@@ -2,7 +2,7 @@
 // be changed about it on the right.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarPlus, ChevronDown, Code2, Download, Eye, FileUp, History, Image, LayoutTemplate, MoreHorizontal, MousePointerClick, Palette, PanelRight, Plus, Printer, Redo2, Settings2, Shapes, Sigma, Sparkles, SquarePlus, Table2, Type, Undo2, Workflow } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarPlus, ChevronDown, Code2, Download, Eye, FileUp, History, Image, LayoutTemplate, ListOrdered, MoreHorizontal, MousePointerClick, Palette, PanelRight, Plus, Printer, Redo2, Settings2, Shapes, Sigma, Sparkles, SquarePlus, Table2, Type, Undo2, Workflow } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { ART_NAMES } from '../art';
 import { isOffline, lessons, message, useLessons, type BlockType, type FullLesson, type LessonRow, type Resource } from '../api';
@@ -21,7 +21,9 @@ import { describe, useBank, type Briefs } from '../Tasks';
 import { Dialog, Picture, Screen, ThemeControls } from '../ui';
 import { become, asSlide, isPlain, newActivity, writeQuestions, type Activity } from './activities';
 import { Menu, Tool } from './bits';
-import { AddActivity, Convert, LayoutPicker, TasksDialog, ThemeDialog } from './Dialogs';
+import { AddPanel, type Adding } from './AddPanel';
+import { PlanView } from './PlanView';
+import { Convert, LayoutPicker, TasksDialog, ThemeDialog } from './Dialogs';
 import { Assign, Details, Versions, type Meta } from './Extras';
 import { ImportDialog } from './Import';
 import { Navigator } from './Navigator';
@@ -47,7 +49,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { bank } = useBank();
-  const [doc, setDoc] = useState<Doc>(() => ({ list: loaded.list, design: loaded.design ?? {}, meta: { title: loaded.title, summary: loaded.summary, year_group: loaded.year_group, course: loaded.course, unit: loaded.unit, specs: loaded.specs, minutes: loaded.minutes, kind: loaded.kind, folder: loaded.folder ?? '' } }));
+  const [doc, setDoc] = useState<Doc>(() => ({ list: loaded.list, design: loaded.design ?? {}, meta: { title: loaded.title, summary: loaded.summary, year_group: loaded.year_group, course: loaded.course, unit: loaded.unit, specs: loaded.specs, minutes: loaded.minutes, kind: loaded.kind, folder: loaded.folder ?? '', details: loaded.details ?? {} } }));
   const [briefs, setBriefs] = useState<Briefs>(loaded.bank);
   const [at, setAt] = useState(loaded.list[0]?.id ?? '');
   const [sel, setSel] = useState<string[]>([]);
@@ -55,6 +57,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   const [tab, setTab] = useState<Tab>('slide');
   const [panel, setPanel] = useState(true);
   const [book, setBook] = useState(false);
+  const [plan, setPlan] = useState(params.get('view') === 'plan');
   const [open, setOpen] = useState<Open>('');
   const [adding, setAdding] = useState<Activity>(); // the activity a slide is becoming
   const [zoom, setZoom] = useState(0);
@@ -155,6 +158,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   const block = list[index] as Block | undefined;
   const canvas = block?.content.canvas;
   const pick = useCallback((id: string) => { setAt(id); setSel([]); setEditing(undefined); setTab((t) => (t === 'format' ? 'slide' : t)); setBook(false); }, []);
+  const openSlide = (id: string) => { pick(id); setPlan(false); };
   const insert = useCallback((blocks: Block[], after: number) => {
     if (!blocks.length) return;
     setList((l) => [...l.slice(0, after + 1), ...blocks, ...l.slice(after + 1)]);
@@ -198,6 +202,14 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   const writeOut = (b: Block): Block => ({ ...b, content: { ...b.content, canvas: writeQuestions(b, b.tasks.map((t) => describe(t, briefs, bank).title)) } });
   /** A new activity's slide shows its questions, unless the teacher has put something on it. */
   const tasksDone = () => { if (block?.tasks.length && isBare(canvas)) put(writeOut(block)); setOpen(''); };
+  const added = (a: Adding) => {
+    if (a.briefs) setBriefs((x) => ({ ...x, ...a.briefs }));
+    // Questions that come with it are written on its slide straight away.
+    insert(a.blocks.map((b) => (b.tasks.length && isBare(b.content.canvas) ? { ...b, content: { ...b.content, canvas: writeQuestions(b, b.tasks.map((t) => describe(t, { ...briefs, ...a.briefs }, bank).title)) } } : b)), list.length ? index : -1);
+    setTab('activity');
+    setOpen(a.tasks ? 'tasks' : '');
+    if (!a.tasks) setNote(`Added ${a.blocks.length === 1 ? `“${a.blocks[0].title}”` : `${a.blocks.length} activities`}.`);
+  };
   const fromLayout = (t: SlideTemplate | Block) => {
     const b = 'make' in t ? blockFrom(t) : cloneBlock(t);
     if (open === 'relayout' && block) {
@@ -235,6 +247,8 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   };
   useEffect(() => { const on = (e: KeyboardEvent) => keys.current(e); window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on); }, []);
 
+  const back = loaded.assess ? '/teacher/assessments/library' + (meta.kind === 'template' ? '?view=template' : '') : meta.kind === 'activity' ? '/teacher/tools' : '/teacher/lessons' + (meta.kind === 'template' ? '?tab=template' : '');
+  const backName = loaded.assess ? 'Assessments' : meta.kind === 'activity' ? 'Tools' : 'My Lessons';
   const words = { saved: 'Saved', saving: 'Saving…', waiting: 'Saving…', offline: 'Offline. Changes are kept here and will save when you reconnect.', conflict: 'Changed elsewhere', error: problem }[status];
   const imported = useMemo(() => list.filter((b) => b.content.canvas?.bare && !b.content.canvas.bg.img).length, [list]);
   const shape = (geom: string): Obj => ({ id: uid(), k: 'shape', x: 520, y: 280, w: 240, h: geom === 'rect' || geom === 'roundRect' ? 140 : 200, geom: geom === 'rect' ? undefined : geom, fill: '@accent', an: 'm', p: [{ r: [{ t: '', s: 20, c: '@on' }], al: 'c' }] });
@@ -244,12 +258,12 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
   return (
     <Screen title={meta.title} className="st-app">
       <header className="st-top hw">
-        <Link className="icon-btn" to={loaded.assess ? '/teacher/assessments/' + (meta.kind === 'template' ? 'templates' : 'mine') : '/teacher/lessons' + (meta.kind === 'lesson' ? '' : '?tab=template')} aria-label={loaded.assess ? 'Back to Assessments' : 'Back to My lessons'} title={loaded.assess ? 'Assessments' : 'My lessons'}><ArrowLeft size={18} /></Link>
+        <Link className="icon-btn" to={back} aria-label={'Back to ' + backName} title={backName}><ArrowLeft size={18} /></Link>
         <div className="st-title"><input aria-label="Lesson title" value={meta.title} maxLength={120} onFocus={(e) => meta.title === 'Untitled lesson' && e.target.select()} onChange={(e) => setMeta({ title: e.target.value })} />
           <small role="status" className={status === 'offline' || status === 'error' ? 'ls-try' : ''}>{loaded.assess && ASSESS[loaded.assess].name + ' · '}{meta.kind === 'template' && 'Template · '}{words}</small></div>
         <Tool name="Undo (Ctrl+Z)" disabled={!past.current.length} onClick={undo}><Undo2 size={18} /></Tool><Tool name="Redo (Ctrl+Y)" disabled={!future.current.length} onClick={redo}><Redo2 size={18} /></Tool>
         <span className="st-gap" />
-        <button type="button" className="hw-btn" onClick={() => setOpen('layout')} title="New slide (Ctrl+M)"><SquarePlus size={17} /> <span>Slide</span></button>
+        {!plan && <><button type="button" className="hw-btn" onClick={() => setOpen('layout')} title="New slide (Ctrl+M)"><SquarePlus size={17} /> <span>Slide</span></button>
         <Menu name="Insert" className="hw-btn" disabled={!canvas || book} label={<><Plus size={17} /> <span>Insert</span><ChevronDown size={14} /></>}>{(close) => <div className="st-insert">
           {item(Type, 'Text box', () => place([newText(430, 320, '', { s: 24 })], true), close)}
           {item(MousePointerClick, 'Answer that appears on a click', () => place([{ ...newText(430, 320, 'Answer', { s: 20, b: 1, c: '@bg' }), geom: 'roundRect', rad: 0.16, fill: '@good', an: 'm', st: clicks(canvas) + 1 }], true), close)}
@@ -260,15 +274,16 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
           <p><Shapes size={14} /> Shapes</p><div className="st-shapes">{SHAPES.map(([g, name]) => <button key={g} type="button" title={name} aria-label={name} onClick={() => { close(); place([shape(g)]); }}><Glyph geom={g} /></button>)}
             <button type="button" title="Line" aria-label="Line" onClick={() => { close(); place([line(false)]); }}><svg viewBox="0 0 24 24"><path d="M3 21 21 3" stroke="currentColor" strokeWidth="2" /></svg></button><button type="button" title="Arrow" aria-label="Arrow" onClick={() => { close(); place([line(true)]); }}><svg viewBox="0 0 24 24"><path d="M3 21 20 4M11 4h9v9" stroke="currentColor" strokeWidth="2" fill="none" /></svg></button></div>
           <p><Workflow size={14} /> Diagrams</p>{Object.entries(ART_NAMES).map(([k, name]) => <button key={k} type="button" className="st-item" onClick={() => { close(); place([{ id: uid(), k: 'art', art: k, x: 290, y: 160, w: 700, h: 440 }]); }}>{name}</button>)}
-        </div>}</Menu>
+        </div>}</Menu></>}
         <button type="button" className="hw-btn primary" onClick={() => { setAdding(undefined); setOpen('activity'); }}><Sparkles size={17} /> Add activity</button>
         <button type="button" className="hw-btn wide-only" onClick={() => setOpen('theme')} title="Theme"><Palette size={17} /> <span>Theme</span></button>
-        <button type="button" className="hw-btn" aria-pressed={book} onClick={() => setBook(!book)} title="Workbook"><BookOpen size={17} /> <span>Workbook</span></button>
+        <button type="button" className="hw-btn" aria-pressed={plan} onClick={() => { setPlan(!plan); setBook(false); }} title="Plan"><ListOrdered size={17} /> <span>Plan</span></button>
+        <button type="button" className="hw-btn" aria-pressed={book} onClick={() => { setBook(!book); setPlan(false); }} title="Workbook"><BookOpen size={17} /> <span>Workbook</span></button>
         <span className="st-gap" />
         <button type="button" className="hw-btn" onClick={() => setOpen('show')} title="Preview (F5)" disabled={!list.length}><Eye size={17} /> <span>Preview</span></button>
-        {(meta.kind === 'lesson' || meta.kind === 'assessment') && <><button type="button" className="hw-btn wide-only" onClick={() => setOpen('assign')} disabled={!list.length}><CalendarPlus size={17} /> <span>{meta.kind === 'assessment' ? 'Set for a class' : 'Assign'}</span></button><StartButton lesson={loaded.id} before={save} label={meta.kind === 'assessment' ? 'Start live' : 'Present'} primary /></>}
+        {(meta.kind === 'lesson' || meta.kind === 'assessment' || meta.kind === 'activity') && <><button type="button" className="hw-btn wide-only" onClick={() => setOpen('assign')} disabled={!list.length}><CalendarPlus size={17} /> <span>{meta.kind === 'assessment' ? 'Set for a class' : 'Assign'}</span></button><StartButton lesson={loaded.id} before={save} label={meta.kind === 'assessment' ? 'Start live' : 'Present'} primary /></>}
         <Menu name="More" className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => <>
-          {item(Settings2, 'Lesson details and length', () => setOpen('details'), close)}{item(Palette, 'Theme', () => setOpen('theme'), close)}{(meta.kind === 'lesson' || meta.kind === 'assessment') && item(CalendarPlus, 'Assign to a class', () => setOpen('assign'), close)}
+          {item(Settings2, 'Lesson details and length', () => setOpen('details'), close)}{item(Palette, 'Theme', () => setOpen('theme'), close)}{(meta.kind === 'lesson' || meta.kind === 'assessment' || meta.kind === 'activity') && item(CalendarPlus, 'Assign to a class', () => setOpen('assign'), close)}
           {item(FileUp, 'Add slides from PowerPoint or PDF', () => setOpen('import'), close)}{item(LayoutTemplate, 'Add a lesson template', () => setOpen('templates'), close)}{item(LayoutTemplate, 'Save lesson as a template', () => void keepLesson(), close)}
           {item(Download, 'Download as PowerPoint', async () => { setNote('Making the PowerPoint…'); try { const { savePptx } = await import('../canvas/toPptx'); const left = await savePptx({ client, title: meta.title, design, list, titles: (b) => b.tasks.map((t) => describe(t, briefs, bank).title) }); setNote(left.length ? 'Downloaded. ' + left.join(' ') : 'Downloaded. Words, shapes and tables can be edited in PowerPoint.'); } catch (e) { setNote(message(e)); } }, close)}
           {item(Printer, 'Print, PDF and workbooks', async () => { if (await save()) navigate('/teacher/lessons/print/' + loaded.id); }, close)}{item(History, 'Earlier versions', () => setOpen('versions'), close)}
@@ -278,7 +293,8 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
         const r = await lessons<LessonRow>(client, 'save', { ...meta, design, title: `${meta.title} (my copy)`.slice(0, 120), list: list.map(cloneBlock) }).catch((e) => { setNote(message(e)); return undefined; });
         if (r) navigate('/teacher/lessons/edit/' + r.id);
       }}>keep mine as a copy</button>.</p>}
-      <div className={'st-body' + (panel && !book && block ? '' : ' nopanel')}>
+      {plan ? <PlanView list={list} types={types} meta={meta} briefs={briefs} design={design} status={words} onBlock={put} onList={setList} onReady={(ready) => setMeta({ details: { ...meta.details, ready } })} onDetails={() => setOpen('details')} onAdd={(after) => { if (list[after]) setAt(list[after].id); setOpen('activity'); }} onSlide={openSlide} onTasks={(id) => { setAt(id); setOpen('tasks'); }} onTemplate={() => void keepLesson()} onPreview={() => setOpen('show')} onRemove={remove} />
+        : <div className={'st-body' + (panel && !book && block ? '' : ' nopanel')}>
         <Navigator list={list} types={types} design={design} at={block?.id} onPick={pick} onMove={(a, b) => setList((l) => move(l, a, b))} minutes={meta.minutes} assess={meta.kind === 'assessment'} onLength={() => setOpen('details')} act={{
           duplicate: (i) => insert([cloneBlock(list[i])], i), remove, after: (i) => { setAt(list[i].id); setOpen('layout'); }, keep: (i) => void keepSlide(i), hide: (i) => put({ ...list[i], settings: { ...list[i].settings, hidden: !list[i].settings.hidden || undefined } }),
           section: (i) => { const name = prompt('Section name. Leave it empty to remove the section.', list[i].settings.section ?? ''); if (name !== null) put({ ...list[i], settings: { ...list[i].settings, section: name.trim().slice(0, 60) || undefined } }); },
@@ -295,12 +311,12 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
           </main>}
         {panel && !book && block && <Panel tab={tab} onTab={setTab} block={block} index={index} types={types} briefs={briefs} design={design} sel={sel} editing={editing} api={api} textApi={textApi} onBlock={put} onCanvas={setCanvas}
           onTasks={() => setOpen('tasks')} onConvert={() => { setAdding(undefined); setOpen('convert'); }} onAdd={() => setOpen('activity')} onReplace={() => { setReplacing(true); picture.current?.click(); }} onLink={link} onLayout={() => setOpen('relayout')} onOriginal={block.content.from ? () => setOpen('original') : undefined} />}
-      </div>
+      </div>}
       {note && <p className="st-note" role="status">{note} <button type="button" aria-label="Close" onClick={() => setNote('')}>✕</button></p>}
       <input ref={picture} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void addPicture(f); }} />
 
       {(open === 'layout' || open === 'relayout') && <LayoutPicker design={design} title={open === 'layout' ? 'Add a slide' : 'Use a layout'} note={open === 'relayout' ? 'Your words move into the new layout. Undo brings the old one back.' : undefined} onPick={fromLayout} onClose={() => setOpen('')} />}
-      {open === 'activity' && <AddActivity canConvert={!!canvas} onClose={() => setOpen('')} onConvert={(a) => { setAdding(a); setOpen('convert'); }} onNew={(a) => { insert([newActivity(a)], list.length ? index : -1); setTab('activity'); setOpen(a.use === 'questions' || a.use === 'tasks' ? 'tasks' : ''); }} />}
+      {open === 'activity' && <AddPanel about={{ id: loaded.id, unit: meta.unit, specs: meta.specs, details: meta.details }} onClose={() => setOpen('')} onLayout={() => setOpen('layout')} onImport={() => setOpen('import')} onAdd={added} />}
       {open === 'convert' && block && <Convert block={block} design={design} start={adding} onClose={() => setOpen('')} onDone={(a, r) => { put(become(block, a, r)); setTab('activity'); setOpen(''); setNote(`This slide now has an activity: ${a.name}. Your slide has not changed.`); }} />}
       {open === 'tasks' && block && <TasksDialog block={block} briefs={briefs} onBriefs={(b) => setBriefs((x) => ({ ...x, ...b }))} onChange={(tasks) => put({ ...block, tasks })} unit={meta.unit} spec={meta.specs[0]} onClose={tasksDone}
         onWrite={canvas ? () => { if (canvas.o.filter((o) => o.k !== 'shape' || lengthOf(o.p ?? [])).length < 3 || confirm('Replace what is on this slide with the questions?')) { put(writeOut(block)); setOpen(''); } } : undefined} />}

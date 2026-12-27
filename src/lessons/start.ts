@@ -15,11 +15,11 @@ export function useStart() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function start(lesson: string, classId?: string | null, planItem?: string) {
+  async function start(lesson: string, classId?: string | null, planItem?: string, slot?: string) {
     setBusy(true);
     setError('');
     try {
-      const payload = { lesson, class_id: classId || undefined, plan_item: planItem };
+      const payload = { lesson, class_id: classId || undefined, plan_item: planItem, timetable: slot };
       let r = await lessonLive<Started>(client, 'start', payload);
       if (r.running) {
         // The class is already in a lesson. Carry on with it, or end it.

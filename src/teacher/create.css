@@ -1,0 +1,12 @@
+/* The + Create menu in the teacher header. */
+.cm { position: relative; }
+.platform .cm > button { min-height: 38px; padding: 6px 15px 6px 11px; font-size: 15px; }
+.cm nav { position: absolute; z-index: 30; top: calc(100% + 11px); right: 0; display: grid; grid-template-columns: repeat(3, max-content); gap: 0 14px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 10px 28px #0f172a1c; }
+.platform .cm h2 { margin: 0 0 6px; padding: 0 10px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.cm ul { list-style: none; margin: 0; padding: 0; }
+.platform .cm nav a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 14px 6px 10px; border-radius: 8px; color: var(--ink); font-size: 15px; text-decoration: none; }
+.platform .cm nav a:is(:hover, :focus-visible) { background: var(--active); color: var(--primary); }
+.cm nav svg { flex: none; color: var(--primary); }
+@media (max-width: 760px) {
+  .cm nav { position: fixed; top: 66px; right: 10px; left: 10px; grid-template-columns: minmax(0, 1fr); gap: 12px; max-height: calc(100dvh - 80px); overflow-y: auto; }
+}

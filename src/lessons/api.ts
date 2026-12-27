@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { QuestionRow, ScenarioRow } from '../examprep/content/map';
 import type { Canvas, Design } from './canvas/doc';
 import type { Demo } from './design/doc';
-import type { Assess, Block, LessonKind, Task, Timer } from './model';
+import type { Assess, Block, Delivery, LessonDetails, LessonKind, Task, Timer } from './model';
 
 export type Body = QuestionRow & { context?: ScenarioRow };
 
@@ -42,6 +42,15 @@ export type LessonRow = {
   /** The lesson it was copied from. */
   from?: string | null;
   slug?: string | null;
+  details?: LessonDetails;
+  /** How an assessment is usually set. */
+  delivery?: Delivery;
+  /** How many tasks its activities hold. */
+  questions?: number;
+  /** The kinds of activity in it. */
+  types?: string[];
+  /** Has what it needs to be taught, or the teacher says it is ready. */
+  ready?: boolean;
 };
 export type Covers = Record<string, { design: Design; block: Pick<Block, 'type' | 'title' | 'content'> }>;
 export type Brief = {
@@ -126,6 +135,11 @@ export type SessionInfo = {
   here_since?: string;
   guests: boolean;
   join_locked: boolean;
+  /** The deadline pupils see. Late work may be taken until `work_until`. */
+  due_at?: string | null;
+  opens_at?: string | null;
+  delivery?: Delivery;
+  archived?: boolean;
 };
 export type SessionRow = SessionInfo & { people: number; answers: number; to_mark: number };
 export type LiveBlock = Block & {
@@ -263,12 +277,18 @@ export type PupilState = {
   design: Design;
   mode: 'live' | 'set';
   revisit: Revisit;
+  shuffle_answers?: boolean;
+  /** Work set with a date: this pupil's attempt. */
+  try?: Try;
+  /** How many tasks there are, before a timed attempt starts. */
+  tasks?: number;
 };
+export type Try = { n: number; of: number; started: boolean; limit: number | null; ends: string | null; over: boolean; open: boolean; opens: string | null; due: string; closes: string; resubmit: boolean };
 export type Mine = {
   today: { title: string; kind: string; class: string; status: string }[];
   live: { id: string; title: string; kind: string; class: string; started_at: string }[];
   /** Lessons set to work through by a date. */
-  set?: { id: string; title: string; class: string | null; due: string; tasks: number; done: number }[];
+  set?: (Try & { id: string; title: string; class: string | null; assess?: Assess | null; tasks: number; done: number })[];
   previous: {
     id: string; title: string; kind: string; at: string; class: string | null; status: string;
     workbook: boolean; workbook_open: boolean; work_until: string | null; returned: number; comments: number;
@@ -301,13 +321,40 @@ export type Desk = Home & {
   sets: (Progress & { id: string; title: string; class: string | null; due: string; source: 'lesson' | 'homework'; assess?: Assess | null })[];
   recent: { session: string; source: 'lesson' | 'homework'; title: string; name: string; at: string; tasks: number }[];
   opened: { id: string; title: string; kind: LessonKind; assess: Assess | null; library: boolean; opened: string }[];
+  /** This week and next. */
+  schedule?: Slot[];
+  missing?: { id: string; title: string; class: string | null; assess: Assess | null; due: string; missing: number; expected: number }[];
+  reteach?: { unit: string; spec: string; title: string; class_id: string; class: string; rate: number; answers: number }[];
+  recents?: { path: string; kind: 'lesson' | 'assessment' | 'game' | 'resource' | 'class'; title: string; at: string }[];
 };
+/** A lesson on a date with a class. */
+export type Slot = {
+  id: string; source: 'timetable' | 'plan'; date: string; period: string; class_id: string; class: string; lesson_id: string | null; title: string; note: string;
+  status: string; ready: boolean; minutes: number | null; unit: string | null; specs: string[] | null; session: string | null; live: boolean;
+};
+/** One piece of work given to one class. */
+export type Assigned = Omit<SessionInfo, 'code' | 'lesson_id'> & Required<Progress> & { source: 'lesson' | 'homework'; lesson_id?: string | null; late: number; topics: string[]; units: string[]; exists: boolean };
+export type Marksheet = SessionInfo & Required<Progress> & {
+  late: number;
+  tasks: { id: string; activity: string; task: string; marks: number; unit: string | null; spec: string | null; topic: string | null }[];
+  people: { id: string; name: string; tries: number; at: string | null; late: boolean; done: number; marks: Record<string, number | null> }[];
+};
+type About = { unit: string | null; specs: string[]; topics: string[]; subtopics: string[] };
+export type Sources = {
+  taught: (About & { id: string; title: string; at: string })[];
+  lessons: (About & { id: string; title: string; at: string })[];
+  assessments: (About & { id: string; title: string; at: string; rate: number; weak: { unit: string; spec: string; title: string; rate: number }[] })[];
+};
+export type GameSettings = { time_limit?: number | null; randomise_questions?: boolean; randomise_answers?: boolean; show_explanations?: boolean; leaderboard?: boolean; scoring?: 'accuracy' | 'speed' };
+export type SavedGame = { id: string; title: string; questions: ({ kind: 'bank'; question: string } | { kind: 'mine'; question: string; v: number })[]; settings: GameSettings; hosted_at: string | null; updated_at: string };
+export type ClassHome = { id: string; name: string; qualification: string | null; lessons: (SessionInfo & { mode: 'live' | 'set'; people: number; about: About })[]; schedule: Slot[] };
 export type Report = {
   topics: { unit: string; topic: string; topic_title: string; spec: string; title: string; rate: number; answers: number; pupils: number; recent: number | null }[];
+  subtopics?: { unit: string; topic: string; subtopic: string; title: string; spec: string; rate: number; answers: number; pupils: number }[];
   weeks: { week: string; rate: number; answers: number; pupils: number }[];
   questions: { source: string; unit: string | null; spec: string | null; rate: number; answers: number; full_marks: number; prompt: string | null; kind: string; mine: boolean }[];
   misconceptions: { id: string; title: string; text: string; unit: string; spec: string; rate: number; answers: number; pupils: number }[];
-  work: (SessionInfo & Required<Progress>)[];
+  work: (SessionInfo & Required<Progress> & { late?: number })[];
   marking: { session: string; title: string; class: string | null; item: string; task: string; waiting: number; at: string }[];
   pupils: { id: string; name: string; class_id: string; class: string; rate: number | null; answers: number; support: boolean; weakest: { unit: string; spec: string; title: string } | null; set: number; handed_in: number }[];
 };
@@ -360,6 +407,19 @@ export function bankList(client: SupabaseClient | null): Promise<Bank> {
 export const myBank = (client: SupabaseClient | null, archived = false) => lessons<Brief[]>(client, 'my_questions', { archived }).then((l) => l.map((b) => ({ ...b, mine: true })));
 export type Overview = { topic: string; unit: string; code: string; topic_title: string; title: string; body: import('./TopicBody').TopicBody; status: string; version: number; terms: import('./TopicBody').LessonTerm[]; checks: Record<string, { marks: number; status: string }> };
 export const topicOverview = (client: SupabaseClient | null, topic: string) => call<Overview | null>(client, 'topic_overview', { topic });
+
+/** Changes a saved lesson or assessment without opening its editor. */
+export async function changeLesson(client: SupabaseClient | null, id: string, change: (l: FullLesson) => { list?: Block[]; minutes?: number; details?: LessonDetails; delivery?: Delivery; title?: string; specs?: string[] }): Promise<LessonRow> {
+  const l = await lessons<FullLesson>(client, 'get', { id });
+  const next = change(l);
+  const list = next.list ?? l.list;
+  const r = await lessons<LessonRow & { conflict?: boolean }>(client, 'save', {
+    id, seen: l.updated_at, title: l.title, summary: l.summary, year_group: l.year_group, course: l.course, unit: l.unit, specs: l.specs, minutes: l.minutes, kind: l.kind, folder: l.folder, design: l.design, ...next,
+    list: list.map((b) => (l.list.includes(b) ? { same: b.id } : b)),
+  });
+  if (r.conflict) throw new Error('It was just changed somewhere else. Try again.');
+  return r;
+}
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');
 export const isOffline = (e: unknown) => message(e) === OFFLINE;
