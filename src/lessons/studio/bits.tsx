@@ -15,9 +15,15 @@ export function Menu({ label, name, children, className = '', side = 'left', dis
     const pop = box.current?.querySelector<HTMLElement>('.st-pop');
     if (pop) {
       if (float) {
-        const b = button.current!.getBoundingClientRect(), h = pop.offsetHeight;
-        Object.assign(pop.style, { position: 'fixed', right: 'auto', left: `${Math.min(b.left, window.innerWidth - pop.offsetWidth - 8)}px`, top: `${b.bottom + 4 + h > window.innerHeight ? Math.max(8, b.top - h - 4) : b.bottom + 4}px` });
-        return () => document.removeEventListener('pointerdown', away, true);
+        const place = () => {
+          const b = button.current!.getBoundingClientRect(), h = pop.offsetHeight;
+          Object.assign(pop.style, { position: 'fixed', right: 'auto', left: `${Math.min(b.left, window.innerWidth - pop.offsetWidth - 8)}px`, top: `${b.bottom + 4 + h > window.innerHeight ? Math.max(8, b.top - h - 4) : b.bottom + 4}px` });
+        };
+        place();
+        // Its contents may arrive after it opens.
+        const grown = new ResizeObserver(place);
+        grown.observe(pop);
+        return () => { grown.disconnect(); document.removeEventListener('pointerdown', away, true); };
       }
       // Kept on the screen, whichever edge it opens near.
       const r = pop.getBoundingClientRect();

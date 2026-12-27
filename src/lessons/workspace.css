@@ -169,9 +169,9 @@
 .platform .tw-desk .panel { box-shadow: none; }
 .tw-day h2, .tw-desk > .panel > h2 { margin: 0; }
 .tw-day .hw-scroll { border: 0; border-radius: 0; margin: 0 -10px; }
-.tw-day .as-table :is(th, td) { padding-inline: 10px; }
+.hw .tw-day .as-table :is(th, td) { padding-inline: 8px; }
 .hw .tw-day .ml-seg button:not(.x) { min-height: 36px; padding: 5px 12px; }
-.hw .tw-day .as-table tbody th { min-width: 150px; }
+.hw .tw-day .as-table tbody th { min-width: 110px; }
 .tw-none { display: grid; gap: 12px; padding: 18px 0 6px; }
 .tw-none p { margin: 0; }
 .tw-todo { list-style: none; margin: 0; padding: 0; }
@@ -263,3 +263,16 @@
 .rp-only { display: none; }
 @media (max-width: 860px) { .cl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cl-two { grid-template-columns: 1fr; } }
 @media print { .rp-only { display: block; } }
+
+/* Curriculum: choosing several subtopics, and the actions on one */
+.lib-list li.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.ls-pick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.ls-pick input { width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
+.ls-spot { position: relative; }
+.ls-spot .st-pop { min-width: 260px; }
+.ls-spot .st-pop hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
+.hw .ls-spot a.st-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.hw .ls-spot a.st-item:hover, .hw .ls-spot a.st-item:focus-visible { background: var(--active); }
+.ls-banner .ls-spot { flex: none; margin-left: auto; }
+.ls-chosen { display: block; max-width: 60ch; overflow: hidden; color: var(--ink-soft); text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .lib-list li.pick { grid-template-columns: auto minmax(0, 1fr); gap: 4px; } .lib-list li.pick .ls-spot { grid-column: 2; } .ls-banner { flex-wrap: wrap; } }

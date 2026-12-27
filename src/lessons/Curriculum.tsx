@@ -7,7 +7,10 @@ import { AppWindow, ArrowLeft, ArrowRight, Binary, BookOpen, Bug, CircuitBoard, 
 import { useLearning } from '../learning/session';
 import { Curriculum as EarlierPage } from '../platform/Public';
 import type { ScenarioRow } from '../examprep/content/map';
-import { curriculum, message, topicOverview, useLoad, type Body, type Overview } from './api';
+import { curriculum, message, topicOverview, useLoad, type Bank, type Body, type Overview } from './api';
+import { ChosenBar, SpotMenu, spotKey, useChosen, type Spot } from './CurriculumTools';
+import { placeKey } from './questions';
+import { useBank } from './Tasks';
 import { keepFresh } from './fresh';
 import { isAnswered } from './marking';
 import { StartButton } from './StartButton';
@@ -53,7 +56,15 @@ const total = (list: Point[]) => list.reduce((n, p) => n + p.questions, 0);
 /** A page with groups (1.1) is several lessons. */
 const lessonsIn = (list: Point[]) => list.reduce((n, p) => n + (p.groups?.length || 1), 0);
 
+/** Teachers also get actions and tick boxes. Nobody else loads the bank. */
 function LibraryIndex({ root }: { root: string }) {
+  return root.startsWith('/teacher') ? <TeacherIndex root={root} /> : <Topics root={root} />;
+}
+function TeacherIndex({ root }: { root: string }) {
+  const { bank } = useBank();
+  return <><Topics root={root} bank={bank} />{bank && <ChosenBar bank={bank} />}</>;
+}
+function Topics({ root, bank }: { root: string; bank?: Bank }) {
   const { client } = useLearning();
   const { data, error } = useLoad<Index>(() => curriculum<Index>(client), 'index');
   const [params] = useSearchParams();
@@ -83,9 +94,11 @@ function LibraryIndex({ root }: { root: string }) {
     return (
       <div className="ls-tone" data-tone={open % 6}>
         <Link to={`${root}?course=${t.unit}`} className="hw-quiet"><ArrowLeft size={15} aria-hidden="true" /> All topics</Link>
-        <header className="ls-banner"><span className="ls-icon"><Icon size={34} aria-hidden="true" /></span><div><small>{nameOf(t)}</small><h1>{t.title}</h1><p>{count(lessonsIn(points), 'lesson')}. Choose one to start.</p></div></header>
+        <header className="ls-banner"><span className="ls-icon"><Icon size={34} aria-hidden="true" /></span><div><small>{nameOf(t)}</small><h1>{t.title}</h1><p>{count(lessonsIn(points), 'lesson')}. Choose one to start.</p></div>
+          {bank && <SpotMenu s={{ key: placeKey.topic(t.id), title: t.title, unit: t.unit, topic: t.id, url: `${root}/${t.unit}/${INTRO}${t.id}`, page: false }} bank={bank} label="Teach this topic" className="hw-btn primary" />}</header>
+        {bank && <p className="ls-soft">Tick subtopics to plan a lesson, assessment or game on several at once.</p>}
         <StartHere topic={t.id} root={root} />
-        <ol className="lib-list">{points.flatMap((p) => lines(p, root))}</ol>
+        <ol className="lib-list">{points.flatMap((p) => lines(p, root, undefined, bank))}</ol>
         <nav className="ls-turn" aria-label="Other topics">
           {before ? <Link className="hw-btn" to={to(before)}><ArrowLeft size={20} aria-hidden="true" /><span><b>Previous topic</b><small>{before.title}</small></span></Link> : <span />}
           {after ? <Link className="hw-btn" to={to(after)}><span><b>Next topic</b><small>{after.title}</small></span><ArrowRight size={20} aria-hidden="true" /></Link> : <span />}
@@ -97,7 +110,7 @@ function LibraryIndex({ root }: { root: string }) {
     <>
       <header className="hw-head"><div><h1>Curriculum library</h1><p>Choose a topic to read, practise and revise.</p></div>
         <label className="ls-find"><Search size={18} aria-hidden="true" /><span className="sr-only">Find a topic</span><input type="search" placeholder="Find a topic" value={find} onChange={(e) => setFind(e.target.value)} /></label></header>
-      {found ? (found.length ? <ol className="lib-list">{found.slice(0, 40).flatMap((p) => lines(p, root, data.units.find((u) => u.id === p.unit)?.title))}</ol> : <section className="panel"><p>No topic matches. Try a shorter word.</p></section>) : (
+      {found ? (found.length ? <ol className="lib-list">{found.slice(0, 40).flatMap((p) => lines(p, root, data.units.find((u) => u.id === p.unit)?.title, bank))}</ol> : <section className="panel"><p>No topic matches. Try a shorter word.</p></section>) : (
         <>
           <nav className="ls-courses" aria-label="Courses">{stages.map((s) => <section key={s} aria-label={s}><small>{s}</small><span>{data.courses.filter((c) => c.stage === s).flatMap((c) => data.units.filter((u) => u.course === c.id).map((u) => (
             <Link key={u.id} to={`${root}?course=${u.id}`} replace aria-current={u.id === at?.id ? 'true' : undefined}>{c.id === 'ks3' ? c.title : `${c.title.split(' ')[0]} ${u.code}`}</Link>
@@ -153,18 +166,23 @@ function IntroPage({ topic, root }: { topic: string; root: string }) {
     const { error: failed } = (await client?.rpc('overview_admin', { action: 'status', payload: { topic, status: 'published' } })) ?? { error: { message: 'Not connected.' } };
     if (failed) setProblem(failed.message); else await load();
   };
-  const teacher = o.status !== 'published' ? <section className="panel ls-private no-print"><p>This introduction is a draft. Pupils cannot see it yet.</p>{problem && <Note note={{ text: problem, bad: true }} />}<p><button type="button" className="hw-btn primary" onClick={() => { if (confirm('Publish this introduction for everyone?')) void publish(); }}>Publish the introduction</button></p></section> : undefined;
+  const teacher = o.status !== 'published' ? <section className="panel ls-private no-print"><p>This introduction is a draft. Students cannot see it yet.</p>{problem && <Note note={{ text: problem, bad: true }} />}<p><button type="button" className="hw-btn primary" onClick={() => { if (confirm('Publish this introduction for everyone?')) void publish(); }}>Publish the introduction</button></p></section> : undefined;
   return <WholeLesson t={t} root={root} back={back} teacher={teacher} />;
 }
 
 /** OCR's own code, where the topic has one that people use. */
 const nameOf = (t: { code: string }) => (/^\d/.test(t.code) ? `Topic ${t.code}` : /^TA\d/.test(t.code) ? t.code.replace('TA', 'Topic area ') : 'Topic');
 
-function lines(p: Point, root: string, unit?: string) {
+function lines(p: Point, root: string, unit?: string, bank?: Bank) {
   const path = `${root}/${p.unit}/${encodeURIComponent(p.code)}`;
-  if (p.groups?.length) return p.groups.map((g) => <li key={p.unit + p.code + g}><Link to={`${path}/${slug(g)}`}><b>{p.code}</b><span><strong>{g}</strong><small>{[unit, 'Read and Learn'].filter(Boolean).join(' · ')}</small></span><ArrowRight size={20} aria-hidden="true" /></Link></li>);
+  const spot = (title: string, url: string, group?: string): Spot => ({ key: spotKey(bank!, p, group), title, unit: p.unit, topic: p.topic, code: p.code, url, page: p.page });
+  if (p.groups?.length) return p.groups.map((g) => <li key={p.unit + p.code + g} className={bank && 'pick'}>{bank && <Pick s={spot(g, `${path}/${slug(g)}`, g)} />}<Link to={`${path}/${slug(g)}`}><b>{p.code}</b><span><strong>{g}</strong><small>{[unit, 'Read and Learn'].filter(Boolean).join(' · ')}</small></span><ArrowRight size={20} aria-hidden="true" /></Link>{bank && <SpotMenu s={spot(g, `${path}/${slug(g)}`, g)} bank={bank} />}</li>);
   const facts = [unit, p.page && 'Read and Learn', p.questions > 0 && count(p.questions, 'question'), p.lessons > 0 && count(p.lessons, 'lesson')].filter(Boolean).join(' · ') || (p.elements?.length ? 'What you need to know' : 'Coming soon');
-  return [<li key={p.unit + p.code}><Link to={path}><b>{p.code}</b><span><strong>{p.title}</strong><small>{facts}</small></span><ArrowRight size={20} aria-hidden="true" /></Link></li>];
+  return [<li key={p.unit + p.code} className={bank && 'pick'}>{bank && <Pick s={spot(p.title, path)} />}<Link to={path}><b>{p.code}</b><span><strong>{p.title}</strong><small>{facts}</small></span><ArrowRight size={20} aria-hidden="true" /></Link>{bank && <SpotMenu s={spot(p.title, path)} bank={bank} />}</li>];
+}
+function Pick({ s }: { s: Spot }) {
+  const chosen = useChosen();
+  return <label className="ls-pick"><input type="checkbox" checked={chosen.has(s.key)} onChange={() => chosen.flip(s)} /><span className="sr-only">Choose {s.title}</span></label>;
 }
 
 function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; group?: string; root: string }) {
@@ -176,7 +194,7 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
   const back = <Link to={t ? `${root}?course=${t.unit}&topic=${encodeURIComponent(t.topic)}` : root} className="hw-quiet no-print"><ArrowLeft size={15} aria-hidden="true" /> {t?.area?.title ?? 'Curriculum library'}</Link>;
   if (!t) return <>{back}<h1>Topic not found</h1></>;
   const practice = t.practice.length > 0 && !t.body?.continuous ? <Practice ids={t.practice} /> : undefined;
-  const teacher = t.guidance && <TeacherPart t={t} />;
+  const teacher = t.guidance && <TeacherPart t={t} group={group} root={root} />;
   const teach = t.guidance && group && <TeachDesign name={group} />;
   if (t.body) return <WholeLesson t={t} group={group} root={root} back={back} teach={teach} teacher={teacher} practice={practice} />;
   return (
@@ -239,12 +257,16 @@ function Practice({ ids }: { ids: string[] }) {
   );
 }
 
-function TeacherPart({ t }: { t: Topic }) {
+function TeacherPart({ t, group, root }: { t: Topic; group?: string; root: string }) {
+  const { bank } = useBank();
+  const name = t.body?.sections.find((s) => s.group && slug(s.group) === group)?.group;
+  const spot: Spot | undefined = bank && { key: spotKey(bank, t, name), title: name ?? t.title, unit: t.unit, topic: t.topic, code: t.code, url: `${root}/${t.unit}/${encodeURIComponent(t.code)}${name ? '/' + slug(name) : ''}`, page: !!t.body };
   const g = t.guidance!;
   return (
-    <section className="panel ls-private no-print" aria-label="For teachers"><header className="hw-head"><h2>For teachers</h2><span className="ls-soft">Pupils do not see this box.</span></header>
+    <section className="panel ls-private no-print" aria-label="For teachers"><header className="hw-head"><h2>For teachers</h2><span className="ls-soft">Students do not see this box.</span></header>
       <p className="hw-chips"><Link className="hw-btn primary" to={`/teacher/do-now?unit=${t.unit}&spec=${encodeURIComponent(t.code)}`}><Zap size={16} /> Do Now on this topic</Link>
         <Link className="hw-btn" to={`/teacher/assessments?new&unit=${t.unit}&specs=${encodeURIComponent(t.code)}`}><ClipboardList size={16} /> Create assessment</Link>
+        {bank && spot && <SpotMenu s={spot} bank={bank} label="More actions" />}
         <Link className="hw-btn" to="/teacher/whiteboard"><PenLine size={16} /> Class whiteboard</Link></p>
       {t.body?.sections.some((s) => s.blocks?.some((b) => b.type === 'practical_challenge')) && <p className="ls-soft">To set a DesignCraft challenge, add it to a lesson: My lessons, Edit, Add a task, Open a Craft.</p>}
       {!!t.lessons?.length && <><h3>Lessons</h3><ul className="hw-list">{t.lessons.map((l) => <li key={l.id}><div><Link to={'/teacher/lessons/edit/' + l.id}><b>{l.title}</b></Link><small>{[l.year_group, `${l.minutes} min`, l.library ? 'Ready-made' : 'My lesson'].filter(Boolean).join(' · ')}</small></div><Link className="hw-btn" to={'/teacher/lessons/print/' + l.id}><Printer size={16} /> Worksheet</Link><StartButton lesson={l.id} /></li>)}</ul></>}

@@ -18,7 +18,7 @@ export function LessonFields({ value: v, onChange }: { value: Plan; onChange: (p
   const [custom, setCustom] = useState(!LENGTHS.includes(v.minutes));
   const [goals, setGoals] = useState((d.objectives ?? []).join('\n'));
   const [proof, setProof] = useState((d.criteria ?? []).join('\n'));
-  const places = placesFrom({ unit: v.unit, specs: v.specs, topics: d.topics, subtopics: d.subtopics });
+  const places = placesFrom({ unit: v.unit, specs: v.specs, topics: d.topics, subtopics: d.subtopics }, bank);
   const known = useMemo(() => (bank ? objectivesIn(places, bank).filter((o) => !(d.objectives ?? []).includes(o)) : []), [bank, places.join(), goals]); // eslint-disable-line react-hooks/exhaustive-deps
   const put = (words: string) => { setGoals(words); onChange({ details: { ...d, objectives: lines(words).slice(0, 12) } }); };
   return (

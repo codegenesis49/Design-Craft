@@ -10,8 +10,14 @@ export type Filters = {
 export const NO_FILTERS: Filters = { places: [], kinds: [], difficulty: [], command: '', marks: '', minutes: '', objective: '', find: '' };
 export const placeKey = { unit: (id: string) => 'u|' + id, topic: (id: string) => 't|' + id, spec: (unit: string, code: string) => `s|${unit}|${code}`, subtopic: (id: string) => 'b|' + id };
 export type Where = { unit?: string | null; topics?: string[]; specs?: string[]; subtopics?: string[] };
-/** The narrowest places that were asked for. */
-export const placesFrom = (w: Where): string[] => w.subtopics?.length ? w.subtopics.map(placeKey.subtopic) : w.specs?.length && w.unit ? w.specs.map((c) => placeKey.spec(w.unit!, c)) : w.topics?.length ? w.topics.map(placeKey.topic) : w.unit ? [placeKey.unit(w.unit)] : [];
+/** The narrowest places that were asked for. With the bank to hand, points
+ *  chosen beside a subtopic of another point are kept as well. */
+export const placesFrom = (w: Where, bank?: Bank): string[] => {
+  if (!w.subtopics?.length || !bank || !w.unit) return narrowest(w);
+  const subs = w.subtopics.map(placeKey.subtopic), inside = aboutPlaces(subs, bank).specs;
+  return [...subs, ...(w.specs ?? []).filter((c) => !inside.includes(c)).map((c) => placeKey.spec(w.unit!, c))];
+};
+const narrowest = (w: Where): string[] => w.subtopics?.length ? w.subtopics.map(placeKey.subtopic) : w.specs?.length && w.unit ? w.specs.map((c) => placeKey.spec(w.unit!, c)) : w.topics?.length ? w.topics.map(placeKey.topic) : w.unit ? [placeKey.unit(w.unit)] : [];
 export function isIn(q: Pick<Brief, 'unit' | 'topic' | 'spec' | 'subtopic'>, place: string): boolean {
   const [k, a, code] = place.split('|');
   return k === 'u' ? q.unit === a : k === 't' ? q.topic === a : k === 's' ? q.unit === a && q.spec === code : q.subtopic === a;

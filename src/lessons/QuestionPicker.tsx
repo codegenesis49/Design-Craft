@@ -32,7 +32,7 @@ export function QuestionPicker({ bank, unit, spec, specs, topics, subtopics, use
   const { client } = useLearning();
   const mine = useMyBank();
   const [way, setWay] = useState<Way>(start);
-  const [f, setF] = useState<Filters>({ ...NO_FILTERS, places: placesFrom({ unit, topics, subtopics, specs: specs ?? (spec ? [spec] : []) }) });
+  const [f, setF] = useState<Filters>({ ...NO_FILTERS, places: placesFrom({ unit, topics, subtopics, specs: specs ?? (spec ? [spec] : []) }, bank) });
   const [picked, setPicked] = useState<Brief[]>([]);
   const [looking, setLooking] = useState<Brief>();
   const [note, setNote] = useState<{ text: string; bad?: boolean }>();

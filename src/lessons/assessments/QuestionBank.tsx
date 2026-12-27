@@ -17,8 +17,9 @@ import { AddTo } from './AddTo';
 
 export const count = (n: number, one: string) => `${n} ${n === 1 ? one : one + 's'}`;
 const list = (v: string | null) => v?.split(',').filter(Boolean) ?? [];
-/** Places named in an address, such as ?unit=j277-p1&specs=1.2.4 */
-export const placesIn = (p: URLSearchParams) => placesFrom({ unit: p.get('unit'), topics: list(p.get('topics')), specs: list(p.get('specs')), subtopics: list(p.get('subtopics')) });
+/** Places named in an address, such as ?unit=j277-p1&specs=1.2.4 or, for a
+ *  mixture, ?places=b|ta1-mind,s|j836-r050|1.2 */
+export const placesIn = (p: URLSearchParams) => p.has('places') ? list(p.get('places')).filter((x) => /^[utsb]\|/.test(x)) : placesFrom({ unit: p.get('unit'), topics: list(p.get('topics')), specs: list(p.get('specs')), subtopics: list(p.get('subtopics')) });
 type Source = 'lab' | 'mine' | 'both';
 
 export function QuestionBank() {

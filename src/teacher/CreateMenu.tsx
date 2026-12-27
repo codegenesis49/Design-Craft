@@ -45,7 +45,7 @@ export function CreateMenu() {
   };
   return (
     <div className="cm" ref={box} onKeyDown={keys}>
-      <button type="button" ref={trigger} className="action primary" aria-expanded={open} aria-controls="create-menu" onClick={() => setOpen(!open)}><Plus size={18} aria-hidden="true" /> Create</button>
+      <button type="button" ref={trigger} className="action primary" aria-expanded={open} aria-controls="create-menu" onClick={() => setOpen(!open)}><Plus size={18} aria-hidden="true" /> <span>Create</span></button>
       {open && (
         <nav id="create-menu" aria-label="Create">
           {GROUPS.map(([name, items]) => (

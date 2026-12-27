@@ -6,14 +6,16 @@ import { Play, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { lessons, message, useLessons, type Brief, type FullLesson, type LessonRow, type QueueRow } from './api';
 import { newBlock, type Block, type Settings, type Task } from './model';
+import { Retrieval } from './Retrieval';
 import { SettingsForm } from './SettingsForm';
 import { useClasses, useStart } from './start';
 import { TaskList, unitName, useBank, type Briefs } from './Tasks';
 import { Note, useAction } from './ui';
 
-type Source = 'topic' | 'misconceptions' | 'mixed' | 'saved' | 'previous' | 'blank';
+type Source = 'topic' | 'earlier' | 'misconceptions' | 'mixed' | 'saved' | 'previous' | 'blank';
 const SOURCES: [Source, string, string][] = [
   ['topic', 'A topic', 'Questions on one part of the course'],
+  ['earlier', 'An earlier lesson or test', 'What this class has already studied'],
   ['misconceptions', 'Past mistakes', 'What this class got wrong before'],
   ['mixed', 'Mixed retrieval', 'Older topics, longest ago first'],
   ['saved', 'My saved list', 'Flagged for reteaching or retrieval'],
@@ -85,7 +87,7 @@ export default function DoNow() {
   const auto = useMemo(() => {
     const day = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     const about = at.spec ? specs.find((s) => s.code === at.spec)?.title : topics.find((t) => t.id === at.topic)?.title;
-    return `Do Now: ${source === 'misconceptions' ? 'past mistakes' : source === 'mixed' ? 'mixed retrieval' : about ?? 'starter'}, ${day}`.slice(0, 120);
+    return `Do Now: ${source === 'misconceptions' ? 'past mistakes' : source === 'mixed' ? 'mixed retrieval' : source === 'earlier' ? 'looking back' : about ?? 'starter'}, ${day}`.slice(0, 120);
   }, [source, at, specs, topics]);
 
   const block = (): Block => ({ ...newBlock('do_now', 'Do Now', minutes), title: 'Do Now', minutes, tasks, settings });
@@ -109,7 +111,7 @@ export default function DoNow() {
 
   return (
     <div className="hw ls-donow">
-      <header className="hw-head"><div><h1>Do Now</h1><p>A short starter that marks itself while pupils settle.</p></div></header>
+      <header className="hw-head"><div><h1>Do Now</h1><p>A short starter that marks itself while students settle.</p></div></header>
       <Note note={note ?? (bankError || startError ? { text: bankError || startError, bad: true } : undefined)} />
       <section className="panel">
         <div className="hw-row">
@@ -131,6 +133,8 @@ export default function DoNow() {
         )}
         {picks && <p className="hw-chips"><button type="button" className="hw-btn primary" disabled={!!busy || !bank} onClick={() => void generate()}><Sparkles size={16} /> {tasks.length ? 'Choose a new set' : 'Choose questions for me'}</button>
           {tasks.length > 0 && <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void generate(true)}><RefreshCw size={15} /> One more</button>}</p>}
+        {source === 'earlier' && <Retrieval key={classId} classId={classId || undefined} only={['lesson', 'taught', 'assessment']} used={tasks.flatMap((t) => (t.kind === 'bank' ? [t.question] : []))}
+          onAdd={(l) => { learn(l); setTasks([...tasks, ...l.map((q) => ({ kind: 'bank' as const, question: q.id }))]); }} />}
         {source === 'saved' && (waiting.length ? (
           <div className="hw-pick">{waiting.map((q) => <label key={q.id}><input type="checkbox" checked={used.includes(q.id)} onChange={() => {
             const on = used.includes(q.id);

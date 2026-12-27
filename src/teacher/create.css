@@ -10,3 +10,5 @@
 @media (max-width: 760px) {
   .cm nav { position: fixed; top: 66px; right: 10px; left: 10px; grid-template-columns: minmax(0, 1fr); gap: 12px; max-height: calc(100dvh - 80px); overflow-y: auto; }
 }
+/* On a phone the button is a plus sign; its name is still read out. */
+@media (max-width: 560px) { .cm > .action { padding-inline: 12px; } .cm > .action span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

@@ -9,7 +9,7 @@ import { LESSONS, lessonBlocks, withAims } from './canvas/templates';
 import type { Design } from './canvas/doc';
 import { LessonFields, type Plan } from './LessonFields';
 import { cloneBlock, mins, totalMinutes, type Block } from './model';
-import { aboutPlaces, placesFrom } from './questions';
+import { aboutPlaces, placeKey, placesFrom } from './questions';
 import { placesIn } from './assessments/QuestionBank';
 import { PlaceTree } from './Retrieval';
 import { ImportDialog } from './studio/Import';
@@ -117,11 +117,11 @@ export function LessonSequence() {
     const p = placesIn(params);
     if (p.length) { const a = aboutPlaces(p, bank); setPlan((x) => ({ ...x, unit: a.unit, course: a.course, specs: a.specs, details: { topics: a.topics, subtopics: a.subtopics } })); }
   }, [bank, params]);
-  const places = placesFrom({ unit: plan.unit, specs: plan.specs, topics: plan.details?.topics, subtopics: plan.details?.subtopics });
+  const places = placesFrom({ unit: plan.unit, specs: plan.specs, topics: plan.details?.topics, subtopics: plan.details?.subtopics }, bank);
   const each = useMemo(() => {
     if (!bank) return [];
-    const subs = plan.details?.subtopics ?? [];
-    return subs.length ? bank.subtopics.filter((s) => subs.includes(s.id)).map((s) => ({ key: 'b|' + s.id, title: s.title })) : bank.specs.filter((s) => s.unit === plan.unit && plan.specs.includes(s.code)).map((s) => ({ key: `s|${s.unit}|${s.code}`, title: s.title }));
+    const chosen = placesFrom({ unit: plan.unit, specs: plan.specs, subtopics: plan.details?.subtopics }, bank);
+    return [...bank.subtopics.map((s) => ({ key: placeKey.subtopic(s.id), title: s.title })), ...bank.specs.map((s) => ({ key: placeKey.spec(s.unit, s.code), title: s.title }))].filter((x) => chosen.includes(x.key));
   }, [bank, plan]);
   const when = (i: number) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + i * every); return isoDay(d); };
   async function create() {
