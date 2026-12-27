@@ -85,7 +85,8 @@ export function TeacherBlock({ block, act, ended, busy, design }: { block: LiveB
   const steps = block.content.steps ?? [];
   const own = NOTES.filter(([k]) => block.notes[k]);
   const has = block.instructions || Object.keys(block.content).length > 0;
-  const seen = steps.length ? { ...block, content: { ...block.content, steps: steps.slice(0, block.steps) }, show: 'all' as const, model: null } : { ...block, show: 'all' as const, model: null };
+  // The diagram being modelled is on the desk below, so it is not shown twice.
+  const seen = steps.length ? { ...block, content: { ...block.content, steps: steps.slice(0, block.steps) }, show: 'all' as const, model: null, demo: null } : { ...block, show: 'all' as const, model: null, demo: null };
   return (
     <div className={own.length || block.notes.model ? 'ls-two notes' : ''}>
       {has && (

@@ -409,7 +409,8 @@ function Tasks({ block, answers, session }: { block: PupilBlock; answers: Answer
         const a = answers.get(i);
         const sent = a?.status === 'submitted';
         const locked = i.closed || i.shown || sent || !!block.paused;
-        const hidden = HEAVY.has(i.kind) && !opened[i.id];
+        // A design opens by itself when it is the only task, or to show its model answer.
+        const hidden = HEAVY.has(i.kind) && !opened[i.id] && !(i.kind === 'design' && (i.shown || items.length === 1));
         const s = state(i);
         return (
           <section className="panel" key={i.id + i.round}>

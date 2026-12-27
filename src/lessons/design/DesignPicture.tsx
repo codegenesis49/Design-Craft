@@ -7,8 +7,8 @@ import { boundsOf, describeArt, hasArt, sizeOf, type DesignKey } from './doc';
 import './design.css';
 
 const LEVEL: Record<string, string> = { central: 'Central idea', main: 'Main node', sub: 'Sub-node' };
-export function DesignPicture({ art, type, labels = false, className = '', title }: { art?: ArtifactData | null; type?: MindMapType | null; labels?: boolean; className?: string; title?: string }) {
-  const box = useMemo(() => (hasArt(art) ? boundsOf(art) : undefined), [art]);
+export function DesignPicture({ art, type, labels = false, className = '', title, frame }: { art?: ArtifactData | null; type?: MindMapType | null; labels?: boolean; className?: string; title?: string; frame?: { x: number; y: number; w: number; h: number } }) {
+  const box = useMemo(() => (hasArt(art) ? frame ?? boundsOf(art) : undefined), [art, frame]);
   if (!hasArt(art) || !box) return <div className={'dp dp-empty ' + className}><span>Nothing drawn yet</span></div>;
   const pad = labels ? 34 : 18;
   // A diagram with two small shapes is not blown up to fill the space.

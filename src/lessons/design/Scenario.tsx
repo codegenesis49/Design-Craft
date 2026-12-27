@@ -9,7 +9,7 @@ export function ScenarioText({ scenario, words = [], marked, onToggle }: { scena
   // A teacher sees every prepared phrase, and chooses when each one lights up.
   const all = onToggle ? [...marked, ...words.filter((w) => !has(w))] : marked;
   return (
-    <div className="ds-scenario">
+    <div className="ds-scenario own-scale">
       <h3>{scenario.title}</h3>
       {scenario.text.split(/\n+/).filter(Boolean).map((para, i) => (
         <p key={i}>{highlight(para, all).map((x, k) => {

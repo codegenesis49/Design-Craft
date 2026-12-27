@@ -35,7 +35,7 @@ export function DesignCanvas({ tool, mapType, brief, value, onChange, version = 
   }, [onChange]);
   const props = { record, update, onStatus: none };
   return (
-    <div className={'ls-design own-scale ' + className} {...(onChange ? {} : { inert: '' })}>
+    <div className={`ls-design own-scale ds-${tool} ${className}`} {...(onChange ? {} : { inert: '' })}>
       <Suspense fallback={<p role="status">Opening the canvas…</p>}>
         <SaveWarningContext.Provider value="">
           <ReactFlowProvider key={String(version)}>

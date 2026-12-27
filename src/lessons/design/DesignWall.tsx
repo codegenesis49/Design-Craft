@@ -43,6 +43,12 @@ export function DesignWall({ data, block, items, answers, support, act, project,
   const running = block.timer.state !== 'idle';
   const onBoard = view.item === item.id && !!view.responses?.length;
   const showing = (user: string) => onBoard && view.responses!.some((r) => r.user === user);
+  // Pupils get the model answer beside their own work, and the board shows it too.
+  const release = async () => {
+    const on = !item.revealed;
+    await act('reveal', 'item', { item: item.id, op: 'reveal', on }, on ? 'Pupils can see the model answer beside their own work. It is on the board too.' : 'The model answer is hidden again.');
+    if (!ended && !set) await project(on ? { terms: view.terms, item: item.id } : { terms: view.terms });
+  };
   const n = rows.findIndex((r) => r.p.id === open);
   return (
     <section className="ds-wall" aria-label="Class designs">
@@ -57,7 +63,7 @@ export function DesignWall({ data, block, items, answers, support, act, project,
         {!ended && running && [1, 5].map((m) => <button key={m} type="button" className="hw-btn" disabled={!!busy} onClick={() => void act('timer', 'timer', { op: 'add', block: block.id, seconds: m * 60 }, `${m} more ${m === 1 ? 'minute' : 'minutes'} added.`)}><Plus size={16} /> {m} min</button>)}
         {set && session.work_until && <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void act('settings', 'settings', { work_until: new Date(Math.max(Date.parse(session.work_until!), Date.now()) + 86_400_000).toISOString() }, 'One more day added.')}><Plus size={16} /> 1 day</button>}
         {key && <button type="button" className="hw-btn" aria-pressed={mine} onClick={() => setMine(!mine)}><Eye size={16} /> {mine ? 'Hide model answer' : 'View model answer'}</button>}
-        {key && <button type="button" className={'hw-btn' + (out ? '' : ' primary')} aria-pressed={out} disabled={!!busy || block.answers_out} onClick={() => { if (out || count(['working', 'returned']) === 0 || confirm('Pupils cannot change their work after they see the model answer. Release it now?')) void act('reveal', 'item', { item: item.id, op: 'reveal', on: !item.revealed }, item.revealed ? 'The model answer is hidden again.' : 'Pupils can see the model answer beside their own work.'); }}>{out ? <EyeOff size={16} /> : <Eye size={16} />} {out ? (block.answers_out ? 'Model answer released' : 'Hide from pupils') : 'Release model answer'}</button>}
+        {key && <button type="button" className={'hw-btn' + (out ? '' : ' primary')} aria-pressed={out} disabled={!!busy || block.answers_out} onClick={() => { if (out || count(['working', 'returned']) === 0 || confirm('Pupils cannot change their work after they see the model answer. Release it now?')) void release(); }}>{out ? <EyeOff size={16} /> : <Eye size={16} />} {out ? (block.answers_out ? 'Model answer released' : 'Hide from pupils') : 'Release model answer'}</button>}
         {onBoard && <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void project({ terms: view.terms })}><MonitorUp size={16} /> Take work off the board</button>}
       </div>
       {mine && key && <section className="panel ds-key"><ModelAnswer answer={key} type={item.body.map_type} /><p className="ls-soft">{out ? 'Pupils can see this.' : 'Only you can see this until you release it.'}</p></section>}

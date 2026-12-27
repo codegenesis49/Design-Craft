@@ -7,6 +7,7 @@ import { Archive, ArrowRight, CalendarClock, ClipboardCheck, Copy, CopyPlus, Eye
 import { useLearning } from '../learning/session';
 import { timeLeft, useHomework, type ListRow } from '../homework/api';
 import { ASSESS, ASSESS_TYPES } from './assess';
+import { useCatchUp } from './autoMark';
 import { lessons, useLessons, type Bank, type Brief, type Desk, type LessonRow, type Report } from './api';
 import { mins, newBlock, type Assess, type Task } from './model';
 import { EditMyQuestion, NewMyQuestion } from './MyQuestion';
@@ -34,6 +35,7 @@ export default function Assessments() {
   const open = making ?? (asked !== null ? { type: isType(asked) ? asked : undefined } : undefined);
   const name = TABS.find(([k]) => k === tab)?.[1] ?? 'Overview';
   useEffect(() => { document.title = `${tab ? name : 'Assessments'} · ITCraft Lab`; }, [tab, name]);
+  useEffect(() => setMaking(undefined), [tab]);
   const make = (type?: Assess, picked?: Brief[]) => setMaking({ type, picked });
   return (
     <div className="hw tw">
@@ -87,13 +89,14 @@ function Create({ type: first, picked, unit, specs, topics, classId, way, onClos
 // ------------------------------------------------------------------ overview
 function Overview({ onNew }: { onNew: (t?: Assess) => void }) {
   const { client } = useLearning();
-  const { data, error } = useLessons<Desk>(client, 'desk');
+  const { data, error, load } = useLessons<Desk>(client, 'desk');
+  useCatchUp(client, data?.to_mark, load);
   return (
     <>
       {error && <Note note={{ text: error, bad: true }} />}
       <section className="panel" aria-label="Create"><h2>What do you need?</h2>
         <ul className="tw-kinds">{ASSESS_TYPES.map((k) => <li key={k}><button type="button" onClick={() => onNew(k)}><b>{ASSESS[k].name}</b><small>{ASSESS[k].note}</small></button></li>)}</ul>
-        <p className="hw-chips"><Link className="hw-btn" to="/teacher/do-now"><Timer size={16} /> Quick Do Now for a class</Link><Link className="hw-btn" to="/teacher/assignments/new"><ClipboardCheck size={16} /> Homework link for pupils without accounts</Link></p></section>
+        <p className="hw-chips"><Link className="hw-btn" to="/teacher/do-now"><Timer size={16} /> Quick Do Now for a class</Link><Link className="hw-btn" to="/teacher/assignments/new"><ClipboardCheck size={16} /> Homework link to share</Link></p></section>
       {!data ? !error && <p role="status">Loading…</p> : (
         <div className="tw-pair">
           <section className="panel"><header className="ls-row"><h2>Open now</h2><Link to="/teacher/assessments/marking">All submissions</Link></header>
@@ -210,7 +213,8 @@ function Marking() {
   const { client } = useLearning();
   const [cls, setCls] = useState('');
   const { data: classes } = useClasses();
-  const { data, error } = useLessons<Report>(client, 'report', { class_id: cls || undefined, days: 180 });
+  const { data, error, load } = useLessons<Report>(client, 'report', { class_id: cls || undefined, days: 180 });
+  useCatchUp(client, data?.marking.length, load);
   const { data: links } = useHomework<ListRow[]>(client, 'list');
   const handed = links?.filter((l) => l.submitted > 0) ?? [];
   return (

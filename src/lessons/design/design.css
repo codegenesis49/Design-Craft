@@ -17,7 +17,14 @@
 .ds-canvas { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; min-width: 0; }
 .ds-canvas > .dp { min-height: 440px; border: 1px solid var(--border); border-radius: 12px; }
 .ls-design.ds-editor { height: 100%; min-height: 560px; }
-.ds-editor .builder-left > p:first-of-type { max-height: 6em; overflow: auto; }
+/* In a lesson the scenario is already on the page, so the mind map editor
+   gives that room to the drawing. A chosen node's settings open over it. */
+.ds-mindmap .builder { grid-template-columns: 190px minmax(0, 1fr); position: relative; min-height: 0; }
+.ls-design.ds-mindmap { display: grid; }
+.ds-mindmap .builder-left > :is(:nth-child(-n + 2), p[style*='margin-top'] ~ *) { display: none; }
+.ds-mindmap .builder-right { display: none; position: absolute; z-index: 6; top: 10px; right: 10px; width: 232px; max-height: calc(100% - 20px); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 6px 22px rgb(0 0 0 / 16%); }
+.ds-mindmap .builder-right:has(input, .btn-danger) { display: block; }
+@media (max-width: 700px) { .ds-mindmap .builder { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(320px, 1fr); height: auto; } }
 .ds-choose { display: grid; gap: 10px; align-content: center; justify-items: center; text-align: center; padding: 30px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); }
 .ds-choose p { margin: 0; justify-content: center; }
 .ds-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -27,7 +34,8 @@
 .ds-scenario h3, .ds-scenario p { margin: 0; }
 .ds-scenario p { line-height: 1.75; }
 .ds-word { font: inherit; color: inherit; border: 0; padding: 1px 4px; border-radius: 5px; background: none; }
-button.ds-word { cursor: pointer; display: inline; min-height: 0; }
+.ds-scenario.ds-scenario.ds-scenario button.ds-word { cursor: pointer; display: inline; min-height: 0; padding: 1px 4px; border: 0; border-radius: 5px; font: inherit; color: inherit; text-align: left; }
+.ds-scenario.ds-scenario.ds-scenario button.ds-word.ready { background: none; padding: 0; text-decoration: underline dotted 2px var(--primary); text-underline-offset: 4px; }
 .ds-word.ready { text-decoration: underline dotted 2px; text-underline-offset: 4px; }
 .ds-word.central { background: color-mix(in srgb, #3d5ae0 26%, var(--surface)); box-shadow: inset 0 -2px #3d5ae0; }
 .ds-word.main { background: color-mix(in srgb, #0e8a7b 26%, var(--surface)); box-shadow: inset 0 -2px #0e8a7b; }
@@ -81,3 +89,4 @@ button.ds-word { cursor: pointer; display: inline; min-height: 0; }
 @media (max-width: 1366px) and (min-width: 901px) {
   .ds-work { grid-template-columns: 250px minmax(0, 1fr); }
 }
+.ds-mindmap .builder-left [data-tip]::after, .ds-mindmap .builder-left [data-tip]::before { display: none; }

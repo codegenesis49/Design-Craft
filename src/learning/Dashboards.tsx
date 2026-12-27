@@ -339,12 +339,6 @@ export function Guest({ toggle }: { toggle: () => void }) {
       ))}
     </>
   );
-  if (page === 'games' || page === 'tools' || (page === 'reports' && !classroomEnabled))
-    return (
-      <Suspense fallback={<p role="status">Loading…</p>}>
-        {page === 'games' ? <TeacherGames /> : page === 'tools' ? <Tools /> : <Reports />}
-      </Suspense>
-    );
   if (page === 'projects') return <ProjectLibrary />;
   if (page === 'labs') return <Labs />;
   if (page === 'challenges')
@@ -894,6 +888,12 @@ export function Teacher() {
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>
         <LessonPages />
+      </Suspense>
+    );
+  if (page === 'games' || page === 'tools' || (page === 'reports' && !classroomEnabled))
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        {page === 'games' ? <TeacherGames /> : page === 'tools' ? <Tools /> : <Reports />}
       </Suspense>
     );
   if (page === 'projects') return <ProjectLibrary />;

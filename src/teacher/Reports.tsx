@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Sparkles, Timer } from 'lucide-react';
 import { useLearning } from '../learning/session';
+import { useCatchUp } from '../lessons/autoMark';
 import { useLessons, type PupilReport, type Report } from '../lessons/api';
 import { MarkingList, WorkTable } from '../lessons/Assessments';
 import { Rate } from '../lessons/ClassReport';
@@ -51,6 +52,7 @@ export default function Reports() {
 function Body({ tab, cls, days }: { tab: string; cls: string; days: number }) {
   const { client } = useLearning();
   const { data: r, error, load } = useLessons<Report>(client, 'report', { class_id: cls || undefined, days });
+  useCatchUp(client, r?.marking.length, load);
   if (error) return <><Note note={{ text: error, bad: true }} /><p><button type="button" className="hw-btn" onClick={() => void load()}>Try again</button></p></>;
   if (!r) return <p role="status">Counting the results…</p>;
   if (!r.work.length && !r.pupils.length) return <section className="panel ls-centre"><h2>Results appear here</h2><p>Make a class, share its join link, then teach a lesson or set an assessment.</p><p className="hw-chips"><Link className="action primary" to="/teacher/classes">Make a class</Link><Link className="hw-btn" to="/teacher/assessments?new">Create an assessment</Link></p></section>;

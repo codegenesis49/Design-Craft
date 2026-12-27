@@ -17,7 +17,7 @@ export function EditMyQuestion({ brief, bank, onSaved, onClose }: { brief: Brief
   useEffect(() => { lessons<{ q: Own }>(client, 'my_question', { id: brief.id }).then((r) => setQ(r.q), (e) => setError(message(e))); }, [client, brief.id]);
   const save = (next: Own) => {
     setError('');
-    lessons<Brief>(client, 'save_my_question', { id: brief.id, q: { ...next, unit: place.unit, topic: place.topic, spec: place.spec }, topic: place.topic }).then((b) => onSaved({ ...b, mine: true }), (e) => setError(message(e)));
+    lessons<Brief>(client, 'save_my_question', { id: brief.id, q: { ...next, unit: place.unit, topic: place.topic, spec: place.spec }, topic: place.topic || undefined }).then((b) => onSaved({ ...b, mine: true }), (e) => setError(message(e)));
   };
   const more = <><PlacePicker bank={bank} at={place} set={setPlace} /><Note note={error ? { text: error, bad: true } : undefined} /></>;
   if (!q) return <Dialog title="Edit question" onClose={onClose}>{error ? <Note note={{ text: error, bad: true }} /> : <p role="status">Opening the question…</p>}</Dialog>;
@@ -49,7 +49,7 @@ export function NewMyQuestion({ bank, unit = '', onSaved, onClose }: { bank: Ban
   const [error, setError] = useState('');
   const [place, setPlace] = useState<Place>({ unit: unit || bank.units[0]?.id || '', topic: '', spec: '' });
   return <OwnQuestion onClose={onClose} more={<><PlacePicker bank={bank} at={place} set={setPlace} /><Note note={error ? { text: error, bad: true } : undefined} /></>}
-    onSave={(q) => { lessons<Brief>(client, 'save_my_question', { q: { ...q, ...place }, topic: place.topic }).then((b) => onSaved({ ...b, mine: true }), (e) => setError(message(e))); }} />;
+    onSave={(q) => { lessons<Brief>(client, 'save_my_question', { q: { ...q, ...place }, topic: place.topic || undefined }).then((b) => onSaved({ ...b, mine: true }), (e) => setError(message(e))); }} />;
 }
 
 function PlacePicker({ bank, at, set }: { bank: Bank; at: Place; set: (p: Place) => void }) {

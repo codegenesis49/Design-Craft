@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CirclePlay, ClipboardCheck, ClipboardList, PenLine, Radio, Users, Zap } from 'lucide-react';
 import { classroomEnabled, useLearning } from '../learning/session';
+import { useCatchUp } from '../lessons/autoMark';
 import { useLessons, type Desk } from '../lessons/api';
 import { SetLine } from '../lessons/Assessments';
 import { Rate } from '../lessons/ClassReport';
@@ -32,6 +33,7 @@ type Props = { data?: ClassData; status: ReactNode; refresh: () => Promise<void>
 export function TeacherOverview({ data: older, status }: Props) {
   const { client } = useLearning();
   const { data, error, load } = useLessons<Desk>(client, 'desk');
+  useCatchUp(client, data?.to_mark, load);
   const feed = useSessions();
   const open = feed?.rows.filter((r) => r.active) ?? [];
   const classes = data?.classes ?? [];
@@ -70,8 +72,8 @@ export function TeacherOverview({ data: older, status }: Props) {
           <section className="panel" aria-label="Classes"><header className="ls-row"><h2>Class performance</h2><Link to="/teacher/reports">Reports</Link></header>
             {known.length ? <ul className="hw-list ls-classlist">{known.map((c) => <li key={c.id}><div><Link to={'/teacher/reports?class=' + c.id}><b>{c.name}</b></Link><small>{c.points > 0 ? `${c.taught} of ${c.points} topics taught` : 'First answers, last 30 days'}</small></div><Rate value={c.rate} /></li>)}</ul> : <p>Each class’s average appears after its first marked lesson or assessment.</p>}</section>
           <section className="panel" aria-label="Who needs help"><h2>Where to step in</h2>
-            <h3>Topics</h3>{weak.length ? <ul className="tw-next">{weak.slice(0, 4).map((w) => <li key={w.cls.id}><div><b>{w.title}</b><small>{w.cls.name} · {percent(w.rate)}</small></div><Link className="hw-btn" to={'/teacher/reports?class=' + w.cls.id}>Plan support</Link></li>)}</ul> : <p>No topic is below 60%.</p>}
-            <h3>Students</h3>{support.length ? <ul className="tw-next">{support.slice(0, 5).map((p) => <li key={p.cls.id + p.id}><div><Link to={`/teacher/reports/pupil/${p.cls.id}/${p.id}`}><b>{p.name}</b></Link><small>{[p.cls.name, percent(p.rate), p.weakest].filter(Boolean).join(' · ')}</small></div></li>)}</ul> : <p>Nobody has been below half marks in the last 60 days.</p>}</section>
+            <h3>Topics</h3>{weak.length ? <ul className="tw-next">{weak.slice(0, 4).map((w) => <li key={w.cls.id}><div><b>{w.title}</b><small>{w.cls.name} · {percent(w.rate)}</small></div><Link className="hw-btn" to={'/teacher/reports?class=' + w.cls.id}>Plan support</Link></li>)}</ul> : <p>{classes.some((c) => c.rate !== null) ? 'No topic is below 60%.' : 'Topics to teach again appear after your first marked questions.'}</p>}
+            <h3>Students</h3>{support.length ? <ul className="tw-next">{support.slice(0, 5).map((p) => <li key={p.cls.id + p.id}><div><Link to={`/teacher/reports/pupil/${p.cls.id}/${p.id}`}><b>{p.name}</b></Link><small>{[p.cls.name, percent(p.rate), p.weakest].filter(Boolean).join(' · ')}</small></div></li>)}</ul> : <p>{classes.some((c) => c.rate !== null) ? 'Nobody has been below half marks in the last 60 days.' : 'Pupils who need support appear here too.'}</p>}</section>
           <section className="panel" aria-label="Recent submissions"><h2>Recent submissions</h2>
             {data.recent.length ? <ul className="tw-plain">{data.recent.map((r) => <li key={r.session + r.name}><b>{r.name}</b><Link to={r.source === 'homework' ? '/teacher/assignments/' + r.session : '/teacher/lessons/live/' + r.session}>{r.title}</Link><small>{ago(r.at)}</small></li>)}</ul> : <p>Work appears here as pupils hand it in.</p>}</section>
           <section className="panel" aria-label="Recently opened"><header className="ls-row"><h2>Recently opened</h2><Link to="/teacher/lessons">My lessons</Link></header>

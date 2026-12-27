@@ -1,7 +1,7 @@
 // A teacher's lessons, templates, drafts and plans. One button starts a new
 // lesson in any of five ways.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, CalendarDays, CalendarPlus, Copy, Download, Eye, FilePlus2, FileText, FileUp, Folder, FolderInput, LayoutTemplate, Library, MoreHorizontal, PencilLine, Pencil, Plus, Printer, Star, Trash2, type LucideIcon } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { lessonLive, lessons, useLessons, useLoad, type Covers, type FullLesson, type LessonRow, type SessionRow } from './api';
@@ -70,7 +70,9 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
   const [starred, setStarred] = useState(false);
   const [folder, setFolder] = useState<string>();
   const [count, setCount] = useState(PAGE);
-  const [pop, setPop] = useState<Pop | undefined>(params.has('create') ? { kind: 'create' } : undefined);
+  const [pop, setPop] = useState<Pop>();
+  const asking = params.has('create');
+  useEffect(() => { if (asking) setPop({ kind: 'create' }); }, [asking]);
   const { busy, note, setNote, run } = useAction();
   const { bank } = useBank();
   const { data: classes } = useClasses();
@@ -131,7 +133,7 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
       <Note note={note ?? (error ? { text: error, bad: true } : undefined)} />
       <nav className="ml-tabs" aria-label="Which lessons">{TABS.map(([k, name]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setFolder(undefined); navigate(k === 'planner' ? '/teacher/planner' : '/teacher/lessons' + (k === 'mine' ? '' : '?tab=' + k)); }}>{name}</button>)}</nav>
       {BESIDE.some(([k]) => k === tab) && <h2>{BESIDE.find(([k]) => k === tab)![1]}</h2>}
-      {tab === 'planner' ? planner ?? <p role="status">Opening the planner…</p> : tab === 'taught' ? <Taught /> : (
+      {tab === 'planner' ? planner ?? <Navigate to="/teacher/planner" replace /> : tab === 'taught' ? <Taught /> : (
         <>
           <div className="ml-filters">
             <label>Search<input type="search" placeholder="Find a lesson" value={find} onChange={(e) => setFind(e.target.value)} /></label>

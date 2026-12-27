@@ -53,7 +53,7 @@
 .tw-types span { display: grid; }
 .tw-types small { color: var(--ink-soft); }
 .tw-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.hw .tw-kinds button, .hw .tw-choices button, .hw .tw-journey :is(a, button) { display: grid; gap: 3px; align-content: start; width: 100%; height: 100%; padding: 13px 15px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: left; text-decoration: none; font-weight: 400; cursor: pointer; }
+.hw .tw-kinds button, .hw .tw-choices button, .hw .tw-journey :is(a, button) { display: grid; gap: 3px; align-content: start; justify-content: stretch; justify-items: start; width: 100%; height: 100%; padding: 13px 15px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: left; text-decoration: none; font-weight: 400; cursor: pointer; }
 .hw :is(.tw-kinds button, .tw-choices button, .tw-journey a, .tw-journey button):hover { border-color: var(--primary); background: var(--active); }
 .tw-choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .hw .tw-choices button { display: flex; align-items: center; gap: 14px; }
@@ -62,6 +62,10 @@
 :is(.tw-choices, .tw-journey, .tw-tools) svg { flex: none; color: var(--primary); }
 .tw-filter label { min-width: 150px; }
 
+.platform .tw-teach { gap: 10px; padding: 14px 18px; margin: 0 0 16px; }
+.hw .tw-teach .tw-journey :is(a, button) { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 9px; padding: 9px 12px; }
+.tw-teach .tw-journey svg { width: 19px; height: 19px; }
+.tw-teach .tw-journey small { flex-basis: 100%; }
 .ls-curriculum .tw-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
 .platform .tw-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; margin-bottom: 16px; border-left: 4px solid var(--primary); }
 .tw-intro > div { flex: 1 1 340px; }
@@ -80,3 +84,7 @@
   .tw-quick, .tw-facts, .tw-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tw-pair { grid-template-columns: minmax(0, 1fr); }
 }
+
+.tw-intro > .action { justify-self: start; width: auto; }
+.platform .tw > section { display: grid; gap: 12px; align-content: start; }
+.platform .tw > section > :is(h2, p) { margin: 0; }

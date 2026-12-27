@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Maximize2, Minimize2, Pencil, Tag }
 import type { ArtifactData } from '../../types';
 import { DesignCanvas } from './DesignCanvas';
 import { DesignPicture } from './DesignPicture';
-import { addIdea, artAt, EMPTY, hasArt, MAP_NAMES, stagesOf, TOOL_NAMES, WORD_NAMES, type Demo, type DesignSetup, type Word, type WordKind } from './doc';
+import { addIdea, artAt, boundsOf, EMPTY, hasArt, MAP_NAMES, stagesOf, TOOL_NAMES, WORD_NAMES, type Demo, type DesignSetup, type Word, type WordKind } from './doc';
 import { KINDS, ScenarioText, WordAdder } from './Scenario';
 
 type Way = 'blank' | 'start' | 'example' | 'steps';
@@ -34,6 +34,7 @@ export function ModelDesk({ setup, demo, onDemo, title }: {
   const story = useRef<HTMLDivElement>(null);
   const example = setup.example;
   const stages = useMemo(() => (hasArt(example) ? stagesOf(example) : []), [example]);
+  const frame = useMemo(() => (hasArt(example) ? boundsOf(example) : undefined), [example]);
   const shownArt = way === 'steps' && hasArt(example) ? artAt(example, step) : art;
   const caption = way === 'steps' ? stages[step - 1]?.say : undefined;
 
@@ -74,7 +75,7 @@ export function ModelDesk({ setup, demo, onDemo, title }: {
   useEffect(() => {
     if (!onDemo || !way) return;
     if (!on && !last.current) return;
-    wanted.current = { on, tool, map_type: type, art: shownArt, ...(scenario ? { scenario, marks } : {}), ...(caption ? { caption } : {}), labels };
+    wanted.current = { on, tool, map_type: type, art: shownArt, ...(scenario ? { scenario, marks } : {}), ...(caption ? { caption, frame } : {}), labels };
     if (!timer.current) timer.current = window.setTimeout(() => void push(), 900);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, way, art, step, marks, labels, push]);
@@ -115,7 +116,7 @@ export function ModelDesk({ setup, demo, onDemo, title }: {
           {!way ? <div className="ds-choose"><h3>How do you want to begin?</h3><p>{TOOL_NAMES[tool]}{tool === 'mindmap' ? `, ${MAP_NAMES[type].toLowerCase()}` : ''}. You can change your mind at any time.</p><p className="hw-chips">{WAYS.filter(([w]) => able(w)).map(([w, name]) => <button key={w} type="button" className="hw-btn" onClick={() => open(w)}>{name}</button>)}</p></div>
             : way === 'steps' ? (
               <>
-                <DesignPicture art={shownArt} type={type} labels={labels} />
+                <DesignPicture art={shownArt} type={type} labels={labels} frame={frame} />
                 <footer className="ds-steps"><button type="button" className="hw-btn" disabled={step <= 1} onClick={() => setStep(step - 1)}><ArrowLeft size={16} /> Back</button>
                   <p aria-live="polite"><b>{caption}</b><small>Step {step} of {stages.length}</small></p>
                   <button type="button" className="action primary" disabled={step >= stages.length} onClick={() => setStep(step + 1)}>Next step <ArrowRight size={16} /></button>

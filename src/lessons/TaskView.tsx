@@ -188,6 +188,14 @@ function DesignTask({ task: t, response, onChange, locked, shown }: TaskProps) {
   const save = useCallback((artefact: unknown) => onChange?.({ artefact }), [onChange]);
   const art = response?.artefact;
   const free = !!onChange && !locked;
+  // Once the model answer is out, the two are seen side by side.
+  if (shown && t.body.key && !onChange && response === undefined) return <ModelAnswer answer={t.body.key} type={t.body.map_type} />;
+  if (shown && t.body.key) return (
+    <div className="ds-compare">
+      <section className="ds-model"><h3>Your work</h3>{hasArt(art) ? <DesignPicture art={art} type={t.body.map_type} /> : <p>You did not draw anything.</p>}</section>
+      <ModelAnswer answer={t.body.key} type={t.body.map_type} />
+    </div>
+  );
   return (
     <>
       {onChange ? (
@@ -198,7 +206,6 @@ function DesignTask({ task: t, response, onChange, locked, shown }: TaskProps) {
           )}
         </>
       ) : hasArt(art) ? <div className="ds-large"><DesignPicture art={art} type={t.body.map_type} /></div> : response !== undefined && <p>Nothing drawn yet.</p>}
-      {!!shown && t.body.key && <ModelAnswer answer={t.body.key} type={t.body.map_type} />}
     </>
   );
 }

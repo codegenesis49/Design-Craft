@@ -112,6 +112,7 @@
 .ls-lab.lx-app { --lx-accent: #4054d8; min-height: 0; border-radius: 12px; padding: 8px; }
 /* A lab needs room to build in: widen the page, then lay the lab out by its own width. */
 .ls-main:has(.ls-lab) { max-width: 1440px; }
+.ls-main:has(.ds-mindmap, .ds-flowchart, .ds-wireframe) { max-width: 1180px; }
 .ls-lab { container: ls-lab / inline-size; }
 @container ls-lab (max-width: 1150px) {
   .ls-lab :is(.cc-layout, .em-layout, .gh-layout) { grid-template-columns: 1fr 1fr; }

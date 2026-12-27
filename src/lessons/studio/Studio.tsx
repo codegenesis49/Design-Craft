@@ -112,7 +112,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
       setStatus('saving');
       try {
         type Saved = LessonRow & { conflict?: boolean; resend?: boolean };
-        const send = (all: boolean) => lessons<Saved>(client, 'save', { id: loaded.id, seen: kept.current.seen, ...d.meta, title: d.meta.title.trim() || 'Untitled lesson', design: d.design, list: d.list.map((b) => (!all && kept.current.blocks.get(b.id) === b ? { same: b.id } : b)) });
+        const send = (all: boolean) => lessons<Saved>(client, 'save', { id: loaded.id, seen: kept.current.seen, ...d.meta, ...(d.meta.kind === 'assessment' ? { minutes: Math.min(300, Math.max(5, Math.round(totalMinutes(d.list)))) } : {}), title: d.meta.title.trim() || 'Untitled lesson', design: d.design, list: d.list.map((b) => (!all && kept.current.blocks.get(b.id) === b ? { same: b.id } : b)) });
         let r = await send(false);
         if (r.resend) r = await send(true);
         if (r.conflict) { clash.current = true; setStatus('conflict'); return false; }
@@ -279,7 +279,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
         if (r) navigate('/teacher/lessons/edit/' + r.id);
       }}>keep mine as a copy</button>.</p>}
       <div className={'st-body' + (panel && !book && block ? '' : ' nopanel')}>
-        <Navigator list={list} types={types} design={design} at={block?.id} onPick={pick} onMove={(a, b) => setList((l) => move(l, a, b))} minutes={meta.minutes} onLength={() => setOpen('details')} act={{
+        <Navigator list={list} types={types} design={design} at={block?.id} onPick={pick} onMove={(a, b) => setList((l) => move(l, a, b))} minutes={meta.minutes} assess={meta.kind === 'assessment'} onLength={() => setOpen('details')} act={{
           duplicate: (i) => insert([cloneBlock(list[i])], i), remove, after: (i) => { setAt(list[i].id); setOpen('layout'); }, keep: (i) => void keepSlide(i), hide: (i) => put({ ...list[i], settings: { ...list[i].settings, hidden: !list[i].settings.hidden || undefined } }),
           section: (i) => { const name = prompt('Section name. Leave it empty to remove the section.', list[i].settings.section ?? ''); if (name !== null) put({ ...list[i], settings: { ...list[i].settings, section: name.trim().slice(0, 60) || undefined } }); },
         }} />

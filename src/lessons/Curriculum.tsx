@@ -176,8 +176,9 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
   const back = <Link to={t ? `${root}?course=${t.unit}&topic=${encodeURIComponent(t.topic)}` : root} className="hw-quiet no-print"><ArrowLeft size={15} aria-hidden="true" /> {t?.area?.title ?? 'Curriculum library'}</Link>;
   if (!t) return <>{back}<h1>Topic not found</h1></>;
   const practice = t.practice.length > 0 && !t.body?.continuous ? <Practice ids={t.practice} /> : undefined;
-  const teacher = t.guidance && <>{group && <TeachDesign name={group} />}<TeacherPart t={t} /></>;
-  if (t.body) return <WholeLesson t={t} group={group} root={root} back={back} teacher={teacher} practice={practice} />;
+  const teacher = t.guidance && <TeacherPart t={t} />;
+  const teach = t.guidance && group && <TeachDesign name={group} />;
+  if (t.body) return <WholeLesson t={t} group={group} root={root} back={back} teach={teach} teacher={teacher} practice={practice} />;
   return (
     <>
       <header className="hw-head"><div>{back}<h1>{t.title}</h1><p className="ls-soft">{t.code}</p></div></header>

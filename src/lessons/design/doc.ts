@@ -35,6 +35,8 @@ export type Demo = {
   marks?: Word[];
   caption?: string;
   labels?: boolean;
+  /** Built one step at a time, the drawing keeps the size of the finished one. */
+  frame?: { x: number; y: number; w: number; h: number };
 };
 /** The model answer of a design task. The server holds it back until release. */
 export type DesignKey = { art?: ArtifactData; notes?: string };

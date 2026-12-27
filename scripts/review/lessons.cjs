@@ -3,7 +3,7 @@
 //   node scripts/review/question-bank-server.mjs 54399 &
 //   VITE_SUPABASE_URL=http://localhost:54399 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_x npx vite --port 4260 &
 //   CHROME=... SHOTS=dir node scripts/review/lessons.cjs [part ...]
-// Parts: donow, builder, tools, slides, live, craft, planner, looks. Start the test API again before each run.
+// Parts: donow, builder, tools, slides, live, craft, planner, looks, journey, teaching, making, workspace. Start the test API again before each run.
 const { chromium } = require(process.env.PW ?? 'playwright-core');
 const assert = require('node:assert/strict');
 const BASE = process.env.BASE ?? 'http://localhost:4260/#';
@@ -211,7 +211,8 @@ parts.builder = async () => {
   const t = await person('teacher', { width: 1366, height: 768 });
   const d = t.getByRole('dialog');
   await t.goto(BASE + '/teacher/lessons');
-  await button(t, 'Upload PowerPoint').click();
+  await button(t, 'Create lesson').click();
+  await d.getByRole('button', { name: /^Upload PowerPoint/ }).click();
   await d.locator('input[type=file]').setInputFiles(FIX + '/deck.pptx');
   await d.getByText('4 of 4 chosen').waitFor();
   assert.match(await d.locator('.st-stats').innerText(), /4 slides/);
@@ -277,9 +278,9 @@ parts.builder = async () => {
     await d.getByRole('button', { name: new RegExp('^' + name) }).click();
     // An activity can reuse the slide you are on, or start a new one.
     const fresh = d.getByRole('button', { name: /^Add a new slide after it/ });
-    await fresh.or(button(d, 'Write my own')).first().waitFor();
+    await fresh.or(button(d, 'Write one here')).first().waitFor();
     if (await fresh.count()) await fresh.click();
-    await button(d, 'Write my own').click();
+    await button(d, 'Write one here').click();
     const q = t.getByRole('dialog').last();
     await q.getByRole('textbox', { name: /^Question/ }).first().fill(question);
     for (const [i, v] of options.entries()) await q.getByRole('textbox', { name: `Answer ${i + 1}`, exact: true }).fill(v);
@@ -323,7 +324,8 @@ parts.builder = async () => {
   // The exact look, and a PDF.
   for (const [start, file, n] of [['Upload PowerPoint', 'deck.pptx', 4], ['Import PDF', 'deck.pdf', 4]]) {
     await t.goto(BASE + '/teacher/lessons');
-    await button(t, start).click();
+    await button(t, 'Create lesson').click();
+    await d.getByRole('button', { name: new RegExp('^' + start) }).click();
     await d.locator('input[type=file]').setInputFiles(`${FIX}/${file}`);
     await d.getByText(`${n} of ${n} chosen`).waitFor();
     if (file.endsWith('pptx')) await d.getByRole('radio', { name: /Keep the exact look/ }).check({ force: true });
@@ -429,12 +431,10 @@ parts.tools = async () => {
   assert.equal(await t.locator('.st-thumb').count(), 0);
   await t.locator('.st-section').click();
   await button(t, 'More', true).click();
-  await t.locator('.st-pop').getByRole('button', { name: 'Share with a colleague' }).click();
+  // Sharing with colleagues is switched off for now.
+  assert.equal(await t.locator('.st-pop').getByText(/Share/).count(), 0);
+  await button(t, 'More', true).click();
   const d = t.getByRole('dialog');
-  await d.getByLabel('Colleague’s email').fill('colleague@example.test');
-  await button(d, 'Share', true).click();
-  await d.getByText('colleague@example.test').waitFor();
-  await button(d, 'Close').click();
   await o();
   const s = await rpc('teacher', 'lesson_live', 'start', { lesson: l.id });
   await rpc('teacher', 'lesson_live', 'end', { id: s.id });
@@ -448,7 +448,7 @@ parts.tools = async () => {
   await button(t, 'Preview').click();
   await button(t, 'Close preview').waitFor();
   await shot(t, '96-preview');
-  ok('sections fold, a lesson can be shared, and the version that was taught can be brought back');
+  ok('sections fold, sharing is switched off, and the version that was taught can be brought back');
 };
 
 // Teaching from slides: click reveals, whiteboard questions, freeze, drawing,
@@ -921,6 +921,8 @@ parts.looks = async () => {
   }
   await rpc('teacher', 'lesson_live', 'end', { id: s.id });
 };
+
+Object.assign(parts, require('./teacher-workspace.cjs')({ BASE, person, rpc, sql, shot, fits, classOf5, button, ok, readTo }));
 
 if (require.main === module)
   (async () => {

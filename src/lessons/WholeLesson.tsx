@@ -88,7 +88,7 @@ export function stepsOf(sections: Section[], end?: string): Step[] {
 
 type Part = { key: string; title: string; to: string };
 
-export function WholeLesson({ t, group = '', root, back, teacher, practice }: { t: Topic; group?: string; root: string; back: ReactNode; teacher?: ReactNode; practice?: ReactNode }) {
+export function WholeLesson({ t, group = '', root, back, teach, teacher, practice }: { t: Topic; group?: string; root: string; back: ReactNode; /** For teachers, before the reading: ways to teach it. */ teach?: ReactNode; teacher?: ReactNode; practice?: ReactNode }) {
   const store = useExamState();
   const [params] = useSearchParams();
   const [showing, setShowing] = useState<number>();
@@ -169,6 +169,7 @@ export function WholeLesson({ t, group = '', root, back, teacher, practice }: { 
           <button type="button" className="hw-btn" onClick={() => void print()}><Printer size={16} aria-hidden="true" /> Print</button>
         </span></header>
       <TopicLinks t={t} links={body.links} whole={!!body.continuous || t.code.startsWith('intro-')} />
+      {teach}
       {staff && t.status !== 'published' && <Note note={{ text: 'This lesson is a draft. Students cannot see it until it is published in Content management.' }} />}
       {store.problem && <Note note={{ text: store.problem, bad: true }} />}
       <div className="ls-lesson">
