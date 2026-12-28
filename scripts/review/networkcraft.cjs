@@ -126,6 +126,7 @@ const { chromium } = require('playwright-core');
   await p.getByRole('button', { name: 'Close device ✕' }).click();
   await p.waitForTimeout(1500);
   await shot('09-animating');
+  await p.getByRole('button', { name: 'Simulation console' }).click();
   await p
     .locator('.nc-event button', { hasText: 'London-Router' })
     .first()
@@ -180,10 +181,11 @@ const { chromium } = require('playwright-core');
   await shot('15-protocols');
   await p.getByRole('button', { name: 'CyberCraft' }).click();
   await shot('16-cyber');
-  await p.locator('.nc-top button[aria-label*="light"]').click();
   await p.getByRole('button', { name: 'Network Lab' }).click();
   await shot('17-light');
   await p.locator('.nc-top button[aria-label*="dark"]').click();
+  await shot('17-dark');
+  await p.locator('.nc-top button[aria-label*="light"]').click();
 
   // Templates: P2P explore, file copy over the network, observed analysis.
   await p.getByRole('button', { name: 'Templates', exact: true }).click();
@@ -192,7 +194,6 @@ const { chromium } = require('playwright-core');
     .locator('.nc-template', { hasText: 'Peer-to-peer network' })
     .getByRole('button', { name: 'Explore' })
     .click();
-  await p.getByRole('button', { name: 'Hide details' }).click();
   await p.locator('.nc-node', { hasText: 'Peer-A' }).dblclick();
   await p.locator('.vd-shortcut', { hasText: 'File Manager' }).click();
   await p.locator('.nc-fm-side button', { hasText: 'Network' }).click();
@@ -222,23 +223,26 @@ const { chromium } = require('playwright-core');
   console.log('observed:', await p.locator('.nc-finding').first().innerText());
   await shot('20-intelligence');
   // Device size control and Advanced options.
+  await p.getByRole('button', { name: 'View', exact: true }).click();
   for (const s of ['Small', 'Large', 'Medium'])
     await p.getByRole('radio', { name: `${s} devices` }).click();
   await p.getByRole('checkbox', { name: 'Advanced options' }).check();
+  await p.keyboard.press('Escape');
   await p.getByRole('button', { name: 'Inspector', exact: true }).click();
   await p.locator('.nc-node-name', { hasText: /^Peer-B$/ }).click();
   console.log(
     'advanced mask field:',
     await insp.getByLabel('Subnet mask').count(),
   );
+  await p.getByRole('button', { name: 'View', exact: true }).click();
   await p.getByRole('checkbox', { name: 'Advanced options' }).uncheck();
+  await p.keyboard.press('Escape');
   // Build mode with the click-two-devices cable tool.
   await p.getByRole('button', { name: 'Templates', exact: true }).click();
   await p
     .locator('.nc-template', { hasText: 'Star topology' })
     .getByRole('button', { name: 'Build' })
     .click();
-  await p.getByRole('button', { name: 'Hide details' }).click();
   await p.locator('.nc-lib-tile', { hasText: 'Ethernet cable' }).click();
   const nodes = p.locator('.react-flow__node-device');
   const names = await p.locator('.nc-node-name').allTextContents();

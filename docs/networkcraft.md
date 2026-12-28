@@ -112,3 +112,12 @@ Run `npm test` and `npm run build`. The pathway suite checks all 40 starters and
 ## Remaining scope
 
 Automatic route failover, DHCP, a dedicated firewall device, full CyberCraft mission imports and central assessment enforcement remain separate work.
+
+## Tidier workspace and canvas controls (28 December 2026)
+
+- **Canvas toolbar** (`CanvasBar.tsx`), directly above the canvas: undo, redo, network label and the ways to start again. In an activity: **Reset activity** (back to how it started) and **New blank canvas** (leaves the activity). In free build: **Clear canvas**. None of them asks first; the message that appears has an Undo button. A pathway challenge keeps its own draft when pupils leave it for a blank canvas.
+- **Activity brief** (`ChallengePanel.tsx`) works like the pathway challenges: a slim banner with the question and Check my network, and everything else in the Activity / Challenge tab on the right. The canvas keeps its room.
+- **View menu** (`ViewMenu.tsx`): device size, advanced options, reduce motion, hide Network Intelligence.
+- **Simulation console** starts closed. The closed bar still shows the last result and the playback buttons.
+- Below 1000px the side panel moves under the canvas; below 700px the page is one scrolling column with the library as a strip.
+- Browser check: `scripts/review/networkcraft-canvas.cjs`.

@@ -8,14 +8,17 @@ import { cableTools, presets, type Group, type Preset } from './engine/devices';
 
 export type CableTool = (typeof cableTools)[number]['id'];
 
+/** Fewer, fuller groups: wireless and WAN items sit with their closest kin. */
+const shownGroup: Partial<Record<Group, Group>> = {
+  Wireless: 'Network Devices',
+  'WAN Infrastructure': 'Connections',
+};
 const order: Group[] = [
   'End Devices',
   'Network Devices',
   'Servers',
-  'Connections',
-  'Wireless',
   'Security',
-  'WAN Infrastructure',
+  'Connections',
 ];
 
 type Item =
@@ -32,15 +35,13 @@ const items: Item[] = [
       tip: `${p.fullName}. ${p.purpose}`,
     }),
   ),
-  ...cableTools.map(
-    (c): Item => ({
-      type: 'cable',
-      id: c.id,
-      label: c.label,
-      group: c.group,
-      tip: c.help,
-    }),
-  ),
+  ...cableTools.map((c): Item => ({
+    type: 'cable',
+    id: c.id,
+    label: c.label,
+    group: c.group,
+    tip: c.help,
+  })),
 ];
 
 const assetOf = (i: Item) =>
@@ -77,7 +78,9 @@ export default function Library({
         onChange={(e) => setQuery(e.target.value)}
       />
       {order.map((g) => {
-        const group = shown.filter((i) => i.group === g);
+        const group = shown.filter(
+          (i) => (shownGroup[i.group] ?? i.group) === g,
+        );
         if (!group.length) return null;
         return (
           <section key={g}>
@@ -110,11 +113,6 @@ export default function Library({
         );
       })}
       {!shown.length && <p className="nc-hint">Nothing matches “{query}”.</p>}
-      <p className="nc-hint nc-lib-help">
-        Drag a device onto the canvas or click it. For cables, pick Ethernet
-        cable or WAN link and click two devices, or drag from the dot under a
-        device. Wireless devices join an access point from their Wi-Fi app.
-      </p>
     </div>
   );
 }

@@ -105,7 +105,7 @@ const { chromium } = require('playwright-core');
   await p.waitForTimeout(900);
   console.log(
     'before IPs:',
-    await p.locator('.nc-path-top .nc-chip').nth(2).innerText(),
+    await p.locator('.nc-path-top .nc-chip').nth(1).innerText(),
   );
   await ip('Desktop-1', 'Ethernet', '192.168.1.10');
   await ip('Desktop-2', 'Ethernet', '192.168.1.11');

@@ -6,6 +6,15 @@ import type { SimEvent } from './engine/types';
 import type { Outcome, Simulator } from './engine/sim';
 import { layerInfo, protocols } from './protocols';
 import { useAdvanced } from './forms';
+import {
+  ChevronDown,
+  ChevronUp,
+  Pause,
+  Play,
+  SkipBack,
+  StepBack,
+  StepForward,
+} from 'lucide-react';
 
 export type SimMode = 'realtime' | 'step';
 
@@ -198,8 +207,8 @@ type Props = {
   onClear: () => void;
   simMode: SimMode;
   setSimMode: (m: SimMode) => void;
-  reduced: boolean;
-  setReduced: (r: boolean) => void;
+  open: boolean;
+  onToggle: () => void;
 };
 
 export default function Console({
@@ -218,8 +227,8 @@ export default function Console({
   onClear,
   simMode,
   setSimMode,
-  reduced,
-  setReduced,
+  open,
+  onToggle,
 }: Props) {
   const [protocol, setProtocol] = useState('all');
   const [device, setDevice] = useState('all');
@@ -265,195 +274,216 @@ export default function Console({
         role="toolbar"
         aria-label="Simulation playback"
       >
-        <button className="nc-btn" aria-pressed={demo} onClick={toggleDemo}>
-          {demo ? 'Return to lab' : 'Teacher demo'}
-        </button>
-        <strong className="nc-trace-label">
-          {trace ? trace.label : 'No simulation yet'}
-        </strong>
-        {trace && (
-          <span
-            className={`nc-result ${trace.outcome.ok ? 'nc-ok' : 'nc-error'}`}
-          >
-            {trace.outcome.ok ? '✔ Success' : '✖ Failed'}:{' '}
-            {trace.outcome.message}
-          </span>
-        )}
-        <span className="nc-spacer" />
-        <button
-          className="nc-btn nc-btn-ghost"
-          onClick={() => {
-            setPlaying(false);
-            setStep(shown[0]?.i ?? 0);
-          }}
-          disabled={!shown.length}
-          aria-label="Restart"
-        >
-          ⏮
-        </button>
-        <button
-          className="nc-btn nc-btn-ghost"
-          onClick={() => {
-            setPlaying(false);
-            setStep([...shown].reverse().find((x) => x.i < step)?.i ?? step);
-          }}
-          disabled={!shown.some((x) => x.i < step)}
-          aria-label="Previous event"
-        >
-          ◀
-        </button>
-        <button
-          className="nc-btn nc-btn-primary"
-          onClick={() => {
-            if (step >= last) setStep(shown[0]?.i ?? 0);
-            setPlaying(!playing);
-          }}
-          disabled={!shown.length}
-          aria-label={playing ? 'Pause' : 'Play'}
-        >
-          {playing ? '❚❚ Pause' : '▶ Play'}
-        </button>
-        <button
-          className="nc-btn nc-btn-ghost"
-          onClick={() => {
-            setPlaying(false);
-            setStep(shown.find((x) => x.i > step)?.i ?? step);
-          }}
-          disabled={!shown.some((x) => x.i > step)}
-          aria-label="Next event"
-        >
-          ▶
-        </button>
-        <label className="nc-inline">
-          Mode
-          <select
-            value={simMode}
-            onChange={(e) => setSimMode(e.target.value as SimMode)}
-            title="Real time plays each test straight away. Simulation mode stops at the first event so you can step through it."
-          >
-            <option value="realtime">Real time</option>
-            <option value="step">Simulation (step by step)</option>
-          </select>
-        </label>
-        <label className="nc-toggle">
-          <input
-            type="checkbox"
-            checked={reduced}
-            onChange={(e) => setReduced(e.target.checked)}
-          />
-          Reduce motion
-        </label>
-        <label className="nc-inline">
-          Speed
-          <select
-            value={speed}
-            onChange={(e) => setSpeed(Number(e.target.value))}
-          >
-            <option value={1500}>Slow</option>
-            <option value={800}>Normal</option>
-            <option value={300}>Fast</option>
-          </select>
-        </label>
-        <span className="nc-meta">
-          {trace ? `Event ${step + 1} of ${events.length}` : ''}
-        </span>
-        {demo && (
+        {!demo && (
           <button
-            className="nc-btn"
-            disabled={!shown.length}
-            onClick={() => {
-              setStep(shown[0]?.i ?? 0);
-              setPlaying(true);
-            }}
+            className="nc-console-toggle"
+            onClick={onToggle}
+            aria-expanded={open}
           >
-            Replay
+            {open ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+            Simulation console
           </button>
         )}
-        <button
-          className="nc-btn nc-btn-ghost"
-          onClick={onClear}
-          disabled={!trace}
-        >
-          Clear log
-        </button>
+        {trace ? (
+          <span className="nc-trace">
+            <strong className="nc-trace-label">{trace.label}</strong>
+            <span
+              className={`nc-result ${trace.outcome.ok ? 'nc-ok' : 'nc-error'}`}
+              title={trace.outcome.message}
+            >
+              {trace.outcome.ok ? '✔ Success' : '✖ Failed'}:{' '}
+              {trace.outcome.message}
+            </span>
+          </span>
+        ) : (
+          <span className="nc-meta">No test run yet</span>
+        )}
+        <span className="nc-spacer" />
+        {trace && (
+          <>
+            <span className="nc-meta">
+              Event {step + 1} of {events.length}
+            </span>
+            <button
+              className="nc-tool"
+              onClick={() => {
+                setPlaying(false);
+                setStep(shown[0]?.i ?? 0);
+              }}
+              disabled={!shown.length}
+              aria-label="Restart"
+              title="Back to the first event"
+            >
+              <SkipBack size={16} />
+            </button>
+            <button
+              className="nc-tool"
+              onClick={() => {
+                setPlaying(false);
+                setStep(
+                  [...shown].reverse().find((x) => x.i < step)?.i ?? step,
+                );
+              }}
+              disabled={!shown.some((x) => x.i < step)}
+              aria-label="Previous event"
+              title="Previous event"
+            >
+              <StepBack size={16} />
+            </button>
+            <button
+              className="nc-tool nc-tool-on"
+              onClick={() => {
+                if (step >= last) setStep(shown[0]?.i ?? 0);
+                setPlaying(!playing);
+              }}
+              disabled={!shown.length}
+              aria-label={playing ? 'Pause' : 'Play'}
+              title={playing ? 'Pause' : 'Play'}
+            >
+              {playing ? <Pause size={16} /> : <Play size={16} />}
+            </button>
+            <button
+              className="nc-tool"
+              onClick={() => {
+                setPlaying(false);
+                setStep(shown.find((x) => x.i > step)?.i ?? step);
+              }}
+              disabled={!shown.some((x) => x.i > step)}
+              aria-label="Next event"
+              title="Next event"
+            >
+              <StepForward size={16} />
+            </button>
+          </>
+        )}
       </div>
-      {demo && current && (
+      {open && (
+        <div className="nc-console-options">
+          <label className="nc-inline">
+            Mode
+            <select
+              value={simMode}
+              onChange={(e) => setSimMode(e.target.value as SimMode)}
+              title="Real time plays each test straight away. Step by step stops at the first event so you can move through it yourself."
+            >
+              <option value="realtime">Real time</option>
+              <option value="step">Step by step</option>
+            </select>
+          </label>
+          <label className="nc-inline">
+            Speed
+            <select
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+            >
+              <option value={1500}>Slow</option>
+              <option value={800}>Normal</option>
+              <option value={300}>Fast</option>
+            </select>
+          </label>
+          {trace && (
+            <div className="nc-row nc-filters">
+              <label className="nc-inline">
+                Protocol
+                <select
+                  value={protocol}
+                  onChange={(e) => setProtocol(e.target.value)}
+                >
+                  <option value="all">All</option>
+                  {protocolsSeen.map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="nc-inline">
+                Device
+                <select
+                  value={device}
+                  onChange={(e) => setDevice(e.target.value)}
+                >
+                  <option value="all">All</option>
+                  {devicesSeen.map((d) => (
+                    <option key={d} value={d}>
+                      {sim.device(d)?.name ?? d}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          <span className="nc-spacer" />
+          {demo && (
+            <button
+              className="nc-btn"
+              disabled={!shown.length}
+              onClick={() => {
+                setStep(shown[0]?.i ?? 0);
+                setPlaying(true);
+              }}
+            >
+              Replay
+            </button>
+          )}
+          {trace && (
+            <button className="nc-btn nc-btn-ghost" onClick={onClear}>
+              Clear log
+            </button>
+          )}
+          <button className="nc-btn" aria-pressed={demo} onClick={toggleDemo}>
+            {demo ? 'Return to lab' : 'Teacher demo'}
+          </button>
+        </div>
+      )}
+      {open && demo && current && (
         <div className="nc-demo-note">
           {step + 1}/{events.length} · {current.protocol} · {current.message}
         </div>
       )}
-      <div className="nc-console-grid">
-        <div className="nc-log">
-          <div className="nc-row nc-filters">
-            <label className="nc-inline">
-              Protocol
-              <select
-                value={protocol}
-                onChange={(e) => setProtocol(e.target.value)}
-              >
-                <option value="all">All</option>
-                {protocolsSeen.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-            <label className="nc-inline">
-              Device
-              <select
-                value={device}
-                onChange={(e) => setDevice(e.target.value)}
-              >
-                <option value="all">All</option>
-                {devicesSeen.map((d) => (
-                  <option key={d} value={d}>
-                    {sim.device(d)?.name ?? d}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {trace && !shown.length && (
-            <p className="nc-hint">No events match these filters.</p>
-          )}
-          {!trace && (
-            <p className="nc-hint">
-              Open a device (double-click it) and use its Command Prompt or Web
-              Browser. Every frame, ARP request, routing decision and reply is
-              recorded here so you can replay it.
-            </p>
-          )}
-          <ol ref={log} className="nc-events">
-            {shown.map(({ e, i }) => (
-              <li
-                key={e.id}
-                className={`nc-event nc-event-${e.status} ${i === step ? 'nc-event-now' : ''}`}
-              >
-                <button
-                  onClick={() => {
-                    onInspect(e);
-                    setStep(i);
-
-                    setPlaying(false);
-                  }}
-                  aria-current={i === step ? 'step' : undefined}
+      {open && !trace && (
+        <p className="nc-hint nc-console-empty">
+          Double-click a device and use its Command Prompt or Web Browser. Every
+          step of the test is recorded here so you can replay it.
+        </p>
+      )}
+      {open && trace && (
+        <div className="nc-console-grid">
+          <div className="nc-log">
+            {trace && !shown.length && (
+              <p className="nc-hint">No events match these filters.</p>
+            )}
+            <ol ref={log} className="nc-events">
+              {shown.map(({ e, i }) => (
+                <li
+                  key={e.id}
+                  className={`nc-event nc-event-${e.status} ${i === step ? 'nc-event-now' : ''}`}
                 >
-                  <span className="nc-event-icon" aria-label={e.status}>
-                    {e.kind === 'frame-sent' ? '⇢' : icon[e.status]}
-                  </span>
-                  <span className="nc-mono nc-event-t">{e.t}ms</span>
-                  <span className="nc-event-proto">{e.protocol}</span>
-                  <span>{e.message}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
+                  <button
+                    onClick={() => {
+                      onInspect(e);
+                      setStep(i);
+
+                      setPlaying(false);
+                    }}
+                    aria-current={i === step ? 'step' : undefined}
+                  >
+                    <span className="nc-event-icon" aria-label={e.status}>
+                      {e.kind === 'frame-sent' ? '⇢' : icon[e.status]}
+                    </span>
+                    <span className="nc-mono nc-event-t">{e.t}ms</span>
+                    <span className="nc-event-proto">{e.protocol}</span>
+                    <span>{e.message}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="nc-inspector-pane">
+            <h4>Packet inspector</h4>
+            <ProtocolNote event={inspected ?? current} />
+            <PacketInspector event={inspected} />
+          </div>
         </div>
-        <div className="nc-inspector-pane">
-          <h4>Packet inspector · TCP/IP layers</h4>
-          <ProtocolNote event={inspected ?? current} />
-          <PacketInspector event={inspected} />
-        </div>
-      </div>
+      )}
     </div>
   );
 }

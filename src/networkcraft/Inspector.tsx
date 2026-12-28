@@ -156,8 +156,12 @@ export default function Inspector(props: Props) {
           Double-click a computer, laptop, phone or server to open its desktop.
         </li>
         <li>
-          Use the Device size buttons in the top bar to make devices smaller or
-          larger.
+          For a cable, you can also click Ethernet cable or WAN link in the
+          library and then the two devices.
+        </li>
+        <li>
+          Open View in the top bar to change the device size or show advanced
+          options.
         </li>
         <li>Press Delete to remove the selected item.</li>
       </ul>
