@@ -4,7 +4,7 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, CircleHelp, Layers, Lightbulb, SpellCheck, Sprout } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import type { Where } from '../../lessons/pages';
-import { allItems, contexts, getItem } from '../bank';
+import { contexts, findItems, getItem } from '../bank';
 import { LoadMessage, useMember, useQuestions } from '../content/load';
 import { answersOf, safeTerms, termsIn, useLibrary, type Term } from '../content/learning';
 import { flashcards, type Flashcard } from '../bank/flashcards';
@@ -75,8 +75,8 @@ export function simplerFor(item: Item, busy: string[], member: boolean): Item | 
   const named = item.extras?.simpler ? getItem(item.extras.simpler) : undefined;
   if (named && named.id !== item.id && (member || named.sample)) return named;
   const plain: Partial<Record<Item['kind'], number>> = { choice: 0, multi: 1, categorise: 2, match: 2 };
-  return allItems
-    .filter((i) => i.id !== item.id && !busy.includes(i.id) && !i.context && i.qualification === item.qualification && marksItself(i) && (member || i.sample) && (i.subtopic === item.subtopic || i.spec === item.spec) && i.kind in plain && i.difficulty <= item.difficulty && (!i.family || i.family !== item.family))
+  return findItems({ qualification: item.qualification })
+    .filter((i) => i.id !== item.id && !busy.includes(i.id) && !i.context && marksItself(i) && (member || i.sample) && (i.subtopic === item.subtopic || i.spec === item.spec) && i.kind in plain && i.difficulty <= item.difficulty && (!i.family || i.family !== item.family))
     .sort((a, b) =>
       Number(a.subtopic !== item.subtopic) - Number(b.subtopic !== item.subtopic) ||
       Number(a.element !== item.element) - Number(b.element !== item.element) ||

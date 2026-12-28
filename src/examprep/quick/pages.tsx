@@ -6,9 +6,10 @@ import {
   ListChecks, Play, RotateCcw, Shuffle, Sparkles, Target, XCircle, Zap,
 } from 'lucide-react';
 import { home, useLearning } from '../../learning/session';
-import { addLoaded, findItems, getItem, getTopic, openAccess, qualifications, specPoints, topics as allTopics } from '../bank';
+import { addLoaded, findItems, getItem, getTopic, openAccess, qualifications, specPoints, topicsOf, unitOfPoint } from '../bank';
 import { fetchQuestions, LIMITED, OFFLINE, useMember } from '../content/load';
 import { formatLabel } from '../format';
+import { attemptsFor, csPath } from '../j277';
 import { marksItself } from '../marking';
 import { recordAttempt, type Store } from '../store';
 import type { Item, Outcome } from '../types';
@@ -53,7 +54,9 @@ const CHOICES: { id: Source; name: string; about: string }[] = [
   { id: 'unseen', name: 'New to me', about: 'Ones I have not tried' },
 ];
 
-const unitOfPoint = (course: string, spec: string) => (course === 'j277' ? `j277-p${spec.slice(0, 1)}` : course);
+/** Past tests sit on the progress page of the course. */
+const pastTests = (course?: string) => (course === 'j277' ? csPath + '?view=progress#quick' : '/examprep/progress#quick');
+const cardsFor = (course: string, spec: string) => `${course === 'j277' ? csPath : '/examprep'}/flashcards/study?spec=${spec}&set=all&mode=flip`;
 export function QuickSetup({ store, quick }: Props) {
   const [params] = useSearchParams();
   const begin = useBegin({ store, quick });
@@ -62,14 +65,14 @@ export function QuickSetup({ store, quick }: Props) {
   const course = params.get('course') ?? (asked ? getTopic(asked)?.qualification : undefined) ?? R050;
   const pool = usePool(course);
   const points = specPoints(course);
-  const topics = allTopics.filter((t) => t.qualification === course);
+  const topics = topicsOf(course);
   const [source, setSource] = useState<Source>(params.get('spec') ? 'spec' : asked ? 'topic' : 'mixed');
   const [topic, setTopic] = useState(asked ?? topics[0]?.id ?? '');
   const [spec, setSpec] = useState(params.get('spec') ?? points[0]?.code ?? '');
   const [size, setSize] = useState<QuickFilters['size']>(DEFAULT_SIZE);
   const seed = useRef(newId());
   const filters: QuickFilters = { source, size, ...(source === 'topic' ? { topic } : {}), ...(source === 'spec' ? { spec } : {}) };
-  const attempts = store.state.attempts;
+  const attempts = attemptsFor(course, store.state);
   const available = covered(pool, attempts, filters).length;
   const n = size === 'all' ? available : Math.min(size, available);
   const { user } = useLearning();
@@ -142,7 +145,7 @@ export function QuickSetup({ store, quick }: Props) {
         <button className="ep-btn primary big" disabled={!n}><Zap size={20} aria-hidden="true" /> Start {n > 0 && `${n} ${n === 1 ? 'question' : 'questions'}`}</button>
       </form>
       {!member && <p className="ep-note">{openAccess ? 'You do not need an account. Your results are cleared when you close the browser. ' : 'You are using the free sample. '}<Link to="/login">Sign in</Link> {openAccess ? 'to keep them.' : 'for every question, and to keep your results.'}</p>}
-      <p><Link className="ep-btn ghost" to="/examprep/progress#quick"><History size={18} aria-hidden="true" /> Past tests and progress</Link></p>
+      <p><Link className="ep-btn ghost" to={pastTests(course)}><History size={18} aria-hidden="true" /> Past tests and progress</Link></p>
     </section>
   );
 }
@@ -266,7 +269,7 @@ function Playing({ first, store, quick }: Props & { first: QuickSession }) {
           const q = of(id);
           return q?.again ? <p className="ep-note">Your first answer counts for this test: {q.score} out of {q.max}. This go is for practice.</p> : null;
         }}
-        onExit={() => navigate('/examprep/quick')}
+        onExit={() => navigate(`/examprep/quick?course=${s.course}`)}
         exitLabel="Save and exit"
         onFinish={ask}
         finish={<button className="ep-btn primary block" disabled={busy} onClick={ask}><ListChecks size={18} aria-hidden="true" /> Finish test</button>}
@@ -332,7 +335,7 @@ function Finished({ s, store, quick }: Props & { s: QuickSession }) {
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   const again = (ids: string[], title: string) => begin(ids, { course: s.course, title, filters: { source: 'chosen', size: ids.length }, from: s.id });
-  const near = useMemo(() => similar(s, pool, store.state.attempts, s.id + ':near'), [s, pool, store.state.attempts]);
+  const near = useMemo(() => similar(s, pool, attemptsFor(s.course, store.state), s.id + ':near'), [s, pool, store.state]);
   const mistakes = missed.map((q) => q.id).filter(usable);
   const read = (point: string) => {
     const q = missed.find((x) => x.spec === point) ?? s.questions.find((x) => x.spec === point);
@@ -380,7 +383,7 @@ function Finished({ s, store, quick }: Props & { s: QuickSession }) {
                 <span><strong>{t.label}</strong><small>{t.score} of {t.max} marks</small></span>
                 <span className="ep-qm-row">
                   <button className="ep-btn small" onClick={() => read(t.key)}><BookOpen size={16} aria-hidden="true" /> Read the lesson<span className="ep-sr"> on {t.label}</span></button>
-                  <Link className="ep-btn small" to={`/examprep/flashcards/study?spec=${t.key}&set=all&mode=flip`}><Layers size={16} aria-hidden="true" /> Flashcards<span className="ep-sr"> on {t.label}</span></Link>
+                  <Link className="ep-btn small" to={cardsFor(s.course, t.key)}><Layers size={16} aria-hidden="true" /> Flashcards<span className="ep-sr"> on {t.label}</span></Link>
                 </span>
               </li>
             ))}
@@ -422,7 +425,7 @@ function Finished({ s, store, quick }: Props & { s: QuickSession }) {
 
       <div className="ep-qm-actions end">
         <Link className="ep-btn primary" to={`/examprep/quick?course=${s.course}`}><Zap size={18} aria-hidden="true" /> Start another Quick Marks test</Link>
-        <Link className="ep-btn" to="/examprep/progress#quick"><History size={18} aria-hidden="true" /> Past tests</Link>
+        <Link className="ep-btn" to={pastTests(s.course)}><History size={18} aria-hidden="true" /> Past tests</Link>
         <Link className="ep-btn" to={home(user, visitor)}><Home size={18} aria-hidden="true" /> Return to dashboard</Link>
       </div>
       {reading && <LessonDrawer item={reading} onClose={() => setReading(undefined)} />}

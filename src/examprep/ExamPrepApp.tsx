@@ -19,7 +19,7 @@ import { Progress, Revision } from './ui/Progress';
 import { FlashHome, FlashStudy } from './ui/Flashcards';
 import { ComputerScience } from './ui/ComputerScience';
 import { useEffect } from 'react';
-import { getPaper } from './bank';
+import { getPaper, getTopic } from './bank';
 import { useLearning } from '../learning/session';
 import { useFlashcardCatalogue } from './catalogue';
 import { useQuestionBank } from './content/remote';
@@ -63,7 +63,7 @@ function Pages({ store, quick }: { store: Store; quick: QuickStore }) {
       <Route path="/examprep/spec/j277/paper1/flashcards/*" element={<Navigate replace to="/examprep/spec/j277/flashcards" />} />
       <Route path="/examprep/spec/j277/flashcards" element={<FlashHome store={store} cs />} />
       <Route path="/examprep/spec/j277/flashcards/study" element={<FlashStudy store={store} cs />} />
-      <Route path="/examprep/spec/j277" element={<ComputerScience store={store} />} />
+      <Route path="/examprep/spec/j277" element={<ComputerScience store={store} quick={quick} />} />
       <Route path="/examprep/spec/:qid" element={<SpecHome store={store} />} />
       <Route
         path="/examprep/spec/:qid/:topicId"
@@ -129,12 +129,18 @@ export default function ExamPrepApp() {
   const quick = useQuickStore();
   useResultsSync(store.state);
   const { client } = useLearning();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const csDeck = /^\/examprep\/spec\/j277\/(?:paper1\/)?flashcards/.test(pathname);
-  const cs = csDeck || pathname.replace(/\/$/, '') === '/examprep/spec/j277';
-  const needsDeck = csDeck || !cs && !['/examprep','/examprep/'].includes(pathname);
+  const csPage = pathname.startsWith('/examprep/spec/j277');
+  // Practice and Quick Marks serve every course: the link or the test says which.
+  const asked = new URLSearchParams(search);
+  const test = /^\/examprep\/quick\/([^/]+)/.exec(pathname)?.[1];
+  const practising = /^\/examprep\/(practice|quick)/.test(pathname);
+  const cs = csPage || practising &&
+    ((test ? quick.get(test)?.course : asked.get('course') ?? getTopic(asked.get('topic') ?? '')?.qualification) === 'j277');
+  const needsDeck = csDeck || !csPage && !['/examprep','/examprep/'].includes(pathname);
   const bank = useQuestionBank(client);
-  const catalogue = useFlashcardCatalogue(needsDeck ? client : null, csDeck ? 'j277' : 'j836-r050');
+  const catalogue = useFlashcardCatalogue(needsDeck ? client : null, cs ? 'j277' : 'j836-r050');
   const { update } = store;
   useEffect(() => {
     if (pathname === '/examprep' || pathname === '/examprep/') return;

@@ -162,6 +162,15 @@ const ABBR = Object.entries(ABBREVIATIONS)
 const startsWith = (t: string[], i: number, w: readonly string[]) =>
   w.length > 0 && w.every((x, j) => t[i + j] === x);
 
+/** Accepted answers that are code, where the symbols decide if it is right. */
+export const isCode = (accepted: string) => /[<>=]/.test(accepted);
+/** The same line of code, ignoring case, spacing and a final semicolon. */
+export function sameCode(a: string, b: string): boolean {
+  const plain = (v: string) =>
+    v.trim().toLowerCase().replace(/;$/, '').replace(/\s+/g, ' ').replace(/\s*([,<>=])\s*/g, '$1');
+  return plain(a) === plain(b);
+}
+
 /** Canonical form: lower case, no punctuation, singular words, expanded abbreviations. */
 export function canon(s: string): string {
   const t = words(s);

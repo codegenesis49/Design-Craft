@@ -154,7 +154,7 @@ const admin = async (action, payload) => {
   await off.getByRole('button', { name: /Start the paper/ }).click();
   await off.getByText(/could not be loaded/).waitFor();
   await go(off, '/examprep/spec/j277');
-  await off.getByText('GCSE Computer Science').first().waitFor();
+  await off.getByRole('heading', { name: 'Computer Science', exact: true }).waitFor();
   await go(off, '/examprep/practice?topic=r050-ta4');
   await off.getByRole('button', { name: 'Try again' }).waitFor();
   await off.unroute(API + '/**');
