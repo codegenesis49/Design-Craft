@@ -357,6 +357,7 @@ function Notes({ details, block, coming, session, offset, here, asks, onAsk, use
       {block.notes.model && <section><h3>Model answer</h3><p>{block.notes.model}</p></section>}
       {!!details?.objectives?.length && <section><h3>Lesson objectives</h3><ul className="pr-aims">{details.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul></section>}
       {!!details?.criteria?.length && <section><h3>Success criteria</h3><ul className="pr-aims">{details.criteria.map((o, i) => <li key={i}>{o}</li>)}</ul></section>}
+      {!!details?.key_questions?.length && <section><h3>Key questions</h3><ul className="pr-aims">{details.key_questions.map((o, i) => <li key={i}>{o}</li>)}</ul></section>}
       {!own.length && !block.notes.model && !asks.length && <p className="ls-soft">No notes for this slide.</p>}
       <p className="ls-soft pr-lock"><Lock size={13} aria-hidden="true" /> Only you can see this</p>
     </>

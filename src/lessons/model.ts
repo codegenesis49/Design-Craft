@@ -76,7 +76,7 @@ export type Settings = {
   skipped?: boolean;
 };
 /** What a lesson covers, besides its unit and specification points. */
-export type LessonDetails = { topics?: string[]; subtopics?: string[]; objectives?: string[]; criteria?: string[]; /** Set by the teacher. Left out, it is worked out. */ ready?: boolean };
+export type LessonDetails = { topics?: string[]; subtopics?: string[]; objectives?: string[]; criteria?: string[]; key_questions?: string[]; /** Set by the teacher. Left out, it is worked out. */ ready?: boolean };
 /** How work is set. Kept with an assessment as its usual settings, and frozen each time it is set. */
 export type Delivery = {
   mode?: 'live' | 'set'; time_limit?: number; /** 0 is no limit. */ attempts?: number; shuffle_questions?: boolean; shuffle_answers?: boolean;
