@@ -1,5 +1,6 @@
 // Small shared pieces: the full-screen page, the clock everyone sees, private
 // pictures, and the part of an activity that pupils and the projector share.
+import { onBackdrop } from '../shared/backdrop';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Download, ExternalLink, Gamepad2, Moon, Pause, Play, Sun } from 'lucide-react';
@@ -246,7 +247,7 @@ export function Dialog({ title, children, onClose, wide = false }: { title: stri
   }, []);
   return (
     <dialog ref={box} className={'ls-dialog hw' + (wide === 'full' ? ' wide full' : wide ? ' wide' : '')} aria-label={title} onCancel={(e) => { e.preventDefault(); close.current(); }}
-      onMouseDown={(e) => { if (e.target === box.current) close.current(); }}>
+      onMouseDown={(e) => { if (onBackdrop(e)) close.current(); }}>
       <div>
         <header><h2>{title}</h2><button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>✕</button></header>
         {children}

@@ -1,3 +1,4 @@
+import { onBackdrop } from '../../shared/backdrop';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -354,7 +355,7 @@ function LearnSheet({
   return (
     <div
       className="ep-sheet-backdrop"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => onBackdrop(e) && onClose()}
     >
       <div
         className="ep-sheet"

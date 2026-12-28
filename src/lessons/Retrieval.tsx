@@ -94,7 +94,7 @@ export function PlaceTree({ bank, places, onChange, unit: first }: { bank: Bank;
       <div className="rt-topics" role="group" aria-label="Topics">{node?.kids.map((t) => {
         const inner = t.kids.flatMap((s) => (s.kids.length ? s.kids : [s]));
         return <details key={t.key} open={places.includes(t.key) || inner.some((k) => places.includes(k.key)) || node.kids.length === 1 || undefined}><summary>{t.code && !/^KS3/.test(t.code) ? t.code + ' ' : ''}{t.name}{inner.filter((k) => places.includes(k.key)).length > 0 && ` (${inner.filter((k) => places.includes(k.key)).length} chosen)`}</summary>
-          {[t, ...inner].map((k) => <label key={k.key} className="ls-tick"><input type="checkbox" checked={places.includes(k.key)} onChange={() => onChange(togglePlace(k === t ? places : places.filter((p) => p !== t.key), k), unit)} /> {k === t ? 'All of this topic' : `${k.code ? k.code + ' ' : ''}${k.name}`}</label>)}</details>;
+          {[t, ...inner].map((k) => <label key={k.key} className="ls-tick"><input type="checkbox" checked={places.includes(k.key)} onChange={() => onChange(togglePlace(places, k, k === t ? [node.key] : [node.key, t.key]), unit)} /> {k === t ? 'All of this topic' : `${k.code ? k.code + ' ' : ''}${k.name}`}</label>)}</details>;
       })}</div></div>
   );
 }

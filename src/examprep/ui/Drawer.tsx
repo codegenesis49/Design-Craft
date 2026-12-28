@@ -1,3 +1,4 @@
+import { onBackdrop } from '../../shared/backdrop';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import './help.css';
@@ -27,7 +28,7 @@ export function Drawer({ title, onClose, back = 'Back to the question', children
         e.preventDefault();
         close.current();
       }}
-      onClick={(e) => e.target === e.currentTarget && close.current()}
+      onClick={(e) => onBackdrop(e) && close.current()}
     >
       <header>
         <h2 id={head}>{title}</h2>

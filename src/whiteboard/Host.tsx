@@ -1,3 +1,4 @@
+import { onBackdrop } from '../shared/backdrop';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -2207,7 +2208,7 @@ export function Overlay({
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      onClick={(e) => e.target === e.currentTarget && close()}
+      onClick={(e) => onBackdrop(e) && close()}
     >
       <div ref={box} tabIndex={-1} className={'wb-dialog ' + size}>
         <button
