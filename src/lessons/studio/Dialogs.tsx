@@ -9,6 +9,7 @@ import { fontOf, FONTS, THEMES, themeOf, TOKENS, type Canvas, type Design } from
 import { LazySlide, SlideView } from '../canvas/SlideView';
 import { draftProblem, OWN_TYPES, type Ask, type Block, type Draft, type OwnType, type Task } from '../model';
 import { OwnQuestion, uploadPicture } from '../OwnQuestion';
+import type { Where } from '../questions';
 import { TaskList, type Briefs } from '../Tasks';
 import { Dialog, Note, useAction } from '../ui';
 import { ACTIVITIES, answerOf, ownTask, questionsIn, toAsk, type Activity } from './activities';
@@ -30,24 +31,10 @@ export function LayoutPicker({ design, onPick, onClose, title = 'Add a slide', n
   );
 }
 
-export function AddActivity({ canConvert, onNew, onConvert, onClose }: { canConvert: boolean; onNew: (a: Activity) => void; onConvert: (a: Activity) => void; onClose: () => void }) {
-  const [at, setAt] = useState<Activity>();
-  return (
-    <Dialog title={at ? at.name : 'Add an activity'} onClose={onClose} wide>
-      {!at ? <ul className="st-activities">{ACTIVITIES.map((a) => <li key={a.id}><button type="button" onClick={() => (canConvert && a.convert ? setAt(a) : onNew(a))}><b>{a.name}</b><small>{a.note}</small></button></li>)}</ul> : (
-        <><p>{at.note}</p>
-          <ul className="st-activities two"><li><button type="button" onClick={() => onConvert(at)}><b>Use the slide I am on</b><small>Keep the slide and choose which of its questions pupils answer.</small></button></li>
-            <li><button type="button" onClick={() => onNew(at)}><b>Add a new slide after it</b><small>Start fresh and choose or write the questions.</small></button></li></ul>
-          <button type="button" className="hw-quiet" onClick={() => setAt(undefined)}>Back</button></>
-      )}
-    </Dialog>
-  );
-}
-
-export function TasksDialog({ block, briefs, onBriefs, onChange, onWrite, unit, spec, onClose }: { block: Block; briefs: Briefs; onBriefs: (b: Briefs) => void; onChange: (t: Task[]) => void; onWrite?: () => void; unit?: string | null; spec?: string; onClose: () => void }) {
+export function TasksDialog({ block, briefs, onBriefs, onChange, onWrite, unit, spec, covers, onClose }: { covers?: Where; block: Block; briefs: Briefs; onBriefs: (b: Briefs) => void; onChange: (t: Task[]) => void; onWrite?: () => void; unit?: string | null; spec?: string; onClose: () => void }) {
   return (
     <Dialog title={`Questions: ${block.title || 'activity'}`} onClose={onClose} wide>
-      <TaskList tasks={block.tasks} briefs={briefs} onBriefs={onBriefs} onChange={onChange} unit={unit} spec={spec} help={block.type === 'workbook'} />
+      <TaskList tasks={block.tasks} briefs={briefs} onBriefs={onBriefs} onChange={onChange} unit={unit} spec={spec} covers={covers} help={block.type === 'workbook'} />
       <p className="ls-row ls-sticky"><span>{onWrite && block.tasks.length > 0 && <button type="button" className="hw-btn" onClick={onWrite}>Write these on the slide</button>}</span><button type="button" className="action primary" onClick={onClose}>Done</button></p>
     </Dialog>
   );

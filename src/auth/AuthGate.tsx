@@ -25,14 +25,8 @@ import {
   type Visitor,
 } from '../learning/session';
 import { Join } from '../learning/Join';
-import {
-  LogOut,
-  Layers,
-  UserRound,
-  BookOpen,
-  GraduationCap,
-} from 'lucide-react';
-import { verificationMessages } from './startup';
+import { LogOut, UserRound, BookOpen, GraduationCap } from 'lucide-react';
+import { resetMessages, verificationMessages } from './startup';
 import { destination, forget, recall, remember } from './pending';
 import {
   clearPersonalLeftovers,
@@ -43,6 +37,8 @@ import {
 import { useUsage } from '../shared/usage';
 import { ForgotPassword } from './ForgotPassword';
 import { emailProblem, ResendEmail } from './ResendEmail';
+import { PasswordField, AuthShell } from './AuthShell';
+import { ResetPassword } from './ResetPassword';
 import { TeacherAuth } from './TeacherAuth';
 import './auth.css';
 
@@ -68,6 +64,9 @@ export function AuthGate({
   const [signOutError, setSignOutError] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const returnHome = useRef<(() => void) | null>(null);
+  // Carried between sign in and password reset in memory only, so no address
+  // is left in the history of a shared computer.
+  const typedEmail = useRef('');
   const location = useLocation();
   const navigate = useNavigate();
   useUsage(location.pathname);
@@ -95,6 +94,7 @@ export function AuthGate({
     setGuest(v);
   }
   useEffect(() => {
+    if (user) typedEmail.current = '';
     if (user && guest) start(null);
   }, [user, guest]);
   // Opening the guest dashboard starts a guest session, so every other page
@@ -180,7 +180,7 @@ export function AuthGate({
   const guestRoute = location.pathname.startsWith('/guest/');
   const teacherRoute = location.pathname.startsWith('/teacher/');
   if (location.pathname === '/reset-password' && !user)
-    return <Navigate replace to="/login?verification=expired" />;
+    return <Navigate replace to="/forgot-password?problem=expired" />;
   if (guestRoute && user) return <Navigate replace to={home(user, null)} />;
   if (teacherRoute && user && !teacher(user))
     return <Navigate replace to="/dashboard" />;
@@ -189,11 +189,17 @@ export function AuthGate({
   if (location.pathname === '/reset-password' && user && authClient)
     return (
       <Platform personal={false} user={user} logout={null}>
-        <Reset client={authClient} />
+        <ResetPassword
+          client={authClient}
+          email={user.email ?? ''}
+          next={home(user, null)}
+        />
       </Platform>
     );
+  const forgotting = location.pathname === '/forgot-password';
   const authPage =
     registering ||
+    forgotting ||
     teacherAccess ||
     ['/login', '/sign-in'].includes(location.pathname);
   const issue = new URLSearchParams(location.search).get('verification');
@@ -203,8 +209,7 @@ export function AuthGate({
       : undefined;
   const forGuest =
     visitor && !visitor.ticket ? guestPage(location.pathname) : null;
-  if (forGuest)
-    return <Navigate replace to={forGuest + location.search} />;
+  if (forGuest) return <Navigate replace to={forGuest + location.search} />;
   if (
     account &&
     !user &&
@@ -265,8 +270,11 @@ export function AuthGate({
   // teacher's own workspace around them.
   const lessonScreen =
     /^\/lesson(\/|$)/.test(location.pathname) ||
-    /^\/teacher\/lessons\/(live|project|print|edit)\/[\w-]+$/.test(location.pathname);
-  if (authPage && user && !(restored && verificationError)) {
+    /^\/teacher\/lessons\/(live|project|print|edit)\/[\w-]+$/.test(
+      location.pathname,
+    );
+  // Someone whose reset link ran out may still be signed in here.
+  if (authPage && !forgotting && user && !(restored && verificationError)) {
     const kept = teacher(user) ? null : recall();
     return (
       <Navigate
@@ -276,6 +284,16 @@ export function AuthGate({
         }
       />
     );
+  }
+
+  function openReset(email: string) {
+    typedEmail.current = email.trim();
+    navigate('/forgot-password', {
+      state: {
+        destination: location.state?.destination,
+        teacher: teacherAccess || location.state?.teacher,
+      },
+    });
   }
 
   async function signOut() {
@@ -356,64 +374,102 @@ export function AuthGate({
                     navigate('/');
                   }}
                 >
-                  <LogOut size={18} /> <span>End session</span>
+                  <LogOut size={18} /> <span>Sign out</span>
                 </button>
               )
             }
             personal={account || guestRoute}
           >
-            {authPage && user ? (
-              <section className="auth-card">
-                <p role="alert">{verificationError}</p>
-                <Link to="/dashboard">Continue to your dashboard</Link>
-              </section>
+            {forgotting ? (
+              <AuthShell>
+                <ForgotPassword
+                  key={location.search}
+                  client={authClient}
+                  initialEmail={typedEmail.current}
+                  problem={
+                    resetMessages[
+                      new URLSearchParams(location.search).get(
+                        'problem',
+                      ) as keyof typeof resetMessages
+                    ]
+                  }
+                  onBack={(email) => {
+                    typedEmail.current = email;
+                    navigate(
+                      location.state?.teacher ? '/teacher-sign-in' : '/login',
+                      { state: { destination: location.state?.destination } },
+                    );
+                  }}
+                />
+              </AuthShell>
+            ) : authPage && user ? (
+              <AuthShell>
+                <section className="auth-card">
+                  <header>
+                    <h1>You are already signed in</h1>
+                  </header>
+                  <p role="alert">{verificationError}</p>
+                  <Link className="action primary" to="/dashboard">
+                    Continue to your dashboard
+                  </Link>
+                </section>
+              </AuthShell>
             ) : teacherAccess ? (
-              <TeacherAuth
-                key={location.pathname}
-                client={authClient}
-                initialMode={
-                  location.pathname === '/teacher-sign-in'
-                    ? 'signin'
-                    : 'register'
-                }
-                onSession={setSession}
-              />
+              <AuthShell>
+                <TeacherAuth
+                  key={location.pathname}
+                  client={authClient}
+                  initialEmail={typedEmail.current}
+                  onForgot={openReset}
+                  initialMode={
+                    location.pathname === '/teacher-sign-in'
+                      ? 'signin'
+                      : 'register'
+                  }
+                  onSession={setSession}
+                />
+              </AuthShell>
             ) : authPage ? (
-              <AccountForm
-                key={location.key}
-                client={authClient}
-                registering={registering}
-                initialError={verificationError}
-                onSession={setSession}
-              />
+              <AuthShell>
+                <AccountForm
+                  initialEmail={typedEmail.current}
+                  onForgot={openReset}
+                  key={location.key}
+                  client={authClient}
+                  registering={registering}
+                  initialError={verificationError}
+                  onSession={setSession}
+                />
+              </AuthShell>
             ) : (
               children
             )}
           </Platform>
         ) : (
           <>
-            {!lessonScreen && !/^\/(sqlcraft|formcraft|project)(\/|$)/.test(
-              location.pathname,
-            ) && (
-              <aside className="auth-account" aria-label="Account">
-                <Link className="account-home" to="/">
-                  ITCraft Lab
-                </Link>
-                {user ? (
-                  <>
-                    <Link to="/dashboard">My Workspace</Link>
-                    {logout}
-                  </>
-                ) : visitor ? (
-                  <Link to={home(null, visitor)}>Dashboard</Link>
-                ) : (
-                  <>
-                    <Link to="/login">Sign in</Link>
-                    <Link to="/register">Register</Link>
-                  </>
-                )}
-              </aside>
-            )}
+            {!lessonScreen &&
+              !/^\/(sqlcraft|formcraft|project)(\/|$)/.test(
+                location.pathname,
+              ) && (
+                <aside className="auth-account" aria-label="Account">
+                  <Link className="account-home" to="/">
+                    ITCraft Lab
+                  </Link>
+                  {user ? (
+                    <>
+                      <Link to="/dashboard">My Workspace</Link>
+                      {logout}
+                    </>
+                  ) : visitor ? (
+                    <Link to={home(null, visitor)}>Dashboard</Link>
+                  ) : (
+                    <>
+                      <Link to="/login">Sign in</Link>
+                      <Link to="/register">Register</Link>
+                    </>
+                  )}
+                </aside>
+              )}
             {visitor?.ticket && <SyncNotice />}
             {children}
           </>
@@ -427,11 +483,15 @@ function AccountForm({
   client,
   registering,
   initialError,
+  initialEmail,
+  onForgot,
   onSession,
 }: {
   client: SupabaseClient | null;
   registering: boolean;
   initialError?: string;
+  initialEmail: string;
+  onForgot: (email: string) => void;
   onSession: (session: Session) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -460,7 +520,6 @@ function AccountForm({
       : 'guest',
   );
   const [independent, setIndependent] = useState(false);
-  const [forgotting, setForgotting] = useState(false);
   const emailField = useRef<HTMLInputElement>(null);
 
   const sendAgain = (email: string) =>
@@ -571,13 +630,13 @@ function AccountForm({
       <TeacherAuth
         client={client}
         onSession={onSession}
+        onForgot={onForgot}
         onBack={() => setRole('guest')}
       />
     );
   return (
     <section className="auth-card">
       <header>
-        <Layers size={48} />
         <h1>
           {sentTo
             ? 'Check your inbox'
@@ -585,8 +644,12 @@ function AccountForm({
               ? 'Welcome to ITCraft Lab'
               : 'Welcome back'}
         </h1>
-        {registering && !sentTo && (
-          <p>Choose how you would like to get started.</p>
+        {!sentTo && (
+          <p>
+            {registering
+              ? 'Choose how you would like to get started.'
+              : 'Sign in to your ITCraft Lab account.'}
+          </p>
         )}
       </header>
       {registering && !sentTo && (
@@ -649,7 +712,7 @@ function AccountForm({
             Fictional nickname (optional)
             <input name="nickname" maxLength={32} />
           </label>
-          <button>Start exploring</button>
+          <button className="primary">Start exploring</button>
           <small>
             Your temporary workspace will be created automatically. Closing this
             tab ends access. Export work you want to keep.
@@ -662,27 +725,22 @@ function AccountForm({
         <Join />
       ) : !client ? (
         <p role="alert">Account access is unavailable on this deployment.</p>
-      ) : forgotting && !registering ? (
-        <ForgotPassword
-          client={client}
-          initialEmail={emailField.current?.value ?? ''}
-          onBack={() => setForgotting(false)}
-        />
       ) : sentTo ? (
         <>
           <div role="status">
             <p>
               Look for an ITCraft Lab confirmation email at{' '}
-              <strong>{sentTo}</strong>. Check your spam folder if it is missing.
+              <strong>{sentTo}</strong>. Check your spam folder if it is
+              missing.
             </p>
             <p>
-              Open the latest link in this same browser and profile to verify your
-              email and go straight to{' '}
+              Open the latest link in this same browser and profile to verify
+              your email and go straight to{' '}
               {forHomework ? 'your homework' : 'your dashboard'}.
             </p>
             <p>
-              If you opened the link on another device or already have an account,
-              sign in with your email and password.
+              If you opened the link on another device or already have an
+              account, sign in with your email and password.
             </p>
           </div>
           <ResendEmail send={() => sendAgain(sentTo)} />
@@ -725,30 +783,33 @@ function AccountForm({
               name="email"
               type="email"
               autoComplete="username"
+              defaultValue={initialEmail}
             />
           </label>
-          <label>
-            Password
-            <input
-              required
-              name="password"
-              type="password"
-              minLength={registering ? 8 : undefined}
-              autoComplete={registering ? 'new-password' : 'current-password'}
-            />
-          </label>
+          <PasswordField
+            name="password"
+            label="Password"
+            minLength={registering ? 8 : undefined}
+            hint={registering ? 'Use at least eight characters.' : undefined}
+            autoComplete={registering ? 'new-password' : 'current-password'}
+          />
+          {!registering && (
+            <button
+              type="button"
+              className="plain forgot"
+              disabled={busy}
+              onClick={() => onForgot(emailField.current?.value ?? '')}
+            >
+              Forgot password?
+            </button>
+          )}
           {registering && (
             <>
-              <small>Use at least eight characters.</small>
-              <label>
-                Confirm password
-                <input
-                  type="password"
-                  required
-                  name="confirm"
-                  autoComplete="new-password"
-                />
-              </label>
+              <PasswordField
+                name="confirm"
+                label="Confirm password"
+                autoComplete="new-password"
+              />
               {!forHomework && !classroomEnabled && (
                 <label>
                   Class code (optional)
@@ -763,74 +824,50 @@ function AccountForm({
             </>
           )}
           {error && <p role="alert">{error}</p>}
-          <button type="submit" disabled={busy}>
-            {busy
-              ? 'Please wait…'
-              : registering
-                ? 'Create account'
-                : 'Sign in'}
+          <button type="submit" className="primary" disabled={busy}>
+            {busy ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
           </button>
-          {!registering && (
+          {canResend && !registering && (
             <button
               type="button"
-              className="plain"
+              className="quiet"
+              onClick={resend}
               disabled={busy}
-              onClick={() => setForgotting(true)}
             >
-              Forgot password?
-            </button>
-          )}
-          {canResend && !registering && (
-            <button type="button" onClick={resend} disabled={busy}>
               Resend confirmation email
             </button>
           )}
         </form>
       )}
-      <nav>
-        <Link to={registering ? '/login' : '/register'} state={location.state}>
-          {registering ? 'Sign in' : 'Create account'}
-        </Link>
-        <Link to="/guest/dashboard">Continue as guest</Link>
+      <nav aria-label="Other ways in">
+        <p>
+          {registering ? 'Already have an account?' : 'New to ITCraft Lab?'}{' '}
+          <Link
+            to={registering ? '/login' : '/register'}
+            state={location.state}
+          >
+            {registering ? 'Sign in' : 'Create account'}
+          </Link>
+        </p>
         {!registering && (
-          <Link to="/join-class">Join or resume class session</Link>
+          <>
+            <p>
+              Teaching a class?{' '}
+              <Link to="/teacher-sign-in">Teacher sign in</Link>
+            </p>
+            {classroomEnabled && (
+              <p>
+                Have a class code?{' '}
+                <Link to="/join-class">Join or resume class session</Link>
+              </p>
+            )}
+            <Link className="action outline" to="/guest/dashboard">
+              Continue as guest
+            </Link>
+          </>
         )}
-        {!registering && <Link to="/teacher-sign-in">Teacher sign in</Link>}
       </nav>
     </section>
-  );
-}
-
-function Reset({ client }: { client: SupabaseClient }) {
-  const [error, setError] = useState(''),
-    navigate = useNavigate();
-  return (
-    <form
-      className="auth-card"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        if (data.get('pass') !== data.get('repeat'))
-          return setError('Passwords must match.');
-        const { error } = await client.auth.updateUser({
-          password: String(data.get('pass')),
-        });
-        if (error) setError(error.message);
-        else navigate('/dashboard', { replace: true });
-      }}
-    >
-      <h1>Reset password</h1>
-      <label>
-        New password
-        <input name="pass" type="password" required minLength={8} />
-      </label>
-      <label>
-        Confirm password
-        <input type="password" name="repeat" required />
-      </label>
-      <button>Save password</button>
-      {error && <p role="alert">{error}</p>}
-    </form>
   );
 }
 

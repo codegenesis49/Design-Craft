@@ -1,12 +1,17 @@
 // Parts of the teacher's live screen used with slides and without them: the
 // clock, joining, ending, private notes and finishing workbooks.
 import { useState } from 'react';
-import { Copy, Eye, EyeOff, Lock, LockOpen, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { Copy, Eye, EyeOff, Gamepad2, Lock, LockOpen, MoreHorizontal, Pause, Play, RotateCcw, SkipForward, Wrench } from 'lucide-react';
 import { copyText, QrCode } from '../whiteboard/common';
 import type { LiveBlock, LiveState, Revisit, SessionInfo, View } from './api';
 import type { Design } from './canvas/doc';
+import { labs } from '../platform/Catalog';
+import { SetWork } from './SetWork';
+import { Menu } from './studio/bits';
 import { stageTotal, timerNow, totalMinutes, type Notes } from './model';
 import { BlockContent, Clock, Dialog, useNow, useStage } from './ui';
+import './studio/studio.css';
+import './present.css';
 
 const joinUrl = (code: string) => `${window.location.origin}${window.location.pathname}#/lesson?code=${code}`;
 export const spaced = (code: string) => code.slice(0, 3) + ' ' + code.slice(3);
@@ -32,10 +37,14 @@ export const REVISIT: [Revisit, string][] = [['seen', 'The slides as you showed 
 export function EndDialog({ data, act, onClose }: { data: LiveState; act: Act; onClose: () => void }) {
   const { session, blocks } = data;
   const [revisit, setRevisit] = useState<Revisit>(session.revisit ?? 'seen');
+  const [setting, setSetting] = useState(false);
+  const home = blocks.some((b) => b.type === 'homework' && data.items.some((i) => i.block === b.id));
   return (
     <Dialog title={session.kind === 'do_now' ? 'End this Do Now?' : 'End this lesson?'} onClose={onClose}>
       <p>Answers are kept and you can still mark them. {blocks.some((b) => isWork(b) && b.opened_at) && 'Pupils can finish their workbooks for another week.'}</p>
       {blocks.some((b) => b.slide) && <fieldset className="pr-choice"><legend>What can pupils look back at?</legend>{REVISIT.map(([v, name]) => <label key={v} className="ls-tick"><input type="radio" name="revisit" checked={revisit === v} onChange={() => setRevisit(v)} /> {name}</label>)}</fieldset>}
+      {home && session.lesson_id && <p className="hw-notice">This lesson has homework that is not set yet. <button type="button" className="hw-btn" onClick={() => setSetting(true)}>Set the homework</button></p>}
+      {setting && <SetWork lesson={session.lesson_id!} only={(b) => b.type === 'homework'} assess="homework" classId={session.class_id} title={`${session.title}: homework`} onClose={() => setSetting(false)} />}
       <p className="hw-chips"><button type="button" className="action primary" onClick={() => { onClose(); void act('end', 'end', { revisit }, 'Finished. Here are the results.'); }}>End now</button><button type="button" className="hw-btn" onClick={onClose}>Keep going</button></p>
     </Dialog>
   );
@@ -45,13 +54,69 @@ export function Remaining({ data, block, offset }: { data: LiveState; block: Liv
   const now = useNow(offset);
   const left = data.session.minutes - (now - Date.parse(data.session.started_at)) / 60_000;
   const t = timerNow(block.timer, now);
-  const need = (t ? Math.max(0, t.left) / 60 : 0) + totalMinutes(data.blocks.slice(data.blocks.indexOf(block) + 1));
+  const need = (t ? Math.max(0, t.left) / 60 : 0) + totalMinutes(data.blocks.slice(data.blocks.indexOf(block) + 1).filter((b) => !b.settings.skipped));
   const behind = need - left;
   return (
     <span className={'ls-remaining' + (behind > 2 ? ' behind' : '')} title={`${Math.round(need)} min of activities still to do`}>
       <b>{Math.max(0, Math.ceil(left))} min</b> of lesson left{behind > 2 && <small>{Math.round(behind)} min over</small>}
     </span>
   );
+}
+
+/** The next activity in either direction that has not been skipped. */
+export function nextTo(blocks: LiveBlock[], at: number, by: 1 | -1): number {
+  for (let n = at + by; blocks[n]; n += by) if (!blocks[n].settings.skipped) return n;
+  return -1;
+}
+
+/** Skip an activity or move it while the lesson is running. */
+export function StepMenu({ blocks, at, current, act, busy }: { blocks: LiveBlock[]; at: number; current: string | null; act: Act; busy: string }) {
+  const b = blocks[at];
+  const move = (by: number) => {
+    const order = blocks.map((x) => x.id);
+    [order[at], order[at + by]] = [order[at + by], order[at]];
+    void act('reorder', 'reorder', { order });
+  };
+  return (
+    <Menu name={`Change ${b.title}`} className="icon-btn ls-stepmenu" float disabled={!!busy} label={<MoreHorizontal size={16} />}>
+      {(close) => <div className="hw"><div className="pr-list">
+        {b.settings.skipped
+          ? <button type="button" onClick={() => { close(); void act('skip', 'block', { op: 'unskip', block: b.id }); }}><b>Put back in the lesson</b></button>
+          : <button type="button" disabled={b.id === current} onClick={() => { close(); void act('skip', 'block', { op: 'skip', block: b.id }); }}><b>Skip this activity</b><small>{b.id === current ? 'The class is on it now' : 'You can put it back at any time'}</small></button>}
+        <button type="button" disabled={!at} onClick={() => { close(); move(-1); }}><b>Move earlier</b></button>
+        <button type="button" disabled={at === blocks.length - 1} onClick={() => { close(); move(1); }}><b>Move later</b></button>
+      </div></div>}
+    </Menu>
+  );
+}
+
+/** Practical tools and saved games, opened beside the lesson. */
+export function ToolsMenu() {
+  return (
+    <Menu name="Tools" side="left" className="icon-btn" title="Tools and games" label={<Wrench size={18} />}>
+      {(close) => <div className="hw"><div className="pr-list">
+        {Object.entries(labs).filter(([, l]) => l.url).map(([k, l]) => <a key={k} href={l.url!.startsWith('/') ? '#' + l.url : l.url} target="_blank" rel="noopener" onClick={close}><b><l.icon size={15} aria-hidden="true" /> {l.name}</b></a>)}
+        <a href="#/teacher/games" target="_blank" rel="noopener" onClick={close}><b><Gamepad2 size={15} aria-hidden="true" /> Your games</b></a>
+        <small>Each opens in a new tab. The lesson keeps running here.</small>
+      </div></div>}
+    </Menu>
+  );
+}
+
+/** Pausing stops the clock and clears the board, so the class looks up. */
+export function usePause(data: LiveState, block: LiveBlock, act: Act, project: (v: View) => Promise<unknown>) {
+  const { view } = data.session;
+  const blank = !!view.blank;
+  const paused = blank && block.timer.state === 'paused';
+  const hold = async () => {
+    if (block.timer.state === 'running') await act('timer', 'timer', { op: 'pause', block: block.id });
+    await project({ ...view, blank: true });
+  };
+  const carryOn = async () => {
+    await project({ ...view, blank: undefined });
+    if (paused) await act('timer', 'timer', { op: 'resume', block: block.id });
+  };
+  return { blank, paused, hold, carryOn };
 }
 
 export type Act = (name: string, action: string, payload?: object, done?: string) => Promise<any>;

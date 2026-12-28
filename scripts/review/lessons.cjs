@@ -211,8 +211,7 @@ parts.builder = async () => {
   const t = await person('teacher', { width: 1366, height: 768 });
   const d = t.getByRole('dialog');
   await t.goto(BASE + '/teacher/lessons');
-  await button(t, 'Create lesson').click();
-  await d.getByRole('button', { name: /^Upload PowerPoint/ }).click();
+  await button(t, 'PowerPoint or PDF').click();
   await d.locator('input[type=file]').setInputFiles(FIX + '/deck.pptx');
   await d.getByText('4 of 4 chosen').waitFor();
   assert.match(await d.locator('.st-stats').innerText(), /4 slides/);
@@ -277,8 +276,9 @@ parts.builder = async () => {
     await button(t, 'Add activity').click();
     await d.getByRole('button', { name: new RegExp('^' + name) }).click();
     // An activity can reuse the slide you are on, or start a new one.
-    const fresh = d.getByRole('button', { name: /^Add a new slide after it/ });
-    await fresh.or(button(d, 'Write one here')).first().waitFor();
+    const fresh = d.getByRole('button', { name: /^Add a new slide after it/ }), choose = d.getByRole('button', { name: /^Choose or write questions/ });
+    await fresh.or(button(d, 'Write one here')).or(choose).first().waitFor();
+    if (await choose.count()) await choose.click();
     if (await fresh.count()) await fresh.click();
     await button(d, 'Write one here').click();
     const q = t.getByRole('dialog').last();
@@ -291,12 +291,13 @@ parts.builder = async () => {
   await own('Poll', 'How sure are you about RAM?', ['Very sure', 'Quite sure', 'Not sure']);
   await button(t, 'Add activity').click();
   await d.getByRole('button', { name: /^Flashcards/ }).click();
+  await button(d, 'Write new cards').click();
   for (const [i, [f, b]] of [['RAM', 'Fast memory that is lost when the power goes'], ['ROM', 'Holds the start-up instructions']].entries()) {
     if (!(await t.getByLabel(`Front of card ${i + 1}`).count())) await button(t, 'Card', true).click();
     await t.getByLabel(`Front of card ${i + 1}`).fill(f);
     await t.getByLabel(`Back of card ${i + 1}`).fill(b);
   }
-  await own('Exit ticket', 'Where does virtual memory live?', ['Secondary storage', 'The CPU', 'ROM']);
+  await own('Plenary', 'Where does virtual memory live?', ['Secondary storage', 'The CPU', 'ROM']);
   assert.equal(await t.locator('.st-thumb').count(), 7);
   await t.waitForTimeout(1500); await saved();
   await shot(t, '25-builder');
@@ -322,10 +323,9 @@ parts.builder = async () => {
   await tab.close();
 
   // The exact look, and a PDF.
-  for (const [start, file, n] of [['Upload PowerPoint', 'deck.pptx', 4], ['Import PDF', 'deck.pdf', 4]]) {
+  for (const [file, n] of [['deck.pptx', 4], ['deck.pdf', 4]]) {
     await t.goto(BASE + '/teacher/lessons');
-    await button(t, 'Create lesson').click();
-    await d.getByRole('button', { name: new RegExp('^' + start) }).click();
+    await button(t, 'PowerPoint or PDF').click();
     await d.locator('input[type=file]').setInputFiles(`${FIX}/${file}`);
     await d.getByText(`${n} of ${n} chosen`).waitFor();
     if (file.endsWith('pptx')) await d.getByRole('radio', { name: /Keep the exact look/ }).check({ force: true });
@@ -480,7 +480,7 @@ parts.slides = async () => {
   ok('each click shows the next part everywhere, and nothing arrives early');
 
   await button(t, 'Freeze screens').click();
-  await t.locator('.pr-strip button').nth(3).click();
+  await t.locator('.pr-strip button:not(.ls-stepmenu)').nth(3).click();
   await t.waitForTimeout(4500);
   await board.getByText('What is a primary key?').first().waitFor();
   await a.getByText('What is a primary key?').first().waitFor();
@@ -493,7 +493,7 @@ parts.slides = async () => {
   await button(t, 'Back to the slide').first().click();
   ok('freeze holds the class while the teacher looks ahead; a whiteboard question needs no code');
 
-  await t.locator('.pr-strip button').nth(1).click();
+  await t.locator('.pr-strip button:not(.ls-stepmenu)').nth(1).click();
   for (const [i, p] of [a, b].entries()) { await p.getByRole('radio').nth(i).check({ force: true, timeout: 15000 }); await button(p, /^Send/).click(); }
   await t.locator('.ls-choices').getByText('Quite').waitFor();
   await button(t, 'Show on the board').click();
@@ -502,10 +502,10 @@ parts.slides = async () => {
   await t.waitForTimeout(4500);
   await shot(t, '82-poll'); await shot(board, '82-poll-board'); await shot(a, '82-poll-pupil');
   assert.ok(!/correct|incorrect|not quite/i.test(await a.locator('main').innerText()), 'a poll was marked');
-  await t.locator('.pr-strip button').nth(2).click();
+  await t.locator('.pr-strip button:not(.ls-stepmenu)').nth(2).click();
   await a.getByText('RAM').first().waitFor({ timeout: 15000 });
   await shot(a, '83-cards'); await shot(board, '83-cards-board');
-  await t.locator('.pr-strip button').nth(3).click();
+  await t.locator('.pr-strip button:not(.ls-stepmenu)').nth(3).click();
   await t.waitForTimeout(4500);
   await none('Which is a key?', a, b);
   await shot(a, '84-held');
@@ -526,9 +526,9 @@ parts.slides = async () => {
   await t.goto(BASE + '/teacher/lessons');
   const card = t.locator('.ml-card', { hasText: 'Keys lesson' });
   await card.getByRole('button', { name: /^More for/ }).click();
-  await t.locator('.st-pop').getByRole('button', { name: 'Assign to a class' }).click();
+  await t.locator('.st-pop').getByRole('button', { name: 'Set to do alone, with a date' }).click();
   const d = t.getByRole('dialog');
-  await d.getByRole('combobox').selectOption({ label: '9B Computing' });
+  await d.getByRole('checkbox', { name: '9B Computing' }).check();
   await shot(t, '86-assign');
   await button(d, 'Assign', true).click();
   await d.getByRole('link', { name: 'See their work' }).waitFor();
@@ -590,7 +590,7 @@ parts.live = async () => {
   await t.waitForTimeout(400);
   const times = await Promise.all([t, board, a, b].map(clock));
   assert.ok(Math.max(...times) - Math.min(...times) <= 1, 'clocks differ: ' + times);
-  await button(t, 'Pause').click();
+  await t.getByLabel('Timer controls').getByRole('button', { name: 'Pause' }).click();
   await t.waitForTimeout(1200);
   await a.waitForTimeout(4500); // the next check, when there is no realtime message
   const held = await clock(a);
@@ -816,11 +816,11 @@ parts.planner = async () => {
   const start = new Date(today); start.setDate(start.getDate() - day + 1);
   await rpc('teacher', 'lessons', 'save_plan', { id: plans[0].id, title: 'Spring 1', start_date: start.toISOString().slice(0, 10), weeks: 6, days: [day], items: [{ id: crypto.randomUUID(), week: 1, kind: 'lesson', lesson_id: l.id, title: 'Introduction to SQL', unit: 'ks3-computing', specs: ['KS3.5'] }] });
   await t.goto(BASE + '/teacher/dashboard');
-  await t.getByRole('heading', { name: 'Today’s lessons' }).waitFor();
+  await t.getByRole('heading', { name: 'Today’s teaching' }).waitFor();
   await t.waitForTimeout(800);
   await shot(t, '64-teacher-dashboard');
-  await t.locator('section[aria-label=Today]').getByRole('button', { name: 'Start lesson' }).click();
-  await t.waitForURL(/lessons\/live\//);
+  await button(t, 'Start lesson').click();
+  await t.waitForURL(/lessons\/(live|present)\//);
   const live = t.url().split('/').pop();
   const p = await person('p2');
   await p.goto(BASE + '/dashboard');

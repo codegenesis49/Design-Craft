@@ -1,12 +1,45 @@
 // Finding questions, building a set automatically and reading an uploaded
 // list. Pure rules: nothing here talks to a server or to an AI.
-import type { Brief } from './api';
+import type { Bank, Brief } from './api';
 import { draftProblem, draftToQuestion, emptyDraft, type Draft, type OwnQuestion, type OwnType } from './model';
 
+/** Where a question sits: `u|unit`, `t|topic`, `s|unit|code` or `b|subtopic`. */
 export type Filters = {
-  unit: string; topics: string[]; subtopic: string; specs: string[]; kinds: string[]; difficulty: string[]; command: string; marks: string; minutes: string; objective: string; find: string;
+  places: string[]; kinds: string[]; difficulty: string[]; command: string; marks: string; minutes: string; objective: string; find: string;
 };
-export const NO_FILTERS: Filters = { unit: '', topics: [], subtopic: '', specs: [], kinds: [], difficulty: [], command: '', marks: '', minutes: '', objective: '', find: '' };
+export const NO_FILTERS: Filters = { places: [], kinds: [], difficulty: [], command: '', marks: '', minutes: '', objective: '', find: '' };
+export const placeKey = { unit: (id: string) => 'u|' + id, topic: (id: string) => 't|' + id, spec: (unit: string, code: string) => `s|${unit}|${code}`, subtopic: (id: string) => 'b|' + id };
+export type Where = { unit?: string | null; topics?: string[]; specs?: string[]; subtopics?: string[] };
+/** The narrowest places that were asked for. With the bank to hand, points
+ *  chosen beside a subtopic of another point are kept as well. */
+export const placesFrom = (w: Where, bank?: Bank): string[] => {
+  if (!w.subtopics?.length || !bank || !w.unit) return narrowest(w);
+  const subs = w.subtopics.map(placeKey.subtopic), inside = aboutPlaces(subs, bank).specs;
+  return [...subs, ...(w.specs ?? []).filter((c) => !inside.includes(c)).map((c) => placeKey.spec(w.unit!, c))];
+};
+const narrowest = (w: Where): string[] => w.subtopics?.length ? w.subtopics.map(placeKey.subtopic) : w.specs?.length && w.unit ? w.specs.map((c) => placeKey.spec(w.unit!, c)) : w.topics?.length ? w.topics.map(placeKey.topic) : w.unit ? [placeKey.unit(w.unit)] : [];
+export function isIn(q: Pick<Brief, 'unit' | 'topic' | 'spec' | 'subtopic'>, place: string): boolean {
+  const [k, a, code] = place.split('|');
+  return k === 'u' ? q.unit === a : k === 't' ? q.topic === a : k === 's' ? q.unit === a && q.spec === code : q.subtopic === a;
+}
+/** The unit the chosen places share, or the first one's. */
+export function unitOf(places: string[], bank?: Bank): string {
+  const [k, a] = (places[0] ?? '').split('|');
+  const topic = k === 't' ? a : k === 'b' ? bank?.subtopics.find((x) => x.id === a)?.topic : undefined;
+  return k === 'u' || k === 's' ? a : bank?.topics.find((t) => t.id === topic)?.unit ?? '';
+}
+export const placeName = (place: string, bank: Bank): string => {
+  const [k, a, code] = place.split('|');
+  if (k === 'u') { const u = bank.units.find((x) => x.id === a); return u ? `${u.code} ${u.title}` : ''; }
+  if (k === 't') return bank.topics.find((x) => x.id === a)?.title ?? '';
+  if (k === 's') return `${code} ${bank.specs.find((x) => x.unit === a && x.code === code)?.title ?? ''}`.trim();
+  return bank.subtopics.find((x) => x.id === a)?.title ?? '';
+};
+/** What a set of questions covers, in the form a lesson or assessment keeps. */
+export function covers(list: Pick<Brief, 'unit' | 'topic' | 'spec' | 'subtopic'>[]) {
+  const unit = list.find((q) => q.unit)?.unit, uniq = (l: string[]) => [...new Set(l.filter(Boolean))].slice(0, 20);
+  return { unit, specs: uniq(list.filter((q) => q.unit === unit).map((q) => q.spec)), topics: uniq(list.map((q) => q.topic)), subtopics: uniq(list.map((q) => q.subtopic)) };
+}
 export const LEVELS = ['Foundation', 'Standard', 'Challenge'];
 
 /** About how long a question takes. Exam papers allow a little over a minute a
@@ -20,9 +53,7 @@ export const minutesOf = (list: Parameters<typeof minutesFor>[0][]) => Math.roun
 export function matches(q: Brief, f: Filters): boolean {
   const words = f.find.trim().toLowerCase();
   const m = minutesFor(q);
-  return (!!words && !f.unit ? true : !f.unit || q.unit === f.unit)
-    && (!f.topics.length || f.topics.includes(q.topic)) && (!f.subtopic || q.subtopic === f.subtopic)
-    && (!f.specs.length || f.specs.includes(q.spec)) && (!f.kinds.length || f.kinds.includes(q.kind))
+  return (!f.places.length || f.places.some((p) => isIn(q, p))) && (!f.kinds.length || f.kinds.includes(q.kind))
     && (!f.difficulty.length || f.difficulty.includes(String(q.difficulty))) && (!f.command || q.command === f.command)
     && (!f.marks || (f.marks === '6' ? q.marks >= 6 : f.marks === '3' ? q.marks >= 3 && q.marks <= 5 : q.marks === Number(f.marks)))
     && (!f.minutes || (f.minutes === '1' ? m <= 1 : f.minutes === '3' ? m > 1 && m <= 3 : m > 3))
@@ -115,4 +146,33 @@ export function readQuestions(text: string, at: { course?: string; unit?: string
     const problem = draftProblem(d);
     return problem ? { row, prompt, problem } : { row, prompt, q: draftToQuestion(d, at) };
   });
+}
+
+// ------------------------------------------------- what a lesson is about
+export type AboutPlaces = { unit: string | null; course: string | null; specs: string[]; topics: string[]; subtopics: string[] };
+/** The unit, specification points, topics and subtopics behind some chosen places. */
+export function aboutPlaces(places: string[], bank: Bank): AboutPlaces {
+  const unit = unitOf(places, bank) || null, specs: string[] = [], topics: string[] = [], subtopics: string[] = [];
+  for (const p of places) {
+    const [k, a, code] = p.split('|');
+    if (k === 's') { specs.push(code); topics.push(bank.specs.find((s) => s.unit === a && s.code === code)?.topic ?? ''); }
+    if (k === 't') { topics.push(a); specs.push(...bank.specs.filter((s) => s.topic === a).map((s) => s.code)); }
+    if (k === 'b') {
+      const sub = bank.subtopics.find((s) => s.id === a);
+      if (!sub) continue;
+      subtopics.push(a);
+      topics.push(sub.topic);
+      // Its specification point: the one its questions carry, or the topic's only one.
+      const inTopic = bank.specs.filter((s) => s.topic === sub.topic), used = bank.questions.filter((q) => q.subtopic === a && q.spec).map((q) => q.spec);
+      specs.push(...(used.length ? used : inTopic.length === 1 ? [inTopic[0].code] : inTopic.filter((s) => s.code === sub.code || s.code.startsWith(sub.code + '.')).map((s) => s.code)));
+    }
+  }
+  const uniq = (l: string[]) => [...new Set(l.filter(Boolean))].slice(0, 40);
+  return { unit, course: bank.units.find((u) => u.id === unit)?.course ?? null, specs: uniq(specs), topics: uniq(topics), subtopics: uniq(subtopics) };
+}
+/** Learning objectives already written for the questions in those places. */
+export function objectivesIn(places: string[], bank: Bank): string[] {
+  if (!places.length) return [];
+  const families = new Set(bank.questions.filter((q) => q.family && places.some((p) => isIn(q, p))).map((q) => q.family));
+  return [...new Set(bank.families.filter((f) => families.has(f.id) && f.objective).map((f) => f.objective))];
 }

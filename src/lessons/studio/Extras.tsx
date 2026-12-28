@@ -4,29 +4,20 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLearning } from '../../learning/session';
 import { lessonLive, lessons, useLessons, type LessonRow } from '../api';
-import { LENGTHS, mins } from '../model';
+import { LessonFields } from '../LessonFields';
+import { mins } from '../model';
 import { useClasses } from '../start';
-import { unitName, useBank } from '../Tasks';
 import { Dialog, Note, useAction } from '../ui';
 
-export type Meta = Pick<LessonRow, 'title' | 'summary' | 'year_group' | 'course' | 'unit' | 'specs' | 'minutes' | 'kind' | 'folder'>;
-const YEARS = ['Year 7', 'Year 8', 'Year 9', 'Year 10', 'Year 11', 'Year 12', 'Year 13'];
+export type Meta = Pick<LessonRow, 'title' | 'summary' | 'year_group' | 'course' | 'unit' | 'specs' | 'minutes' | 'kind' | 'folder' | 'details'>;
 
 export function Details({ meta, total, onChange, onClose }: { meta: Meta; total: number; onChange: (p: Partial<Meta>) => void; onClose: () => void }) {
-  const { bank } = useBank();
-  const [custom, setCustom] = useState(!LENGTHS.includes(meta.minutes));
   return (
-    <Dialog title="Lesson details" onClose={onClose}>
-      <label>Title<input value={meta.title} maxLength={120} onChange={(e) => onChange({ title: e.target.value })} /></label>
-      <div className="hw-row"><label>Lesson length<select value={custom ? 'custom' : meta.minutes} onChange={(e) => { setCustom(e.target.value === 'custom'); if (e.target.value !== 'custom') onChange({ minutes: Number(e.target.value) }); }}>{LENGTHS.map((m) => <option key={m} value={m}>{m} minutes</option>)}<option value="custom">Other</option></select></label>
-        {custom && <label>Minutes<input type="number" min={1} max={300} value={meta.minutes} onChange={(e) => onChange({ minutes: Math.max(1, Math.min(300, Math.round(Number(e.target.value)) || 1)) })} /></label>}
-        <label>Year group<select value={meta.year_group} onChange={(e) => onChange({ year_group: e.target.value })}><option value="">Any</option>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></label></div>
-      <p className="ls-soft">{mins(total)} planned so far.</p>
-      <label>Short description<input value={meta.summary} maxLength={600} onChange={(e) => onChange({ summary: e.target.value })} /></label>
-      <label>Folder<input value={meta.folder} maxLength={60} placeholder="Such as Year 8 Databases" onChange={(e) => onChange({ folder: e.target.value })} /></label>
-      <label>Unit<select value={meta.unit ?? ''} onChange={(e) => onChange({ unit: e.target.value || null, course: bank?.units.find((u) => u.id === e.target.value)?.course ?? null, specs: [] })}><option value="">Not set</option>{bank?.units.map((u) => <option key={u.id} value={u.id}>{unitName(bank, u.id)}</option>)}</select></label>
-      {meta.unit && bank && <fieldset className="hw-pick"><legend>Specification points covered</legend>{bank.specs.filter((s) => s.unit === meta.unit).map((s) => <label key={s.code}><input type="checkbox" checked={meta.specs.includes(s.code)} onChange={() => onChange({ specs: meta.specs.includes(s.code) ? meta.specs.filter((x) => x !== s.code) : [...meta.specs, s.code] })} /><span>{s.code} {s.title}</span></label>)}</fieldset>}
-      <p><button type="button" className="action primary" onClick={onClose}>Done</button></p>
+    <Dialog title="Lesson details" onClose={onClose} wide>
+      <LessonFields value={meta} onChange={onChange} />
+      <div className="hw-row"><label className="grow">Short description<input value={meta.summary} maxLength={600} onChange={(e) => onChange({ summary: e.target.value })} /></label>
+        <label>Folder<input value={meta.folder} maxLength={60} placeholder="Such as Year 8 Databases" onChange={(e) => onChange({ folder: e.target.value })} /></label></div>
+      <p className="ls-row"><span className="ls-soft">{mins(total)} planned so far.</span><button type="button" className="action primary" onClick={onClose}>Done</button></p>
     </Dialog>
   );
 }
@@ -67,17 +58,17 @@ export function Assign({ id, title, before, onClose }: { id: string; title: stri
   const { client } = useLearning();
   const { data: classes, error } = useClasses();
   const { busy, note, run } = useAction();
-  const [cls, setCls] = useState('');
+  const [cls, setCls] = useState<string[]>();
   const [due, setDue] = useState(inAWeek);
-  const [done, setDone] = useState<string>();
-  const pick = cls || classes?.[0]?.id || '';
+  const [done, setDone] = useState<string[]>();
+  const pick = cls ?? (classes?.length === 1 ? [classes[0].id] : []);
   return (
     <Dialog title={`Assign “${title}”`} onClose={onClose}>
       <Note note={note ?? (error ? { text: error, bad: true } : undefined)} />
-      {done ? <><p className="hw-notice" role="status">Set. Pupils find it under My lessons on their dashboard.</p><p className="hw-chips"><Link className="action primary" to={'/teacher/lessons/live/' + done}>See their work</Link><button type="button" className="hw-btn" onClick={onClose}>Done</button></p></>
+      {done ? <><p className="hw-notice" role="status">Set. Pupils find it under My lessons on their dashboard.</p><p className="hw-chips"><Link className="action primary" to={done.length === 1 ? '/teacher/lessons/live/' + done[0] : '/teacher/assessments'}>See their work</Link><button type="button" className="hw-btn" onClick={onClose}>Done</button></p></>
         : <><p>Pupils work through the slides and tasks on their own, at their own pace. Answers you reveal on a click stay hidden.</p>
-          {classes && !classes.length ? <p>You have no classes yet. <Link to="/teacher/classes">Make a class</Link> first.</p> : <div className="hw-row"><label className="grow">Class<select value={pick} onChange={(e) => setCls(e.target.value)}>{classes?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>To finish by<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label></div>}
-          <p className="hw-chips"><button type="button" className="action primary" disabled={!!busy || !pick || !due} onClick={async () => { if (before && !(await before())) return; const r = await run('assign', () => lessonLive<{ id: string }>(client, 'assign', { lesson: id, class_id: pick, due: new Date(due + 'T23:59:00').toISOString() })); if (r) setDone(r.id); }}>Assign</button><button type="button" className="hw-btn" onClick={onClose}>Cancel</button></p></>}
+          {classes && !classes.length ? <p>You have no classes yet. <Link to="/teacher/classes">Make a class</Link> first.</p> : <div className="hw-row"><fieldset className="hw-pick grow"><legend>Classes</legend>{classes?.map((c) => <label key={c.id}><input type="checkbox" checked={pick.includes(c.id)} onChange={() => setCls(pick.includes(c.id) ? pick.filter((x) => x !== c.id) : [...pick, c.id])} /><span>{c.name}</span></label>)}</fieldset><label>To finish by<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label></div>}
+          <p className="hw-chips"><button type="button" className="action primary" disabled={!!busy || !pick.length || !due} onClick={async () => { if (before && !(await before())) return; const r = await run('assign', () => lessonLive<{ ids: string[] }>(client, 'assign', { lesson: id, classes: pick.map((class_id) => ({ class_id, due: new Date(due + 'T23:59:00').toISOString() })) })); if (r) setDone(r.ids); }}>Assign</button><button type="button" className="hw-btn" onClick={onClose}>Cancel</button></p></>}
     </Dialog>
   );
 }

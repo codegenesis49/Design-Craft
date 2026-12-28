@@ -52,6 +52,12 @@ export function displayName(user: User) {
     ?.trim();
 }
 
+/** What to call someone in a greeting. */
+export function firstName(user: User) {
+  const first: unknown = user.user_metadata?.first_name;
+  return typeof first === 'string' && first ? first : displayName(user);
+}
+
 function useSavedProjects() {
   const { projects } = useWorkspace();
   try {
@@ -138,8 +144,7 @@ function SavedProjects({ items }: { items: Project[] | null }) {
 function Overview({ user }: { user: User }) {
   const saved = useSavedProjects();
   const { count, total } = useProgress();
-  const first: unknown = user.user_metadata?.first_name;
-  const name = typeof first === 'string' && first ? first : displayName(user);
+  const name = firstName(user);
   return (
     <div className="overview">
       <StudentOverview name={name} results={(course) => <Load><MyExamPrep course={course} /></Load>}>

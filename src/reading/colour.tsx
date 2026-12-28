@@ -33,9 +33,10 @@ function stored(): Tint | null {
 }
 
 let chosen = stored();
+let usual: Tint = 'cream';
 function apply() {
   if (typeof document === 'undefined') return; // imported by a non-browser test
-  document.documentElement.dataset.tint = chosen ?? 'cream';
+  document.documentElement.dataset.tint = chosen ?? usual;
   listeners.forEach((l) => l());
 }
 apply();
@@ -46,6 +47,21 @@ if (typeof window !== 'undefined')
     chosen = stored();
     apply();
   });
+
+/** The colour of pages nobody has chosen a colour for. */
+function setUsualTint(tint: Tint) {
+  usual = tint;
+  apply();
+}
+
+/** Pages for teachers are white unless this person has chosen a colour. */
+export function useWhitePages(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    setUsualTint('white');
+    return () => setUsualTint('cream');
+  }, [on]);
+}
 
 export function setTint(tint: Tint) {
   chosen = tint;
@@ -68,7 +84,7 @@ export const useTint = () =>
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    () => chosen ?? 'cream',
+    () => chosen ?? usual,
   );
 
 /** The current light card or page colour, for places that cannot use CSS variables. */

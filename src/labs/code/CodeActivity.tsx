@@ -5,7 +5,7 @@ import { usePrefs } from '../shell';
 import { CodeEditor } from './CodeEditor';
 import { Results, TaskBar } from './TaskBar';
 import { Junction } from './Junction';
-import { friendlyError } from './PythonIDE';
+import { friendlyError } from './errors';
 import { preload, runPython, type PyResult } from './runtime';
 import { stateOf, type CodeArtefact, type CodeTest, type State } from './traffic';
 
@@ -258,7 +258,7 @@ export function CodeActivity({
                 {result.error.type}
                 {result.error.line ? ` on line ${result.error.line}` : ''}
               </strong>
-              <p>{friendlyError(result.error)}</p>
+              <p>{friendlyError(result.error, artefact.code)}</p>
             </div>
           )}
           {finished && result?.stopped && <p className="lx-note" role="status">{result.stopped}</p>}

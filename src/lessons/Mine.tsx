@@ -43,8 +43,15 @@ function LiveNow({ live }: { live: MineRow['live'] }) {
 }
 
 const SetWork = ({ list }: { list?: MineRow['set'] }) => <>{list?.map((s) => (
-  <li key={s.id}><Link className="hw-line" to={'/lesson/' + s.id}><BookOpen size={18} aria-hidden="true" /><div><b>{s.title}</b><small>{[s.class, `Finish by ${day(s.due)}`, s.tasks > 0 && `${s.done} of ${s.tasks} done`].filter(Boolean).join(' · ')}</small></div>{s.tasks > 0 && s.done >= s.tasks && <span className="hw-tag on">Done</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
+  <li key={s.id}><Link className="hw-line" to={'/lesson/' + s.id}><BookOpen size={18} aria-hidden="true" /><div><b>{s.title}</b><small>{[s.class, !s.open && s.opens ? `Opens ${day(s.opens)}` : Date.parse(s.due) < Date.now() ? `Late: was due ${day(s.due)}` : `Finish by ${day(s.due)}`, s.limit && `${s.limit} minutes`, s.of !== 1 && s.n > 1 && `Attempt ${s.n}`, s.tasks > 0 && `${s.done} of ${s.tasks} done`].filter(Boolean).join(' · ')}</small></div>{s.tasks > 0 && s.done >= s.tasks && <span className="hw-tag on">Done</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
 ))}</>;
+
+/** Homework and assessments set by the teacher, for the homework page. */
+export function SetForMe({ none }: { /** What to say when nothing is set. */ none?: string }) {
+  const { data, error } = useMine();
+  if (!data && !error) return null;
+  return data?.set?.length ? <ul className="hw-list"><SetWork list={data.set} /></ul> : none ? <p>{none}</p> : null;
+}
 
 /** For the dashboard. Silent until lessons are set up on the server. */
 export function ClassroomNow() {
@@ -63,10 +70,9 @@ export function ClassroomNow() {
           {!later.length && !past.length && <p>Your lessons appear here after your teacher starts one.</p>}
           <p><Link to="/dashboard/lessons">See all lessons</Link> · <Link to="/lesson">Join with a code</Link></p></section>
         <section className="panel"><h2>Workbooks and feedback</h2>
-          {!!data.set?.length && <ul className="hw-list"><SetWork list={data.set} /></ul>}
           {books.length > 0 && <ul className="hw-list">{books.slice(0, 4).map((s) => <Work key={s.id} s={s} />)}</ul>}
           {data.feedback.slice(0, 3).map((f, i) => <Feedback key={i} f={f} />)}
-          {!books.length && !data.set?.length && !data.feedback.length && <p>Nothing to finish. Feedback from your teacher appears here.</p>}</section>
+          {!books.length && !data.feedback.length && <p>No workbooks to finish. Feedback from your teacher appears here.</p>}</section>
       </div>
     </div>
   );

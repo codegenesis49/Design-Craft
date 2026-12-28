@@ -43,10 +43,10 @@ const PASSWORD = 'a-test-password';
 
   // ---- teacher: a class and a homework link
   const t = await person('teacher');
-  await t.goto(BASE + '/teacher/classes');
+  await t.goto(BASE + '/teacher/classes?new');
   await t.getByLabel('Class name').fill('11B Computing');
   await button(t, 'Create class').click();
-  await t.getByText('Class created').waitFor();
+  await t.locator('.hw-share code').waitFor();
   const classCode = await t.locator('.hw-share code').innerText();
   const [cls] = await sql(`select id from labs.classes where name = '11B Computing'`);
   await t.goto(BASE + '/teacher/assignments/new?class=' + cls.id);
@@ -226,15 +226,14 @@ const PASSWORD = 'a-test-password';
     await fits(t, path);
   }
   await t.setViewportSize({ width: 1360, height: 900 });
-  await t.goto(BASE + '/teacher/classes');
-  await t.getByText('Ben Eze').waitFor();
+  await t.goto(BASE + '/teacher/classes/' + cls.id + '/students');
+  await t.getByText('Ben Eze').first().waitFor();
   await shot(t, '01-classes');
   await t.goto(BASE + '/teacher/assignments');
   await t.getByText('Week 3: data and testing').waitFor();
   await shot(t, '16-homework-list');
   await t.goto(BASE + '/teacher/dashboard');
-  await t.getByRole('heading', { name: 'Active assignments' }).waitFor();
-  await t.getByText('Week 3: data and testing').first().waitFor();
+  await t.getByRole('heading', { name: 'Requires attention' }).waitFor();
   await shot(t, '17-teacher-dashboard');
   await p.goto(BASE + '/dashboard');
   await p.getByText('Networks starter').waitFor();

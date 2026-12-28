@@ -1,8 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { GraduationCap } from 'lucide-react';
-import { ForgotPassword } from './ForgotPassword';
+import { PasswordField } from './AuthShell';
 import { emailProblem, ResendEmail } from './ResendEmail';
 
 export const TEACHER_NOTICE = 'itcraft.teacherSignIn';
@@ -17,11 +16,15 @@ const verificationUrl = () => window.location.origin + window.location.pathname;
 export function TeacherAuth({
   client,
   initialMode = 'register',
+  initialEmail = '',
+  onForgot,
   onSession,
   onBack,
 }: {
   client: SupabaseClient | null;
   initialMode?: 'register' | 'signin';
+  initialEmail?: string;
+  onForgot: (email: string) => void;
   onSession: (session: Session) => void;
   onBack?: () => void;
 }) {
@@ -30,14 +33,12 @@ export function TeacherAuth({
   const [error, setError] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [unconfirmed, setUnconfirmed] = useState(false);
-  const [forgotting, setForgotting] = useState(false);
   const email = useRef<HTMLInputElement>(null);
 
   function switchMode(next: 'register' | 'signin') {
     setMode(next);
     setError('');
     setUnconfirmed(false);
-    setForgotting(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -69,8 +70,7 @@ export function TeacherAuth({
             },
           },
         });
-        if (failure)
-          setError(emailProblem(failure) ?? failure.message);
+        if (failure) setError(emailProblem(failure) ?? failure.message);
         // Supabase answers a repeated sign-up for a confirmed address with a
         // placeholder user that has no identities, and sends no email.
         else if (created.user && created.user.identities?.length === 0)
@@ -140,9 +140,6 @@ export function TeacherAuth({
   return (
     <section className="auth-card teacher-auth" aria-labelledby="teacher-auth">
       <header>
-        <span className="teacher-mark" aria-hidden="true">
-          <GraduationCap size={24} />
-        </span>
         <h1 id="teacher-auth">
           {sentTo ? 'Check your inbox' : 'Teacher workspace'}
         </h1>
@@ -159,7 +156,8 @@ export function TeacherAuth({
                 Open the email from ITCraft Lab. Check spam if it is missing.
               </li>
               <li>
-                Select the link in this same browser to verify your email address.
+                Select the link in this same browser to verify your email
+                address.
               </li>
               <li>You will be taken straight to your teacher dashboard.</li>
             </ol>
@@ -200,12 +198,6 @@ export function TeacherAuth({
             <p role="alert">
               Account access is unavailable on this deployment.
             </p>
-          ) : forgotting ? (
-            <ForgotPassword
-              client={client}
-              initialEmail={email.current?.value ?? ''}
-              onBack={() => switchMode('signin')}
-            />
           ) : (
             <form onSubmit={submit} key={mode} noValidate={false}>
               {mode === 'register' && (
@@ -227,30 +219,37 @@ export function TeacherAuth({
                   name="email"
                   type="email"
                   autoComplete="username"
+                  defaultValue={initialEmail}
                 />
               </label>
-              <label>
-                Password
-                <input
-                  required
-                  name="password"
-                  type="password"
-                  minLength={mode === 'register' ? 8 : undefined}
-                  autoComplete={
-                    mode === 'register' ? 'new-password' : 'current-password'
-                  }
-                />
-              </label>
+              <PasswordField
+                name="password"
+                label="Password"
+                minLength={mode === 'register' ? 8 : undefined}
+                hint={
+                  mode === 'register'
+                    ? 'Use at least eight characters.'
+                    : undefined
+                }
+                autoComplete={
+                  mode === 'register' ? 'new-password' : 'current-password'
+                }
+              />
+              {mode === 'signin' && (
+                <button
+                  type="button"
+                  className="plain forgot"
+                  onClick={() => onForgot(email.current?.value ?? '')}
+                >
+                  Forgot password?
+                </button>
+              )}
               {mode === 'register' && (
-                <label>
-                  Confirm password
-                  <input
-                    required
-                    name="confirm"
-                    type="password"
-                    autoComplete="new-password"
-                  />
-                </label>
+                <PasswordField
+                  name="confirm"
+                  label="Confirm password"
+                  autoComplete="new-password"
+                />
               )}
               {error && <p role="alert">{error}</p>}
               <button type="submit" className="primary" disabled={busy}>
@@ -260,17 +259,13 @@ export function TeacherAuth({
                     ? 'Create teacher account'
                     : 'Sign in'}
               </button>
-              {mode === 'signin' && (
+              {unconfirmed && (
                 <button
                   type="button"
-                  className="plain"
-                  onClick={() => setForgotting(true)}
+                  className="quiet"
+                  disabled={busy}
+                  onClick={resend}
                 >
-                  Forgot password?
-                </button>
-              )}
-              {unconfirmed && (
-                <button type="button" className="plain" onClick={resend}>
                   Resend confirmation email
                 </button>
               )}
@@ -278,13 +273,20 @@ export function TeacherAuth({
           )}
         </>
       )}
-      <nav>
+      <nav aria-label="Other ways in">
         {onBack ? (
           <button type="button" className="plain" onClick={onBack}>
             Not a teacher? Choose another account type
           </button>
         ) : (
-          <Link to="/register">Not a teacher? Create a learner account</Link>
+          <>
+            <p>
+              Not a teacher? <Link to="/login">Pupil sign in</Link>
+            </p>
+            <p>
+              New here? <Link to="/register">Create a learner account</Link>
+            </p>
+          </>
         )}
       </nav>
     </section>

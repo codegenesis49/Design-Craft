@@ -101,7 +101,7 @@ it('routes an approved teacher (protected app role) to the teacher dashboard', a
       <AuthGate authClient={client(null, approved)}><Where /></AuthGate>
     </MemoryRouter>,
   );
-  expect(await screen.findByRole('heading', { name: /Teacher dashboard|ITCraft Live/ })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening)|ITCraft Live/ })).toBeTruthy();
 });
 
 it('does not grant teacher tools from a self-chosen teacher profile', async () => {

@@ -5,14 +5,16 @@ import { useClasses, useStart } from './start';
 import { Dialog, Note } from './ui';
 
 const LAST = 'itcraft.donow.class';
-export function StartButton({ lesson, before, classId, planItem, label = 'Start lesson', primary = false }: {
-  lesson: string; before?: () => Promise<boolean>; classId?: string; planItem?: string; label?: string; primary?: boolean;
+export function StartButton({ lesson, before, make, classId, planItem, slot, label = 'Start lesson', primary = false }: {
+  lesson: string; before?: () => Promise<boolean>; /** Saves it first and gives its ID. */ make?: () => Promise<string | undefined>;
+  classId?: string; planItem?: string; /** Its place in the timetable. */ slot?: string; label?: string; primary?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
   const { start, busy, error } = useStart();
   const go = async (id?: string) => {
     if (before && !(await before())) return;
-    await start(lesson, id, planItem);
+    const made = make ? await make() : lesson;
+    if (made) await start(made, id, planItem, slot);
   };
   return (
     <>

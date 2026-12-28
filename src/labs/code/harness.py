@@ -218,7 +218,7 @@ def _run(code, cfg_json):
         result['features'] = _features(tree)
         compiled = compile(tree, '<pupil>', 'exec')
     except SyntaxError as e:
-        result['error'] = {'type': 'SyntaxError', 'message': e.msg, 'line': e.lineno}
+        result['error'] = {'type': type(e).__name__, 'message': e.msg, 'line': e.lineno}
         return json.dumps(result)
     safe = dict(builtins.__dict__)
     safe.update(print=_print, input=_input, __import__=_import)

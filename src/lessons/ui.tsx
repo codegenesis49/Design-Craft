@@ -2,8 +2,8 @@
 // pictures, and the part of an activity that pupils and the projector share.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Download, ExternalLink, Moon, Pause, Play, Sun } from 'lucide-react';
-import { ColourMenu } from '../reading/colour';
+import { Download, ExternalLink, Gamepad2, Moon, Pause, Play, Sun } from 'lucide-react';
+import { ColourMenu, useWhitePages } from '../reading/colour';
 import { useTheme } from '../examprep/ui/Shell';
 import { useLearning } from '../learning/session';
 import { fileUrl, type PublicBlock } from './api';
@@ -17,6 +17,7 @@ import './lessons.css';
 
 export function Screen({ children, className = '', title }: { children: ReactNode; className?: string; title?: string }) {
   const [theme] = useTheme();
+  useWhitePages(location.hash.startsWith('#/teacher'));
   useEffect(() => {
     if (title) document.title = `${title} · ITCraft Lab`;
   }, [title]);
@@ -201,6 +202,10 @@ export function BlockContent({ block, big = false, design }: { block: PublicBloc
           )}
         </p>
       )}
+      {c.game && (c.game.pin ? (
+        <section className="ls-game"><h3>{c.game.title}</h3>{big ? <p>Go to <b>Join game</b> and type <b className="ls-bigcode">{c.game.pin.slice(0, 3)} {c.game.pin.slice(3)}</b></p>
+          : <a className="action primary" href={'#/join-game?pin=' + c.game.pin} target="_blank" rel="noopener"><Gamepad2 size={17} /> Join the game</a>}</section>
+      ) : <p className="ls-soft">Your teacher will open the game in a moment.</p>)}
       {block.model && <section className="ls-model"><h3>Model answer</h3><p>{block.model}</p></section>}
     </div>
   );
@@ -228,7 +233,7 @@ export function useAction() {
 export const Note = ({ note }: { note?: { text: string; bad?: boolean } }) =>
   note?.text ? <p className={note.bad ? 'hw-alert' : 'hw-notice'} role={note.bad ? 'alert' : 'status'}>{note.text}</p> : null;
 
-export function Dialog({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
+export function Dialog({ title, children, onClose, wide = false }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean | 'full' }) {
   const box = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -240,7 +245,7 @@ export function Dialog({ title, children, onClose, wide = false }: { title: stri
     }
   }, []);
   return (
-    <dialog ref={box} className={'ls-dialog hw' + (wide ? ' wide' : '')} aria-label={title} onCancel={(e) => { e.preventDefault(); close.current(); }}
+    <dialog ref={box} className={'ls-dialog hw' + (wide === 'full' ? ' wide full' : wide ? ' wide' : '')} aria-label={title} onCancel={(e) => { e.preventDefault(); close.current(); }}
       onMouseDown={(e) => { if (e.target === box.current) close.current(); }}>
       <div>
         <header><h2>{title}</h2><button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>✕</button></header>

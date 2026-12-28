@@ -7,6 +7,8 @@ import '../homework/homework.css';
 import './lessons.css';
 
 const MyLessons = lazyPage(() => import('./MyLessons'));
+const NewLesson = lazyPage(() => import('./NewLesson'));
+const LessonSequence = lazyPage(() => import('./NewLesson').then((m) => ({ default: m.LessonSequence })));
 const DoNow = lazyPage(() => import('./DoNow'));
 const Planner = lazyPage(() => import('./Planner'));
 const Curriculum = lazyPage(() => import('./Curriculum'));
@@ -20,6 +22,8 @@ export default function TeacherPages() {
       <Routes>
         <Route path="/teacher/do-now" element={<DoNow />} />
         <Route path="/teacher/lessons" element={<MyLessons />} />
+        <Route path="/teacher/lessons/new" element={<NewLesson />} />
+        <Route path="/teacher/lessons/sequence" element={<LessonSequence />} />
         <Route path="/teacher/lessons/class/:id" element={<ClassReport />} />
         <Route path="/teacher/planner" element={<MyLessons planner={<Planner />} />} />
         <Route path="/teacher/assessments/*" element={<Assessments />} />

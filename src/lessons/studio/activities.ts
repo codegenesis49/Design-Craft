@@ -80,12 +80,21 @@ const heading = (words: string): Canvas => blank([top(words), newText(48, 130, '
 
 /** Writes an activity's questions on its slide, with each answer on its own click. */
 export function writeQuestions(b: Block, titles: string[]): Canvas {
-  const n = Math.min(8, titles.length), step = Math.min(110, 540 / Math.max(1, n)), s = n > 5 ? 18 : 22;
-  const o: Obj[] = [top(b.title)];
-  titles.slice(0, n).forEach((q, i) => {
-    const t = b.tasks[i], y = 140 + i * step;
+  const n = Math.min(8, titles.length), o: Obj[] = [top(b.title)];
+  // A question may open with a scenario. The board needs both: the scenario in
+  // plain words, then what is being asked in bold. The size is the largest
+  // that fits them all.
+  const asks = titles.slice(0, n).map((q, i) => { const t = b.tasks[i]; return (t?.kind === 'own' ? t.q.prompt : q).split(/\n+/).map((x) => x.trim()).filter(Boolean); });
+  const tall = (words: string[], w: number, s: number) => words.reduce((h, x) => h + Math.ceil((x.length + 4) / (w / (s * 0.6))) * s * 1.45, 26);
+  const wide = (i: number) => (b.type !== 'poll' && b.tasks[i]?.kind === 'own' ? 700 : 1184);
+  const s = [24, 22, 20, 18, 16, 14].find((x) => asks.reduce((h, q, i) => h + tall(q, wide(i), x), 0) <= 556) ?? 13;
+  const heights = asks.map((q, i) => tall(q, wide(i), s)), spare = Math.max(0, Math.min(28, (556 - heights.reduce((x, y) => x + y, 0)) / Math.max(1, n)));
+  let next = 136;
+  asks.forEach((q, i) => {
+    const t = b.tasks[i], y = next, step = heights[i] + spare;
+    next += step;
     const a = b.type !== 'poll' && t?.kind === 'own' ? answerOf((t.q as { draft?: Draft }).draft ?? ({ type: 'match' } as Draft)) : '';
-    o.push({ id: uid(), k: 'shape', x: 48, y, w: a ? 700 : 1184, h: step - 10, an: 'm', p: [para(`${i + 1}.  ${q.split('\n')[0].slice(0, 400)}`, { s, c: '@text' })] });
+    o.push({ id: uid(), k: 'shape', x: 48, y, w: a ? 700 : 1184, h: step - 10, an: 'm', p: q.map((x, k) => para(`${k ? '' : `${i + 1}.  `}${x.slice(0, 600)}`, { s, c: '@text', ...(q.length > 1 && k === q.length - 1 ? { b: 1 as const } : {}) })) });
     if (a && a.length < 240) o.push({ id: uid(), k: 'shape', x: 764, y: y + 4, w: 468, h: step - 18, an: 'm', geom: 'roundRect', rad: 0.14, fill: '@good', st: i + 1, p: [para(a, { s: a.length > 60 ? 14 : 18, b: 1, c: '@bg' })] });
   });
   // Answers keep their order even where a question has none.

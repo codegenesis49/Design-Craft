@@ -2,15 +2,18 @@
 // lesson in any of five ways.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, CalendarDays, CalendarPlus, Copy, Download, Eye, FilePlus2, FileText, FileUp, Folder, FolderInput, LayoutTemplate, Library, MoreHorizontal, PencilLine, Pencil, Plus, Printer, Star, Trash2, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, CalendarDays, CalendarPlus, Check, Copy, Download, Eye, FileUp, Folder, FolderInput, LayoutTemplate, MoreHorizontal, PencilLine, Pencil, Plus, Printer, Star, Trash2, Users, type LucideIcon } from 'lucide-react';
 import { useLearning } from '../learning/session';
-import { lessonLive, lessons, useLessons, useLoad, type Covers, type FullLesson, type LessonRow, type SessionRow } from './api';
+import { changeLesson, lessonLive, lessons, useLessons, useLoad, type Covers, type FullLesson, type LessonRow, type SessionRow } from './api';
+import { Calendar } from './Calendar';
 import { blank, newText, type Design } from './canvas/doc';
 import { LazySlide } from './canvas/SlideView';
 import type { Block, LessonKind } from './model';
-import { CopyPicker, Look, MoveTo, Schedule, TemplatePicker } from './MyLessonsDialogs';
+import { Look, MoveTo, Schedule, TemplatePicker } from './MyLessonsDialogs';
 import { StartButton } from './StartButton';
 import { useClasses } from './start';
+import { isoDay, ScheduleDialog, SlotTable, useSchedule } from './Timetable';
+import { addDays } from './model';
 import { wordsOn } from './studio/activities';
 import { Menu } from './studio/bits';
 import { Assign } from './studio/Extras';
@@ -21,19 +24,21 @@ import './studio/studio.css';
 import './mylessons.css';
 import './workspace.css';
 
-type Tab = 'mine' | 'template' | 'planner' | 'draft' | 'archived' | 'library' | 'taught';
-const TABS: [Tab, string][] = [['mine', 'My lessons'], ['template', 'Templates'], ['planner', 'Planner'], ['draft', 'Drafts'], ['archived', 'Archived']];
+type Tab = 'mine' | 'draft' | 'scheduled' | 'taught' | 'calendar' | 'planner' | 'template' | 'archived' | 'library';
+const TABS: [Tab, string][] = [['mine', 'All lessons'], ['draft', 'Drafts'], ['scheduled', 'Scheduled'], ['taught', 'Previously taught'], ['calendar', 'Calendar'], ['planner', 'Unit planning'], ['template', 'Templates'], ['archived', 'Archived']];
 /** Reached from other pages, not from the tabs. */
-const BESIDE: [Tab, string][] = [['library', 'Curriculum lessons'], ['taught', 'Taught lessons']];
-const EMPTY: Record<Exclude<Tab, 'taught' | 'planner'>, [string, string]> = {
-  mine: ['Make your first lesson', 'Press Create lesson. You can start from a curriculum lesson, a PowerPoint, a PDF or a blank page.'], draft: ['No drafts', 'Lessons you have not taught yet appear here.'],
+const BESIDE: [Tab, string][] = [['library', 'Curriculum lessons']];
+type Dated = 'taught' | 'planner' | 'scheduled' | 'calendar';
+const dated = (t: Tab): t is Dated => ['taught', 'planner', 'scheduled', 'calendar'].includes(t);
+const EMPTY: Record<Exclude<Tab, Dated>, [string, string]> = {
+  mine: ['Make your first lesson', 'Press Plan a lesson. You can start from the specification, a prepared lesson, a PowerPoint, a PDF or a blank page.'], draft: ['No drafts', 'Lessons you are still planning appear here.'],
   template: ['No templates of your own', 'Open the menu on any lesson and choose Save as a template.'], library: ['No curriculum lessons yet', ''], archived: ['Nothing is archived', ''],
 };
 const SINCE: Record<string, number> = { 'In the last week': 7, 'In the last month': 31, 'In the last 3 months': 92 };
 const NONE = { unit: '', topic: '', cls: '', since: '' };
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const PAGE = 24;
-type Pop = { kind: 'create' | 'curriculum' | 'import-pptx' | 'import-pdf' | 'template' | 'copy' } | { kind: 'look' | 'assign' | 'schedule' | 'move'; l: LessonRow };
+type Pop = { kind: 'import' | 'template' } | { kind: 'look' | 'assign' | 'schedule' | 'other' | 'plan' | 'move'; l: LessonRow };
 
 /** For a lesson whose first slide has no words yet. */
 const titleCard = (l: LessonRow) => blank([
@@ -72,7 +77,7 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
   const [count, setCount] = useState(PAGE);
   const [pop, setPop] = useState<Pop>();
   const asking = params.has('create');
-  useEffect(() => { if (asking) setPop({ kind: 'create' }); }, [asking]);
+  useEffect(() => { if (asking) navigate('/teacher/lessons/new', { replace: true }); }, [asking, navigate]);
   const { busy, note, setNote, run } = useAction();
   const { bank } = useBank();
   const { data: classes } = useClasses();
@@ -103,13 +108,13 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
   const filtering = Object.values(by).filter(Boolean).length + Number(starred);
   const topicOf = useMemo(() => new Map(bank?.specs.map((s) => [s.unit + ' ' + s.code, s.topic]) ?? []), [bank]);
   const rows = useMemo(() => {
-    if (tab === 'taught' || tab === 'planner') return [];
+    if (dated(tab)) return [];
     const from = tab === 'archived' ? old.data : data;
     if (!from) return undefined;
     return from.filter((l) => {
       if (l.shared || l.kind === 'assessment' || l.assess) return false;
       const mine = !l.library, lesson = l.kind === 'lesson';
-      const here = tab === 'archived' || (tab === 'library' ? l.library && lesson : tab === 'template' ? mine && l.kind === 'template' : mine && lesson && (tab === 'mine' || !l.taught));
+      const here = tab === 'archived' || (tab === 'library' ? l.library && lesson : tab === 'template' ? mine && l.kind === 'template' : mine && lesson && (tab === 'mine' || (!l.ready && !l.taught)));
       return here && (tab !== 'mine' || folder === undefined || l.folder === folder) && (!starred || !!l.starred)
         && (!words || `${l.title} ${l.summary} ${l.year_group} ${l.folder} ${l.specs.join(' ')}`.toLowerCase().includes(words))
         && (!by.unit || l.unit === by.unit) && (!by.topic || l.specs.some((s) => topicOf.get(l.unit + ' ' + s) === by.topic)) && (!by.cls || !!l.classes?.includes(by.cls))
@@ -122,18 +127,13 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
   const picker = (k: keyof typeof NONE, name: string, options: [string, string][]) => <label key={k}>{name}<select value={by[k]} onChange={(e) => choose(k, e.target.value)}><option value="">Any</option>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
   const same = (list: string[]): [string, string][] => list.map((x) => [x, x]);
 
-  const starts: [LucideIcon, string, string, () => void][] = [
-    [Library, 'Use curriculum lesson', 'A prepared lesson you can change', () => setPop({ kind: 'curriculum' })], [FilePlus2, 'Create blank lesson', 'Add activities one at a time', () => void create('Untitled lesson')],
-    [FileUp, 'Upload PowerPoint', 'Your slides, notes and click-to-reveal answers', () => setPop({ kind: 'import-pptx' })], [FileText, 'Import PDF', 'Each page becomes a slide', () => setPop({ kind: 'import-pdf' })],
-    [Copy, 'Duplicate existing lesson', 'Start from one you already have', () => setPop({ kind: 'copy' })],
-  ];
   return (
     <div className="hw ml">
-      <header className="hw-head"><div><h1>My Lessons</h1><p>Prepare, schedule and teach your lessons.</p></div><button type="button" className="action primary" onClick={() => setPop({ kind: 'create' })}><Plus size={17} /> Create lesson</button></header>
+      <header className="hw-head"><div><h1>My Lessons</h1><p>Prepare, schedule and teach your lessons.</p></div><span className="hw-chips"><button type="button" className="hw-btn" onClick={() => setPop({ kind: 'import' })}><FileUp size={16} /> PowerPoint or PDF</button><Link className="action primary" to="/teacher/lessons/new"><Plus size={17} /> Plan a lesson</Link></span></header>
       <Note note={note ?? (error ? { text: error, bad: true } : undefined)} />
       <nav className="ml-tabs" aria-label="Which lessons">{TABS.map(([k, name]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setFolder(undefined); navigate(k === 'planner' ? '/teacher/planner' : '/teacher/lessons' + (k === 'mine' ? '' : '?tab=' + k)); }}>{name}</button>)}</nav>
       {BESIDE.some(([k]) => k === tab) && <h2>{BESIDE.find(([k]) => k === tab)![1]}</h2>}
-      {tab === 'planner' ? planner ?? <Navigate to="/teacher/planner" replace /> : tab === 'taught' ? <Taught /> : (
+      {tab === 'planner' ? planner ?? <Navigate to="/teacher/planner" replace /> : tab === 'taught' ? <Taught /> : tab === 'calendar' ? <Calendar /> : tab === 'scheduled' ? <Scheduled /> : (
         <>
           <div className="ml-filters">
             <label>Search<input type="search" placeholder="Find a lesson" value={find} onChange={(e) => setFind(e.target.value)} /></label>
@@ -155,18 +155,19 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
                     <button type="button" className="ml-star" aria-pressed={!!l.starred} aria-label={l.starred ? `Remove ${l.title} from favourites` : `Add ${l.title} to favourites`} onClick={() => void act('tidy', l, { starred: !l.starred })}><Star size={17} /></button>
                     <div className="ml-words"><h2><Link to={to}>{l.title}</Link></h2>
                       <p>{[l.year_group, l.unit && bank && unitName(bank, l.unit), l.specs.slice(0, 2).join(', ')].filter(Boolean).join(' · ') || (l.library ? '' : 'No topic set')}</p>
-                      <p>{[`${l.minutes} min`, `${l.blocks} ${l.blocks === 1 ? 'slide' : 'slides'}`, l.taught ? `Taught ${day(l.taught)}` : l.library ? 'Curriculum lesson' : `Changed ${day(l.updated_at)}`].join(' · ')}</p>
+                      <p>{l.kind === 'lesson' && mine && !l.taught && <span className={'as-state ' + (l.ready ? 'ready' : 'draft')}>{l.ready ? 'Ready' : 'Draft'}</span>} {[`${l.minutes} min`, `${l.blocks} ${l.blocks === 1 ? 'slide' : 'slides'}`, l.taught ? `Taught ${day(l.taught)}` : l.library ? 'Curriculum lesson' : `Changed ${day(l.updated_at)}`].join(' · ')}</p>
                       {tab !== 'mine' && l.folder && <p className="ml-tags"><span><Folder size={13} /> {l.folder}</span></p>}</div>
                     <footer>
                       {gone ? <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void act('archive', l, { on: false }, 'Lesson restored.')}><ArchiveRestore size={16} /> Restore</button>
                         : l.kind === 'template' ? <button type="button" className="hw-btn primary" disabled={!!busy} onClick={() => void copy(l, 'lesson', l.title)}>Use template</button>
                         : <>{l.blocks > 0 && <StartButton lesson={l.id} label="Present" />}{mine ? <Link className="hw-btn" to={to}><Pencil size={15} /> Edit</Link> : <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void copy(l, 'lesson', l.title)}><Copy size={15} /> Copy and edit</button>}</>}
                       <span className="ml-gap" />
-                      <Menu name={`More for ${l.title}`} className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => gone ? <>
-                        {item(Eye, 'Preview', () => setPop({ kind: 'look', l }), close)}
+                      <Menu name={`More for ${l.title}`} className="icon-btn" side="right" float label={<MoreHorizontal size={19} />}>{(close) => gone ? <>
+                        {item(Eye, 'Preview as a pupil', () => setPop({ kind: 'look', l }), close)}
                         {item(Trash2, 'Delete for good', () => { if (confirm(`Delete “${l.title}” for good? Results from lessons already taught are kept.`)) void act('delete', l, {}, 'Lesson deleted.'); }, close)}</> : <>
-                        {mine && item(Pencil, 'Edit', () => navigate(to), close)}{item(Eye, 'Preview', () => setPop({ kind: 'look', l }), close)}
-                        {l.kind === 'lesson' && l.blocks > 0 && item(CalendarPlus, 'Assign to a class', () => setPop({ kind: 'assign', l }), close)}{l.kind === 'lesson' && !l.shared && item(CalendarDays, 'Schedule in the planner', () => setPop({ kind: 'schedule', l }), close)}
+                        {mine && item(Pencil, 'Edit', () => navigate(to), close)}{item(Eye, 'Preview as a pupil', () => setPop({ kind: 'look', l }), close)}
+                        {l.kind === 'lesson' && l.blocks > 0 && item(CalendarPlus, 'Set to do alone, with a date', () => setPop({ kind: 'assign', l }), close)}{l.kind === 'lesson' && !l.shared && <>{item(CalendarDays, 'Schedule for a class', () => setPop({ kind: 'schedule', l }), close)}{mine && item(Users, 'Duplicate for another class', () => setPop({ kind: 'other', l }), close)}{item(CalendarDays, 'Add to unit planning', () => setPop({ kind: 'plan', l }), close)}</>}
+                        {mine && l.kind === 'lesson' && l.blocks > 0 && item(Check, l.ready ? 'Mark as a draft' : 'Mark as ready', () => void run('ready', () => changeLesson(client, l.id, (x) => ({ details: { ...x.details, ready: !l.ready } }))).then(again), close)}
                         {item(Copy, 'Duplicate', () => void copy(l, l.kind === 'template' && mine ? 'template' : 'lesson'), close)}
                         {mine && item(PencilLine, 'Rename', () => { const t = prompt('Lesson title', l.title); if (t?.trim() && t.trim() !== l.title) void act('tidy', l, { title: t.trim() }); }, close)}
                         {mine && item(FolderInput, 'Move to a folder', () => setPop({ kind: 'move', l }), close)}
@@ -185,35 +186,59 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
           {tab === 'template' && <p><button type="button" className="hw-btn" onClick={() => setPop({ kind: 'template' })}><LayoutTemplate size={16} /> See the ready-made lesson structures</button></p>}
         </>
       )}
-      {pop?.kind === 'create' && <Dialog title="Create lesson" onClose={() => setPop(undefined)}><ul className="tw-choices">{starts.map(([Icon, name, about, go]) => <li key={name}><button type="button" disabled={!!busy} onClick={() => { setPop(undefined); go(); }}><Icon size={22} aria-hidden="true" /><span><b>{name}</b><small>{about}</small></span></button></li>)}</ul></Dialog>}
-      {pop?.kind === 'curriculum' && <CopyPicker title="Use a curriculum lesson" verb="Use this lesson" note="You get your own copy to change. The curriculum lesson stays as it is." busy={!!busy} rows={data?.filter((l) => l.library && l.kind === 'lesson') ?? []} onClose={() => setPop(undefined)} onCopy={(l) => void copy(l, 'lesson', l.title)} />}
-      {(pop?.kind === 'import-pptx' || pop?.kind === 'import-pdf') && <ImportDialog only={pop.kind === 'import-pdf' ? 'pdf' : 'pptx'} onClose={() => setPop(undefined)} onDone={(blocks, name) => { setPop(undefined); void create(name, blocks); }} />}
+      {pop?.kind === 'import' && <ImportDialog onClose={() => setPop(undefined)} onDone={(blocks, name) => { setPop(undefined); void create(name, blocks); }} />}
       {pop?.kind === 'template' && <TemplatePicker busy={!!busy} mine={data?.filter((l) => l.kind === 'template' && !l.library && !l.shared && !l.assess) ?? []} onClose={() => setPop(undefined)} onMine={(l) => void copy(l, 'lesson', l.title)} onBuiltIn={(l, design, list) => void create(l.name, list, design, l.minutes)} />}
-      {pop?.kind === 'copy' && <CopyPicker busy={!!busy} rows={data?.filter((l) => l.kind === 'lesson' && !l.shared) ?? []} onClose={() => setPop(undefined)} onCopy={(l) => void copy(l, 'lesson')} />}
       {pop?.kind === 'look' && <Look id={pop.l.id} onClose={() => setPop(undefined)} />}
       {pop?.kind === 'assign' && <Assign id={pop.l.id} title={pop.l.title} onClose={() => setPop(undefined)} />}
-      {pop?.kind === 'schedule' && <Schedule lesson={pop.l} onClose={() => setPop(undefined)} />}
+      {(pop?.kind === 'schedule' || pop?.kind === 'other') && <ScheduleDialog lesson={pop.l} copyFirst={pop.kind === 'other'} onClose={() => setPop(undefined)} onDone={() => { setPop(undefined); setNote({ text: 'Scheduled. Find it under Scheduled and on your calendar.' }); void again(); }} />}
+      {pop?.kind === 'plan' && <Schedule lesson={pop.l} onClose={() => setPop(undefined)} />}
       {pop?.kind === 'move' && <MoveTo lesson={pop.l} folders={folders} onClose={() => setPop(undefined)} onMove={(f) => { const l = pop.l; setPop(undefined); void act('tidy', l, { folder: f }, f ? `Moved to ${f}.` : 'Moved out of its folder.'); }} />}
     </div>
+  );
+}
+
+/** Lessons on dates from today, and any from the last week that were not taught. */
+function Scheduled() {
+  const { data: classes } = useClasses();
+  const [cls, setCls] = useState('');
+  const today = isoDay();
+  const { data, error, load } = useSchedule(addDays(today, -7), addDays(today, 120), cls || undefined);
+  const late = data?.filter((s) => s.date < today && s.status !== 'done' && !s.live) ?? [], next = data?.filter((s) => s.date >= today) ?? [];
+  return (
+    <>
+      <div className="ml-filters"><label>Class<select value={cls} onChange={(e) => setCls(e.target.value)}><option value="">All classes</option>{classes?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
+      <Note note={error ? { text: error, bad: true } : undefined} />
+      {!data ? !error && <p role="status">Loading…</p> : <>
+        {next.length ? <div className="as-scroll"><SlotTable slots={next} onChange={load} /></div> : <section className="panel ls-centre"><h2>Nothing is scheduled</h2><p>Open the menu on a lesson and choose Schedule for a class.</p></section>}
+        {late.length > 0 && <section><h2>Not marked as taught</h2><p className="ls-soft">These dates have passed. Move them, start them now or mark them as taught.</p><div className="as-scroll"><SlotTable slots={late} onChange={load} /></div></section>}</>}
+    </>
   );
 }
 
 function Taught() {
   const { client } = useLearning();
   const { data, error, load } = useLoad<SessionRow[]>(() => lessonLive<SessionRow[]>(client, 'sessions'), 'sessions');
+  const { data: classes } = useClasses();
+  const [find, setFind] = useState('');
+  const [cls, setCls] = useState('');
   const { busy, note, run } = useAction();
   if (!data) return error ? <Note note={{ text: error, bad: true }} /> : <p role="status">Loading…</p>;
+  const taught = data.filter((s) => s.kind === 'lesson' && s.mode !== 'set'), words = find.trim().toLowerCase();
+  const rows = taught.filter((s) => (!cls || s.class_id === cls) && (!words || s.title.toLowerCase().includes(words)));
   return (
     <>
       <Note note={note} />
-      {!data.length ? <section className="panel ls-centre"><h2>Nothing taught yet</h2><p>Lessons and Do Nows appear here with their results.</p></section> : (
-        <div className="panel hw-scroll ls-pupils"><table>
-          <thead><tr><th scope="col">Lesson</th><th scope="col">Class</th><th scope="col">Date</th><th scope="col">Pupils</th><th scope="col">To mark</th><th><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{data.map((s) => (
-            <tr key={s.id}><th scope="row"><Link to={'/teacher/lessons/live/' + s.id}>{s.title}</Link>{s.status === 'active' && <span className="hw-tag on">Live now</span>}{s.mode === 'set' && <span className="hw-tag">Set to do alone</span>}</th><td>{s.class ?? 'No class'}</td><td>{day(s.started_at)}</td><td>{s.people}</td><td>{s.to_mark || ''}</td>
-              <td>{s.status === 'ended' && <button type="button" className="icon-btn" aria-label={`Delete results of ${s.title}`} disabled={!!busy} onClick={() => { if (confirm(`Delete “${s.title}” and every pupil’s answers from it? This cannot be undone.`)) void run('delete', () => lessonLive(client, 'delete_session', { id: s.id }), 'Results deleted.').then(load); }}><Trash2 size={17} /></button>}</td></tr>
+      {!taught.length ? <section className="panel ls-centre"><h2>Nothing taught yet</h2><p>Lessons you have taught appear here with their results.</p></section> : <>
+        <div className="ml-filters"><label>Search<input type="search" value={find} placeholder="Find a lesson" onChange={(e) => setFind(e.target.value)} /></label><label>Class<select value={cls} onChange={(e) => setCls(e.target.value)}><option value="">All classes</option>{classes?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
+        <div className="as-scroll"><table className="as-table">
+          <thead><tr><th scope="col">Lesson</th><th scope="col">Class</th><th scope="col">Date</th><th scope="col">Pupils</th><th scope="col">To mark</th><th scope="col">Actions</th></tr></thead>
+          <tbody>{rows.map((s) => (
+            <tr key={s.id}><th scope="row"><Link to={'/teacher/lessons/live/' + s.id}>{s.title}</Link></th><td>{s.class ?? 'No class'}</td><td>{day(s.started_at)}</td><td>{s.people}</td><td>{s.to_mark || '–'}</td>
+              <td><span className="as-acts">{s.status === 'active' ? <Link className="hw-btn primary" to={'/teacher/lessons/live/' + s.id}>Resume</Link> : <Link className="hw-btn" to={'/teacher/lessons/live/' + s.id}>Review</Link>}
+                {s.lesson_id && <Link className="hw-btn" to={'/teacher/lessons/edit/' + s.lesson_id}>Open lesson</Link>}
+                {s.status === 'ended' && <button type="button" className="icon-btn" aria-label={`Delete results of ${s.title}`} disabled={!!busy} onClick={() => { if (confirm(`Delete “${s.title}” and every pupil’s answers from it? This cannot be undone.`)) void run('delete', () => lessonLive(client, 'delete_session', { id: s.id }), 'Results deleted.').then(load); }}><Trash2 size={17} /></button>}</span></td></tr>
           ))}</tbody></table></div>
-      )}
+        {!rows.length && <p>No lesson matches.</p>}</>}
     </>
   );
 }

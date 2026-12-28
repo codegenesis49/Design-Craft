@@ -94,7 +94,14 @@ async function get(id: string): Promise<Model> {
   from += n * 4;
   const much = new Uint8Array(data, from, n * 4);
   from += n * 4;
-  const faces = new Uint16Array(data.slice(from, from + t * 6));
+  // A ball moves by itself: no skin between it and the boot, or the boot would tear.
+  const ball = head.bones.findIndex((b) => b.n === 'ball');
+  const onBall = (i: number) => who[i * 4] === ball;
+  const every = new Uint16Array(data.slice(from, from + t * 6));
+  const faces = ball < 0 ? every : every.filter((_, i) => {
+    const [a, b, c] = [0, 1, 2].map((k) => onBall(every[i - (i % 3) + k]));
+    return a === b && b === c;
+  });
   const uv = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) uv.set([points[i * 4] / DOTS, 1 - points[i * 4 + 1] / DOTS], i * 2);
   const share = new Float32Array(n * 4);
@@ -204,11 +211,11 @@ function aura(m: Model) {
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
-    uniforms: { map: { value: m.light }, t: { value: 0 }, k: { value: 0 } },
+    uniforms: { map: { value: m.light }, t: { value: 0 }, k: { value: 0 }, away: { value: 0 }, figure: { value: m.skins[0] } },
     defines: { KIND: LIGHTS.indexOf(m.head.fx) },
     vertexShader: 'varying vec2 at; void main(){ at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
-      uniform sampler2D map; uniform float t; uniform float k; varying vec2 at;
+      uniform sampler2D map; uniform float t; uniform float k; uniform float away; uniform sampler2D figure; varying vec2 at;
       float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -242,19 +249,21 @@ function aura(m: Model) {
           p.y -= sin(t * 2.) * .014; bright = 1. + .3 * sin(t * 3.);
         #endif
         vec4 c = texture2D(map, p);
+        // The dull patch behind the figure is only for filling in while they stand there.
+        seen *= 1. - away * texture2D(figure, at).a * (1. - smoothstep(.7, 1., max(c.r, max(c.g, c.b))));
         gl_FragColor = vec4(c.rgb * (bright + k * .5), c.a * seen);
         #include <colorspace_fragment>
       }`,
   });
   const mesh = new Mesh(new PlaneGeometry(DOTS * m.head.unit, DOTS * m.head.unit), material);
   mesh.position.set((DOTS / 2 - m.head.centre) * m.head.unit, (m.head.ground - DOTS / 2) * m.head.unit, -0.32);
-  return { mesh, draw: (t: number, k: number) => void ((material.uniforms.t.value = t), (material.uniforms.k.value = k)) };
+  return { mesh, draw: (t: number, k: number, away: number) => void ((material.uniforms.t.value = t), (material.uniforms.k.value = k), (material.uniforms.away.value = away)) };
 }
 
 // ---------------------------------------------------------------- Movement
 /** Everything a movement can change. All are 0 in the drawing's own pose. */
 const PARTS = [
-  'x', 'y', 'turn', 'flip', 'roll', 'squash', // the whole body
+  'x', 'y', 'turn', 'flip', 'roll', // the whole body
   'sway', 'bow', 'twist', // the back
   'tilt', 'nod', 'face', // the head
   'lOut', 'lFwd', 'lBend', 'rOut', 'rFwd', 'rBend', // the arms
@@ -275,20 +284,31 @@ function step(p: Pose, s: number, much: number) {
   p.rKnee += max(0, -l) * much * 1.25;
 }
 const BEAT = PI * 2 * 1.05;
+/** Knees bent before a jump and after a landing. */
+const crouch = (n: number, from: number, to: number) => arc(n, from, to) * 0.6;
+/** A chest that rises and falls. */
+const breath = (t: number) => (1 + sin(t)) * 0.008;
 
-/** The eight moves in `AVATAR_MOVES`, each over and over. */
+/**
+ * The eight moves in `AVATAR_MOVES`, each over and over.
+ *
+ * An avatar is a drawing with a little depth, so it only keeps its proportions
+ * while it faces us. Nothing is ever scaled. Turns that last stay under about
+ * 15 degrees, and legs, back and head move across the picture rather than into
+ * it. The somersault goes over sideways, and a spin hurries past the thin side.
+ */
 const MOVES: ((p: Pose, t: number, dir: number) => void)[] = [
   // Groove
   (p, t) => {
     const b = t * BEAT;
     const s = sin(b);
     p.y = abs(cos(b)) * 0.1;
-    p.squash = -abs(s) * 0.07;
-    p.x = s * 0.13;
+    p.x = s * 0.15;
     p.sway = -s * 0.13;
-    p.tilt = s * 0.16;
-    p.turn = s * 0.32;
-    p.nod = sin(b * 2) * 0.09;
+    p.tilt = s * 0.18;
+    p.roll = s * 0.05;
+    p.turn = s * 0.16;
+    p.nod = sin(b * 2) * 0.07;
     p.lWide = max(0, s) * 0.12;
     p.rWide = max(0, -s) * 0.12;
     step(p, b, 0.45);
@@ -302,29 +322,32 @@ const MOVES: ((p: Pose, t: number, dir: number) => void)[] = [
     MOVES[0](p, t, dir);
     const calm = 1 - span(n, 0.1, 0.3) + span(n, 1.4, 1.7);
     for (const q of PARTS) p[q] *= calm;
-    p.turn += k * PI * 4 * dir;
-    p.squash += -0.12 * arc(n, 0, 0.35) + 0.06 * arc(n, 0.3, 1.3) - 0.1 * arc(n, 1.3, 1.65);
+    const round = k * PI * 4;
+    p.turn += (round - 0.42 * sin(round * 2)) * dir;
     p.y += arc(n, 0.3, 1.35) * 0.35;
     p.lOut += arc(n, 0.25, 1.4) * 0.6;
     p.rOut += arc(n, 0.25, 1.4) * 0.6;
     p.lLift += arc(n, 0.3, 1.3) * 0.5;
-    p.lKnee += arc(n, 0.3, 1.3) * 0.9;
+    p.lKnee += arc(n, 0.3, 1.3) * 0.9 + crouch(n, 0, 0.35) + crouch(n, 1.3, 1.65);
+    p.rKnee += crouch(n, 0, 0.35) + crouch(n, 1.3, 1.65);
     p.straight = arc(n, 0.3, 1.3);
   },
-  // Backflip
-  (p, t) => {
+  // Flip: over sideways, so the whole figure is seen all the way round
+  (p, t, dir) => {
     const n = t % 2.7;
     if (n > 1.45) MOVES[0](p, t, 1);
     const k = span(n, 1.45, 1.75);
     if (n > 1.45) for (const q of PARTS) p[q] *= k;
-    p.squash += -0.2 * arc(n, 0, 0.42) + 0.1 * arc(n, 0.36, 0.8) - 0.2 * arc(n, 1.12, 1.5);
     p.y += arc(n, 0.36, 1.16) * 1.05;
-    p.flip = -span(n, 0.42, 1.12) * PI * 2;
+    p.flip = -span(n, 0.42, 1.12) * PI * 2 * dir;
     const tuck = arc(n, 0.45, 1.1);
-    p.lLift += tuck * 1.3;
-    p.rLift += tuck * 1.3;
-    p.lKnee += tuck * 1.7;
-    p.rKnee += tuck * 1.7;
+    const bend = crouch(n, 0, 0.42) + crouch(n, 1.12, 1.5);
+    p.lLift += tuck * 0.35 + bend * 0.5;
+    p.rLift += tuck * 0.35 + bend * 0.5;
+    p.lKnee += tuck * 0.5 + bend;
+    p.rKnee += tuck * 0.5 + bend;
+    p.lWide += tuck * 0.2;
+    p.rWide += tuck * 0.2;
     p.lOut += arc(n, 0.1, 1.2) * 0.7;
     p.rOut += arc(n, 0.1, 1.2) * 0.7;
   },
@@ -332,13 +355,15 @@ const MOVES: ((p: Pose, t: number, dir: number) => void)[] = [
   (p, t) => {
     const b = t * BEAT * 1.35;
     p.x = sin(b / 4) * 0.42;
-    p.turn = cos(b / 4) * 0.75;
-    p.y = abs(cos(b)) * 0.13;
-    p.squash = -abs(sin(b)) * 0.05;
+    p.turn = cos(b / 4) * 0.2;
+    p.roll = -cos(b / 4) * 0.13;
+    p.y = abs(cos(b)) * 0.15;
     p.sway = -cos(b / 4) * 0.1;
-    p.bow = 0.08;
-    p.nod = sin(b * 2) * 0.1;
-    step(p, b, 1);
+    p.tilt = cos(b / 4) * 0.12;
+    p.nod = sin(b * 2) * 0.08;
+    step(p, b, 0.5);
+    p.lWide = max(0, sin(b)) * 0.3;
+    p.rWide = max(0, -sin(b)) * 0.3;
     p.lFwd = sin(b) * 0.7;
     p.rFwd = -sin(b) * 0.7;
     p.lOut = p.rOut = 0.2;
@@ -349,26 +374,28 @@ const MOVES: ((p: Pose, t: number, dir: number) => void)[] = [
     const n = (t * 1.25) % 1;
     const up = arc(n, 0.18, 0.86);
     p.y = up * 0.72;
-    p.squash = -0.17 * arc(n, 0, 0.24) + 0.09 * arc(n, 0.16, 0.5) - 0.15 * arc(n, 0.82, 1);
+    p.lKnee = p.rKnee = crouch(n, 0, 0.24) + crouch(n, 0.82, 1);
+    p.lLift = p.rLift = p.lKnee * 0.5;
     p.lWide = p.rWide = up * 0.42;
     p.lOut = p.rOut = up * 1.15;
     p.lBend = p.rBend = up * 0.3;
-    p.nod = -up * 0.2;
-    p.turn = sin(t * 0.9) * 0.3;
+    p.nod = -up * 0.12;
+    p.turn = sin(t * 0.9) * 0.18;
     p.straight = up;
   },
   // Headbang
   (p, t) => {
     const b = t * BEAT * 1.15;
     const s = max(0, sin(b));
-    p.nod = 0.1 + s * 0.5 - max(0, -sin(b)) * 0.25;
-    p.bow = s * 0.26;
-    p.y = -s * 0.02;
-    p.squash = -s * 0.08;
-    p.tilt = sin(b / 2) * 0.12;
-    p.turn = sin(b / 4) * 0.45;
-    p.lKnee = p.rKnee = s * 0.28;
-    p.lLift = p.rLift = s * 0.2;
+    const side = sin(b / 2) > 0 ? 1 : -1;
+    p.nod = s * 0.2 - max(0, -sin(b)) * 0.1;
+    p.tilt = side * s * 0.38;
+    p.sway = side * s * 0.14;
+    p.roll = side * s * 0.05;
+    p.y = max(0, -sin(b)) * 0.05;
+    p.turn = sin(b / 4) * 0.16;
+    p.lKnee = p.rKnee = s * 0.4;
+    p.lLift = p.rLift = s * 0.25;
     p.lOut = p.rOut = 0.2 + s * 0.4;
     p.rBend = p.lBend = s * 0.6;
   },
@@ -378,15 +405,19 @@ const MOVES: ((p: Pose, t: number, dir: number) => void)[] = [
     const way = n < 0.5 ? 1 : -1;
     const k = (n % 0.5) * 2;
     p.x = way * (0.55 - ease(k) * 1.1);
-    p.turn = way * 1.05 * span(k, 0, 0.12) * (1 - span(k, 0.88, 1));
-    p.bow = -0.1;
-    p.nod = 0.12;
+    const lean = way * span(k, 0, 0.12) * (1 - span(k, 0.88, 1));
+    p.turn = lean * 0.24;
+    p.roll = lean * 0.13;
+    p.tilt = -lean * 0.16;
+    p.nod = 0.06;
     const b = t * BEAT;
-    p.lKnee = max(0, sin(b)) * 0.75;
-    p.rKnee = max(0, -sin(b)) * 0.75;
-    p.lLift = max(0, sin(b)) * 0.42;
-    p.rLift = max(0, -sin(b)) * 0.42;
-    p.squash = -0.03;
+    // One foot slides out along the floor while the other stands on its toes.
+    p.lWide = sin(b) * 0.2 - lean * 0.08;
+    p.rWide = -sin(b) * 0.2 + lean * 0.08;
+    p.lKnee = max(0, sin(b)) * 0.5;
+    p.rKnee = max(0, -sin(b)) * 0.5;
+    p.lLift = max(0, sin(b)) * 0.3;
+    p.rLift = max(0, -sin(b)) * 0.3;
     p.sway = sin(b) * 0.05;
     p.lFwd = sin(b) * 0.5;
     p.rFwd = -sin(b) * 0.5;
@@ -398,16 +429,15 @@ const MOVES: ((p: Pose, t: number, dir: number) => void)[] = [
     const charge = span(n, 0, 0.9) * (1 - span(n, 0.95, 1.08));
     const burst = span(n, 0.95, 1.12) * (1 - span(n, 2.2, 2.7));
     const shiver = sin(t * 55) * 0.012;
-    p.squash = -0.16 * charge + 0.07 * burst;
-    p.bow = 0.24 * charge - 0.1 * burst;
-    p.nod = 0.25 * charge - 0.26 * burst;
+    p.bow = 0.12 * charge - 0.06 * burst;
+    p.nod = 0.16 * charge - 0.12 * burst;
     p.x = shiver * (charge + burst * 0.5);
     p.y = burst * (0.32 + sin(t * 4) * 0.05);
     p.lOut = p.rOut = -0.2 * charge + 0.95 * burst;
     p.lWide = p.rWide = 0.18 * burst;
     p.turn = sin(t * 2) * 0.15 * burst;
     p.lLift = p.rLift = 0.35 * charge;
-    p.lKnee = p.rKnee = 0.5 * charge;
+    p.lKnee = p.rKnee = 0.6 * charge;
     p.power = charge * 0.6 + burst;
   },
 ];
@@ -415,18 +445,18 @@ const MOVES: ((p: Pose, t: number, dir: number) => void)[] = [
 function stride(p: Pose, t: number) {
   const b = (t / 0.667) * PI * 2;
   const s = sin(b);
-  step(p, b, 1.25);
+  step(p, b, 0.72);
   // The leg on the ground pushes back.
-  p.lLift -= max(0, -s) * 0.75;
-  p.rLift -= max(0, s) * 0.75;
+  p.lLift -= max(0, -s) * 0.45;
+  p.rLift -= max(0, s) * 0.45;
   p.lKnee += max(0, -cos(b)) * max(0, -s) * 0.5;
   p.rKnee += max(0, cos(b)) * max(0, s) * 0.5;
   p.y = abs(cos(b)) * 0.16;
-  p.squash = -abs(s) * 0.05 + 0.02;
-  p.bow = 0.14;
-  p.twist = s * 0.2;
-  p.sway = s * 0.06;
-  p.tilt = -s * 0.05;
+  p.bow = 0.1;
+  p.twist = s * 0.12;
+  p.sway = s * 0.09;
+  p.roll = -s * 0.05;
+  p.tilt = -s * 0.07;
   p.lFwd = -s * 0.95;
   p.rFwd = s * 0.95;
   p.lOut = p.rOut = 0.12;
@@ -456,10 +486,9 @@ function act(p: Pose, t: number, mood: Mood, look: Look, offset: number, dir: nu
       stride(p, t);
       return 'run';
     case 'sit':
-      p.lLift = p.rLift = 1.35;
-      p.lKnee = p.rKnee = 1.2;
-      p.lWide = p.rWide = 0.25;
-      p.straight = 1;
+      p.lLift = p.rLift = 0.6;
+      p.lKnee = p.rKnee = 0.75;
+      p.lWide = p.rWide = 0.3;
       p.bow = 0.05 + sin(t * 6) * 0.05;
       p.nod = sin(t * 6) * 0.12 - 0.08;
       p.lOut = p.rOut = 0.6 + sin(t * 9) * 0.4;
@@ -470,11 +499,11 @@ function act(p: Pose, t: number, mood: Mood, look: Look, offset: number, dir: nu
       const n = t % 6;
       const side = n < 3 ? 1 : -1;
       p.tilt = -side * 0.17;
-      p.face = side * 0.4;
-      p.turn = side * 0.28;
+      p.face = side * 0.16;
+      p.turn = side * 0.12;
       p.nod = -0.1 + sin(t * 1.4) * 0.05;
       p.sway = side * 0.04;
-      p.squash = sin(t * 2) * 0.012;
+      p.y = breath(t * 2);
       // A foot taps while thinking.
       const tap = max(0, sin(t * 8)) * (n % 3 > 1.2 ? 1 : 0);
       if (side > 0) p.rLift = tap * 0.16;
@@ -485,28 +514,31 @@ function act(p: Pose, t: number, mood: Mood, look: Look, offset: number, dir: nu
     case 'nervous': {
       const shiver = sin(t * 42) * 0.012;
       p.x = shiver;
-      p.squash = -0.06 + sin(t * 11) * 0.015;
-      p.bow = 0.12;
-      p.face = sin(t * 4) > 0 ? 0.45 : -0.45;
-      p.tilt = shiver * 4;
+      p.lKnee = p.rKnee = 0.2;
+      p.lLift = p.rLift = 0.1;
+      p.bow = 0.06;
+      p.face = sin(t * 4) > 0 ? 0.2 : -0.2;
+      p.tilt = (sin(t * 4) > 0 ? 0.07 : -0.07) + shiver * 4;
       step(p, t * 13, 0.3);
       p.lOut = p.rOut = 0.15 + sin(t * 20) * 0.12;
       return 'nervous';
     }
     case 'hope':
       p.y = max(0, sin(t * 5)) * 0.07;
-      p.squash = -max(0, -sin(t * 5)) * 0.06;
-      p.nod = -0.14;
+      p.lKnee = p.rKnee = max(0, -sin(t * 5)) * 0.25;
+      p.lLift = p.rLift = p.lKnee * 0.5;
+      p.nod = -0.1;
       p.tilt = sin(t * 2.5) * 0.12;
-      p.turn = sin(t * 1.25) * 0.22;
+      p.turn = sin(t * 1.25) * 0.14;
       p.lOut = p.rOut = 0.1 + max(0, sin(t * 5)) * 0.25;
       return 'hope';
     case 'sad': {
       const down = span(t, 0, 0.5) * (1 - span(t, 2.7, 3.4));
-      p.bow = 0.42 * down;
-      p.nod = 0.42 * down;
-      p.face = sin(t * 5) * 0.18 * down;
-      p.squash = -0.1 * down;
+      p.bow = 0.14 * down;
+      p.nod = 0.2 * down;
+      p.tilt = (0.24 + sin(t * 2.5) * 0.06) * down;
+      p.sway = 0.08 * down;
+      p.face = sin(t * 5) * 0.08 * down;
       p.lOut = p.rOut = -0.25 * down;
       p.lKnee = p.rKnee = 0.3 * down;
       p.lLift = p.rLift = 0.2 * down;
@@ -521,12 +553,12 @@ function act(p: Pose, t: number, mood: Mood, look: Look, offset: number, dir: nu
         MOVES[move](p, d, dir);
         return 'show' + floor(b / 7);
       }
-      p.squash = sin(b * 2.3) * 0.018;
+      p.y = breath(b * 2.3);
       p.sway = sin(b * 1.15) * 0.045;
       p.x = sin(b * 1.15) * 0.03;
-      p.turn = sin(b * 0.8) * 0.34;
-      p.face = sin(b * 0.55 + 1) * 0.3;
-      p.tilt = sin(b * 0.9 + 2) * 0.07;
+      p.turn = sin(b * 0.8) * 0.16;
+      p.face = sin(b * 0.55 + 1) * 0.12;
+      p.tilt = sin(b * 0.9 + 2) * 0.08;
       p.nod = sin(b * 2.3 + 0.6) * 0.03;
       p.lOut = p.rOut = 0.06 + sin(b * 2.3) * 0.06;
       // Free hands wave hello.
@@ -645,25 +677,25 @@ export function buildAvatar(look: Look, small = false): Rig {
     if (still) {
       // One good moment for a picture that does not move.
       if (mood === 'cheer' || mood === 'dance') Object.assign(p, { y: 0.12, tilt: 0.08, lWide: 0.1, rWide: 0.1, power: 1 });
-      else if (mood === 'sad') Object.assign(p, { bow: 0.35, nod: 0.35, squash: -0.06 });
+      else if (mood === 'sad') Object.assign(p, { bow: 0.14, nod: 0.2, tilt: 0.24 });
       else if (mood === 'sit' || mood === 'run') act(p, 0.12, mood, look, 0, dir);
     }
     if (enter && !still && t < 0.95) {
       // Lands with bent knees and springs up.
       const land = arc(t, 0.3, 0.72);
-      p.squash -= land * 0.24;
-      p.lLift += land * 0.6;
-      p.rLift += land * 0.6;
-      p.lKnee += land;
-      p.rKnee += land;
+      p.lLift += land * 0.42;
+      p.rLift += land * 0.42;
+      p.lKnee += land * 0.75;
+      p.rKnee += land * 0.75;
       p.lOut += land * 0.7;
       p.rOut += land * 0.7;
       p.y += (1 - drop * drop) * 2.6 + arc(t, 0.68, 0.92) * 0.08;
     }
     if (gaze && !still) {
-      p.face += gaze[0] * 0.4;
-      p.turn += gaze[0] * 0.25;
-      p.nod -= gaze[1] * 0.16;
+      p.face += gaze[0] * 0.16;
+      p.turn += gaze[0] * 0.13;
+      p.tilt -= gaze[0] * 0.08;
+      p.nod -= gaze[1] * 0.1;
     }
     if (now !== key || t < changed) {
       before = { ...shown };
@@ -685,7 +717,6 @@ export function buildAvatar(look: Look, small = false): Rig {
       if (style !== 'skate' || !go) p.y += (max(p.lLift, p.rLift) * (style === 'slide' ? 0.05 : 0.16)) * (go || 0.7);
       if (style === 'skate') {
         p.roll += sin(t * 5) * 0.12 * go + p.sway * 0.8;
-        p.squash -= abs(sin(t * 5)) * 0.05 * go;
       }
       if (style === 'slide') p.roll += sin(t * 7) * 0.05 * go;
       if (style === 'hop' || style === 'stand') p.roll += p.sway * 1.2 + sin(t * 9.4) * 0.07 * go;
@@ -697,6 +728,16 @@ export function buildAvatar(look: Look, small = false): Rig {
       p.rKnee *= loose * 0.7;
       p.rWide *= loose;
       p.straight = 0;
+    }
+
+    // A leg that is drawn bent is only let down to run.
+    if (mood !== 'run') p.straight = 0;
+    if (head.fx === 'fire' && mood !== 'run') {
+      // This foot rests on the ball.
+      p.rLift = p.rKnee = p.rWide = 0;
+      p.lLift *= 0.3;
+      p.lKnee *= 0.3;
+      p.lWide *= 0.3;
     }
 
     // ---- The skeleton
@@ -743,9 +784,8 @@ export function buildAvatar(look: Look, small = false): Rig {
     }
 
     // ---- The whole body
-    const wide = 1 - p.squash * 0.55;
-    middle.rotation.set(p.flip, p.turn, p.roll, 'YXZ');
-    frame.scale.set(wide, 1 + p.squash, wide);
+    // Never scaled: the knees and the way up and down carry the bounce.
+    middle.rotation.set(0, p.turn, p.roll + p.flip, 'YXZ');
     // Feet stay on the ground whatever the legs do.
     let low = 0;
     if (!stuck) {
@@ -758,8 +798,7 @@ export function buildAvatar(look: Look, small = false): Rig {
     }
     const flying = abs(p.flip) > 0.01 || mood === 'sit' ? 0 : 1;
     frame.position.y = -MIDDLE;
-    middle.position.set(p.x, MIDDLE * (1 + p.squash) + p.y - low * flying * (1 + p.squash), 0);
-    frame.position.y = -MIDDLE * (1 + p.squash);
+    middle.position.set(p.x, MIDDLE + p.y - low * flying, 0);
     if (at.ball && head.fx === 'fire') {
       // The ball rolls ahead when running and bounces when celebrating.
       at.ball.rotation.set(0, 0, mood === 'run' ? t * 9 : 0);
@@ -782,7 +821,7 @@ export function buildAvatar(look: Look, small = false): Rig {
     shadow.position.x = p.x;
     shadow.scale.setScalar(max(0.25, 0.64 * (0.4 + drop * 0.6) * (1 - 0.3 * clamp(high))));
     if (light) {
-      light.draw(still ? 1.3 : t + offset, p.power);
+      light.draw(still ? 1.3 : t + offset, p.power, clamp(high * 2.5));
       light.mesh.position.x = (DOTS / 2 - head.centre) * head.unit + p.x * 0.8;
       light.mesh.position.y = (head.ground - DOTS / 2) * head.unit + (head.fx === 'solar' || head.fx === 'orbit' || head.fx === 'shield' ? max(0, high) : max(0, high) * 0.35);
     }

@@ -7,24 +7,11 @@
 // When they press Enter it runs again from the start with every value typed
 // so far. Programs are deterministic (random is seeded and time is
 // simulated), so the pupil sees one continuous conversation.
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, CornerDownLeft, Footprints, Play, Square } from 'lucide-react';
 import { CodeEditor } from './CodeEditor';
+import { friendlyError } from './errors';
 import { preload, pythonReady, runPython, type PyEvent, type PyResult } from './runtime';
-
-export function friendlyError(e: NonNullable<PyResult['error']>): string {
-  const m = e.message;
-  const name = /name '([^']+)' is not defined/.exec(m)?.[1];
-  if (e.type === 'NameError' && name) return `Python does not know “${name}”. Check the spelling and capital letters, or give it a value before you use it.`;
-  if (e.type === 'TypeError' && /can only concatenate str|unsupported operand type.*'str'|'str' and 'int'|'int' and 'str'/.test(m))
-    return 'You mixed text and a number. Use int() to turn text into a number, or str() to turn a number into text.';
-  if (e.type === 'ValueError' && /invalid literal for int/.test(m)) return 'int() was given something that is not a whole number.';
-  if (e.type === 'IndentationError' || /indent/.test(m)) return 'The spacing at the start of a line is wrong. Lines inside if, for, while and def move in by 4 spaces.';
-  if (e.type === 'SyntaxError') return /expected ':'/.test(m) ? 'A colon : is missing at the end of an if, for, while or def line.' : 'Python cannot read this line. Check for a missing bracket, quote mark or colon.';
-  if (e.type === 'ZeroDivisionError') return 'You divided by zero.';
-  if (e.type === 'IndexError') return 'You asked for a list position that does not exist. Positions start at 0.';
-  return m;
-}
 
 export type ConsoleLine = { kind: 'out' | 'prompt' | 'in'; text: string; join?: boolean };
 
@@ -126,8 +113,8 @@ export function InteractiveConsole({ run, label = 'Console' }: { run: ReturnType
             {r.error.type}
             {r.error.line ? ` on line ${r.error.line}` : ''}
           </strong>
-          <p>{friendlyError(r.error)}</p>
-          {r.error.message !== friendlyError(r.error) && <small>Python said: {r.error.message}</small>}
+          <p>{friendlyError(r.error, run.ranCode ?? '')}</p>
+          {r.error.message !== friendlyError(r.error, run.ranCode ?? '') && <small>Python said: {r.error.message}</small>}
         </div>
       )}
       {r?.stopped && <p className="cx-note">{r.stopped}</p>}
@@ -223,7 +210,7 @@ export function RunButtons({ code, run, stepper, step = true }: { code: string; 
   const finished = !!run.result && !run.waiting && run.ranCode === code;
   return (
     <>
-      {step && finished && !run.result?.stopped && run.result?.error?.type !== 'SyntaxError' && !stepper.steps && (
+      {step && finished && !run.result?.stopped && run.result?.features && !stepper.steps && (
         <button type="button" className="cx-btn ghost" disabled={stepper.busy} onClick={() => stepper.load(code, run.inputs, run.seed.current)}>
           <Footprints size={16} /> Step through
         </button>
@@ -233,7 +220,7 @@ export function RunButtons({ code, run, stepper, step = true }: { code: string; 
           <Square size={14} /> Stop
         </button>
       )}
-      <button type="button" className="cx-btn run" onClick={() => { stepper.close(); void run.start(code); }} disabled={run.busy}>
+      <button type="button" className="cx-btn run" onClick={() => { stepper.close(); void run.start(code); }} title="Run (Ctrl + Enter)" disabled={run.busy}>
         <Play size={16} /> {run.busy ? 'Running…' : 'Run'}
       </button>
     </>
@@ -249,20 +236,26 @@ export function useRunner(code: string) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => stepper.close(), [code]);
   const errorLine = useMemo(() => (run.ranCode === code ? run.result?.error?.line ?? null : null), [run, code]);
-  return { run, stepper, runLine: stepper.at?.line ?? null, errorLine };
+  /** Ctrl + Enter in the editor. */
+  const go = () => {
+    if (run.busy) return;
+    stepper.close();
+    void run.start(code);
+  };
+  return { run, stepper, runLine: stepper.at?.line ?? null, errorLine, go };
 }
 
 /** Editor + Run + interactive console + step-through, for free practice. */
-export function PythonIDE({ code, onChange, complete = true }: { code: string; onChange: (c: string) => void; complete?: boolean }) {
-  const { run, stepper, runLine, errorLine } = useRunner(code);
+export function PythonIDE({ code, onChange, complete = true, title = 'Your code' }: { code: string; onChange: (c: string) => void; complete?: boolean; title?: ReactNode }) {
+  const { run, stepper, runLine, errorLine, go } = useRunner(code);
   return (
     <div className="cx-work">
       <section className="cx-pane">
         <div className="cx-bar">
-          <strong>Your code</strong>
+          <strong>{title}</strong>
           <RunButtons code={code} run={run} stepper={stepper} />
         </div>
-        <CodeEditor value={code} onChange={onChange} label="Python code" runLine={runLine} errorLine={errorLine} complete={complete} />
+        <CodeEditor value={code} onChange={onChange} label="Python code" runLine={runLine} errorLine={errorLine} complete={complete} onRun={go} />
       </section>
       <section className="cx-pane">
         <div className="cx-bar">

@@ -1,18 +1,21 @@
 // The list of questions and tasks inside an activity, and every way to add to
 // it. The Do Now page and the lesson builder share it.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { challenges, pathway } from '../sqlcraft/challenges';
 import { bankList, lessons, message, VARIANTS, type Bank, type Body, type Brief } from './api';
 import { MAP_NAMES, TOOL_NAMES } from './design/doc';
 import { DesignTaskForm } from './design/Editors';
+import { taskOf } from './BankBrowser';
+import { EditMyQuestion } from './MyQuestion';
 import { QuestionPicker } from './QuestionPicker';
 import { useDesignActivities } from '../data/designActivities';
 import { craftName, craftPicks, CRAFTS } from './crafts';
 import { move, OWN_TYPES, type Draft, type OwnQuestion as Own, type Task } from './model';
 import { OwnQuestion } from './OwnQuestion';
 import { TaskView } from './TaskView';
+import type { Where } from './questions';
 import { Dialog } from './ui';
 
 /** The question bank's list, fetched once and shared by every picker. */
@@ -50,16 +53,19 @@ export function describe(t: Task, briefs: Briefs, bank?: Bank): { title: string;
   }
 }
 
+const pickHelp = (t: Task) => ({ example: t.example, help: t.help, stretch: t.stretch });
 export type AddKind = 'bank' | 'own' | 'sql' | 'activity' | 'craft' | 'design' | 'file';
 const ADD: [AddKind, string][] = [['bank', 'Add questions'], ['design', 'DesignCraft task'], ['own', 'Write one here'], ['sql', 'SQL'], ['activity', 'Python, logic and systems labs'], ['craft', 'Open a Craft'], ['file', 'File upload']];
 
-export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help = false, only }: {
+export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, covers, help = false, only }: {
   tasks: Task[];
   briefs: Briefs;
   onChange: (t: Task[]) => void;
   onBriefs: (b: Briefs) => void;
   unit?: string | null;
   spec?: string;
+  /** Everything the lesson covers, so the bank opens there. */
+  covers?: Where;
   /** Workbooks can add worked examples, hints and extension tasks. */
   help?: boolean;
   only?: AddKind[];
@@ -69,7 +75,30 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
   const [editing, setEditing] = useState<number>();
   const [looking, setLooking] = useState<Task>();
   const [helping, setHelping] = useState<number>();
+  const [mine, setMine] = useState<{ at: number; q: Brief }>(); // a question from the teacher's own bank being changed
+  const [held, setHeld] = useState<number>();
+  const [problem, setProblem] = useState('');
+  const { client } = useLearning();
   const add = (list: Task[]) => onChange([...tasks, ...list]);
+  const put = (i: number, t: Task, b?: Brief) => { if (b) onBriefs({ [b.id]: b }); onChange(tasks.map((x, n) => (n === i ? { ...pickHelp(x), ...t } as Task : x))); };
+  /** A bank question is shared, so changing it starts with the teacher's own copy. */
+  async function edit(i: number) {
+    const t = tasks[i];
+    setProblem('');
+    if (t.kind === 'mine') return briefs[t.question] && setMine({ at: i, q: { ...briefs[t.question], mine: true } });
+    if (t.kind !== 'bank') return;
+    try { const q = { ...(await lessons<Brief>(client, 'copy_question', { question: t.question })), mine: true }; put(i, taskOf(q), q); setMine({ at: i, q }); } catch (e) { setProblem(message(e)); }
+  }
+  /** Another question on the same point, as close as possible in type and marks. */
+  function swap(i: number) {
+    const t = tasks[i], q = t.kind === 'bank' ? briefs[t.question] ?? bank?.questions.find((x) => x.id === t.question) : undefined;
+    if (!q || !bank) return;
+    const used = new Set(tasks.flatMap((x) => (x.kind === 'bank' ? [x.question] : [])));
+    const near = bank.questions.filter((x) => x.unit === q.unit && x.spec === q.spec && !used.has(x.id) && (!x.family || x.family !== q.family || x.variant !== q.variant));
+    const far = (x: Brief) => (x.subtopic === q.subtopic ? 0 : 6) + (x.kind === q.kind ? 0 : 3) + Math.abs(x.marks - q.marks) * 2 + Math.abs(x.difficulty - q.difficulty) + Math.random();
+    const best = near.map((x) => [far(x), x] as const).sort((a, b) => a[0] - b[0])[0]?.[1];
+    if (best) { setProblem(''); put(i, taskOf(best), best); } else setProblem('There is no other question on this point in the bank.');
+  }
   const total = tasks.reduce((s, t) => s + describe(t, briefs, bank).marks, 0);
   const drawing = editing !== undefined && tasks[editing]?.kind === 'design' ? (tasks[editing] as Extract<Task, { kind: 'design' }>) : undefined;
   const own = editing !== undefined && tasks[editing]?.kind === 'own' ? (tasks[editing] as Extract<Task, { kind: 'own' }>) : undefined;
@@ -79,12 +108,15 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
         {tasks.map((t, i) => {
           const d = describe(t, briefs, bank);
           return (
-            <li key={i}>
+            <li key={i} draggable className={held === i ? 'held' : undefined} onDragStart={(e) => { setHeld(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }} onDragEnd={() => setHeld(undefined)}
+              onDragOver={(e) => { if (held !== undefined) e.preventDefault(); }} onDrop={(e) => { if (held === undefined) return; e.preventDefault(); onChange(move(tasks, held, i)); setHeld(undefined); }}>
               <b className="ls-number">{i + 1}</b>
               <div><span>{d.title}</span><small>{d.note}{d.marks > 0 && ` · ${d.marks} ${d.marks === 1 ? 'mark' : 'marks'}`}{t.stretch && ' · Extension'}{t.example && ' · Worked example'}</small></div>
               <span className="ls-rowtools">
                 <button type="button" className="icon-btn" aria-label={`Preview task ${i + 1}`} onClick={() => setLooking(t)}><Eye size={17} /></button>
                 {(t.kind === 'own' || t.kind === 'design' || help) && <button type="button" className="icon-btn" aria-label={`Edit task ${i + 1}`} onClick={() => (t.kind === 'design' || (t.kind === 'own' && !help) ? setEditing(i) : setHelping(i))}><Pencil size={17} /></button>}
+                {(t.kind === 'bank' || (t.kind === 'mine' && briefs[t.question])) && <button type="button" className="icon-btn" title={t.kind === 'bank' ? 'Edit my own copy' : 'Edit'} aria-label={`Edit the wording or marks of question ${i + 1}`} onClick={() => void edit(i)}><Pencil size={17} /></button>}
+                {t.kind === 'bank' && <button type="button" className="icon-btn" title="Replace with a similar question" aria-label={`Replace question ${i + 1}`} onClick={() => swap(i)}><RefreshCw size={16} /></button>}
                 <button type="button" className="icon-btn" aria-label={`Move task ${i + 1} up`} disabled={i === 0} onClick={() => onChange(move(tasks, i, i - 1))}><ArrowUp size={17} /></button>
                 <button type="button" className="icon-btn" aria-label={`Move task ${i + 1} down`} disabled={i === tasks.length - 1} onClick={() => onChange(move(tasks, i, i + 1))}><ArrowDown size={17} /></button>
                 <button type="button" className="icon-btn" aria-label={`Remove task ${i + 1}`} onClick={() => onChange(tasks.filter((_, n) => n !== i))}><Trash2 size={17} /></button>
@@ -97,8 +129,9 @@ export function TaskList({ tasks, briefs, onChange, onBriefs, unit, spec, help =
       <div className="hw-chips" role="group" aria-label="Add a question or task">
         {ADD.filter(([k]) => !only || only.includes(k)).map(([k, label]) => <button key={k} type="button" className="hw-btn" onClick={() => setAdding(k)}><Plus size={15} /> {label}</button>)}
       </div>
-      {error && <p className="hw-alert" role="alert">{error}</p>}
-      {adding === 'bank' && <QuestionPicker bank={bank} unit={unit} spec={spec} used={tasks.flatMap((t) => (t.kind === 'bank' || t.kind === 'mine' ? [t.question] : []))} onClose={() => setAdding('')} onAdd={(list, found) => { onBriefs(Object.fromEntries(found.map((b) => [b.id, b]))); add(list); setAdding(''); }} />}
+      {(problem || error) && <p className="hw-alert" role="alert">{problem || error}</p>}
+      {mine && bank && <EditMyQuestion brief={mine.q} bank={bank} onClose={() => setMine(undefined)} onSaved={(b) => { put(mine.at, taskOf(b), b); setMine(undefined); }} />}
+      {adding === 'bank' && <QuestionPicker bank={bank} unit={unit} spec={spec} specs={covers?.specs?.length ? covers.specs : undefined} topics={covers?.topics} subtopics={covers?.subtopics} used={tasks.flatMap((t) => (t.kind === 'bank' || t.kind === 'mine' ? [t.question] : []))} onClose={() => setAdding('')} onAdd={(list, found) => { onBriefs(Object.fromEntries(found.map((b) => [b.id, b]))); add(list); setAdding(''); }} />}
       {adding === 'design' && <DesignTaskForm onClose={() => setAdding('')} onSave={(t) => { add([t]); setAdding(''); }} />}
       {drawing && <DesignTaskForm task={drawing} onClose={() => setEditing(undefined)} onSave={(t) => { onChange(tasks.map((x, i) => (i === editing ? t : x))); setEditing(undefined); }} />}
       {adding === 'own' && <OwnQuestion onClose={() => setAdding('')} onSave={(q) => { add([{ kind: 'own', q }]); setAdding(''); }} />}
@@ -197,25 +230,33 @@ function TaskHelp({ task, onSave, onClose, onEdit }: { task: Task; onSave: (t: T
     </Dialog>
   );
 }
-export function Preview({ task, bank, onClose }: { task: Task; bank?: Bank; onClose: () => void }) {
+/** A question or task as pupils see it. With `shown`, its mark scheme too. */
+export function TaskPreview({ task, bank, shown = false }: { task: Task; bank?: Bank; shown?: boolean }) {
   const { client } = useLearning();
   const [body, setBody] = useState<Body>();
   const [error, setError] = useState('');
   const [response, setResponse] = useState<any>();
-  const [shown, setShown] = useState(false);
-  useEffect(() => { const failed = (e: unknown) => setError(message(e));
-    if (task.kind === 'bank') lessons<Body>(client, 'question', { id: task.question }).then(setBody, failed);
-    if (task.kind === 'mine') lessons<{ q: Body }>(client, 'my_question', { id: task.question, v: task.v }).then((x) => setBody({ ...x.q, id: task.question }), failed); }, [client, task]);
+  const key = JSON.stringify(task);
+  useEffect(() => {
+    const failed = (e: unknown) => setError(message(e)), t = JSON.parse(key) as Task;
+    if (t.kind === 'bank') lessons<Body>(client, 'question', { id: t.question }).then(setBody, failed);
+    if (t.kind === 'mine') lessons<{ q: Body }>(client, 'my_question', { id: t.question, v: t.v }).then((x) => setBody({ ...x.q, id: t.question }), failed);
+  }, [client, key]);
   const act = task.kind === 'activity' ? bank?.activities.find((a) => a.id === task.id) : undefined;
   const view = task.kind === 'bank' || task.kind === 'mine' ? body && { id: 'bank', kind: 'question' as const, body, marks: body.marks }
     : task.kind === 'own' ? { id: 'own', kind: 'question' as const, body: { ...task.q, id: 'own-preview' }, marks: task.q.marks }
     : task.kind === 'activity' ? act && { id: task.id, kind: task.kind, body: act, marks: act.marks }
     : { id: 'x', kind: task.kind, body: task, marks: task.marks };
+  if (error) return <p role="alert">{error}</p>;
+  return view ? <TaskView task={{ ...view, extra: { example: task.example, help: task.help, stretch: task.stretch } }} response={response} onChange={setResponse} shown={shown} explained={shown} /> : <p role="status">Loading…</p>;
+}
+export const hasAnswer = (task: Task) => task.kind === 'bank' || task.kind === 'own' || task.kind === 'mine' || (task.kind === 'design' && !!task.key);
+export function Preview({ task, bank, onClose }: { task: Task; bank?: Bank; onClose: () => void }) {
+  const [shown, setShown] = useState(false);
   return (
     <Dialog title="Preview" onClose={onClose} wide>
-      {error && <p role="alert">{error}</p>}
-      {view ? <TaskView task={{ ...view, extra: { example: task.example, help: task.help, stretch: task.stretch } }} response={response} onChange={setResponse} shown={shown} explained={shown} /> : !error && <p role="status">Loading…</p>}
-      {(task.kind === 'bank' || task.kind === 'own' || task.kind === 'mine' || (task.kind === 'design' && task.key)) && view && <button type="button" className="hw-btn" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide the answer' : 'Show the answer'}</button>}
+      <TaskPreview task={task} bank={bank} shown={shown} />
+      {hasAnswer(task) && <button type="button" className="hw-btn" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide the answer' : 'Show the answer'}</button>}
     </Dialog>
   );
 }

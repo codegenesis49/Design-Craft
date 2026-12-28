@@ -42,10 +42,12 @@ import { validActivity } from '../sqlcraft/preferences';
 const TeacherLive = lazyPage(() => import('../live/TeacherLive'));
 const Games = lazyPage(() => import('../games/Games'));
 const Classes = lazyPage(() => import('../homework/Classes'));
+const ClassHome = lazyPage(() => import('../teacher/ClassHome'));
 const Assignments = lazyPage(() => import('../homework/Assignments'));
 const ExamPrepResults = lazyPage(() => import('../examprep/results/ClassResults'));
 const ExamPrepPupil = lazyPage(() => import('../examprep/results/ClassResults').then((m) => ({ default: m.PupilPage })));
 const TeacherGames = lazyPage(() => import('../teacher/Games'));
+const NewActivity = lazyPage(() => import('../teacher/NewActivity'));
 const Tools = lazyPage(() => import('../teacher/Tools'));
 const Reports = lazyPage(() => import('../teacher/Reports'));
 const LessonPages = lazyPage(() => import('../lessons/TeacherPages'));
@@ -897,10 +899,10 @@ export function Teacher() {
         <LessonPages />
       </Suspense>
     );
-  if (page === 'games' || page === 'tools' || (page === 'reports' && !classroomEnabled))
+  if (page === 'games' || page === 'tools' || page === 'activities' || (page === 'reports' && !classroomEnabled))
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>
-        {page === 'games' ? <TeacherGames /> : page === 'tools' ? <Tools /> : <Reports />}
+        {page === 'games' ? <TeacherGames /> : page === 'tools' ? <Tools /> : page === 'activities' ? <NewActivity /> : <Reports />}
       </Suspense>
     );
   if (page === 'projects') return <ProjectLibrary />;
@@ -926,7 +928,7 @@ export function Teacher() {
   if (!classroomEnabled && page === 'classes')
     return (
       <Suspense fallback={<p role="status">Loading classes…</p>}>
-        <Classes />
+        {id ? <ClassHome key={id} /> : <Classes />}
       </Suspense>
     );
   if (!classroomEnabled && page === 'assignments')

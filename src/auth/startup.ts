@@ -25,6 +25,15 @@ export const verificationMessages = {
   unavailable: 'Account access is unavailable. Please try again later.',
 };
 
+/** The same problems when the link was for choosing a new password. */
+export const resetMessages = {
+  expired:
+    'That reset link has expired or has already been used. Enter your email to get a new one.',
+  browser:
+    'That reset link was opened in a different browser from the one that asked for it. Enter your email to get a new one, then open it here.',
+  failed: 'That reset link did not work. Enter your email to get a new one.',
+};
+
 // Supabase can return errors in the fragment. An ordinary #/ route belongs to
 // HashRouter, including any query parameters inside that route.
 export async function startAuth(
@@ -80,9 +89,12 @@ export async function startAuth(
     problem = 'failed';
   }
   if (callback) {
+    const recovering = params.get('recover') === '1';
     const route = problem
-      ? '/login?verification=' + problem
-      : params.get('recover') === '1'
+      ? recovering && problem !== 'unavailable'
+        ? '/forgot-password?problem=' + problem
+        : '/login?verification=' + problem
+      : recovering
         ? '/reset-password'
         : recall() ?? '/dashboard';
     history.replaceState(null, '', url.pathname + '#' + route);

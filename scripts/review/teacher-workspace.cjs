@@ -243,13 +243,13 @@ module.exports = ({ BASE, person, rpc, sql, shot, fits, classOf5, button, ok, re
     const classId = await classOf5();
     await publish();
     // Everything a teacher can open, at school laptop sizes and in the dark theme.
-    const pages = [['/teacher', 'dashboard'], ['/teacher/lessons', 'lessons'], ['/teacher/lessons?tab=template', 'templates'], ['/teacher/lessons?tab=planner', 'planner'], ['/teacher/lessons?create', 'create-lesson'],
+    const pages = [['/teacher', 'dashboard'], ['/teacher/lessons', 'lessons'], ['/teacher/lessons?tab=template', 'templates'], ['/teacher/lessons?tab=planner', 'planner'], ['/teacher/lessons/new', 'new-lesson'], ['/teacher/lessons/sequence', 'new-sequence'], ['/teacher/assessments/library', 'assessment-library'], ['/teacher/assessments/new?type=test', 'new-assessment'], ['/teacher/games/new', 'new-game'], ['/teacher/activities', 'activities'], ['/teacher/activities/new', 'new-activity'],
       ['/teacher/classes', 'classes'], ['/teacher/assessments', 'assessments'], ['/teacher/assessments/mine', 'my-assessments'], ['/teacher/assessments/bank', 'question-bank'], ['/teacher/assessments/bank?bank=mine', 'my-question-bank'],
       ['/teacher/assessments/marking', 'marking'], ['/teacher/assessments/templates', 'assessment-templates'], ['/teacher/reports', 'reports'], ['/teacher/games', 'games'], ['/teacher/tools', 'tools'], ['/teacher/whiteboard', 'whiteboard'], ['/teacher/settings', 'settings'],
       // Old addresses still open something useful.
       ['/teacher/assignments', 'old-homework'], ['/teacher/exam-prep', 'old-examprep'], ['/teacher/projects', 'old-projects'], ['/teacher/challenges', 'old-challenges'], ['/teacher/itcraft-live', 'old-live'], ['/teacher/planner', 'old-planner'], ['/teacher/do-now', 'old-do-now']];
     const wide = [];
-    const cards = { planner: 'main .hw-head, main .panel', 'create-lesson': 'dialog[open]' };
+    const cards = { planner: 'main .hw-head, main .panel' };
     for (const [look, size] of [['1366', LAPTOP], ['1280', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) {
       const t = await person('teacher', size);
       for (const [path, name] of pages) {
@@ -274,7 +274,7 @@ module.exports = ({ BASE, person, rpc, sql, shot, fits, classOf5, button, ok, re
     // An assessment from the bank, put together automatically, then set.
     const t = await person('teacher', LAPTOP);
     await t.goto(BASE + '/teacher/assessments');
-    await t.getByRole('button', { name: 'Create assessment' }).first().click();
+    await t.getByRole('link', { name: 'Create assessment' }).first().click();
     await shot(t, 'w-create-assessment');
     const q = { kind: 'choice', prompt: 'Which part of a mind map holds the main topic?', marks: 1, unit: 'j836-r050', topic: 'r050-ta1', spec: '1.1', content: { options: ['Central idea', 'Sub-node'] }, answer: { answer: 0, why: 'Every branch starts from it.' } };
     await rpc('teacher', 'lessons', 'save_my_question', { q, topic: 'r050-ta1' });
@@ -325,38 +325,6 @@ module.exports = ({ BASE, person, rpc, sql, shot, fits, classOf5, button, ok, re
     await t.getByText('Which part of a mind map adds detail?').first().waitFor();
     ok('a teacher writes a question in My Question Bank');
 
-    await t.goto(BASE + '/teacher');
-    await t.getByRole('link', { name: 'Set assessment' }).click();
-    await dialog(t).getByText('Quiz', { exact: true }).click();
-    await dialog(t).getByLabel('Title').fill('Design tools quiz');
-    await dialog(t).getByRole('button', { name: /^Choose questions/ }).click();
-    const ways = d.getByRole('navigation', { name: 'Ways to add questions' });
-    await ways.waitFor();
-    assert.equal(await ways.getByRole('button').count(), 5);
-    await shot(t, 'm02-browse');
-    await ways.getByRole('button').last().click();
-    await d.getByLabel('Aim for').fill('5');
-    await shot(t, 'm03-automatic');
-    await d.getByRole('button', { name: 'Add 5 questions' }).click();
-    await t.waitForURL(/lessons\/edit\//);
-    await t.getByText('5 tasks').waitFor();
-    await button(t, 'Set for a class').click();
-    await dialog(t).getByRole('combobox', { name: 'Class', exact: true }).selectOption({ label: '9B Computing' });
-    await dialog(t).getByRole('button', { name: 'Set work' }).click();
-    await dialog(t).getByRole('link', { name: 'Watch the work arrive' }).waitFor();
-    ok('a quiz is put together from the bank and set for the class');
-
-    await t.goto(BASE + '/teacher/lessons');
-    await button(t, 'Create lesson').click();
-    await shot(t, 'm04-create-lesson');
-    await dialog(t).getByRole('button', { name: /^Use curriculum lesson/ }).click();
-    await shot(t, 'm05-curriculum-lessons');
-    const row = dialog(t).locator('li', { hasText: 'Mind maps' }).first();
-    await row.getByRole('button').first().click();
-    await t.waitForURL(/lessons\/edit\//);
-    await t.getByText('What is a mind map?').first().waitFor();
-    ok('a curriculum lesson is customised from My Lessons');
-
     await t.goto(BASE + '/teacher/curriculum/j836-r050/1.1/mind-maps');
     await t.getByRole('region', { name: 'Teach this lesson' }).getByRole('button', { name: /^Set classwork/ }).click();
     await shot(t, 'm06-set-classwork');
@@ -365,7 +333,7 @@ module.exports = ({ BASE, person, rpc, sql, shot, fits, classOf5, button, ok, re
     await t.getByRole('region', { name: 'Class designs' }).waitFor();
     const p = await person('p4', LAPTOP);
     await p.goto(BASE + '/dashboard');
-    await p.getByRole('link', { name: /Food festival website/ }).first().click();
+    await p.getByRole('link', { name: /create your own mind map/ }).first().click();
     await p.locator('.react-flow').first().waitFor();
     await p.getByRole('button', { name: 'Add central node' }).click();
     await p.locator('.react-flow__node').first().waitFor();

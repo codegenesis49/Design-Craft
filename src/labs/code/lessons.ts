@@ -3,7 +3,7 @@
 // the browser. Text between `backticks` is shown as code.
 // src/tests/labs-lessons.test.ts runs every example and every answer.
 import { featureProblem, testConfig, testProblem, type Feature, type IOTest } from './challenges';
-import { friendlyError } from './PythonIDE';
+import { friendlyError } from './errors';
 import type { PyResult } from './runtime';
 
 export type Part = {
@@ -41,6 +41,8 @@ export type Lesson = {
 /** A test that types nothing in. */
 const prints = (...expect: string[]): IOTest[] => [{ id: 'run', label: 'Run it', inputs: [], expect }];
 const typed = (id: string, inputs: string[], expect: string[], reject?: string[]): IOTest => ({ id, label: inputs.join(', '), inputs, expect, reject });
+/** Capital letters count. */
+const exact = (tests: IOTest[]) => tests.map((t) => ({ ...t, exactCase: true }));
 
 export const CHAPTERS: { title: string; lessons: Lesson[] }[] = [
   {
@@ -479,7 +481,7 @@ export const CHAPTERS: { title: string; lessons: Lesson[] }[] = [
           starter: 'word = input("Word? ")\n',
           answer: 'word = input("Word? ")\nprint(word.upper())\nprint(len(word))\n',
           hint: 'Use word.upper() and len(word).',
-          tests: [typed('cat', ['cat'], ['CAT', '3']), typed('robot', ['robot'], ['ROBOT', '5'])],
+          tests: exact([typed('cat', ['cat'], ['CAT', '3']), typed('robot', ['robot'], ['ROBOT', '5'])]),
         },
       },
       {
@@ -508,7 +510,7 @@ export const CHAPTERS: { title: string; lessons: Lesson[] }[] = [
           starter: 'name = input("Name? ")\n',
           answer: 'name = input("Name? ")\nprint(name[0:3].upper())\n',
           hint: 'Take the slice name[0:3], then add .upper() to the end.',
-          tests: [typed('sophie', ['Sophie'], ['SOP'], ['SOPH']), typed('daniel', ['Daniel'], ['DAN'], ['DANI'])],
+          tests: exact([typed('sophie', ['Sophie'], ['SOP'], ['SOPH']), typed('daniel', ['Daniel'], ['DAN'], ['DANI'])]),
         },
         challenge: 'vowels',
       },
@@ -643,7 +645,7 @@ export const CHAPTERS: { title: string; lessons: Lesson[] }[] = [
           starter: 'def shout(word):\n',
           answer: 'def shout(word):\n    print(word.upper())\n\nshout("hello")\nshout("python")\n',
           hint: 'The line inside the function is print(word.upper()). The calls are not indented.',
-          tests: prints('HELLO', 'PYTHON'),
+          tests: exact(prints('HELLO', 'PYTHON')),
           features: [{ needs: 'function', label: 'a function (def)' }],
         },
       },
@@ -765,12 +767,12 @@ export const lessonById = (slug: string) => LESSONS.find((l) => l.slug === slug)
 export const progressId = (l: Lesson) => `code.learn.${l.slug}`;
 
 /** Marks the task from one run per test. Null when it is right, otherwise what to fix. */
-export function taskProblem(task: Task, runs: PyResult[]): string | null {
+export function taskProblem(task: Pick<Task, 'tests' | 'features'>, runs: PyResult[], code = ''): string | null {
   for (const [i, t] of task.tests.entries()) {
     const r = runs[i];
     // The first test usually needs no introduction; typed input does.
     const when = t.inputs.length ? `When the user types ${t.inputs.join(', then ')}: ` : '';
-    if (r?.error) return `${when}${r.error.line ? `line ${r.error.line}. ` : ''}${friendlyError(r.error)}`;
+    if (r?.error) return `${when}${r.error.line ? `line ${r.error.line}. ` : ''}${friendlyError(r.error, code)}`;
     const p = testProblem(t, r);
     if (p) return when + p;
   }

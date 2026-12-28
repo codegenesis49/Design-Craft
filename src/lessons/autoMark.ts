@@ -13,6 +13,7 @@ export const supportOf = (data?: LiveState) => {
 
 /** `tried` keeps an SQL answer from being run twice. */
 export async function autoMarks(data: LiveState, support: (block: string) => Support, tried: Set<string>): Promise<Unmarked[]> {
+  if (data.session.delivery?.marking === 'teacher') return []; // the teacher chose to mark every answer
   const polls = new Set(data.blocks.filter((b) => b.type === 'poll').map((b) => b.id)); // no right answer
   const marks = unmarked(data.items.filter((i) => !polls.has(i.block)), data.answers, support);
   const items = new Map(data.items.map((i) => [i.id, i]));

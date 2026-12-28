@@ -52,7 +52,7 @@ describe('putting an assessment together from the bank', () => {
     expect(assemble(same, { by: 'questions', amount: 20, mix: 'even' })).toHaveLength(4);
   });
   it('filters by topic, type, marks and words together', () => {
-    const hits = pool.filter((q) => matches(q, { ...NO_FILTERS, topics: ['a'], marks: '2', find: 'question' }));
+    const hits = pool.filter((q) => matches(q, { ...NO_FILTERS, places: ['t|a'], marks: '2', find: 'question' }));
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((q) => q.topic === 'a' && q.marks === 2)).toBe(true);
     expect(minutesOf(pool)).toBeGreaterThan(0);

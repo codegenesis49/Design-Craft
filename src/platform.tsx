@@ -30,7 +30,8 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { usePreference } from './sqlcraft/preferences';
-import { ColourMenu } from './reading/colour';
+import { ColourMenu, useWhitePages } from './reading/colour';
+import { CreateMenu } from './teacher/CreateMenu';
 import { DashboardPages, displayName } from './platform/Dashboard';
 import './platform.css';
 import { useLearning, home, teacher } from './learning/session';
@@ -164,9 +165,14 @@ function useMenu() {
 
 function PublicLayout({
   user,
+  logout,
   children,
   ...theme
-}: ThemeProps & { user: User | null; children: ReactNode }) {
+}: ThemeProps & {
+  user: User | null;
+  logout: ReactNode;
+  children: ReactNode;
+}) {
   const { visitor } = useLearning();
   const { pathname, state } = useLocation();
   useEffect(() => {
@@ -190,9 +196,12 @@ function PublicLayout({
               <Gamepad2 size={16} /> <span>Games</span>
             </Link>
             {user || visitor ? (
-              <Link className="action primary" to={home(user, visitor)}>
-                Dashboard
-              </Link>
+              <>
+                <Link className="action primary" to={home(user, visitor)}>
+                  Dashboard
+                </Link>
+                {logout && <div className="header-sign-out">{logout}</div>}
+              </>
             ) : (
               <>
                 {/* A page never links to itself: its own form is right there. */}
@@ -291,6 +300,7 @@ const inside: Record<string, string> = {
   '/assignments': '/assessments',
   '/exam-prep': '/reports',
   '/itcraft-live': '/games',
+  '/activities': '/tools',
   '/projects': '/tools',
   '/challenges': '/tools',
   '/resources': '/tools',
@@ -463,6 +473,7 @@ function DashboardLayout({
   const drawer = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
+  useWhitePages(root === '/teacher');
   useEffect(() => {
     if (drawer.current?.open) drawer.current.close();
     if (main.current) main.current.scrollTop = 0;
@@ -495,7 +506,7 @@ function DashboardLayout({
           <Menu />
         </button>
         <ThemeToggle {...theme} />
-        {teacher(user) && <span>Teacher workspace</span>}
+        {root === '/teacher' && <CreateMenu />}
         {user ? (
           <AccountMenu user={user} logout={logout} />
         ) : (
@@ -567,7 +578,7 @@ export function Platform({
       {personal ? (
         <DashboardLayout user={user} logout={logout} {...controls} />
       ) : (
-        <PublicLayout user={user} {...controls}>
+        <PublicLayout user={user} logout={logout} {...controls}>
           {children}
         </PublicLayout>
       )}

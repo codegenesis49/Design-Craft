@@ -64,7 +64,7 @@ const SHOTS = process.env.SHOTS;
     }
     ok(who + ' can open every part of ExamPrep from the dashboard');
     p.on('dialog', (d) => d.accept());
-    await p.getByRole('button', { name: 'End session' }).filter({ visible: true }).click();
+    await p.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
     await p.getByRole('link', { name: 'Sign in' }).waitFor();
     ok(who + ' can end the session');
   }

@@ -2,14 +2,14 @@
 // desk, the class's designs, the answers from the Do Now before it, and
 // setting homework. Lessons with slides and without them share these.
 import { useCallback, useState } from 'react';
-import { ArrowDownNarrowWide, ClipboardList, PenTool } from 'lucide-react';
+import { ArrowDownNarrowWide, ClipboardList, Gamepad2, PenTool } from 'lucide-react';
 import { useLearning } from '../learning/session';
-import { lessonLive, type LiveBlock, type LiveState, type View } from './api';
+import { lessonLive, lessons, message, type LiveBlock, type LiveState, type View } from './api';
 import { DemoView } from './design/DemoView';
 import { DesignWall, isDesign } from './design/DesignWall';
 import type { Demo } from './design/doc';
 import { ModelDesk } from './design/ModelDesk';
-import type { Act } from './LiveParts';
+import { spaced, type Act } from './LiveParts';
 import { itemStats, type Index } from './marking';
 import { mainItems, QuestionCards, Summary, type SaveMark } from './Results';
 import { SetWork } from './SetWork';
@@ -40,6 +40,7 @@ export function StageParts(p: Parts) {
     const others = mainItems(data.items, from.id).filter((i) => !isDesign(i));
     return <><Designs {...p} block={from} />{others.length > 0 && <QuestionCards people={data.people} answers={lesson.answers} support={lesson.support(from.id)} items={others} onOpen={p.onItem} />}</>;
   }
+  if (block.type === 'game') return <GameStage data={data} block={block} act={p.act} busy={p.busy} ended={ended} />;
   if (block.type === 'homework') return <Homework data={data} block={block} />;
   return null;
 }
@@ -65,6 +66,38 @@ function Starter({ lesson, data, from, onItem }: Parts & { from: LiveBlock }) {
       <Summary people={data.people} answers={lesson.answers} items={items} />
       <p className="ls-soft">Choose a question to put it on the board, show answers without names and reveal the explanation.</p>
       <QuestionCards people={data.people} answers={lesson.answers} support={lesson.support(from.id)} items={list} numbers={list.map((i) => items.indexOf(i) + 1)} onOpen={onItem} />
+    </section>
+  );
+}
+
+/** Opens one of the teacher's saved games for this class. Pupils get the link in their lesson. */
+function GameStage({ data, block, act, busy, ended }: { data: LiveState; block: LiveBlock; act: Act; busy: string; ended: boolean }) {
+  const { client } = useLearning();
+  const [note, setNote] = useState('');
+  const [opening, setOpening] = useState(false);
+  const game = block.content.game;
+  if (!game) return <p className="hw-notice">No game has been chosen for this activity.</p>;
+  if (ended) return game.live ? <p><a className="hw-btn" href={'#/teacher/itcraft-live/host/' + game.live}>See the game results</a></p> : null;
+  const open = async () => {
+    setOpening(true);
+    setNote('');
+    try {
+      const r = await lessons<{ id: string; pin: string }>(client, 'game_host', { id: game.id, session: data.session.id, block: block.id });
+      window.open('#/teacher/itcraft-live/host/' + r.id, 'itcraft-live-host');
+      await act('refresh', 'live');
+    } catch (e) {
+      setNote(message(e));
+    } finally {
+      setOpening(false);
+    }
+  };
+  return (
+    <section className="panel ls-gamestage" aria-label="Game">
+      <h2>{game.title}</h2>
+      {note && <p className="hw-alert" role="alert">{note}</p>}
+      {game.live ? <><p>Pupils in this lesson can join with one tap. Others can use the PIN <b>{spaced(game.pin ?? '')}</b>.</p>
+        <p className="hw-chips"><a className="action primary" href={'#/teacher/itcraft-live/host/' + game.live} target="itcraft-live-host"><Gamepad2 size={16} /> Open the game</a><button type="button" className="hw-btn" disabled={opening || !!busy} onClick={() => void open()}>Start a new round</button></p></>
+        : <><p>The game opens in its own window. Pupils in this lesson get a button to join.</p><p><button type="button" className="action primary" disabled={opening || !!busy} onClick={() => void open()}><Gamepad2 size={16} /> {opening ? 'Opening…' : 'Open the game for the class'}</button></p></>}
     </section>
   );
 }
