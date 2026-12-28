@@ -170,9 +170,3 @@ export function aboutPlaces(places: string[], bank: Bank): AboutPlaces {
   const uniq = (l: string[]) => [...new Set(l.filter(Boolean))].slice(0, 40);
   return { unit, course: bank.units.find((u) => u.id === unit)?.course ?? null, specs: uniq(specs), topics: uniq(topics), subtopics: uniq(subtopics) };
 }
-/** Learning objectives already written for the questions in those places. */
-export function objectivesIn(places: string[], bank: Bank): string[] {
-  if (!places.length) return [];
-  const families = new Set(bank.questions.filter((q) => q.family && places.some((p) => isIn(q, p))).map((q) => q.family));
-  return [...new Set(bank.families.filter((f) => families.has(f.id) && f.objective).map((f) => f.objective))];
-}

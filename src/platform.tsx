@@ -1,3 +1,4 @@
+import { onBackdrop } from './shared/backdrop';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
@@ -522,7 +523,7 @@ function DashboardLayout({
         aria-label="Dashboard navigation"
         onClick={(e) => {
           if (
-            e.target === e.currentTarget ||
+            onBackdrop(e) ||
             (e.target as Element).closest('a')
           )
             drawer.current?.close();

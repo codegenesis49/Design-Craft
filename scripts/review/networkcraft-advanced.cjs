@@ -205,6 +205,7 @@ const assert = require('node:assert/strict');
     await panel.getByLabel('DNS server').fill('10.2.0.10');
     await pass();
     await go(21);
+    await btn('View').click();
     await p.getByLabel('Hide Network Intelligence').check();
     assert.equal(await btn('Network Intelligence').count(), 0);
     assert.deepEqual(errors, []);

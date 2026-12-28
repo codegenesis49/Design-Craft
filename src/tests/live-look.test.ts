@@ -20,6 +20,7 @@ import {
   pinFrom,
   randomLook,
 } from '../live/look';
+import { MODELS } from '../live/models/rig';
 import { giftFor, giftOfClass } from '../live/gifts';
 
 describe('game PIN box', () => {
@@ -94,6 +95,16 @@ describe('avatars', () => {
   it('keeps the avatar when the lettering changes', () => {
     const look = withFont(asAvatar(start, 6), FONTS.length - 1);
     expect([avatarOf(look), fontOf(look)]).toEqual([6, FONTS.length - 1]);
+  });
+  it('has both sizes of every character made as a 3D model', () => {
+    for (const [id] of Object.entries(MODELS)) {
+      expect(AVATARS.some((a) => a.id === id)).toBe(true);
+      for (const [size, most] of [['m', 1_600_000], ['s', 600_000]] as const) {
+        const file = readFileSync(`public/avatars/${id}${size}.glb`);
+        expect(file.toString('utf8', 0, 4)).toBe('glTF');
+        expect(file.length, id + size).toBeLessThan(most);
+      }
+    }
   });
   it('has every file each avatar needs', () => {
     for (const { id } of AVATARS)

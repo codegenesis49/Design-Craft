@@ -18,6 +18,8 @@ import {
   BookOpen,
   Clock,
   FileText,
+  FlaskConical,
+  Layers,
   Lock,
   Zap,
 } from 'lucide-react';
@@ -28,13 +30,15 @@ import {
   papers,
   qualifications,
   specPoints,
-  topics,
+  topicsOf,
+  unitOfPoint,
 } from '../bank';
-import type { ExamState, Store } from '../store';
-import type { Item } from '../types';
+import { attemptsFor, csQuestions, papers as csPapers, units } from '../j277';
+import type { Attempt, Store } from '../store';
+import type { Item, TopicArea } from '../types';
 
-const done = (s: ExamState, list: Item[]) =>
-  list.filter((i) => s.attempts[i.id]?.some((a) => !a.pending)).length;
+const done = (attempts: Record<string, Attempt[]>, list: Item[]) =>
+  list.filter((i) => attempts[i.id]?.some((a) => !a.pending)).length;
 
 function Progress({ n, of }: { n: number; of: number }) {
   const pct = of ? Math.round((n / of) * 100) : 0;
@@ -62,7 +66,6 @@ function formatsOf(list: Item[]) {
     .map(([name]) => name);
 }
 
-import { csQuestions } from "../j277";
 export function SpecList({ store }: { store: Store }) {
   const navigate = useNavigate();
   return (
@@ -120,7 +123,7 @@ export function SpecList({ store }: { store: Store }) {
 }
 
 export function SpecHome({ store }: { store: Store }) {
-  const { qid = '' } = useParams();
+  const { qid = 'j277' } = useParams(); // the J277 route has no :qid
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'papers' ? 'papers' : 'topics';
   const q = qualifications.find((x) => x.id === qid && x.available);
@@ -138,8 +141,9 @@ export function SpecHome({ store }: { store: Store }) {
         </Link>
       </div>
     );
-  const s = store.state;
-  const qTopics = topics.filter((t) => t.qualification === q.id);
+  const cs = q.id === 'j277';
+  const attempts = attemptsFor(q.id, store.state);
+  const qTopics = topicsOf(q.id);
   return (
     <section className="ep-p-page">
       <Link className="ep-p-back" to="/examprep">
@@ -147,12 +151,15 @@ export function SpecHome({ store }: { store: Store }) {
       </Link>
       <header className="ep-p-head">
         <p className="ep-p-kicker">
-          {q.code} · {q.title}
+          {q.code} · {cs ? 'OCR GCSE' : q.title}
         </p>
-        <h1>
-          {q.unit} {q.unitTitle}
-        </h1>
-        {q.id === 'j836-r050' ? (
+        <h1>{cs ? 'Computer Science' : `${q.unit} ${q.unitTitle}`}</h1>
+        {cs ? (
+          <p>
+            There are two exams. Each is 90 minutes and 80 marks. Paper 1 is
+            computer systems. Paper 2 is algorithms and programming.
+          </p>
+        ) : q.id === 'j836-r050' ? (
           <p>
             The exam is {q.examMinutes} minutes and {q.examMarks} marks. Section
             A is short questions. Section B is questions about a scenario.
@@ -179,35 +186,115 @@ export function SpecHome({ store }: { store: Store }) {
       </div>
       {view === 'topics' && <QuickMarks course={q.id} />}
       {view === 'topics' ? (
-        <ul className="ep-p-list" aria-label="Topic areas" role="tabpanel">
-          {qTopics.map((t) => {
-            const list = findItems({ topic: t.id });
-            return (
-              <li key={t.id}>
-                <Link
-                  className="ep-p-row"
-                  to={`/examprep/spec/${q.id}/${t.id}`}
-                  style={{ '--topic': t.colour } as React.CSSProperties}
-                >
-                  <span className="ep-p-code topic">{t.code}</span>
-                  <span className="ep-p-main">
-                    <strong>{t.title}</strong>
-                    <span className="ep-p-meta">{t.summary}</span>
-                    <Progress n={done(s, list)} of={list.length} />
-                  </span>
-                  <ArrowRight
-                    className="ep-p-go"
-                    size={22}
-                    aria-hidden="true"
-                  />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        cs ? (
+          <div role="tabpanel">
+            {csPapers.map((title, i) => (
+              <section key={title}>
+                <h2 className="ep-p-h2">
+                  Paper {i + 1} · {title}
+                </h2>
+                <TopicList
+                  label={`Paper ${i + 1} topic areas`}
+                  course={q.id}
+                  topics={qTopics.filter((t) => t.code.startsWith(`${i + 1}.`))}
+                  attempts={attempts}
+                />
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div role="tabpanel">
+            <TopicList
+              label="Topic areas"
+              course={q.id}
+              topics={qTopics}
+              attempts={attempts}
+            />
+          </div>
+        )
       ) : (
-        <PaperLevels store={store} qualification={q.id} />
+        <>
+          {cs && <WholePapers attempts={attempts} />}
+          {(!cs || papers.some((p) => p.qualification === q.id)) && (
+            <PaperLevels store={store} qualification={q.id} />
+          )}
+        </>
       )}
+    </section>
+  );
+}
+
+function TopicList({
+  label,
+  course,
+  topics,
+  attempts,
+}: {
+  label: string;
+  course: string;
+  topics: TopicArea[];
+  attempts: Record<string, Attempt[]>;
+}) {
+  return (
+    <ul className="ep-p-list" aria-label={label}>
+      {topics.map((t) => {
+        const list = findItems({ topic: t.id });
+        return (
+          <li key={t.id}>
+            <Link
+              className="ep-p-row"
+              to={`/examprep/spec/${course}/${t.id}`}
+              style={{ '--topic': t.colour } as React.CSSProperties}
+            >
+              <span className="ep-p-code topic">{t.code}</span>
+              <span className="ep-p-main">
+                <strong>{t.title}</strong>
+                <span className="ep-p-meta">{t.summary}</span>
+                <Progress n={done(attempts, list)} of={list.length} />
+              </span>
+              <ArrowRight className="ep-p-go" size={22} aria-hidden="true" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** J277: every practice question for one exam paper, topic by topic. */
+function WholePapers({ attempts }: { attempts: Record<string, Attempt[]> }) {
+  return (
+    <section className="ep-level">
+      <h2 className="ep-level-title">Practise a whole paper</h2>
+      <p className="ep-level-intro">
+        Every practice question for that paper, one topic after another. There
+        is no timer and you can stop and carry on later.
+      </p>
+      <ul className="ep-p-list" aria-label="Whole papers">
+        {csPapers.map((title, i) => {
+          const list = findItems({ qualification: 'j277' }).filter((q) =>
+            q.topic.startsWith(`${i + 1}.`),
+          );
+          return (
+            <li key={title}>
+              <Link
+                className="ep-p-row"
+                to={`/examprep/practice?course=j277&paper=${i + 1}`}
+              >
+                <span className="ep-p-code">
+                  <FileText size={22} aria-hidden="true" />
+                </span>
+                <span className="ep-p-main">
+                  <strong>Paper {i + 1}</strong>
+                  <span className="ep-p-scenario">{title}</span>
+                  <Progress n={done(attempts, list)} of={list.length} />
+                </span>
+                <ArrowRight className="ep-p-go" size={22} aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -225,7 +312,8 @@ export function SpecTopic({ store }: { store: Store }) {
         </Link>
       </div>
     );
-  const s = store.state;
+  const attempts = attemptsFor(t.qualification, store.state);
+  const lab = units.find((u) => u.code === t.id)?.lab;
   const all = findItems({ topic: t.id });
   const points = specPoints(t.qualification).filter((p) => p.topic === t.code);
   return (
@@ -237,7 +325,7 @@ export function SpecTopic({ store }: { store: Store }) {
         <ArrowLeft size={18} aria-hidden="true" /> All topics
       </Link>
       <header className="ep-p-head">
-        <p className="ep-p-kicker">Topic area {t.code.slice(2)}</p>
+        <p className="ep-p-kicker">Topic area {t.code.replace('TA', '')}</p>
         <h1>{t.title}</h1>
         <p>
           {all.length} questions in the OCR exam style. Pick a part of the
@@ -250,15 +338,29 @@ export function SpecTopic({ store }: { store: Store }) {
           >
             Practise the whole topic <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link className="ep-btn" to={`/examprep/topics/${t.id}`}>
-            <BookOpen size={18} aria-hidden="true" /> Notes and learning steps
-          </Link>
+          {t.qualification === 'j277' ? (
+            <Link
+              className="ep-btn"
+              to={`/examprep/spec/j277/flashcards?topic=${t.id}`}
+            >
+              <Layers size={18} aria-hidden="true" /> Flashcards
+            </Link>
+          ) : (
+            <Link className="ep-btn" to={`/examprep/topics/${t.id}`}>
+              <BookOpen size={18} aria-hidden="true" /> Notes and learning steps
+            </Link>
+          )}
           {all.some(marksItself) && (
             <Link
               className="ep-btn"
               to={`/examprep/quick?topic=${t.id}`}
             >
               <Zap size={18} aria-hidden="true" /> Quick Marks
+            </Link>
+          )}
+          {lab && (
+            <Link className="ep-btn" to={lab[1]}>
+              <FlaskConical size={18} aria-hidden="true" /> {lab[0]}
             </Link>
           )}
         </div>
@@ -275,7 +377,9 @@ export function SpecTopic({ store }: { store: Store }) {
                 <span className="ep-p-code">{p.code}</span>
                 <span className="ep-p-main">
                   <strong>{p.title}</strong>
-                  <span className="ep-p-meta">{p.elements.join(' · ')}</span>
+                  {p.elements.length > 0 && (
+                    <span className="ep-p-meta">{p.elements.join(' · ')}</span>
+                  )}
                   <span className="ep-p-formats" aria-label="Question types">
                     {formats.slice(0, 5).map((f) => (
                       <span key={f}>{f}</span>
@@ -284,11 +388,11 @@ export function SpecTopic({ store }: { store: Store }) {
                       <span>+{formats.length - 5} more</span>
                     )}
                   </span>
-                  <Progress n={done(s, list)} of={list.length} />
+                  <Progress n={done(attempts, list)} of={list.length} />
                 </span>
                 <Link
                   className="ep-btn ghost"
-                  to={lessonPath({ unit: t.qualification, spec: p.code }, libraryRoot(user))}
+                  to={lessonPath({ unit: unitOfPoint(t.qualification, p.code), spec: p.code }, libraryRoot(user))}
                   aria-label={`Read and Learn ${p.code} ${p.title}`}
                 >
                   <BookOpen size={18} aria-hidden="true" /> Read

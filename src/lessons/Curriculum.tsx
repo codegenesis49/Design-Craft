@@ -182,7 +182,7 @@ function lines(p: Point, root: string, unit?: string, bank?: Bank) {
 }
 function Pick({ s }: { s: Spot }) {
   const chosen = useChosen();
-  return <label className="ls-pick"><input type="checkbox" checked={chosen.has(s.key)} onChange={() => chosen.flip(s)} /><span className="sr-only">Choose {s.title}</span></label>;
+  return <label className="lib-tick"><input type="checkbox" checked={chosen.has(s.key)} onChange={() => chosen.flip(s)} /><span className="sr-only">Choose {s.title}</span></label>;
 }
 
 function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; group?: string; root: string }) {

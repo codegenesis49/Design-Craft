@@ -1,8 +1,6 @@
 // Shows questions with the same components students use.
 import { useMemo, useState } from 'react';
 import { Player, type Slot } from '../examprep/ui/Player';
-import { Question as CsQuestion } from '../examprep/ui/ComputerScience';
-import { toCsItem } from '../examprep/j277';
 import type { Item, Paper } from '../examprep/types';
 import {
   paperName,
@@ -30,24 +28,18 @@ export function Preview({
     paper?.support ?? 'reduced',
   );
   const [submitted, setSubmitted] = useState(false);
-  const [n, setN] = useState(0);
   const contexts = useMemo(
     () => Object.fromEntries(start.scenarios.map((s) => [s.id, toContext(s)])),
     [start.scenarios],
   );
   const ids = useMemo(() => items.map((i) => i.id), [items]);
-  // J277 topic practice has its own simpler page.
-  const cs =
-    !paper && items.every((i) => i.qualification === 'j277')
-      ? items.map(toCsItem)
-      : null;
   const title = paper ? paperName(paper) : 'Student preview';
   return (
     <Modal full title={title} onClose={onClose}>
       <div className="ca-preview-bar">
         <strong>Student preview</strong>
         <span>Nothing here is saved.</span>
-        {!cs && !paper && (
+        {!paper && (
           <label>
             Support level{' '}
             <select
@@ -77,22 +69,6 @@ export function Preview({
           Close preview
         </button>
       </div>
-      {cs ? (
-        <section className="ep-p-page cs-course">
-          {cs[n] ? (
-            <CsQuestion
-              key={cs[n]!.id}
-              item={cs[n]!}
-              number={n + 1}
-              total={cs.length}
-              record={() => {}}
-              advance={() => (n + 1 < cs.length ? setN(n + 1) : onClose())}
-            />
-          ) : (
-            <p>This question has no J277 topic, so students cannot see it.</p>
-          )}
-        </section>
-      ) : (
         <Player
           key={support}
           title={title}
@@ -114,7 +90,6 @@ export function Preview({
           onExit={onClose}
           exitLabel="Close"
         />
-      )}
     </Modal>
   );
 }

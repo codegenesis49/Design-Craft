@@ -51,7 +51,9 @@ export function AssessmentBuilder() {
   });
   const [step, setStep] = useState(() => (d.type && !editing ? 1 : 0));
   const [way, setWay] = useState<Way>(() => (params.get('way') === 'auto' ? 'auto' : params.get('way') === 'past' ? 'past' : 'bank'));
-  const [f, setF] = useState<Filters>(() => ({ ...NO_FILTERS, places: d.places }));
+  const [rest, setRest] = useState<Filters>(NO_FILTERS);
+  const f = useMemo(() => ({ ...rest, places: d.places }), [rest, d.places]); // the draft holds the places, so the two never differ
+  const setF = (x: Filters) => { setRest(x); put({ places: x.places }); };
   const mine = useMyBank();
   const [pop, setPop] = useState<'student' | 'lesson' | 'set' | 'saved' | ''>('');
   const [row, setRow] = useState<LessonRow>();
@@ -115,7 +117,7 @@ export function AssessmentBuilder() {
     return r;
   }
   const then = async (go: (r: LessonRow) => void) => { const r = await save(); if (r) go(r); };
-  const fresh = () => { try { sessionStorage.removeItem(KEY); } catch { /* nothing kept */ } setD(EMPTY); setRow(undefined); source.current = undefined; loaded.current = ''; setStep(0); setParams({}, { replace: true }); };
+  const fresh = () => { setRest(NO_FILTERS); try { sessionStorage.removeItem(KEY); } catch { /* nothing kept */ } setD(EMPTY); setRow(undefined); source.current = undefined; loaded.current = ''; setStep(0); setParams({}, { replace: true }); };
   const ready = [!!type, d.tasks.length > 0, d.tasks.length > 0, true, true];
   const reach = (n: number) => ready.slice(0, n).every(Boolean);
   const problem = note ?? (error ? { text: error, bad: true } : undefined);
@@ -134,8 +136,8 @@ export function AssessmentBuilder() {
         <details className="as-more" open={!!d.objectives || undefined}><summary>Learning objectives</summary><label>One on each line<textarea rows={3} value={d.objectives} maxLength={3000} onChange={(e) => put({ objectives: e.target.value })} /></label></details>
         <fieldset className="as-ways"><legend>How do you want to choose questions?</legend>{WAYS.map(([k, name, text]) => <label key={k}><input type="radio" name="way" checked={way === k} onChange={() => setWay(k)} /><span><b>{name}</b><small>{text}</small></span></label>)}</fieldset>
         {!bank ? !error && <p role="status">Loading the question bank…</p>
-          : way === 'bank' ? <BankBrowser bank={bank} pool={pool} f={f} set={(x) => { setF(x); put({ places: x.places }); }} picked={known} flip={flip} />
-          : way === 'auto' ? <BankBrowser bank={bank} pool={bank.questions.filter((q) => !known.some((k) => k.id === q.id))} f={f} set={(x) => { setF(x); put({ places: x.places }); }} picked={[]} flip={() => undefined}>{(found) => <Assemble key={type} pool={found} amount={USUAL_QUESTIONS[type]} onAdd={(l) => { add(l); setStep(2); }} />}</BankBrowser>
+          : way === 'bank' ? <BankBrowser bank={bank} pool={pool} f={f} set={setF} picked={known} flip={flip} />
+          : way === 'auto' ? <BankBrowser bank={bank} pool={bank.questions.filter((q) => !known.some((k) => k.id === q.id))} f={f} set={setF} picked={[]} flip={() => undefined}>{(found) => <Assemble key={type} pool={found} amount={USUAL_QUESTIONS[type]} onAdd={(l) => { add(l); setStep(2); }} />}</BankBrowser>
           : way === 'past' ? <Retrieval classId={classId} count={USUAL_QUESTIONS[type]} used={d.tasks.flatMap((t) => (t.kind === 'bank' ? [t.question] : []))} onAdd={(l) => { add(l); setStep(2); }} />
           : way === 'reuse' ? <Reuse skip={d.id} onAdd={(t, b) => { put({ tasks: [...d.tasks, ...t].slice(0, 60), briefs: { ...d.briefs, ...b } }); setStep(2); }} />
           : <TaskList tasks={d.tasks} briefs={d.briefs} onChange={(tasks) => put({ tasks })} onBriefs={(b) => setD((x) => ({ ...x, briefs: { ...x.briefs, ...b } }))} unit={unitOf(d.places, bank)} covers={aboutPlaces(d.places, bank)} />}

@@ -1,4 +1,6 @@
+import { sameCode } from './answers';
 import type { Item } from './types';
+import type { Attempt, ExamState } from './store';
 import { bundledCsItems } from './bank';
 export type Check = [prompt:string, options:string[], correct:number, explanation:string];
 export type CSUnit = {
@@ -21,8 +23,7 @@ export const units:CSUnit[] = [
 export const csPath='/examprep/spec/j277';
 export type Recall = [prompt:string, accepted:string[], why:string];
 export function correctRecall(input:string,accepted:string[]) {
-  const normal = (value:string)=>value.trim().toLowerCase().replace(/;$/,'').replace(/\s+/g,' ').replace(/\s*([,<>])\s*/g,'$1');
-  return accepted.some(a=>normal(a)===normal(input));
+  return accepted.some(a=>sameCode(a,input));
 }
 
 /**
@@ -47,6 +48,29 @@ const build=(items:Item[])=>items.map(toCsItem).filter((q):q is CSItem=>!!q)
 export let csQuestions:CSItem[]=build(bundledCsItems);
 /** Swap in the published questions, or the list that ships with the app. */
 export function setCsItems(items:Item[]=bundledCsItems){csQuestions=build(items)}
+/**
+ * J277 practice used to keep one result per question, in csHistory. New
+ * answers are saved as attempts, like every other course. This gives both,
+ * with the older result first, and only for J277.
+ */
+export function csAttempts(s: Pick<ExamState,'attempts'|'csHistory'>):Record<string,Attempt[]>{
+  const out:Record<string,Attempt[]>={};
+  for(const {id} of csQuestions){
+    const h=s.csHistory?.[id];
+    const list:Attempt[]=[...(h?[{at:h.at,score:h.score,max:h.max,auto:true,mode:'practice' as const}]:[]),...(s.attempts[id]??[])];
+    if(list.length) out[id]=list;
+  }
+  return out;
+}
+/** Attempts for one course's pages. */
+export const attemptsFor=(course:string,s:ExamState)=>course==='j277'?csAttempts(s):s.attempts;
+/** The latest marked result of each J277 question. */
+export function csLatest(s: Pick<ExamState,'attempts'|'csHistory'>):CSHistory{
+  return Object.fromEntries(Object.entries(csAttempts(s)).flatMap(([id,list])=>{
+    const done=list.filter(a=>!a.pending),last=done[done.length-1];
+    return last?[[id,{score:last.score,max:last.max,at:last.at,attempts:done.length}]]:[];
+  }));
+}
 export type CSHistory = Record<string,{score:number; max:number; at:string; attempts:number}>;
 export function csStats(history:CSHistory,code='') {
   const questions=csQuestions.filter(q=>q.unit.code.startsWith(code));

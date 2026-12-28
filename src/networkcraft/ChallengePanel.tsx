@@ -1,5 +1,6 @@
-// Sticky challenge brief. The question is the most prominent element and
-// stays visible while pupils build (class feedback: tasks must be obvious).
+// Activity brief, laid out like the pathway challenges: a compact banner with
+// the question stays above the canvas (class feedback: tasks must be obvious)
+// and everything else is in the right-hand panel, so the canvas keeps its room.
 
 import { useState } from 'react';
 import type { CheckResult, QuizQuestion } from './engine/scenarios';
@@ -19,171 +20,172 @@ export type Brief = {
   explanation?: string;
 };
 
-type Props = {
-  brief: Brief;
-  number: string;
-  results: CheckResult[] | null;
-  onCheck: () => void;
-  complete: boolean;
-  onQuizDone: (score: number) => void;
-  onHint: () => void;
-  hintsUsed: number;
-  onExit: () => void;
-  extra?: React.ReactNode;
-};
+const allPassed = (r: CheckResult[] | null) =>
+  !!r?.length && r.every((x) => x.pass);
 
-export default function ChallengePanel({
+export function ActivityBanner({
   brief,
   number,
   results,
   onCheck,
   complete,
+  onDetails,
+}: {
+  brief: Brief;
+  number: string;
+  results: CheckResult[] | null;
+  onCheck: () => void;
+  complete: boolean;
+  onDetails: () => void;
+}) {
+  const passed = results?.filter((r) => r.pass).length ?? 0;
+  const practical = allPassed(results);
+  return (
+    <section
+      className={`nc-path nc-activity ${practical ? 'nc-path-done' : ''}`}
+      aria-labelledby="nc-question"
+    >
+      <div className="nc-activity-text">
+        <div className="nc-path-top">
+          <span className="nc-chip">
+            {brief.kind === 'fault'
+              ? 'Fix the network'
+              : brief.kind === 'explore'
+                ? 'Explore'
+                : 'Challenge'}{' '}
+            {number}
+          </span>
+          <span className="nc-path-title">{brief.title}</span>
+          <span className="nc-meta">{brief.xp} XP</span>
+          {results && (
+            <span
+              className={`nc-chip ${practical ? 'nc-chip-done' : ''}`}
+              aria-live="polite"
+            >
+              {passed}/{results.length} checks passed
+            </span>
+          )}
+          {complete && <span className="nc-chip nc-chip-done">Completed</span>}
+        </div>
+        <h2 id="nc-question" className="nc-path-question">
+          {brief.question}
+        </h2>
+      </div>
+      <div className="nc-row">
+        {practical && !complete && (
+          <button className="nc-btn" onClick={onDetails}>
+            Exit quiz
+          </button>
+        )}
+        <button className="nc-btn nc-btn-primary" onClick={onCheck}>
+          Check my network
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function ActivityDetails({
+  brief,
+  results,
   onQuizDone,
   onHint,
   hintsUsed,
-  onExit,
   extra,
-}: Props) {
-  const [open, setOpen] = useState(true);
-  const passed = results?.filter((r) => r.pass).length ?? 0;
-  const total = results?.length ?? 0;
-  const practical = !!results && passed === total && total > 0;
+}: {
+  brief: Brief;
+  results: CheckResult[] | null;
+  onQuizDone: (score: number) => void;
+  onHint: () => void;
+  hintsUsed: number;
+  extra?: React.ReactNode;
+}) {
+  const explore = brief.kind === 'explore';
   return (
-    <section
-      className={`nc-brief ${open ? '' : 'nc-brief-closed'}`}
-      aria-labelledby="nc-question"
-    >
-      <div className="nc-brief-top">
-        <span className="nc-chip">
-          {brief.kind === 'fault'
-            ? 'Fix the Network'
-            : brief.kind === 'explore'
-              ? 'Explore'
-              : 'Challenge'}{' '}
-          {number}
-        </span>
-        <span className="nc-chip nc-chip-xp">⭐ {brief.xp} XP available</span>
-        {results && (
-          <span className="nc-chip" aria-live="polite">
-            {practical ? '✔' : '◔'} {passed}/{total} checks passed
-          </span>
-        )}
-        {complete && <span className="nc-chip nc-chip-done">🏆 Completed</span>}
-        <span className="nc-spacer" />
-        <button
-          className="nc-btn nc-btn-ghost"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-        >
-          {open ? 'Hide details' : 'Show details'}
-        </button>
-        <button className="nc-btn nc-btn-ghost" onClick={onExit}>
-          {brief.kind === 'explore' ? 'Leave activity' : 'Leave challenge'}
-        </button>
-      </div>
-      <p className="nc-brief-title">{brief.title}</p>
-      <h2 id="nc-question" className="nc-question">
-        {brief.question}
-      </h2>
-      {open && (
-        <div className="nc-brief-grid">
-          <div>
-            <p className="nc-scenario">{brief.scenario}</p>
-            {brief.steps && (
-              <>
-                <h3>
-                  {brief.kind === 'explore' ? 'How it works' : 'What to do'}
-                </h3>
-                <ol>
-                  {brief.steps.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ol>
-              </>
-            )}
-            {brief.requirements && (
-              <>
-                <h3>Requirements</h3>
-                <ul>
-                  {brief.requirements.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {extra}
-          </div>
-          <div>
-            {brief.tests && (
-              <>
-                <h3>
-                  {brief.kind === 'explore' ? 'Try this' : 'Test it yourself'}
-                </h3>
-                <ol className="nc-tests">
-                  {brief.tests.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ol>
-              </>
-            )}
-            <div className="nc-row">
-              <button
-                className="nc-btn nc-btn-primary nc-btn-big"
-                onClick={onCheck}
-              >
-                Check my network
-              </button>
-              {brief.hints.length > 0 && (
-                <button
-                  className="nc-btn"
-                  onClick={onHint}
-                  disabled={hintsUsed >= brief.hints.length}
-                >
-                  💡 Hint {Math.min(hintsUsed + 1, brief.hints.length)}/
-                  {brief.hints.length}
-                </button>
-              )}
-            </div>
-            {hintsUsed > 0 && (
-              <ol className="nc-hints">
-                {brief.hints.slice(0, hintsUsed).map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ol>
-            )}
-            {results && (
-              <ul className="nc-checks" aria-label="Check results">
-                {results.map((r) => (
-                  <li key={r.id} className={r.pass ? 'nc-ok' : 'nc-error'}>
-                    <strong>
-                      {r.pass ? '✔' : '✖'} {r.label}
-                    </strong>
-                    <small>
-                      {r.pass || brief.kind === 'challenge'
-                        ? r.evidence
-                        : 'Still failing. Investigate with ping, nslookup, tracert and the Simulation console to find out why.'}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {brief.later && (
-              <p className="nc-hint">
-                Not assessed yet: {brief.later.join(' ')}
-              </p>
-            )}
-            {practical && (
-              <>
-                {brief.explanation && (
-                  <p className="nc-ok">What was wrong: {brief.explanation}</p>
-                )}
-                <Quiz questions={brief.quiz} onDone={onQuizDone} />
-              </>
-            )}
-          </div>
+    <div className="nc-path-details">
+      {results && (
+        <>
+          <h3>Check results</h3>
+          <ul className="nc-criteria nc-checks" aria-label="Check results">
+            {results.map((r) => (
+              <li key={r.id} className={r.pass ? 'nc-ok' : 'nc-error'}>
+                <strong>
+                  {r.pass ? '✔' : '✖'} {r.label}
+                </strong>
+                <small>
+                  {r.pass || brief.kind === 'challenge'
+                    ? r.evidence
+                    : 'Still failing. Investigate with ping, nslookup, tracert and the Simulation console to find out why.'}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {allPassed(results) && (
+        <>
+          {brief.explanation && (
+            <p className="nc-ok">What was wrong: {brief.explanation}</p>
+          )}
+          <Quiz questions={brief.quiz} onDone={onQuizDone} />
+        </>
+      )}
+      <h3>Scenario</h3>
+      <p>{brief.scenario}</p>
+      {brief.steps && (
+        <>
+          <h3>{explore ? 'How it works' : 'What to do'}</h3>
+          <ol>
+            {brief.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      {brief.requirements && (
+        <>
+          <h3>Requirements</h3>
+          <ul>
+            {brief.requirements.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {brief.tests && (
+        <>
+          <h3>{explore ? 'Try this' : 'Test it yourself'}</h3>
+          <ol>
+            {brief.tests.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      {brief.hints.length > 0 && (
+        <div className="nc-row nc-path-actions">
+          <button
+            className="nc-btn"
+            onClick={onHint}
+            disabled={hintsUsed >= brief.hints.length}
+          >
+            💡 Hint {Math.min(hintsUsed + 1, brief.hints.length)}/
+            {brief.hints.length}
+          </button>
         </div>
       )}
-    </section>
+      {hintsUsed > 0 && (
+        <ol className="nc-hints">
+          {brief.hints.slice(0, hintsUsed).map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ol>
+      )}
+      {extra}
+      {brief.later && (
+        <p className="nc-hint">Not assessed yet: {brief.later.join(' ')}</p>
+      )}
+    </div>
   );
 }
 

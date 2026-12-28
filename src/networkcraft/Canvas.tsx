@@ -18,6 +18,7 @@ import {
   NodeResizer,
   Position,
   useInternalNode,
+  getViewportForBounds,
   useReactFlow,
   type Edge,
   type EdgeProps,
@@ -110,9 +111,11 @@ function DeviceNode({ data, selected }: NodeProps<Node<DeviceData>>) {
       </div>
       <div className="nc-node-name">{device.name}</div>
       {ip && <div className="nc-node-ip">{ip}</div>}
-      <div className={`nc-node-status nc-status-${state}`}>
-        {stateText[state]}
-      </div>
+      {state !== 'ok' && (
+        <div className={`nc-node-status nc-status-${state}`}>
+          {stateText[state]}
+        </div>
+      )}
       {active?.ports?.length ? (
         <div className="nc-node-ports">{active.ports.join(' → ')}</div>
       ) : null}
@@ -325,7 +328,14 @@ export default function Canvas({
     const observer = new ResizeObserver(() => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (flow.getNodes().length) void flow.fitView({ padding: 0.12 });
+        const all = flow.getNodes();
+        if (!all.length || !host.current) return;
+        // Set directly: fitView waits for the nodes to change, which a
+        // resized panel does not cause.
+        const { clientWidth: w, clientHeight: h } = host.current;
+        void flow.setViewport(
+          getViewportForBounds(flow.getNodesBounds(all), w, h, 0.2, 1.25, 0.12),
+        );
       }, 100);
     });
     observer.observe(host.current);

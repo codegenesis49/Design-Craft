@@ -26,7 +26,8 @@ import {
   topicEvidence,
   totals,
 } from '../insights';
-import type { Store } from '../store';
+import type { ExamState, Store } from '../store';
+import type { TopicArea } from '../types';
 import { QuickHistory } from '../quick/History';
 import type { QuickStore } from '../quick/store';
 import { TopicArt } from './Art';
@@ -40,6 +41,73 @@ const when = (iso: string) =>
     minute: '2-digit',
   });
 
+/** J277 has a progress page of its own. */
+const isCs = (id: string) => getItem(id)?.qualification === 'j277';
+
+/** How secure each topic is, and why. Also used on the J277 progress page. */
+export function MasteryTable({ topics, state, link }: {
+  topics: TopicArea[];
+  state: ExamState;
+  link: (topic: string) => string;
+}) {
+  return (
+    <div
+      className="ep-progress-table"
+      role="table"
+      aria-label="Topic mastery"
+    >
+      <div role="row" className="ep-pt-row head">
+        <span role="columnheader">Topic area</span>
+        <span role="columnheader">Attempted</span>
+        <span role="columnheader">First-attempt marks</span>
+        <span role="columnheader">Sub-topics covered</span>
+        <span role="columnheader">Mastery</span>
+      </div>
+      {topics.map((tp) => {
+        const e = topicEvidence(tp, state);
+        return (
+          <div
+            role="row"
+            key={tp.id}
+            className="ep-pt-row"
+            style={{ '--topic': tp.colour } as React.CSSProperties}
+          >
+            <span role="cell" className="ep-pt-topic">
+              <TopicArt name={tp.icon} colour={tp.colour} size={36} />
+              <Link to={link(tp.id)}>
+                <small>{tp.code}</small> {tp.title}
+              </Link>
+            </span>
+            <span role="cell">
+              {e.attempted} / {e.available}
+            </span>
+            <span role="cell">
+              {e.accuracy === null
+                ? '–'
+                : `${Math.round(e.accuracy * 100)}%`}
+            </span>
+            <span role="cell">
+              <span
+                className="ep-mini-bar"
+                role="img"
+                aria-label={`${Math.round(e.coverage * 100)}% of sub-topics`}
+              >
+                <span
+                  style={{ width: Math.round(e.coverage * 100) + '%' }}
+                />
+              </span>
+            </span>
+            <span role="cell" className="ep-pt-mastery">
+              <MasteryBadge e={e} />
+              <small>{e.why}</small>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Progress({ store, quick }: { store: Store; quick: QuickStore }) {
   const s = store.state;
   const t = totals(s);
@@ -48,10 +116,10 @@ export function Progress({ store, quick }: { store: Store; quick: QuickStore }) 
     s.attempts[i.id]?.some((a) => !a.pending),
   ).length;
   const pendingSelf = Object.entries(s.attempts).filter(
-    ([, list]) => list[list.length - 1]?.pending,
+    ([id, list]) => list[list.length - 1]?.pending && !isCs(id),
   ).length;
   const recs = recommendations(s);
-  const recent = s.recent.slice(0, 8);
+  const recent = s.recent.filter((r) => !isCs(r.id)).slice(0, 8);
 
   if (t.attempted === 0 && s.mockHistory.length === 0)
     return (
@@ -138,60 +206,7 @@ export function Progress({ store, quick }: { store: Store; quick: QuickStore }) 
           <h2 id="ep-mastery-h">Topic mastery</h2>
           <span className="ep-muted">{MASTERY_LEVELS.join(' · ')}</span>
         </div>
-        <div
-          className="ep-progress-table"
-          role="table"
-          aria-label="Topic mastery"
-        >
-          <div role="row" className="ep-pt-row head">
-            <span role="columnheader">Topic area</span>
-            <span role="columnheader">Attempted</span>
-            <span role="columnheader">First-attempt marks</span>
-            <span role="columnheader">Sub-topics covered</span>
-            <span role="columnheader">Mastery</span>
-          </div>
-          {topics.map((tp) => {
-            const e = topicEvidence(tp, s);
-            return (
-              <div
-                role="row"
-                key={tp.id}
-                className="ep-pt-row"
-                style={{ '--topic': tp.colour } as React.CSSProperties}
-              >
-                <span role="cell" className="ep-pt-topic">
-                  <TopicArt name={tp.icon} colour={tp.colour} size={36} />
-                  <Link to={`/examprep/topics/${tp.id}`}>
-                    <small>{tp.code}</small> {tp.title}
-                  </Link>
-                </span>
-                <span role="cell">
-                  {e.attempted} / {e.available}
-                </span>
-                <span role="cell">
-                  {e.accuracy === null
-                    ? '–'
-                    : `${Math.round(e.accuracy * 100)}%`}
-                </span>
-                <span role="cell">
-                  <span
-                    className="ep-mini-bar"
-                    role="img"
-                    aria-label={`${Math.round(e.coverage * 100)}% of sub-topics`}
-                  >
-                    <span
-                      style={{ width: Math.round(e.coverage * 100) + '%' }}
-                    />
-                  </span>
-                </span>
-                <span role="cell" className="ep-pt-mastery">
-                  <MasteryBadge e={e} />
-                  <small>{e.why}</small>
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        <MasteryTable topics={topics} state={s} link={(id) => `/examprep/topics/${id}`} />
       </section>
 
       <Breakdown store={store} />

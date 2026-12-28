@@ -1,0 +1,876 @@
+# Learning objectives (O), success criteria (C) and key questions (Q) for each
+# topic and specification point. topic-aims.ts turns this into the migration.
+# Once that is applied, the database is the copy that counts: edit it there.
+
+[t|1.1]
+O Explain what the CPU does and how its parts work together
+O Describe how clock speed, cache size and cores affect performance
+O Describe what an embedded system is
+C I can describe each stage of the fetch-execute cycle
+C I can explain why one processor performs better than another
+C I can give examples of embedded systems and say why they are embedded
+Q How does a computer carry out an instruction?
+Q Why is a faster clock speed not always enough?
+Q Where are the hidden computers in your home?
+
+[s|j277-p1|1.1.1]
+O Describe what happens in the fetch-execute cycle
+O State the purpose of the ALU, CU, cache and registers
+O Explain the role of the MAR, MDR, program counter and accumulator
+C I can put the stages of the fetch-execute cycle in order and describe each one
+C I can match each part of the CPU to its job
+C I can say what each register stores during the cycle
+Q What does the CPU do, over and over again?
+Q What is the difference between an address and the data stored there?
+Q Why does the CPU need registers when it already has memory?
+
+[s|j277-p1|1.1.2]
+O Describe what clock speed, cache size and number of cores mean
+O Explain how each one affects the performance of a CPU
+O Compare two processors for a given task
+C I can define clock speed, cache size and cores
+C I can explain how a change to each one affects performance
+C I can recommend a processor and justify my choice
+Q What makes one processor faster than another?
+Q Will two cores always finish a task in half the time?
+Q Why does a larger cache help the CPU?
+
+[s|j277-p1|1.1.3]
+O State what an embedded system is
+O Describe the typical features of embedded systems
+O Identify embedded systems in everyday devices
+C I can define an embedded system in my own words
+C I can describe at least two features of embedded systems
+C I can explain why a given device is, or is not, an embedded system
+Q How is the computer in a washing machine different from a laptop?
+Q Why do manufacturers use an embedded system instead of a general-purpose computer?
+
+[t|1.2]
+O Explain why a computer needs both primary and secondary storage
+O Convert between units and number systems
+O Explain how text, images and sound are stored in binary
+C I can compare RAM, ROM and secondary storage
+C I can convert between denary, binary and hexadecimal
+C I can explain what affects the size and quality of an image or sound file
+Q Where does your work go when the power is switched off?
+Q How can a photo be stored using only 0s and 1s?
+Q When is it acceptable to lose some data from a file?
+
+[s|j277-p1|1.2.1]
+O Explain why computers need primary storage
+O Compare the purpose and features of RAM and ROM
+O Explain what virtual memory is and why it is needed
+C I can state what is stored in RAM and in ROM
+C I can explain two differences between RAM and ROM
+C I can describe what happens when RAM is full
+Q Why does a computer need RAM if it has a large hard drive?
+Q What would happen if the start-up instructions were kept in RAM?
+Q Why can using virtual memory slow a computer down?
+
+[s|j277-p1|1.2.2]
+O Explain why computers need secondary storage
+O Describe optical, magnetic and solid state storage
+O Choose suitable storage for a given situation
+C I can explain why secondary storage is needed
+C I can give an example of each type of storage and its uses
+C I can justify a choice using capacity, speed, portability, durability, reliability and cost
+Q Why is there no single best type of storage?
+Q Which matters most for a school backup: speed, cost or reliability?
+Q Which type of storage would survive being dropped, and why?
+
+[s|j277-p1|1.2.3]
+O Put the units of data in order of size
+O Explain why computers store data in binary
+O Calculate file sizes and storage requirements
+C I can list the units from bit to petabyte in order
+C I can convert from one unit to another
+C I can calculate a file size and show my working
+Q Why do computers use binary rather than denary?
+Q How many of these files would fit on this device?
+Q How do you know which unit is sensible for an answer?
+
+[s|j277-p1|1.2.4]
+O Convert between denary, binary and hexadecimal
+O Add binary numbers and carry out binary shifts
+O Explain how characters, images and sound are represented in binary
+C I can convert numbers up to 8 bits between the three number systems
+C I can add two binary numbers and recognise an overflow error
+C I can explain how colour depth, resolution, sample rate and bit depth affect a file
+Q How does a computer know whether a pattern of bits is a number, a letter or a colour?
+Q What happens when an answer needs more than 8 bits?
+Q Why does better quality usually mean a larger file?
+
+[s|j277-p1|1.2.5]
+O Explain why files are compressed
+O Describe the difference between lossy and lossless compression
+O Choose a suitable type of compression for a given file
+C I can give reasons for compressing a file
+C I can describe how lossy and lossless compression differ
+C I can justify which type of compression suits a situation
+Q What is lost when a file is compressed?
+Q Why should a program or a text document never use lossy compression?
+Q Who benefits when a file is made smaller?
+
+[t|1.3]
+O Describe types of network and the hardware that connects them
+O Explain how devices are addressed and how data is sent
+O Explain why networks use protocols and layers
+C I can compare LANs and WANs, and star and mesh topologies
+C I can state the job of each piece of network hardware
+C I can match common protocols to what they are used for
+Q What happens between typing a web address and seeing the page?
+Q Why do devices need to agree on rules before they communicate?
+Q What could slow a network down?
+
+[s|j277-p1|1.3.1]
+O Describe the features of LANs and WANs
+O Explain the job of each piece of network hardware
+O Compare client-server with peer-to-peer networks, and star with mesh topologies
+C I can explain the difference between a LAN and a WAN
+C I can say what a switch, router, wireless access point and NIC each do
+C I can recommend a network model and topology and give reasons
+Q What does a network let you do that a single computer cannot?
+Q What happens to a star network if the switch fails?
+Q What is the cloud, and where is it?
+
+[s|j277-p1|1.3.2]
+O Compare wired and wireless connections
+O Describe the use of IP addresses and MAC addresses
+O State the purpose of common protocols and explain why layers are used
+C I can give an advantage and a disadvantage of Ethernet, Wi-Fi and Bluetooth
+C I can explain the difference between an IP address and a MAC address
+C I can match each protocol to its purpose
+Q Why does a device need two kinds of address?
+Q How does encryption protect data on a wireless network?
+Q Why is it useful to split networking into layers?
+
+[t|1.4]
+O Describe threats to computer systems and networks
+O Explain how each threat can cause harm
+O Recommend ways to prevent or limit an attack
+C I can describe how at least three threats work
+C I can match prevention methods to the threats they reduce
+C I can recommend protection for an organisation and justify it
+Q Who would attack a network, and why?
+Q Is the weakest part of a system the technology or the people?
+Q Can a system ever be completely secure?
+
+[s|j277-p1|1.4.1]
+O Describe different forms of attack on a network
+O Explain how each attack works and what it can lead to
+O Identify the threat in a given situation
+C I can describe malware, phishing and brute-force attacks
+C I can describe denial of service, data interception and SQL injection
+C I can name the most likely threat in a scenario and give evidence
+Q Why does phishing still work when people know about it?
+Q What is an attacker trying to gain from each type of attack?
+Q How would you know that an attack was happening?
+
+[s|j277-p1|1.4.2]
+O Describe common methods of preventing attacks
+O Explain which threats each method limits or prevents
+O Recommend suitable protection for a given situation
+C I can describe what firewalls, anti-malware and encryption do
+C I can explain how user access levels and passwords limit damage
+C I can recommend more than one method and justify each one
+Q Why is one method of protection not enough?
+Q Why would an organisation pay someone to try to break in?
+Q What does encryption protect, and what does it not protect?
+
+[t|1.5]
+O Describe the jobs carried out by an operating system
+O Explain what utility software is for
+O Explain how systems software helps the user and the hardware
+C I can describe the main functions of an operating system
+C I can explain how encryption, defragmentation and compression software help
+C I can tell the difference between systems software and an application
+Q What would a computer be like without an operating system?
+Q What is the operating system doing while you work?
+Q Which jobs should the computer do without being asked?
+
+[s|j277-p1|1.5.1]
+O Describe the main functions of an operating system
+O Explain how an operating system manages memory and multitasking
+O Explain why peripherals need drivers
+C I can describe user interface, memory, peripheral, user and file management
+C I can explain how several programs can run at once
+C I can explain what a device driver does
+Q How can a computer seem to do many things at the same time?
+Q Why might a new printer not work when it is first plugged in?
+Q How does the operating system keep each person's files separate?
+
+[s|j277-p1|1.5.2]
+O Explain what utility software is for
+O Describe encryption, defragmentation and data compression software
+O Choose suitable utility software for a given problem
+C I can explain the purpose of utility software
+C I can describe what each type of utility does
+C I can match a problem to the utility that would help
+Q How is utility software different from an application?
+Q Why does a magnetic hard drive become fragmented?
+Q When would you encrypt a file rather than only use a password to log in?
+
+[t|1.6]
+O Describe the ethical, legal, cultural, environmental and privacy issues that technology raises
+O Explain the purpose of the main laws on computing
+O Compare open source and proprietary software licences
+C I can explain how a technology affects different groups of people
+C I can match a situation to the law that applies
+C I can give a balanced answer with a conclusion
+Q Who gains and who loses from a new technology?
+Q If something is legal, is it always right?
+Q What happens to our devices when we no longer want them?
+
+[s|j277-p1|1.6.1]
+O Describe the ethical, legal, cultural, environmental and privacy issues that technology raises
+O Explain the purpose of the Data Protection Act, the Computer Misuse Act and the Copyright, Designs and Patents Act
+O Compare open source and proprietary software licences
+C I can explain how a technology affects different groups of people
+C I can match a situation to the law that applies
+C I can recommend a software licence and justify it
+Q Who gains and who loses from a new technology?
+Q If something is legal, is it always right?
+Q Why would someone give their software away with its source code?
+
+[t|2.1]
+O Use abstraction, decomposition and algorithmic thinking to solve problems
+O Create, read and trace algorithms
+O Describe how searching and sorting algorithms work
+C I can break a problem down and remove detail that is not needed
+C I can follow an algorithm and complete a trace table
+C I can show the steps of a search or sort on a set of data
+Q How do you solve a problem that seems too big?
+Q How can you be sure that an algorithm works?
+Q Why have more than one way to search or sort?
+
+[s|j277-p2|2.1.1]
+O Explain what abstraction, decomposition and algorithmic thinking mean
+O Apply each one to a problem
+C I can define each term and give an example
+C I can break a problem into smaller parts
+C I can decide which details matter and which can be left out
+Q Which details does a map leave out, and why?
+Q How does breaking a problem down make it easier to solve?
+Q What makes a set of instructions an algorithm?
+
+[s|j277-p2|2.1.2]
+O Identify the inputs, processes and outputs of a problem
+O Create and refine algorithms using pseudocode, flowcharts or reference language
+O Use trace tables to follow an algorithm and find errors
+C I can list the inputs, processes and outputs for a problem
+C I can write or complete an algorithm that solves the problem
+C I can use a trace table to find and correct an error
+Q What must the algorithm know before it can start?
+Q How can you test an algorithm without a computer?
+Q What is the difference between an algorithm that runs and one that is right?
+
+[s|j277-p2|2.1.3]
+O Describe the steps of a linear search and a binary search
+O Describe the steps of a bubble sort, merge sort and insertion sort
+O Choose a suitable search for a set of data
+C I can show each step of a linear search and a binary search
+C I can show the result of each stage of a sort
+C I can explain why a binary search needs sorted data
+Q When is a linear search the better choice?
+Q How many items can a binary search ignore after each comparison?
+Q How do you know that a list is fully sorted?
+
+[t|2.2]
+O Use variables, operators, sequence, selection and iteration in programs
+O Choose suitable data types and convert between them
+O Use strings, files, arrays, records and sub programs
+C I can write a program that uses selection and iteration correctly
+C I can choose a data type and justify it
+C I can read a program and explain what it does
+Q What are the building blocks of every program?
+Q How do you decide which kind of loop to use?
+Q How can you avoid writing the same code twice?
+
+[s|j277-p2|2.2.1]
+O Use variables, constants, inputs, outputs and assignments
+O Use sequence, selection and iteration to control a program
+O Use arithmetic, comparison and Boolean operators
+C I can write a program that takes an input, processes it and gives an output
+C I can choose between count-controlled and condition-controlled loops
+C I can use MOD, DIV, AND, OR and NOT correctly
+Q When should a value be a constant rather than a variable?
+Q How does a program make a decision?
+Q What would make a loop run forever?
+
+[s|j277-p2|2.2.2]
+O Describe the integer, real, Boolean, character and string data types
+O Choose a suitable data type for a given value
+O Use casting to change the data type of a value
+C I can give an example of each data type
+C I can justify the data type for a piece of data
+C I can explain why casting is needed and use it in a program
+Q Why should a telephone number be stored as a string?
+Q What is the result of adding "2" and "3"?
+Q What could go wrong if the wrong data type is chosen?
+
+[s|j277-p2|2.2.3]
+O Manipulate strings and read from and write to files
+O Store data in arrays and records, and search it with SQL
+O Write functions and procedures, and generate random numbers
+C I can find the length of a string and take part of it
+C I can open, read from, write to and close a file
+C I can write a sub program and call it with the values it needs
+Q Why is an array better than twenty separate variables?
+Q What is the difference between a function and a procedure?
+Q Why must a file be closed after it is used?
+
+[t|2.3]
+O Explain how to make a program that is hard to misuse and easy to maintain
+O Describe the types of testing and test data
+O Find and correct syntax and logic errors
+C I can add validation and authentication to a program
+C I can choose normal, boundary, invalid and erroneous test data
+C I can tell a syntax error from a logic error
+Q How might a user break your program without meaning to?
+Q Could someone else understand your code next year?
+Q When is a program finished?
+
+[s|j277-p2|2.3.1]
+O Explain how a programmer plans for misuse
+O Use input validation and authentication
+O Describe ways to make a program easier to maintain
+C I can think of ways that a program could be misused
+C I can write a validation check that asks again after bad input
+C I can improve code with sub programs, clear names, indentation and comments
+Q What could a user type that you did not expect?
+Q Does validation prove that the data is correct?
+Q What makes code easy for another person to read?
+
+[s|j277-p2|2.3.2]
+O Explain why programs are tested, during and at the end of development
+O Identify syntax errors and logic errors
+O Choose suitable test data
+C I can explain the difference between iterative and final testing
+C I can find a syntax error and a logic error and correct them
+C I can choose normal, boundary, invalid and erroneous test data
+Q Why does a program that runs still need testing?
+Q Which values are most likely to reveal a mistake?
+Q Why test while you build and not only at the end?
+
+[t|2.4]
+O Describe the AND, OR and NOT gates and complete their truth tables
+O Combine gates in a logic diagram
+O Apply logic to solve a problem
+C I can draw each gate and complete its truth table
+C I can complete a truth table for a diagram with more than one gate
+C I can turn a written problem into a logic diagram
+Q How can a computer make a decision using only true and false?
+Q How many rows does a truth table need?
+Q Where do you use AND, OR and NOT in everyday decisions?
+
+[s|j277-p2|2.4.1]
+O Describe the AND, OR and NOT gates and complete their truth tables
+O Combine gates in a logic diagram
+O Apply logic to solve a problem
+C I can draw each gate and complete its truth table
+C I can complete a truth table for a diagram with more than one gate
+C I can turn a written problem into a logic diagram
+Q How can a computer make a decision using only true and false?
+Q How many rows does a truth table need?
+Q Where do you use AND, OR and NOT in everyday decisions?
+
+[t|2.5]
+O Compare high-level and low-level languages
+O Explain why translators are needed and how they differ
+O Describe the tools in an integrated development environment
+C I can give features of high-level and low-level languages
+C I can compare a compiler with an interpreter
+C I can explain how an IDE helps a programmer
+Q Why do we not write programs in 0s and 1s?
+Q How does the computer understand what you typed?
+Q Which tool saves a programmer the most time?
+
+[s|j277-p2|2.5.1]
+O Compare high-level and low-level languages
+O Explain why translators are needed
+O Compare compilers and interpreters
+C I can describe features of high-level and low-level languages
+C I can explain what a translator does
+C I can state the differences between a compiler and an interpreter
+Q Why do so many programming languages exist?
+Q When would you choose an interpreter rather than a compiler?
+Q What does a user need in order to run a compiled program?
+
+[s|j277-p2|2.5.2]
+O Describe the common tools in an integrated development environment
+O Explain how each tool helps a programmer
+C I can describe what editors, error diagnostics, the run-time environment and translators do
+C I can explain how each tool helps to write or correct a program
+C I can use these tools to find and fix an error
+Q What does an IDE do that a simple text editor cannot?
+Q How do error messages help you, and when do they mislead you?
+Q Which tool would you use first when a program does not work?
+
+[t|r050-ta1]
+O Describe the purpose and components of the four design tools
+O Create a suitable design for a given brief
+O Choose a design tool and justify the choice
+C I can name the components of each design tool
+C I can create a clear, labelled design that meets the brief
+C I can explain why one design tool suits a task better than another
+Q Why plan a product before making it?
+Q Who will read the design, and what do they need from it?
+Q Which design tool would you choose for this task, and why?
+
+[b|ta1-mind]
+O Explain what a mind map is used for
+O Identify the components of a mind map
+O Create a mind map for a given topic
+C I can name the central idea, main nodes, sub-nodes and branches
+C I can use keywords and link each idea to the right node
+C I can give an advantage and a disadvantage of mind maps
+Q How does a mind map help you to plan?
+Q How do you decide what is a main node and what is a sub-node?
+Q When would a mind map be the wrong choice?
+
+[b|ta1-flow]
+O Explain what a flowchart is used for
+O Identify the flowchart symbols and what each one means
+O Create a flowchart that includes a decision
+C I can choose the correct symbol for each step
+C I can join the steps with arrows and label both routes from a decision
+C I can follow a flowchart to find a missing step or an error
+Q Why does the order of the steps matter?
+Q What question is the decision symbol asking?
+Q What happens on the "No" route?
+
+[b|ta1-vis]
+O Explain what a visualisation diagram is used for
+O Identify the components of a visualisation diagram
+O Create an annotated visualisation diagram for a static product
+C I can show where images and text will go
+C I can annotate colours, fonts, sizes and positions clearly
+C I can explain how my design suits its audience and purpose
+Q Could someone else make the product from your diagram alone?
+Q Which annotations would the designer miss most?
+Q How is a visualisation diagram different from a wireframe?
+
+[b|ta1-wire]
+O Explain what a wireframe is used for
+O Identify the components of a wireframe
+O Create an annotated wireframe for a screen or page
+C I can use placeholders, lines for text, buttons and navigation
+C I can lay out a screen so that it is easy to use
+C I can explain what a wireframe shows and what it does not show
+Q Why leave out colour and final images at this stage?
+Q How will the user move from this screen to the next?
+Q What would change if the screen were a phone rather than a laptop?
+
+[t|r050-ta2]
+O Explain what a Human Computer Interface is and where it is used
+O Describe the hardware and software considerations for an HCI
+O Choose suitable interaction methods for users and situations
+C I can describe an HCI in different application areas
+C I can explain how display, memory and platform affect a design
+C I can recommend an interaction method and justify it
+Q What makes an interface easy to use?
+Q Who might be left out by this design?
+Q Why does the same service look different on a phone and a cash machine?
+
+[s|j836-r050|2.1]
+O Explain the purpose and importance of an HCI
+O Describe how an HCI is used in different application areas
+O Explain what makes an HCI effective for its users
+C I can explain what an HCI is in my own words
+C I can describe an HCI in banking, retail, fitness or the home
+C I can judge an interface and suggest an improvement
+Q How do people and devices communicate?
+Q What happens when an interface is badly designed?
+Q What does a cash machine need that a fitness tracker does not?
+
+[s|j836-r050|2.2]
+O Describe how display type and display size affect an HCI
+O Describe how memory and processing power affect an HCI
+O Recommend suitable hardware for a given HCI
+C I can explain how a small display changes a design
+C I can explain what happens if memory or processing power is too low
+C I can justify a choice of hardware for a situation
+Q What has to change when the screen gets smaller?
+Q Why does an interface sometimes feel slow?
+Q Which hardware matters most for a device used outdoors?
+
+[s|j836-r050|2.3]
+O Describe how the operating system affects an HCI
+O Compare databases, mobile apps, spreadsheets and websites as platforms
+O Choose a suitable platform for a given task
+C I can explain how an operating system affects how an HCI looks and behaves
+C I can describe what each platform is best suited to
+C I can recommend a platform and justify it
+Q Why might an app look different on two phones?
+Q When is a website a better choice than an app?
+Q What would the user lose if you chose a spreadsheet?
+
+[s|j836-r050|2.4]
+O Describe gesture, keyboard, mouse, touch and voice interaction
+O Compare the advantages and disadvantages of each method
+O Choose a suitable method for a user and a situation
+C I can describe how each interaction method works
+C I can give an advantage and a disadvantage of each one
+C I can recommend a method for a user and explain why
+Q Which method works when your hands are busy?
+Q Which method works in a noisy place?
+Q How can an interface work for someone who cannot see the screen well?
+
+[t|r050-ta3]
+O Explain the difference between data and information
+O Choose suitable data types, collection methods and storage
+O Explain how validation, verification and testing improve quality
+C I can turn data into information and explain the difference
+C I can choose a validation tool and suitable test data
+C I can recommend how to collect and store data for a situation
+Q When does data become useful?
+Q How do errors get into data, and how can they be stopped?
+Q What could go wrong if a system is not tested?
+
+[s|j836-r050|3.1]
+O Define data and information
+O Explain how data becomes information
+C I can give an example of data and an example of information
+C I can explain what has to be added to data to give it meaning
+C I can identify data and information in a scenario
+Q What does the number 19 tell you on its own?
+Q What turns facts and figures into something useful?
+Q Can the same data give different information to different people?
+
+[s|j836-r050|3.2.1]
+O Describe the common data types
+O Choose a suitable data type for each piece of data
+C I can name and give an example of each data type
+C I can tell integer, decimal, real and currency apart
+C I can justify the data type I choose for a field
+Q Why does it matter which data type you choose?
+Q Is a telephone number really a number?
+Q Which fields have only two possible answers?
+
+[s|j836-r050|3.2.2]
+O Explain the purpose of validation
+O Explain the purpose of verification
+O Compare validation and verification
+C I can define validation and verification
+C I can say which one is being used in a situation
+C I can explain why data can be valid and still be wrong
+Q What is the difference between sensible data and correct data?
+Q Why might a system need both?
+Q Which mistakes would neither of them find?
+
+[s|j836-r050|3.2.3]
+O Describe the validation tools and what each one checks
+O Choose a suitable validation tool for a field
+O Write a validation rule for a given field
+C I can describe range, length, presence, format, data type and lookup checks
+C I can explain how input masks, drop-down lists, radio buttons and tick lists limit mistakes
+C I can match a field to a suitable tool and justify it
+Q What is the worst thing a user could enter in this box?
+Q Which tool stops the mistake before it happens?
+Q Why can one field need more than one check?
+
+[s|j836-r050|3.2.4]
+O Describe double entry and manual checking
+O Explain when each verification method is suitable
+C I can describe how double entry works
+C I can describe how manual checking works
+C I can choose a verification method for a situation and justify it
+Q Why are you asked to type a new password twice?
+Q Which mistakes could a person miss when checking by eye?
+Q Which method is quicker, and which is more reliable?
+
+[s|j836-r050|3.3]
+O Describe primary and secondary methods of collecting data
+O Compare the advantages and disadvantages of each method
+O Choose a suitable method for a given purpose
+C I can sort collection methods into primary and secondary
+C I can give an advantage and a disadvantage of each method
+C I can recommend a method and explain why it fits the purpose
+Q Should you collect the data yourself or use data that already exists?
+Q How do you know that a source can be trusted?
+Q Which method would get the most honest answers?
+
+[s|j836-r050|3.4]
+O Describe physical storage devices and cloud storage
+O Compare storage using capacity, portability, cost, security and access
+O Choose suitable storage for a given situation
+C I can describe each type of storage
+C I can give an advantage and a disadvantage of cloud storage
+C I can recommend storage for a situation and justify it
+Q Where is a file that is saved in the cloud?
+Q What would happen to your work if this device were lost?
+Q Who needs to reach the data, and from where?
+
+[s|j836-r050|3.5.1]
+O Explain why testing is needed
+O Describe the effects of not testing
+C I can give reasons for testing a product before release
+C I can describe the effects of poor testing on users
+C I can describe the effects of poor testing on an organisation
+Q What is the cost of finding a mistake after release?
+Q Who is harmed when a system is not tested?
+Q When should testing begin?
+
+[s|j836-r050|3.5.2]
+O Describe valid, invalid and extreme test data
+O Choose test data for a given field
+C I can define valid, invalid (erroneous) and extreme test data
+C I can choose an example of each for a range such as 11 to 16
+C I can say whether each value should be accepted or rejected
+Q Why test with data that should be rejected?
+Q Which values sit right at the edge of the range?
+Q How will you know that the test has passed?
+
+[s|j836-r050|3.5.3]
+O Describe technical testing and user testing
+O Explain what each type of testing can find
+O Choose suitable testing for a given product
+C I can explain the difference between technical and user testing
+C I can give an example of a problem that each one would find
+C I can recommend testing for a product and justify it
+Q Can a system work perfectly and still be a bad product?
+Q Who should test the product, and why?
+Q What would a developer miss that a user would notice?
+
+[t|r050-ta4]
+O Describe threats to digital systems and their impacts
+O Recommend physical and logical measures to protect systems and data
+O Explain the purpose of the laws that apply to IT systems
+C I can identify the threat in a scenario
+C I can explain the impact on a person and on an organisation
+C I can recommend a prevention measure and name the law that applies
+Q Who would want this data, and why?
+Q What would it cost to lose it?
+Q Is the best protection technology, people or the law?
+
+[s|j836-r050|4.1]
+O Describe denial of service, hacking, malware and social engineering
+O Compare black hat, grey hat and white hat hackers
+O Identify the threat in a given situation
+C I can describe different types of malware and what each one does
+C I can describe how social engineering tricks people
+C I can name the threat in a scenario and give evidence for it
+Q Why do attackers often target people rather than computers?
+Q Is hacking ever acceptable?
+Q How is a worm different from a virus?
+
+[s|j836-r050|4.2]
+O Describe the impacts of a cyber-security attack
+O Explain how an attack affects individuals and organisations
+C I can explain data destruction, manipulation, modification and theft
+C I can explain denial of service to authorised users and identity theft
+C I can explain the impact on a person and on an organisation
+Q What could someone do with your identity?
+Q Which is worse for a hospital: stolen data or changed data?
+Q How long might the damage last after an attack is over?
+
+[s|j836-r050|4.3]
+O Describe physical and logical prevention measures
+O Describe methods for the secure destruction of data
+O Recommend suitable measures for a given situation
+C I can sort measures into physical and logical
+C I can explain how each measure reduces a threat
+C I can recommend more than one measure and justify each one
+Q Why is a strong password not enough on its own?
+Q Is a file really gone once the bin is emptied?
+Q Which measure would you put in place first, and why?
+
+[s|j836-r050|4.4]
+O State the purpose of each law that applies to the use of IT systems
+O Identify which law applies in a given situation
+O Explain what an organisation must do to follow the law
+C I can match each Act to what it covers
+C I can explain why an action breaks a law
+C I can suggest what an organisation should do to stay within the law
+Q Who does each law protect?
+Q What rights do you have over data about you?
+Q When does using someone else's picture break the law?
+
+[t|r050-ta5]
+O Describe types of digital communication and how they are created
+O Compare devices, distribution channels and connectivity
+O Choose a suitable communication for a target audience
+C I can describe different types of digital communication
+C I can choose software, a device and a channel for a task
+C I can explain how my choices meet the needs of the audience
+Q Who is the message for?
+Q What is the best way to reach them?
+Q How could the same message be shared with a different audience?
+
+[s|j836-r050|5.1]
+O Describe the types of digital communication
+O Compare the features of different types
+O Choose a suitable type for a purpose
+C I can describe the purpose of each type of communication
+C I can give an advantage and a disadvantage of a type
+C I can recommend a type for a situation and justify it
+Q What should people know or do after seeing the message?
+Q When is a picture better than words?
+Q Why might two people need the same message in different forms?
+
+[s|j836-r050|5.2]
+O Describe the software used to create digital communications
+O Choose suitable software for a given product
+C I can describe what desktop publishing software is used for
+C I can describe what word processing, presentation and spreadsheet software are used for
+C I can recommend software for a product and justify it
+Q Why not make everything in a word processor?
+Q Which features does this product need?
+Q What would a professional designer choose, and why?
+
+[s|j836-r050|5.3]
+O Describe the devices used to create and view digital communications
+O Compare how suitable each device is
+O Choose a suitable device for a user and a situation
+C I can describe the features of each device
+C I can explain why a device is better for creating or for viewing
+C I can recommend a device and justify it
+Q Which device would you use to make it, and which to view it?
+Q How does the size of the screen change the experience?
+Q Where will people be when they see this?
+
+[s|j836-r050|5.4.1]
+O Describe the types of distribution channel
+O Compare the advantages and disadvantages of each channel
+O Choose a suitable channel for a message and an audience
+C I can describe each distribution channel
+C I can give an advantage and a disadvantage of each channel
+C I can recommend a channel and justify it
+Q How will the message reach its audience?
+Q What does the audience need in order to receive it?
+Q Which channel would you use for something urgent?
+
+[s|j836-r050|5.4.2]
+O Describe wired and wireless types of connectivity
+O Compare the types of connectivity
+O Choose suitable connectivity for a given situation
+C I can describe 4G/5G, Bluetooth, hotspots, Wi-Fi and wired connections
+C I can compare range, speed and reliability
+C I can recommend a connection and justify it
+Q Why are wired connections still used?
+Q What could weaken a wireless signal?
+Q How would you get online where there is no Wi-Fi?
+
+[s|j836-r050|5.5]
+O Describe the audience demographics to consider
+O Explain how demographics affect a digital communication
+O Adapt a communication for a given audience
+C I can explain how age, gender, location and accessibility affect a design
+C I can identify the target audience in a scenario
+C I can suggest changes that suit a different audience
+Q Who might this message leave out?
+Q What would you change for younger children?
+Q How can you find out what your audience needs?
+
+[t|r050-ta6]
+O Explain what the Internet of Everything is and name its four pillars
+O Describe how people, devices, data and processes interact
+O Explain how IoE is used in different application areas
+C I can describe the four pillars with an example of each
+C I can tell device-to-device from human-to-device interaction
+C I can give a benefit and a drawback of IoE in an application area
+Q What changes when everyday objects are connected?
+Q What data is being collected about you today?
+Q Do the benefits outweigh the risks?
+
+[s|j836-r050|6.1]
+O Explain what the Internet of Everything is
+O Describe the four pillars and how they work together
+O Describe device-to-device and human-to-device interaction
+C I can define the Internet of Everything
+C I can identify people, processes, data and things in an example
+C I can explain how the internet supports a connected device
+Q What makes a device smart?
+Q Which pillar would the system fail without?
+Q How can a device be tailored to the needs of its user?
+
+[s|j836-r050|6.2]
+O Describe how IoE is used in different application areas
+O Explain the benefits and drawbacks of IoE in an area
+O Recommend how IoE could improve a given situation
+C I can give an example of IoE in at least three application areas
+C I can explain a benefit and a drawback for each example
+C I can recommend a use of IoE and justify it
+Q How could connected devices save lives?
+Q What happens if the connection is lost?
+Q Who should be allowed to see the data?
+
+[t|ks3-data]
+O Explain why computers use binary
+O Convert between binary and denary for whole numbers up to 255
+C I can write the column headings for an 8-bit number
+C I can convert a binary number to denary
+C I can convert a denary number to binary and check my answer
+Q Why do computers use only 0 and 1?
+Q What is the largest number that 8 bits can hold?
+Q How can you check that a conversion is right?
+
+[s|ks3-computing|KS3.1]
+O Explain why computers use binary
+O Convert between binary and denary for whole numbers up to 255
+C I can write the column headings for an 8-bit number
+C I can convert a binary number to denary
+C I can convert a denary number to binary and check my answer
+Q Why do computers use only 0 and 1?
+Q What is the largest number that 8 bits can hold?
+Q How can you check that a conversion is right?
+
+[t|ks3-logic]
+O Say what an AND, OR and NOT gate does
+O Complete a truth table for AND, OR and NOT
+C I can recognise each gate from its symbol
+C I can predict the output of a gate
+C I can complete a truth table for each gate
+Q How can a circuit make a decision?
+Q What is the difference between AND and OR?
+Q How many different inputs are possible?
+
+[s|ks3-computing|KS3.2]
+O Recognise the AND, OR and NOT gates
+O Say what an AND, OR and NOT gate does
+C I can match each gate to its symbol
+C I can predict the output of each gate
+C I can give an everyday example for each gate
+Q How can a circuit make a decision?
+Q What is the difference between AND and OR?
+Q Which gate has only one input, and why?
+
+[s|ks3-computing|KS3.3]
+O Explain what a truth table shows
+O Complete a truth table for AND, OR and NOT
+C I can list every possible combination of inputs
+C I can work out the output for each row
+C I can recognise a gate from its truth table
+Q How do you make sure that no row is missing?
+Q How many rows are needed for two inputs?
+Q What pattern tells you that this is an AND gate?
+
+[t|ks3-databases]
+O Use the words table, record, field and primary key correctly
+O Read and write simple SQL queries
+C I can point out a record, a field and a primary key in a table
+C I can explain what a simple query will show
+C I can write a query using SELECT, FROM and WHERE
+Q Why store data in a table?
+Q How does a database know which person you mean?
+Q How do you ask a database a question?
+
+[s|ks3-computing|KS3.4]
+O Describe how data is organised in a table
+O Use the words table, record, field and primary key correctly
+C I can point out a record and a field in a table
+C I can choose a suitable primary key and explain why
+C I can add a record that fits the fields
+Q Why store data in a table?
+Q What makes a good primary key?
+Q Why is a name a poor choice of primary key?
+
+[s|ks3-computing|KS3.5]
+O Explain what SELECT, FROM and WHERE do
+O Read and write simple SQL queries
+C I can say which fields and table a query uses
+C I can predict the results of a query
+C I can write a query that shows only the records I need
+Q How do you ask a database a question?
+Q What would happen if you left out WHERE?
+Q How can you check that the results are right?

@@ -2,7 +2,7 @@ import { startDesignTools } from '../designToolsStart';
 // A Quick Marks test: which questions it asks, what was answered and how it
 // went. Every test keeps its own answers, so a new one always starts blank and
 // an old one never changes. Pure functions; saving is in ./store.ts.
-import { getTopic, specs, subtopicOf, getItem } from '../bank';
+import { getTopic, specPoints, subtopicOf, getItem } from '../bank';
 import { mark } from '../marking';
 import { shuffle } from '../support';
 import type { Item } from '../types';
@@ -148,7 +148,7 @@ export function similar(s: QuickSession, pool: Item[], attempts: Record<string, 
 
 export function titleOf(f: QuickFilters, course = 'j836-r050'): string {
   const topic = f.topic ? getTopic(f.topic) : undefined;
-  if (f.spec) return `${f.spec} ${specs.find((s) => s.course === course && s.code === f.spec)?.title ?? ''}`.trim();
+  if (f.spec) return `${f.spec} ${specPoints(course).find((s) => s.code === f.spec)?.title ?? ''}`.trim();
   const area = topic ? `${topic.code} ${topic.title}` : '';
   if (f.source === 'incorrect') return area ? `Mistakes in ${area}` : 'Questions I got wrong';
   if (f.source === 'unseen') return area ? `New questions in ${area}` : 'New questions';
@@ -267,7 +267,7 @@ export function results(s: QuickSession): Results {
     questionPercent: pct(full, q.length),
     topics: tally((x) => x.topic, (x) => { const t = getTopic(x.topic); return t ? `${t.code} ${t.title}` : x.topic; }),
     subtopics: tally((x) => x.subtopic, (x) => subtopicName(x)),
-    specs: tally((x) => x.spec, (x) => `${x.spec} ${specs.find((p) => p.code === x.spec && p.course === s.course)?.title ?? ''}`.trim()),
+    specs: tally((x) => x.spec, (x) => `${x.spec} ${specPoints(s.course).find((p) => p.code === x.spec)?.title ?? ''}`.trim()),
   };
 }
 export const subtopicName = (q: Pick<QuickAnswer, 'topic' | 'subtopic' | 'spec'>) => {

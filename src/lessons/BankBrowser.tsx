@@ -30,13 +30,24 @@ export function treeOf(bank: Bank): { id: string; title: string; units: Node[] }
     })),
   }));
 }
-/** Ticking a place replaces the narrower ones inside it. */
-export function togglePlace(places: string[], node: { key: string; kids: { key: string; kids: any[] }[] }): string[] {
+/** Ticking a place replaces the narrower ones inside it and the wider ones
+ *  around it, so choosing a topic inside a chosen unit narrows the list. */
+export function togglePlace(places: string[], node: { key: string; kids: { key: string; kids: any[] }[] }, around: string[] = []): string[] {
   if (places.includes(node.key)) return places.filter((p) => p !== node.key);
-  const inside = new Set<string>();
-  const walk = (n: typeof node) => n.kids.forEach((k) => { inside.add(k.key); walk(k); });
+  const replaced = new Set<string>(around);
+  const walk = (n: typeof node) => n.kids.forEach((k) => { replaced.add(k.key); walk(k); });
   walk(node);
-  return [...places.filter((p) => !inside.has(p)), node.key];
+  return [...places.filter((p) => !replaced.has(p)), node.key];
+}
+
+/** The places a place sits in, widest first. */
+function around(nodes: Node[], key: string, path: string[] = []): string[] {
+  for (const n of nodes) {
+    if (n.key === key) return path;
+    const found = around(n.kids, key, [...path, n.key]);
+    if (found.length) return found;
+  }
+  return [];
 }
 
 function Branch({ node, places, counts, onPick }: { node: Node; places: string[]; counts: (key: string) => number; onPick: (n: Node) => void }) {
@@ -89,7 +100,7 @@ export function BankBrowser({ bank, pool, f, set, picked, flip, tools, children,
     <div className={'bk' + (side ? ' side' : '')}>
       <aside className="bk-filters" aria-label="Filters">
         <h3>Specification</h3>
-        {tree.map((c) => <div key={c.id} className="bk-course"><h4>{c.title}</h4><ul>{c.units.map((u) => <Branch key={u.key} node={u} places={f.places} counts={total} onPick={(n) => put({ places: togglePlace(f.places, n), objective: '' })} />)}</ul></div>)}
+        {tree.map((c) => <div key={c.id} className="bk-course"><h4>{c.title}</h4><ul>{c.units.map((u) => <Branch key={u.key} node={u} places={f.places} counts={total} onPick={(n) => put({ places: togglePlace(f.places, n, around(c.units, n.key)), objective: '' })} />)}</ul></div>)}
         <p className="ls-soft">Numbered references for J277 and J836 follow the OCR specification, with shortened titles. Entries without a number are ITCraft Lab teaching topics.</p>
         <fieldset><legend>Type</legend>{bank.types.filter((t) => here.some((q) => q.kind === t.kind)).map((t) => <label key={t.kind} className="ls-tick"><input type="checkbox" checked={f.kinds.includes(t.kind)} onChange={() => flick('kinds', t.kind)} /> {t.label}</label>)}</fieldset>
         <fieldset><legend>Difficulty</legend>{LEVELS.map((l, i) => <label key={l} className="ls-tick"><input type="checkbox" checked={f.difficulty.includes(String(i + 1))} onChange={() => flick('difficulty', String(i + 1))} /> {l}</label>)}</fieldset>

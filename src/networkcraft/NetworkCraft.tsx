@@ -2,16 +2,14 @@
 // console around one shared Simulator instance.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ReactFlowProvider } from '@xyflow/react';
 import {
   Moon,
   Network,
   PanelRightClose,
   PanelRightOpen,
-  Redo2,
   Sun,
-  Undo2,
 } from 'lucide-react';
 import { useWorkspace } from '../data/workspace';
 import { ColourMenu } from '../reading/colour';
@@ -44,11 +42,13 @@ import {
 } from './engine/scenarios';
 import type { Device, Topology } from './engine/types';
 import Canvas from './Canvas';
+import CanvasBar from './CanvasBar';
+import ViewMenu, { type Size } from './ViewMenu';
 import Inspector from './Inspector';
 import BranchLab from './BranchLab';
 import Console, { type SimMode, type Trace } from './Console';
 import DeviceDesktop from './DeviceApps';
-import ChallengePanel, { type Brief } from './ChallengePanel';
+import { ActivityBanner, ActivityDetails, type Brief } from './ChallengePanel';
 import Library, { type CableTool } from './Library';
 import Intelligence, { type Observed } from './Intelligence';
 import { Learn, TemplateGallery, type TemplateVariant } from './Templates';
@@ -114,8 +114,9 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' &&
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const SIZES = { S: 44, M: 58, L: 76 } as const;
-type Size = keyof typeof SIZES;
+const SIZES: Record<Size, number> = { S: 44, M: 58, L: 76 };
+/** A short message, with an Undo while the canvas is still as it left it. */
+type Toast = { text: string; undo?: { on: Topology; run: () => void } };
 const noObserved: Observed = { exchanges: [], protocols: [] };
 
 /** First grid position not already covered by a device, so added devices never stack. */
@@ -190,9 +191,6 @@ export default function NetworkCraft() {
   const [tool, setTool] = useState<CableTool | null>(null);
   const [pendingEnd, setPendingEnd] = useState<string | null>(null);
   const [observed, setObserved] = useState<Observed>(noObserved);
-  const [side, setSide] = useState<'challenge' | 'inspector' | 'intel'>(
-    'inspector',
-  );
   const panelRef = useRef<HTMLElement>(null);
   const [sideOpen, setSideOpen] = useState(true);
   const initial = useMemo(() => {
@@ -208,6 +206,9 @@ export default function NetworkCraft() {
   }, []);
   const [topology, setTopologyState] = useState<Topology>(initial.topology);
   const [mode, setMode] = useState<Mode>(initial.mode);
+  const [side, setSide] = useState<'challenge' | 'inspector' | 'intel'>(
+    initial.mode.type === 'free' ? 'inspector' : 'challenge',
+  );
   const [view, setView] = useState<View>('lab');
   const [selected, setSelected] = useState<string | null>(null);
   const [desktop, setDesktop] = useState<string | null>(null);
@@ -220,9 +221,9 @@ export default function NetworkCraft() {
   const [speed, setSpeed] = useState(800);
   const [results, setResults] = useState<CheckResult[] | null>(null);
   const [hints, setHints] = useState(0);
-  const [toast, setToast] = useState('');
-  const [consoleOpen, setConsoleOpen] = useState(true);
-  const [consoleHeight, setConsoleHeight] = useState(200);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [consoleOpen, setConsoleOpen] = useState(false);
+  const [consoleHeight, setConsoleHeight] = useState(260);
   const [session, setSession] = useState(0);
   const [tick, setTick] = useState(0);
   const [progress, setProgress] = useState<Progress>(() =>
@@ -232,6 +233,7 @@ export default function NetworkCraft() {
     readJson(storage, PATHS, {}),
   );
   const location = useLocation();
+  const navigate = useNavigate();
   const [demo, setDemo] = useState(false);
   const [hideIntel, setHideIntel] = usePreference(
     'networkcraft.hideIntel',
@@ -277,9 +279,13 @@ export default function NetworkCraft() {
     }));
   }, [mode, topology]);
 
-  const say = useCallback((m: string) => {
-    setToast(m);
-    window.setTimeout(() => setToast((t) => (t === m ? '' : t)), 4000);
+  const say = useCallback((text: string, undo?: Toast['undo']) => {
+    const next = { text, undo };
+    setToast(next);
+    window.setTimeout(
+      () => setToast((t) => (t === next ? null : t)),
+      undo ? 10000 : 4000,
+    );
   }, []);
 
   const setTopology = useCallback(
@@ -357,7 +363,7 @@ export default function NetworkCraft() {
         ? {
             kind: 'explore',
             title: tpl.title,
-            question: `Explore: how does this ${tpl.title.toLowerCase()} work?`,
+            question: `How does it work? ${tpl.description}`,
             scenario: tpl.scenario,
             steps: tpl.explore,
             tests: tpl.tryThis,
@@ -410,7 +416,7 @@ export default function NetworkCraft() {
   function start(next: Mode, topo: Topology) {
     history.clear();
     panelRef.current?.scrollTo(0, 0);
-    setToast('');
+    setToast(null);
     setDemo(false);
     setPlaying(false);
     setStep(0);
@@ -423,6 +429,10 @@ export default function NetworkCraft() {
     setTool(null);
     setPendingEnd(null);
     setSelected(null);
+    setDesktop(null);
+    setSwitchWin(null);
+    setSide(next.type === 'free' ? 'inspector' : 'challenge');
+    if (next.type !== 'free') setSideOpen(true);
     setView('lab');
     setSession((n) => n + 1);
   }
@@ -446,8 +456,47 @@ export default function NetworkCraft() {
     setHints(saved?.hints ?? 0);
     setConsoleOpen(false);
     setPathResults(null);
-    setSide('challenge');
-    setSideOpen(true);
+  }
+
+  /** Leave any activity and open an empty canvas. The old one can be undone. */
+  function blankCanvas() {
+    const before = { mode, topology, hints };
+    const blank = emptyTopology();
+    start({ type: 'free' }, blank);
+    // Drop the challenge from the address so a refresh keeps the blank canvas.
+    if (location.pathname !== '/networkcraft')
+      navigate(
+        { pathname: '/networkcraft', search: location.search },
+        { replace: true },
+      );
+    say('You have a new blank canvas.', {
+      on: blank,
+      run: () => {
+        start(before.mode, before.topology);
+        setHints(before.hints);
+      },
+    });
+  }
+
+  /** Swap the whole canvas, keeping the activity, with one-click undo. */
+  function replaceCanvas(next: Topology, message: string) {
+    setTopology(next);
+    setSelected(null);
+    setDesktop(null);
+    setSwitchWin(null);
+    setTool(null);
+    setPendingEnd(null);
+    setPlaying(false);
+    setStep(0);
+    setTrace(null);
+    setObserved(noObserved);
+    say(message, {
+      on: next,
+      run: () => {
+        const p = history.undo(next);
+        if (p) setTopologyState(p);
+      },
+    });
   }
 
   function patchPath(id: string, f: (p: PathProgress) => PathProgress) {
@@ -528,7 +577,7 @@ export default function NetworkCraft() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathC?.id, topology, tick]);
   const shownSide =
-    (side === 'challenge' && !pathC) || (side === 'intel' && hidden)
+    (side === 'challenge' && !pathC && !brief) || (side === 'intel' && hidden)
       ? 'inspector'
       : side;
   // Selecting a device shows its settings.
@@ -540,6 +589,7 @@ export default function NetworkCraft() {
   const linked = useRef('');
   useEffect(() => {
     const m = location.pathname.match(/^\/networkcraft\/challenge\/([\w-]+)/);
+    if (!m) linked.current = '';
     if (!m || linked.current === m[1]) return;
     linked.current = m[1];
     const c = pathChallenges.find((x) => x.id === m[1]);
@@ -643,6 +693,9 @@ export default function NetworkCraft() {
     const checks = tpl?.checks ?? challenge?.checks ?? fault?.checks ?? [];
     const r = assess(topology, checks);
     setResults(r);
+    setSide('challenge');
+    setSideOpen(true);
+    panelRef.current?.scrollTo(0, 0);
     if (r.every((x) => x.pass))
       say('All checks passed. Now answer the exit quiz to complete it.');
   }
@@ -710,51 +763,31 @@ export default function NetworkCraft() {
               </button>
             ))}
           </nav>
-          <span className="nc-mode">
-            {mode.type === 'free'
-              ? 'Free Build'
-              : mode.type === 'challenge' || mode.type === 'path'
-                ? 'Challenge Mode'
-                : mode.type === 'fault'
-                  ? 'Troubleshooting Mode'
-                  : mode.variant === 'explore'
-                    ? 'Explore Mode'
-                    : mode.variant === 'build'
-                      ? 'Build Mode'
-                      : 'Troubleshoot Mode'}
-          </span>
-          <div className="nc-seg" role="radiogroup" aria-label="Device size">
-            <span className="nc-seg-label">Device size</span>
-            {(Object.keys(SIZES) as Size[]).map((k) => (
-              <button
-                key={k}
-                role="radio"
-                aria-checked={size === k}
-                aria-label={
-                  {
-                    S: 'Small devices',
-                    M: 'Medium devices',
-                    L: 'Large devices',
-                  }[k]
-                }
-                className={size === k ? 'nc-seg-on' : ''}
-                onClick={() => setSize(k)}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-          <label
-            className="nc-switch"
-            title="Show subnet masks, port numbers, TTL and other detail beyond GCSE"
-          >
-            <input
-              type="checkbox"
-              checked={advanced}
-              onChange={(e) => setAdvanced(e.target.checked)}
-            />
-            Advanced options
-          </label>
+          <ViewMenu
+            size={size}
+            setSize={setSize}
+            options={[
+              {
+                label: 'Advanced options',
+                help: 'Subnet masks, port numbers, TTL and other detail beyond GCSE.',
+                checked: advanced,
+                onChange: setAdvanced,
+              },
+              {
+                label: 'Reduce motion',
+                help: 'Show packets without moving them.',
+                checked: reduced,
+                onChange: setReduced,
+              },
+              {
+                label: 'Hide Network Intelligence',
+                help: 'For teachers: pupils work out the network type themselves.',
+                checked: hidden,
+                disabled: assessment,
+                onChange: setHideIntel,
+              },
+            ]}
+          />
           <ColourMenu
             className="nc-icon-btn"
             size={18}
@@ -795,76 +828,6 @@ export default function NetworkCraft() {
                     );
                 }}
               />
-              <section>
-                <h3>Teaching</h3>
-                <label className="nc-inline">
-                  <input
-                    type="checkbox"
-                    checked={hidden}
-                    disabled={assessment}
-                    onChange={(e) => setHideIntel(e.target.checked)}
-                  />
-                  Hide Network Intelligence
-                </label>
-              </section>
-              <section>
-                <h3>Diagram</h3>
-                <button
-                  className="nc-btn"
-                  onClick={() => {
-                    const z = {
-                      id: newId('zone'),
-                      label: 'New LAN',
-                      kind: 'lan' as const,
-                      x: 40,
-                      y: 40,
-                      w: 360,
-                      h: 260,
-                    };
-                    setTopology({ ...topology, zones: [...topology.zones, z] });
-                    setSelected(z.id);
-                  }}
-                >
-                  + Network label (LAN/WAN)
-                </button>
-              </section>
-              <div className="nc-row nc-lib-actions">
-                <button
-                  className="nc-btn nc-btn-ghost"
-                  onClick={() => {
-                    const p = history.undo(topology);
-                    if (p) setTopologyState(p);
-                  }}
-                  disabled={!history.canUndo}
-                  aria-label="Undo"
-                >
-                  <Undo2 size={16} />
-                </button>
-                <button
-                  className="nc-btn nc-btn-ghost"
-                  onClick={() => {
-                    const p = history.redo(topology);
-                    if (p) setTopologyState(p);
-                  }}
-                  disabled={!history.canRedo}
-                  aria-label="Redo"
-                >
-                  <Redo2 size={16} />
-                </button>
-                <button
-                  className="nc-btn nc-btn-ghost"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        'Remove every device from the canvas? You can undo this.',
-                      )
-                    )
-                      setTopology(startTopology(mode, paths));
-                  }}
-                >
-                  Reset
-                </button>
-              </div>
             </aside>
 
             <main className="nc-main">
@@ -916,7 +879,7 @@ export default function NetworkCraft() {
                 />
               )}
               {brief && (
-                <ChallengePanel
+                <ActivityBanner
                   brief={brief}
                   number={
                     mode.type === 'challenge'
@@ -928,46 +891,50 @@ export default function NetworkCraft() {
                   results={results}
                   onCheck={check}
                   complete={!!progress[progressKey]?.complete}
-                  hintsUsed={hints}
-                  onHint={() => {
-                    setHints(hints + 1);
-                    setProgress({
-                      ...progress,
-                      [progressKey]: {
-                        ...(progress[progressKey] ?? { complete: false }),
-                        hints: hints + 1,
-                      },
-                    });
+                  onDetails={() => {
+                    setSide('challenge');
+                    setSideOpen(true);
+                    panelRef.current?.scrollTo(0, 0);
                   }}
-                  onQuizDone={(score) =>
-                    setProgress({
-                      ...progress,
-                      [progressKey]: {
-                        ...(progress[progressKey] ?? { hints }),
-                        complete: true,
-                        quiz: score,
-                      },
-                    })
-                  }
-                  onExit={() => start({ type: 'free' }, topology)}
-                  extra={
-                    mode.type === 'template' && mode.variant === 'explore' ? (
-                      <PowerActions topology={topology} onDevice={updateOne} />
-                    ) : mode.type === 'challenge' && challenge?.support ? (
-                      <button
-                        className="nc-btn"
-                        onClick={() =>
-                          window.confirm(
-                            'Replace your canvas with the starter layout (devices placed and cabled, nothing configured)?',
-                          ) && setTopology(challenge.support!())
-                        }
-                      >
-                        Use the starter layout
-                      </button>
-                    ) : null
-                  }
                 />
               )}
+              <CanvasBar
+                activity={mode.type !== 'free'}
+                empty={!topology.devices.length && !topology.zones.length}
+                canUndo={history.canUndo}
+                canRedo={history.canRedo}
+                onUndo={() => {
+                  const p = history.undo(topology);
+                  if (p) setTopologyState(p);
+                }}
+                onRedo={() => {
+                  const p = history.redo(topology);
+                  if (p) setTopologyState(p);
+                }}
+                onLabel={() => {
+                  const z = {
+                    id: newId('zone'),
+                    label: 'New LAN',
+                    kind: 'lan' as const,
+                    x: 40,
+                    y: 40,
+                    w: 360,
+                    h: 260,
+                  };
+                  setTopology({ ...topology, zones: [...topology.zones, z] });
+                  setSelected(z.id);
+                }}
+                onReset={() =>
+                  replaceCanvas(
+                    startTopology(mode, paths),
+                    'The activity is back to how it started.',
+                  )
+                }
+                onBlank={blankCanvas}
+                onClear={() =>
+                  replaceCanvas(emptyTopology(), 'The canvas is clear.')
+                }
+              />
               <ReactFlowProvider key={session}>
                 <Canvas
                   topology={topology}
@@ -1031,7 +998,16 @@ export default function NetworkCraft() {
                 {sideOpen &&
                   (
                     [
-                      ...(pathC ? [['challenge', 'Challenge'] as const] : []),
+                      ...(pathC || brief
+                        ? [
+                            [
+                              'challenge',
+                              brief?.kind === 'explore'
+                                ? 'Activity'
+                                : 'Challenge',
+                            ] as const,
+                          ]
+                        : []),
                       ['inspector', 'Inspector'] as const,
                       ...(hidden
                         ? []
@@ -1047,16 +1023,17 @@ export default function NetworkCraft() {
                       {label}
                     </button>
                   ))}
-                {sideOpen && pathC && (
+                {sideOpen && (pathC || brief) && (
                   <button
                     className="nc-btn nc-btn-ghost nc-side-exit"
                     onClick={() => {
                       start({ type: 'free' }, topology);
-                      setSide('inspector');
-                      setView('challenges');
+                      if (pathC) setView('challenges');
                     }}
                   >
-                    Exit challenge
+                    {brief?.kind === 'explore'
+                      ? 'Leave activity'
+                      : 'Exit challenge'}
                   </button>
                 )}
               </div>
@@ -1130,6 +1107,50 @@ export default function NetworkCraft() {
                     })()}
                   />
                 )}
+              {sideOpen && shownSide === 'challenge' && brief && (
+                <ActivityDetails
+                  key={`a-${session}`}
+                  brief={brief}
+                  results={results}
+                  hintsUsed={hints}
+                  onHint={() => {
+                    setHints(hints + 1);
+                    setProgress({
+                      ...progress,
+                      [progressKey]: {
+                        ...(progress[progressKey] ?? { complete: false }),
+                        hints: hints + 1,
+                      },
+                    });
+                  }}
+                  onQuizDone={(score) =>
+                    setProgress({
+                      ...progress,
+                      [progressKey]: {
+                        ...(progress[progressKey] ?? { hints }),
+                        complete: true,
+                        quiz: score,
+                      },
+                    })
+                  }
+                  extra={
+                    mode.type === 'template' && mode.variant === 'explore' ? (
+                      <PowerActions topology={topology} onDevice={updateOne} />
+                    ) : mode.type === 'challenge' && challenge?.support ? (
+                      <button
+                        className="nc-btn"
+                        onClick={() =>
+                          window.confirm(
+                            'Replace your canvas with the starter layout (devices placed and cabled, nothing configured)?',
+                          ) && setTopology(challenge.support!())
+                        }
+                      >
+                        Use the starter layout
+                      </button>
+                    ) : null
+                  }
+                />
+              )}
               {sideOpen && shownSide === 'intel' && (
                 <Intelligence
                   key={session}
@@ -1196,66 +1217,51 @@ export default function NetworkCraft() {
                   window.addEventListener('pointerup', up);
                 }}
               />
-              <button
-                className="nc-console-toggle"
-                onClick={() =>
-                  demo ? setDemo(false) : setConsoleOpen(!consoleOpen)
-                }
-                aria-expanded={consoleOpen}
-              >
-                {demo
-                  ? 'Exit demo'
-                  : consoleOpen
-                    ? '▾ Simulation console'
-                    : '▴ Simulation console'}
-              </button>
-              {consoleOpen && (
-                <Console
-                  demo={demo}
-                  onFilter={setFilteredSteps}
-                  toggleDemo={() => {
-                    setToast('');
-                    setDemo(!demo);
-                    setPlaying(false);
-                  }}
-                  onInspect={(event) => {
-                    if (
-                      pathC?.number === 26 &&
-                      event.kind === 'frame-sent' &&
-                      event.layers?.application?.protocol === 'Message' &&
-                      event.layers.link &&
-                      !topology.study?.runs.includes('Inspect frame')
-                    ) {
-                      setTopology({
-                        ...topology,
-                        study: {
-                          ...topology.study,
-                          runs: [
-                            ...(topology.study?.runs ?? []),
-                            'Inspect frame',
-                          ],
-                        },
-                      });
-                    }
-                  }}
-                  trace={trace}
-                  step={Math.min(step, Math.max(0, events.length - 1))}
-                  setStep={setStep}
-                  playing={playing}
-                  setPlaying={setPlaying}
-                  speed={speed}
-                  setSpeed={setSpeed}
-                  sim={sim}
-                  onClear={() => {
-                    setTrace(null);
-                    setPlaying(false);
-                  }}
-                  simMode={simMode}
-                  setSimMode={setSimMode}
-                  reduced={reduced}
-                  setReduced={setReduced}
-                />
-              )}
+              <Console
+                open={consoleOpen || demo}
+                onToggle={() => setConsoleOpen(!consoleOpen)}
+                demo={demo}
+                onFilter={setFilteredSteps}
+                toggleDemo={() => {
+                  setToast(null);
+                  setDemo(!demo);
+                  setPlaying(false);
+                }}
+                onInspect={(event) => {
+                  if (
+                    pathC?.number === 26 &&
+                    event.kind === 'frame-sent' &&
+                    event.layers?.application?.protocol === 'Message' &&
+                    event.layers.link &&
+                    !topology.study?.runs.includes('Inspect frame')
+                  ) {
+                    setTopology({
+                      ...topology,
+                      study: {
+                        ...topology.study,
+                        runs: [
+                          ...(topology.study?.runs ?? []),
+                          'Inspect frame',
+                        ],
+                      },
+                    });
+                  }
+                }}
+                trace={trace}
+                step={Math.min(step, Math.max(0, events.length - 1))}
+                setStep={setStep}
+                playing={playing}
+                setPlaying={setPlaying}
+                speed={speed}
+                setSpeed={setSpeed}
+                sim={sim}
+                onClear={() => {
+                  setTrace(null);
+                  setPlaying(false);
+                }}
+                simMode={simMode}
+                setSimMode={setSimMode}
+              />
             </section>
           </div>
         )}
@@ -1552,7 +1558,17 @@ export default function NetworkCraft() {
           })()}
         {toast && (
           <div className="nc-toast" role="status">
-            {toast}
+            {toast.text}
+            {toast.undo?.on === topology && (
+              <button
+                onClick={() => {
+                  toast.undo!.run();
+                  setToast(null);
+                }}
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
       </div>

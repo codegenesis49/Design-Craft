@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITCraft Live character viewer</title>
+<meta name="claude:search" content="A 3D character viewer. Turn, zoom and animate rebuilt game characters, switch their special effects on and off, and compare each one with its original artwork. Dark violet stage with a panel of buttons.">
+<link rel="stylesheet" href="./viewer.css">
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="Character">
+    <canvas id="view" aria-label="3D character. Drag to turn it and scroll or pinch to zoom."></canvas>
+    <figure id="art" hidden><img alt=""><figcaption>Original artwork, 320 pixels</figcaption></figure>
+    <p id="note" role="status"></p>
+    <div class="views" role="group" aria-label="Camera"></div>
+    <p class="hint">Drag to turn, scroll or pinch to zoom</p>
+  </section>
+  <aside>
+    <h1 id="name"></h1>
+    <p id="kind"></p>
+    <h2>Animation</h2>
+    <div class="moves" role="group" aria-label="Animation"></div>
+    <h2>Show</h2>
+    <div class="switches">
+      <label><input type="checkbox" id="effects" checked> Special effects</label>
+      <label><input type="checkbox" id="compare"> Compare with the original artwork</label>
+      <label><input type="checkbox" id="slow"> Slow motion</label>
+      <label><input type="checkbox" id="spin"> Turn by itself</label>
+    </div>
+    <h2>Characters</h2>
+    <div class="cast"></div>
+  </aside>
+</main>
+<script type="module" src="./viewer.ts"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 // windowed apps. Apps are supplied by the caller, so each lab decides what
 // the apps actually do.
 
+import { onBackdrop } from '../backdrop';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './virtual-device.css';
 
@@ -71,7 +72,7 @@ export default function VirtualDevice({
     <div
       className="vd-backdrop"
       role="presentation"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => onBackdrop(e) && onClose()}
     >
       <div
         className={`vd-shell vd-shell-${form}`}

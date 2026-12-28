@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigationType } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
@@ -39,10 +39,17 @@ export function Shell({
   const { user, visitor } = useLearning();
   const s = store.state.settings;
   const q = qualifications.find((x) => x.id === store.state.qualification);
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const moved = useNavigationType();
+  // A new page starts at its top. Going back keeps the browser's place, and a
+  // link to part of a page scrolls there itself.
+  useEffect(() => {
+    if (moved !== 'POP' && !hash) window.scrollTo?.(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
   const cs =
     pathname.startsWith('/examprep/spec/j277') ||
-    (pathname === '/examprep' && q?.id === 'j277');
+    (!pathname.startsWith('/examprep/spec/') && q?.id === 'j277');
   // Background chosen here before the colour became a site-wide setting.
   useEffect(() => adoptTint(s.tint), [s.tint]);
   useEffect(() => {

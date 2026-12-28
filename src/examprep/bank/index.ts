@@ -8,7 +8,7 @@ import type { OcrFormatId, Section } from './structure';
 import { qualifications as baseQualifications, topics as baseTopics } from './r050-topics';
 import { papers as basePapers } from './papers';
 import { plainModel } from '../marking';
-import { csTopics } from './j277-topics';
+import { csPoints, csTopics } from './j277-topics';
 import index from './question-index.json';
 import type { SpecCode } from './structure';
 import type { Context, Paper, Qualification, TopicArea } from '../types';
@@ -47,6 +47,7 @@ export let qualifications = bundled.qualifications;
 export let topics = bundled.topics;
 export let specs = bundled.specs;
 let byId = new Map([...bundledCsItems, ...allItems].map((i) => [i.id, i]));
+let csIds = bundledCsItems.map((i) => i.id);
 
 /** `extra` holds items reachable by id only, such as J277 paper questions. */
 /** Practice papers open without an account (a switch in the database). */
@@ -68,6 +69,7 @@ export function setBank(data: BankData, extra: Item[] = []) {
   topics = data.topics;
   specs = data.specs;
   byId = new Map([...extra.map(kept), ...allItems].map((i) => [i.id, i]));
+  csIds = extra.map((i) => i.id);
 }
 /** Fills in questions and scenarios that have been fetched. */
 export function addLoaded(items: Item[], scenarios: Context[]) {
@@ -77,8 +79,18 @@ export function addLoaded(items: Item[], scenarios: Context[]) {
   contexts = { ...contexts, ...Object.fromEntries(scenarios.map((c) => [c.id, c])) };
 }
 export const resetBank = () => setBank(bundled, bundledCsItems);
-export const specPoints = (course: string) =>
-  specs.filter((s) => s.course === course);
+export function specPoints(course: string): BankData['specs'] {
+  const list = specs.filter((s) => s.course === course);
+  // The list that ships with the app has J277 points without their details.
+  return list.length || course !== 'j277'
+    ? list
+    : csPoints.map((p) => ({ ...p, topic: p.code.slice(0, 3), elements: [], course }));
+}
+export const topicsOf = (course: string) =>
+  course === 'j277' ? csTopics : topics.filter((t) => t.qualification === course);
+/** The curriculum unit a point is taught in. J277 has one for each paper. */
+export const unitOfPoint = (course: string, spec: string) =>
+  course === 'j277' ? `j277-p${spec.slice(0, 1)}` : course;
 export { R050_SPEC, OCR_FORMATS };
 
 export const getItem = (id: string) => byId.get(id);
@@ -103,8 +115,11 @@ export type Filter = {
 const has = <T>(want: T | T[] | undefined, v: T) =>
   want === undefined || (Array.isArray(want) ? want.includes(v) : want === v);
 
+/** Searches every course but J277, unless J277 or one of its topics is asked for. */
 export function findItems(f: Filter = {}): Item[] {
-  return allItems.filter(
+  const cs = f.qualification === 'j277' || (!f.qualification && csTopics.some((t) => t.id === f.topic));
+  const from = cs ? csIds.flatMap((id) => byId.get(id) ?? []) : allItems;
+  return from.filter(
     (i) =>
       has(f.qualification, i.qualification) &&
       has(f.topic, i.topic) &&

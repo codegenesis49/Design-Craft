@@ -39,6 +39,7 @@ import { LogicChallenges } from './LogicChallenges';
 import { Usage } from './Usage';
 import { Access } from './Access';
 import { Diagrams } from './Diagrams';
+import { LessonAims } from './LessonAims';
 import { LessonPages } from './LessonPages';
 import { Practicals } from './Practicals';
 import { Terminology } from './Terminology';
@@ -52,6 +53,7 @@ const TABS = [
   ['terms', 'Terminology'],
   ['diagrams', 'Diagrams'],
   ['pages', 'Lesson pages'],
+  ['aims', 'Lesson aims'],
   ['practicals', 'DesignCraft'],
   ['logiccraft', 'LogicCraft'],
   ['coverage', 'Coverage'],
@@ -247,6 +249,7 @@ function Dashboard() {
                 path={ROOT + '/pages'}
                 element={<LessonPages open={params.get('edit') ?? undefined} />}
               />
+              <Route path={ROOT + '/aims'} element={<LessonAims />} />
               <Route path={ROOT + '/structure'} element={<Structure />} />
               <Route path={ROOT + '/usage'} element={<Usage />} />
               <Route path={ROOT + '/logiccraft'} element={<LogicChallenges />} />

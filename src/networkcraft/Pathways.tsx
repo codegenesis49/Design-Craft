@@ -96,14 +96,14 @@ export function PathwayBanner({
         <span className="nc-chip">
           {c.pathway} · Challenge {c.number}
         </span>
-        <span className="nc-chip nc-chip-xp">⭐ {c.xp} XP</span>
+        <span className="nc-path-title">{c.title}</span>
+        <span className="nc-meta">{c.xp} XP</span>
         <span className="nc-chip" aria-live="polite">
           {checking ? 'Checking…' : `${passed}/${total} criteria met`}
         </span>
-        <span className="nc-path-title">{c.title}</span>
         <span className="nc-spacer" />
         <button className="nc-btn nc-btn-ghost" onClick={onDetails}>
-          Scenario, requirements and hints
+          Brief and hints
         </button>
       </div>
       <h2 id="nc-path-q" className="nc-path-question">

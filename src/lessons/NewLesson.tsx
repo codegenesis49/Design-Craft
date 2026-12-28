@@ -7,6 +7,7 @@ import { useLearning } from '../learning/session';
 import { lessons, useLessons, type FullLesson, type LessonRow } from './api';
 import { LESSONS, lessonBlocks, withAims } from './canvas/templates';
 import type { Design } from './canvas/doc';
+import { aimsFor, useAims } from './aims';
 import { LessonFields, type Plan } from './LessonFields';
 import { cloneBlock, mins, totalMinutes, type Block } from './model';
 import { aboutPlaces, placeKey, placesFrom } from './questions';
@@ -75,7 +76,7 @@ export default function NewLesson() {
     <div className="hw tw lf">
       <header className="hw-head"><div><Link to="/teacher/lessons" className="hw-quiet"><ArrowLeft size={15} /> My Lessons</Link><h1>Plan a lesson</h1></div></header>
       <Note note={note} />
-      <section className="panel" aria-label="What it covers"><h2>What it covers</h2><LessonFields value={plan} onChange={put} key={plan.unit && asked ? 'asked' : 'fresh'} /></section>
+      <section className="panel" aria-label="What it covers"><h2>What it covers</h2><LessonFields fresh value={plan} onChange={put} key={plan.unit && asked ? 'asked' : 'fresh'} /></section>
       <section className="panel" aria-label="When and who"><h2>When and who</h2><p className="ls-soft">Optional. You can schedule it later.</p>
         <div className="hw-row"><fieldset className="lf-classes"><legend>Class</legend>{classes?.length ? classes.map((c) => <label key={c.id} className="ls-tick"><input type="checkbox" disabled={!!slot} checked={cls.includes(c.id)} onChange={() => setCls(cls.includes(c.id) ? cls.filter((x) => x !== c.id) : [...cls, c.id])} /> {c.name}</label>) : classes && <span className="ls-soft">No classes yet.</span>}</fieldset>
           <label>Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><label>Period or time<input value={period} maxLength={20} placeholder="Such as P3" onChange={(e) => setPeriod(e.target.value)} /></label></div></section>
@@ -111,6 +112,7 @@ export function LessonSequence() {
   const [date, setDate] = useState('');
   const [every, setEvery] = useState(7);
   const [structure, setStructure] = useState('full');
+  const aims = useAims();
   useEffect(() => { document.title = 'Lesson sequence · ITCraft Lab'; }, []);
   useEffect(() => {
     if (!bank) return;
@@ -128,8 +130,8 @@ export function LessonSequence() {
     if (!bank) return;
     const ok = await run('save', async () => {
       for (const [i, x] of each.entries()) {
-        const a = aboutPlaces([x.key], bank);
-        const r = await lessons<LessonRow>(client, 'save', { title: x.title.slice(0, 120), year_group: plan.year_group, course: a.course, unit: a.unit, specs: a.specs, minutes: plan.minutes, kind: 'lesson', folder: plan.title.trim().slice(0, 60), details: { topics: a.topics, subtopics: a.subtopics, ready: false }, list: structure ? lessonBlocks(LESSONS.find((l) => l.id === structure)!) : [] });
+        const a = aboutPlaces([x.key], bank), said = aims && aimsFor([x.key], aims, bank);
+        const r = await lessons<LessonRow>(client, 'save', { title: x.title.slice(0, 120), year_group: plan.year_group, course: a.course, unit: a.unit, specs: a.specs, minutes: plan.minutes, kind: 'lesson', folder: plan.title.trim().slice(0, 60), details: { topics: a.topics, subtopics: a.subtopics, ready: false, ...(said && { objectives: said.objectives, criteria: said.criteria, key_questions: said.questions }) }, list: structure ? withAims(lessonBlocks(LESSONS.find((l) => l.id === structure)!), said?.objectives ?? [], said?.criteria ?? []) : [] });
         if (cls && date) await lessons(client, 'schedule_save', { classes: [cls], lesson_id: r.id, date: when(i), period: '' });
       }
       return true;

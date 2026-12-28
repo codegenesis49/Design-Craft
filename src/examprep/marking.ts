@@ -16,7 +16,10 @@ import type {
   MatchItem,
   MarkingSource,
 } from './types';
-import { canon, closeGroup, matchAccepted, sameAnswer } from './answers';
+import { canon, closeGroup, matchAccepted, sameAnswer,
+  isCode,
+  sameCode,
+} from './answers';
 
 export type ShortValue = { answers: string[]; confirmed?: number[] };
 export type TableValue = {
@@ -167,8 +170,11 @@ export function markShort(item: ShortItem, value: unknown): Outcome {
         label: `“${answer}”`,
         detail: 'Not accepted for this question.',
       };
-    let g = matchGroup(answer, item.accept, item.strict);
-    const near = g < 0 && item.auto;
+    const code = item.accept.some((group) => group.some(isCode));
+    let g = code
+      ? item.accept.findIndex((group) => group.some((a) => sameCode(a, answer)))
+      : matchGroup(answer, item.accept, item.strict);
+    const near = g < 0 && item.auto && !code;
     if (near) g = closeGroup(answer, item.accept);
     if (seen.has(canon(answer)))
       return {

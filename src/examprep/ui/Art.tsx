@@ -1,5 +1,6 @@
 // Original illustrations for ExamPrep. Each is a small, purposeful scene
 // drawn with the topic colour; all are decorative (aria-hidden).
+import { onBackdrop } from '../../shared/backdrop';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { X, ZoomIn } from 'lucide-react';
 import { useLearning } from '../../learning/session';
@@ -259,7 +260,7 @@ export function Picture({ drawing, caption, wide }: { drawing: Pick<Drawing, 'al
         </button>
       </figcaption>
       {large && (
-        <dialog ref={box} className="ep-pic-large" aria-label="Larger picture" onClose={() => setLarge(false)} onClick={(e) => e.target === e.currentTarget && setLarge(false)}>
+        <dialog ref={box} className="ep-pic-large" aria-label="Larger picture" onClose={() => setLarge(false)} onClick={(e) => onBackdrop(e) && setLarge(false)}>
           <button type="button" className="ep-btn small" autoFocus onClick={() => setLarge(false)}>
             <X size={16} aria-hidden="true" /> Close
           </button>

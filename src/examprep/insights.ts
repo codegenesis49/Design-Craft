@@ -439,7 +439,7 @@ export function breakdown(state: ExamState) {
     const item = getItem(id);
     const done = list.filter((a) => !a.pending);
     const a = done[0];
-    if (!item || !a) continue;
+    if (!item || !a || item.qualification === 'j277') continue; // J277 has its own page
     add(support, a.support ?? 'none', a);
     if (item.command) add(command, item.command, a);
     if (item.spec) add(spec, item.spec, a);

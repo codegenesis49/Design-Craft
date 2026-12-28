@@ -1,9 +1,10 @@
 import { startDesignTools } from '../designToolsStart';
 import { useMemo } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { findItems, getItem, getTopic, specs } from '../bank';
+import { findItems, getItem, getTopic, specPoints } from '../bank';
 import { SignInPrompt, useMember } from '../content/load';
 import { rules } from '../insights';
+import { attemptsFor, papers as csPapers } from '../j277';
 import { recordAttempt, toggle, type Store } from '../store';
 import type { Item, TopicStyle } from '../types';
 import { Player, type Slot } from './Player';
@@ -64,6 +65,7 @@ function Session({ store }: { store: Store }) {
   const set = params.get('set');
   const kind = params.get('kind') ?? undefined;
   const spec = params.get('spec') ?? undefined;
+  const paper = params.get('paper') ?? undefined; // J277: every topic in Paper 1 or 2
   // Older links have no course; every topic knows its own.
   const course =
     params.get('course') ??
@@ -94,15 +96,18 @@ function Session({ store }: { store: Store }) {
           kind: kind as Item['kind'] | undefined,
           spec,
         });
-    if (set === 'review')
+    if (paper) list = list.filter((i) => i.topic.startsWith(paper + '.'));
+    if (set === 'review') {
+      const attempts = attemptsFor(course, s);
       list = list.filter((i) => {
-        const a = s.attempts[i.id];
+        const a = attempts[i.id];
         const last = a?.[a.length - 1];
         return (
           (last && !last.pending && last.score < last.max) ||
           s.flags.includes(i.id)
         );
       });
+    }
     // A spec-point session runs like a paper: Section A recall first, then
     // the scenario questions with their parts kept together.
     if (course === 'j836-r050' && !sub && !kind && !tag && !set && !style &&
@@ -110,6 +115,11 @@ function Session({ store }: { store: Store }) {
       const ordered = (spec ? sortPaper(list) : sortItems(list)).map(i => i.id);
       return startDesignTools(ordered);
     }
+    // A whole J277 paper keeps its topics in order.
+    if (paper)
+      return sortItems(list)
+        .sort((a, b) => a.topic.localeCompare(b.topic, undefined, { numeric: true }))
+        .map((i) => i.id);
     if (spec) return sortPaper(list).map((i) => i.id);
     return sortItems(list).map((i) => i.id);
     // The question list is fixed when the session opens.
@@ -118,7 +128,7 @@ function Session({ store }: { store: Store }) {
   // Without an account, only the free sample opens.
   const ids = useMemo(() => (member ? found : found.filter((id) => getItem(id)?.sample)), [found, member]);
   const t = topic ? getTopic(topic) : undefined;
-  const specPoint = spec ? specs.find((x) => x.course === course && x.code === spec) : undefined;
+  const specPoint = spec ? specPoints(course).find((x) => x.code === spec) : undefined;
   const title = specPoint
     ? `${specPoint.code} ${specPoint.title}`
     : tag
@@ -127,14 +137,20 @@ function Session({ store }: { store: Store }) {
         ? `${t.code} · ${sub ? t.subtopics.find((x) => x.id === sub)?.title : t.title}`
         : kind === 'practical'
           ? 'Practical questions'
-          : 'Practice';
+          : paper
+            ? `Paper ${paper} · ${csPapers[Number(paper) - 1] ?? ''}`
+            : set === 'review'
+              ? 'Questions to review'
+              : 'Practice';
   const back = specPoint
     ? `/examprep/spec/${course}/${getItem(ids[0])?.topic ?? ''}`
     : topic
       ? `/examprep/spec/${course}/${topic}`
       : tag
         ? '/examprep/revision'
-        : '/examprep';
+        : course === 'j277'
+          ? '/examprep/spec/j277' + (paper ? '?view=papers' : set ? '?view=progress' : '')
+          : '/examprep';
   if (found.length && !ids.length)
     return (
       <>

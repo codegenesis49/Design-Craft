@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChartColumn, FileText, Folder, GraduationCap, Layers, Trophy, Zap } from 'lucide-react';
 import { useCourse, CSTopics } from './Course';
 import type { Course } from '../examprep/results/api';
-import { csPath, csStats, units } from '../examprep/j277';
+import { csLatest, csPath, csStats, units } from '../examprep/j277';
 import { topics } from '../examprep/bank/r050-topics';
 import { Revision, type Evidence } from './Revision';
 
@@ -28,7 +28,7 @@ export function GuestExamPrep({temporary}:{temporary:boolean}) {
 
 export function StudentOverview({name,group,temporary=false,examPrep=false,results,children}:{examPrep?:boolean;name?:string;group?:string;temporary?:boolean;results?:(course:Course)=>ReactNode;children?:ReactNode}) {
   const {state,cs,selector}=useCourse();
-  const history=state.csHistory??{};
+  const history=csLatest(state);
   const next=units.find(u=>{const s=csStats(history,u.code);return s.done<s.total});
   const [plan,setPlan]=useState<{label:string;detail:string;to:string;evidence:Evidence}>();
   const [failed,setFailed]=useState(false);

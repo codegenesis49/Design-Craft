@@ -2,7 +2,7 @@
 // the lesson it opens: it can come from an earlier lesson, a past assessment,
 // known mistakes, or any topic. Suggestions use this class's own results, and
 // the teacher decides what goes in.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw, Sparkles } from 'lucide-react';
 import { useLearning } from '../learning/session';
@@ -85,6 +85,13 @@ export function Retrieval({ classId, lesson, count = 5, used, only, onAdd, verb 
   );
 }
 
+/** Opens when something in it is chosen, and stays open when that is taken away. */
+function Fold({ held, children }: { held: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(held);
+  useEffect(() => { if (held) setOpen(true); }, [held]);
+  return <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>{children}</details>;
+}
+
 /** The specification as a short list of tick boxes, one unit at a time. */
 export function PlaceTree({ bank, places, onChange, unit: first }: { bank: Bank; places: string[]; onChange: (p: string[], unit: string) => void; unit?: string }) {
   const [unit, setUnit] = useState(() => unitOf(places, bank) || first || bank.units[0]?.id || '');
@@ -93,8 +100,8 @@ export function PlaceTree({ bank, places, onChange, unit: first }: { bank: Bank;
     <div className="rt-tree"><label>Qualification and unit<select value={unit} onChange={(e) => { setUnit(e.target.value); onChange([], e.target.value); }}>{bank.courses.map((c) => <optgroup key={c.id} label={c.title}>{bank.units.filter((u) => u.course === c.id).map((u) => <option key={u.id} value={u.id}>{u.code} {u.title}</option>)}</optgroup>)}</select></label>
       <div className="rt-topics" role="group" aria-label="Topics">{node?.kids.map((t) => {
         const inner = t.kids.flatMap((s) => (s.kids.length ? s.kids : [s]));
-        return <details key={t.key} open={places.includes(t.key) || inner.some((k) => places.includes(k.key)) || node.kids.length === 1 || undefined}><summary>{t.code && !/^KS3/.test(t.code) ? t.code + ' ' : ''}{t.name}{inner.filter((k) => places.includes(k.key)).length > 0 && ` (${inner.filter((k) => places.includes(k.key)).length} chosen)`}</summary>
-          {[t, ...inner].map((k) => <label key={k.key} className="ls-tick"><input type="checkbox" checked={places.includes(k.key)} onChange={() => onChange(togglePlace(k === t ? places : places.filter((p) => p !== t.key), k), unit)} /> {k === t ? 'All of this topic' : `${k.code ? k.code + ' ' : ''}${k.name}`}</label>)}</details>;
+        return <Fold key={t.key} held={places.includes(t.key) || inner.some((k) => places.includes(k.key)) || node.kids.length === 1}><summary>{t.code && !/^KS3/.test(t.code) ? t.code + ' ' : ''}{t.name}{inner.filter((k) => places.includes(k.key)).length > 0 && ` (${inner.filter((k) => places.includes(k.key)).length} chosen)`}</summary>
+          {[t, ...inner].map((k) => <label key={k.key} className="ls-tick"><input type="checkbox" checked={places.includes(k.key)} onChange={() => onChange(togglePlace(places, k, k === t ? [node.key] : [node.key, t.key]), unit)} /> {k === t ? 'All of this topic' : `${k.code ? k.code + ' ' : ''}${k.name}`}</label>)}</Fold>;
       })}</div></div>
   );
 }
