@@ -130,12 +130,12 @@ try {
   }
   // BlueFalcon builds a character; the teacher's screen receives it.
   // RedPanda picks an avatar, which the server stores as five numbers.
-  await btn(s2, 'Skate penguin').click();
+  await btn(s2, 'Capy chill').click();
   await s2.waitForTimeout(900);
   await shot(s2, '01d-pupil-avatar');
   await btn(s2, 'Power').click();
   await btn(s2, 'Ice').click();
-  for (const [tab, pick] of [['Character', 'Emerald wings'], ['Power', 'Lightning'], ['Name', 'Bubbly'], ['Move', 'Flip']]) {
+  for (const [tab, pick] of [['Character', 'Purple ninja'], ['Power', 'Lightning'], ['Name', 'Bubbly'], ['Move', 'Flip']]) {
     await btn(s1, tab).click();
     await btn(s1, pick).click();
     if (tab === 'Power') {
@@ -144,21 +144,21 @@ try {
     }
   }
   await btn(s1, 'Character').click();
-  const chosen = { c: 16 + 33, h: 10, a: 2, f: 1, m: 2 };
+  const chosen = { c: 16 + 2, h: 10, a: 2, f: 1, m: 2 };
   await s1.waitForTimeout(1500);
   await shot(s1, '01c-pupil-character');
   const stored = async () => (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'BlueFalcon').look;
   assert.deepEqual(await stored(), chosen);
   await s1.reload();
   await btn(s1, 'Character').click();
-  assert.equal(await btn(s1, 'Emerald wings').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
+  assert.equal(await btn(s1, 'Purple ninja').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
   const panda = (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'RedPanda').look;
-  assert.equal(panda.c, 16 + 29, 'the teacher gets the avatar');
+  assert.equal(panda.c, 16 + 25, 'the teacher gets the avatar');
   assert.equal(panda.a, 3);
   const bots = [];
   const names = ['PixelFox', 'ByteBear', 'NeonNewt', 'CodeCat', 'TurboToad'];
   for (const [i, nickname] of names.entries())
-    bots.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: [17, 9, 27, 51, 21][i], h: [10, 8, 10, 6, 10][i], a: [1, 4, 8, 2, 6][i], f: [2, 3, 6, 4, 7][i], m: i } })).token);
+    bots.push((await rpc(null, 'join', { pin: game.pin, nickname, look: { c: [18, 9, 41, 51, 21][i], h: [10, 8, 10, 6, 10][i], a: [1, 4, 8, 2, 6][i], f: [2, 3, 6, 4, 7][i], m: i } })).token);
   await t.getByText('8 players').waitFor();
   await t.waitForTimeout(2600);
   await shot(t, '02-host-lobby');

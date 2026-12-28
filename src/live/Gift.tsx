@@ -9,7 +9,13 @@ const load = () => import('./gifts3d');
 /** Fetches the 3D part and its star early, so a celebration starts on time. */
 export const preloadGifts = (look?: Look) =>
   void load()
-    .then((): unknown => (look && isAvatar(look) ? import('./puppets').then(({ fetchAvatar }) => fetchAvatar(AVATARS[avatarOf(look)].id)) : undefined))
+    .then(async (): Promise<unknown> => {
+      if (!look || !isAvatar(look)) return;
+      const { fetchModel, isModelled } = await import('./models/rig');
+      if (isModelled(look)) return fetchModel(look, false);
+      const { fetchAvatar } = await import('./puppets');
+      return fetchAvatar(AVATARS[avatarOf(look)].id);
+    })
     .catch(() => undefined);
 
 /**

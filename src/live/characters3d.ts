@@ -5,6 +5,7 @@ import { CircleGeometry, CylinderGeometry, Group, Mesh, type Material, type Obje
 import { flames } from './flames3d';
 import { INK, Kit, flat, ink, mix, paint, shape, white } from './kit3d';
 import { addExtra } from './outfit3d';
+import { buildModel, isModelled } from './models/rig';
 import { buildAvatar } from './puppets';
 import { COLOURS, isAvatar, type Look } from './look';
 
@@ -333,6 +334,7 @@ const { sin, cos, abs, PI, floor } = Math;
 
 /** Builds one character. `pose(t)` sets it for `t` seconds after it appeared. */
 export function buildCharacter(look: Look, small = false): Rig {
+  if (isModelled(look)) return buildModel(look, small);
   if (isAvatar(look)) return buildAvatar(look, small);
   const hex = COLOURS[look.h].hex;
   const paints: Paints = {
