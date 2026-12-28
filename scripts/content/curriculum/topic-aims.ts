@@ -19,7 +19,8 @@ const sql = `-- Learning objectives, success criteria and key questions for ever
 -- specification point, kept in the database so they can be improved without a
 -- new version of the site. Planning a lesson fills them in; the teacher then
 -- changes them for that lesson only.
--- NOT APPLIED to production. Needs 20261231090000_teacher_workflow.sql.
+-- Needs 20261231090000_teacher_workflow.sql. Applied to production on 28 December
+-- 2026 in two parts: topic_aims, then topic_aims_content for the rows.
 -- Written by scripts/content/curriculum/topic-aims.ts. Only adds what is
 -- missing, so running it again never replaces an edit.
 
