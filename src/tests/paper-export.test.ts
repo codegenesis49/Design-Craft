@@ -37,8 +37,8 @@ describe('paper export', () => {
     for (const item of all) expect(words(item, 'scheme'), item.id).toContain(String(item.marks));
   });
   it('keeps the indentation of printed code', () => {
-    const item = all.find((x) => 'prompt' in x && /\n {4}\S/.test(x.prompt))!;
-    expect(words(item)).toMatch(/\n {4}\S/);
+    const item = { ...all.find((x) => x.kind === 'choice')!, prompt: 'What is printed?\nfor n in range(1, 4):\n    print(n)' } as Item;
+    expect(words(item)).toContain('\n    print(n)');
   });
   it('never skips a letter when only some parts of a question are chosen', () => {
     const e = (part: string): Entry => ({ id: `rev-4${part}`, group: 'rev-4', part, marks: 1 });

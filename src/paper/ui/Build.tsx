@@ -316,7 +316,7 @@ function Builder({ edit, onMade }: { edit: string; onMade: (id: string) => void 
             : left === 'auto' ? <Auto bank={bank} ask={request} onAsk={(a) => { setAsk(a); setNotes(undefined); }} onBuild={build} notes={notes} locked={stay} loose={lines.length - stay} classes={!!classId} ready={ready} />
             : <More key="more" start={params.get('way') ?? ''} classId={classId} type={sheet.type} skip={sheet.id} used={lines.flatMap((l) => refOf(l.task) ?? [])} busy={!empty} working={!!busy} onPaper={usePaperAs}
                 onBriefs={addBriefs} onTasks={(t, b) => add(t, b)} unit={about.unit ?? unitOf(f.places, bank)} />}</div></aside>}
-        <main className="pb-mid">
+        <main className="pb-mid"><h1 className="sr-only">{sheet.title || autoTitle}</h1>
           <div className="pb-centre">
             <span className="pb-pair"><button type="button" className="icon-btn" aria-pressed={showLeft} aria-label="Question bank panel" title="Question bank" onClick={() => { setShowLeft(!showLeft); if (narrow()) setShowRight(false); }}><PanelLeft size={18} /></button></span>
             {tabs<'paper' | 'order'>('View', [['paper', 'Paper'], ['order', 'Order']], mode, setMode)}
