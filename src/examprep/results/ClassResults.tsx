@@ -32,6 +32,9 @@ function CoursePicker({ value, set }: { value: Course; set: (name: string, value
   </select>;
 }
 
+const Elsewhere = ({ list, set }: { list?: Course[]; set: (name: string, value: string) => void }) =>
+  <>{list?.filter((c) => c in COURSES).map((c) => <p key={c}>There is also work for {COURSES[c]}. <button type="button" onClick={() => set('course', c)}>Show {COURSES[c]}</button></p>)}</>;
+
 export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
   const { client } = useLearning();
   const [classes, setClasses] = useState<ClassRow[]>();
@@ -76,6 +79,7 @@ export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
       )}
       {shown && shown.pupils.length > 0 && (
         <div className="er-stack" aria-busy={busy}>
+          <Elsewhere list={shown.other} set={set} />
           <Stats items={[
             [`${totals.active} of ${shown.pupils.length}`, 'Pupils answering questions'],
             [totals.questions.toLocaleString('en-GB'), 'Questions answered'],
@@ -120,7 +124,7 @@ function SetWork({ list }: { list: SetResult[] }) {
         <summary><strong>{s.title}</strong> · {s.paper ? 'Full ExamPrep paper' : KINDS[s.kind ?? ''] ?? 'Assessment'} · {state}{s.marks > 0 && ' · ' + result({ score: s.score, max: s.marks })}</summary>
         <p>{[`${s.sent} of ${s.tasks} questions handed in`, s.waiting > 0 && `${s.waiting} to mark`, s.attempt > 1 && `attempt ${s.attempt}`, s.conditions === 'exam' && 'exam conditions', s.hints > 0 && `hints used on ${s.hints}`, s.due && 'due ' + when(s.due), s.at && 'last saved ' + when(s.at)].filter(Boolean).join(' · ')}</p>
         <ol>{(s.items ?? []).map((q, i) => <li key={i}><strong>{[q.spec, q.topic].filter(Boolean).join(' · ')}</strong> {q.prompt} <b>{q.score !== null ? `${q.score}/${q.max}` : q.status === 'submitted' ? 'To mark' : q.status === 'draft' ? 'Started' : 'Not answered'}</b>{q.hints > 0 && ` · ${q.hints} ${q.hints === 1 ? 'hint' : 'hints'}`}</li>)}</ol>
-        <Link to={s.source === 'homework' ? `/teacher/homework/${s.id}` : `/teacher/assessments/results/${s.id}`}>See the answers and mark</Link>
+        <Link to={s.source === 'homework' ? `/teacher/assignments/${s.id}` : `/teacher/assessments/results/${s.id}`}>See the answers and mark</Link>
       </details>;
     })}</section>;
 }
@@ -223,6 +227,7 @@ export function PupilPage() {
       <Problem error={error} retry={load} />
       {!data && !error && <p role="status">Loading results…</p>}
       {data && <button type="button" onClick={load}>Refresh results</button>}
+      <Elsewhere list={data?.other} set={set} />
       {data?.practice && <PracticeStats p={data.practice} />}
       {data?.set && <SetWork list={data.set} />}
       {data?.quickHistory && <QuickHistory sessions={data.quickHistory} />}

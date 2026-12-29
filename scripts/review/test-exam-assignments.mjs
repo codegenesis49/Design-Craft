@@ -124,6 +124,8 @@ assert.deepEqual([row(ada).set.set, row(ada).set.done, row(ben).set.set, row(ben
 await q(`update qbank.quick_sessions set updated_at = now() - interval '2 days' where user_id = $1`, [ben]);
 assert.equal((await page(teacher, ben, 'today')).practice.finished, 0);
 assert.equal((await page(teacher, ben, 'all')).practice.finished, 1);
+assert.deepEqual((await results(teacher, 'class', { class: a.id, course: 'j277', period: 'all' })).other, [course], 'work in the other course is pointed out');
+assert.deepEqual(cls.other, []);
 ok('Independent practice and assigned work are counted apart, for today, this week, this month and all time');
 
 // ---------------------------------------------------- leaving and pausing

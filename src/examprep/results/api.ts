@@ -38,7 +38,7 @@ export type Practice = { answers: number; correct: number; supported: number; fi
 export type SetResult = { id: string; source: 'assessment' | 'homework'; title: string; kind: string | null; paper: boolean; conditions: string | null; due: string | null; attempt: number; at: string | null;
   tasks: number; sent: number; score: number; marks: number; waiting: number; hints: number; done: boolean;
   items: { prompt: string; topic: string | null; spec: string | null; max: number; score: number | null; status: 'new' | 'draft' | 'submitted'; hints: number }[] | null };
-export type PupilDetail = Learner & { practice?: Practice; set?: SetResult[] } & { id: string; name: string; class: string };
+export type PupilDetail = Learner & { practice?: Practice; set?: SetResult[]; other?: Course[] } & { id: string; name: string; class: string };
 export type BoardLine = { place: number; name: string; score: number; questions: number; id?: string; hidden?: boolean; me?: boolean };
 export type Board = {
   id: string;
@@ -52,7 +52,7 @@ export type Board = {
   me?: { place: number; score: number; questions: number; next: number | null } | null;
 };
 export type PupilRow = Summary & { practice?: Practice; set?: { set: number; done: number; score: number; marks: number } } & { id: string; name: string };
-export type ClassResults = { id: string; name: string; course: Course; topics: TopicRow[]; pupils: PupilRow[]; board: Board };
+export type ClassResults = { id: string; name: string; course: Course; topics: TopicRow[]; pupils: PupilRow[]; board: Board; /** Other courses with work in this period. */ other?: Course[] };
 
 export const NOT_READY = 'ExamPrep results are not available yet.';
 

@@ -144,6 +144,18 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(to_jsonb(x) - 'set_at' order by coalesce(x.at, x.set_at) desc), '[]')
     from (select * from rows r where coalesce(r.at, r.set_at) >= since order by coalesce(r.at, r.set_at) desc limit 60) x;
 $$;
+-- Other courses with work in this period, so that a class with the "wrong"
+-- course selected never looks as if it has done nothing.
+create or replace function classroom.other_courses(cid uuid, who uuid[], course text, since timestamptz) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(distinct x.c), '[]') from (
+    select s.course_id as c from qbank.quick_sessions s where s.user_id = any (who) and s.updated_at >= since
+    union select u.course_id from qbank.answers a join qbank.questions q on q.id = a.question_id join qbank.units u on u.id = q.unit_id where a.user_id = any (who) and a.at >= since
+    union select u.course_id from lessons.sessions z join lessons.participants m on m.session_id = z.id and m.user_id = any (who)
+            join lessons.items i on i.session_id = z.id join qbank.units u on u.id = i.unit_id where z.class_id = cid and z.mode = 'set' and z.started_at >= since) x
+   where x.c is not null and x.c <> course;
+$$;
+revoke all on function classroom.other_courses(uuid, uuid[], text, timestamptz) from public, anon, authenticated;
 revoke all on function classroom.set_results(uuid, uuid, text, timestamptz), qbank.practice_json(uuid, text, timestamptz) from public, anon, authenticated;
 
 -- ------------------------------------------- functions changed in place
@@ -182,9 +194,13 @@ begin
      $a$      || qbank.learner_json((p ->> 'pupil')::uuid, want, since);$a$,
      $b$      || qbank.learner_json((p ->> 'pupil')::uuid, want, since)
       || jsonb_build_object('practice', qbank.practice_json((p ->> 'pupil')::uuid, want, since), 'set', classroom.set_results(c.id, (p ->> 'pupil')::uuid, want, since),
+           'other', classroom.other_courses(c.id, array[(p ->> 'pupil')::uuid], want, since),
            'papers', (select coalesce(jsonb_agg(to_jsonb(x) order by x.at desc), '[]') from (
               select q.title, q.series, q.number, r.mode, r.score, r.max_score as max, r.pending, r.at from qbank.paper_results r join qbank.papers q on q.id = r.paper_id
                where r.user_id = (p ->> 'pupil')::uuid and q.course_id = want and r.at >= since order by r.at desc limit 30) x));$b$)
+    ,('public.examprep_results(text,jsonb)',
+     $a$'topics', qbank.course_topics(want),$a$,
+     $b$'topics', qbank.course_topics(want), 'other', classroom.other_courses(c.id, array(select m.user_id from labs.class_members m where m.class_id = c.id), want, since),$b$)
     ,('public.examprep_results(text,jsonb)',
      $a$'help',jsonb_typeof(a.item->'help')='array'$a$,
      $b$'kinds', case when jsonb_typeof(a.item->'help')='array' then a.item->'help' else '[]' end, 'help',jsonb_typeof(a.item->'help')='array'$b$)

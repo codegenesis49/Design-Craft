@@ -34,6 +34,8 @@ function verified(token) {
   const claims = JSON.parse(Buffer.from(c, 'base64url'));
   return claims.exp > Date.now() / 1000 ? claims : null;
 }
+// Arguments that are text[] and not jsonb. PostgREST looks this up in the database.
+const ARRAYS = { ids: 1, names: 1 };
 const until = async (what, fn) => {
   for (let i = 0; i < 100; i++) {
     if (await fn().catch(() => false)) return;
@@ -60,6 +62,9 @@ export async function start(port = 54390, { asShipped = true } = {}) {
   child(...run(PG_BIN + '/postgres', ['-D', dir + '/d', '-p', String(db.port), '-k', dir, '-c', 'fsync=off', '-c', 'max_connections=60']), { cwd: '/' });
   await until('PostgreSQL', async () => { const c = new pg.Client(db); await c.connect(); await c.end(); return true; });
   const pool = new pg.Pool({ ...db, max: 12 });
+  // Its own connection, so a check never runs with a visitor's rights.
+  const owner = new pg.Pool({ ...db, max: 1 });
+  owner.on('error', () => {});
   pool.on('error', () => {}); // connections closing as it stops
   await pool.query(`create role anon; create role authenticated; create role service_role bypassrls;
     create role supabase_auth_admin login createrole noinherit; create schema auth authorization supabase_auth_admin; create schema extensions;
@@ -121,7 +126,7 @@ export async function start(port = 54390, { asShipped = true } = {}) {
         const args = JSON.parse(body || '{}');
         const names = Object.keys(args).filter((n) => /^[a-z_]+$/.test(n));
         out = (await c.query(`select public.${rpc[1]}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as out`,
-          names.map((n) => (args[n] !== null && typeof args[n] === 'object' ? JSON.stringify(args[n]) : args[n])))).rows[0].out;
+          names.map((n) => (args[n] !== null && typeof args[n] === 'object' && !(n in ARRAYS) ? JSON.stringify(args[n]) : args[n])))).rows[0].out;
       } else if (url.pathname === '/rest/v1/examprep_flashcards') {
         out = (await c.query('select * from public.examprep_flashcards where qualification = $1 and published order by sort_order, id', [(url.searchParams.get('qualification') ?? '').replace('eq.', '')])).rows;
       } else return { status: 404, body: { message: 'Not part of this test server' } };
@@ -161,7 +166,7 @@ export async function start(port = 54390, { asShipped = true } = {}) {
     }
     res.setHeader('content-type', 'application/json');
     if (url.pathname === '/sql') {
-      try { res.end(JSON.stringify((await pool.query(body.toString())).rows)); } catch (e) { res.statusCode = 400; res.end(JSON.stringify({ message: e.message })); }
+      try { res.end(JSON.stringify((await owner.query(body.toString())).rows)); } catch (e) { res.statusCode = 400; res.end(JSON.stringify({ message: e.message })); }
       return;
     }
     const out = await rest(req, url, body.toString());
@@ -180,7 +185,7 @@ export async function start(port = 54390, { asShipped = true } = {}) {
     person: (email, password, user_metadata = {}, app_metadata = {}) => admin('/admin/users', 'POST', { email, password, email_confirm: true, user_metadata, app_metadata }),
     async stop() {
       server.close(); server.closeAllConnections(); smtp.close();
-      await pool.end().catch(() => {});
+      await owner.end().catch(() => {}); await pool.end().catch(() => {});
       for (const c of children.reverse()) c.kill('SIGINT');
       await new Promise((r) => setTimeout(r, 600));
       fs.rmSync(dir, { recursive: true, force: true });

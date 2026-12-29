@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookmarkPlus, Check, CopyPlus, Eye, PencilLine, Play, Printer, Save, Send } from 'lucide-react';
+import { SERIES_LABEL } from '../../examprep/support';
 import { useLearning } from '../../learning/session';
 import { examPapers, lessons, message, useLessons, type Bank, type Brief, type ExamPaper, type FullLesson, type LessonRow } from '../api';
 import { ASSESS, ASSESS_TYPES, USUAL_QUESTIONS } from '../assess';
@@ -139,7 +140,7 @@ export function AssessmentBuilder() {
         <fieldset className="as-ways"><legend>How do you want to choose questions?</legend>{WAYS.map(([k, name, text]) => <label key={k}><input type="radio" name="way" checked={way === k} onChange={() => setWay(k)} /><span><b>{name}</b><small>{text}</small></span></label>)}</fieldset>
         {!bank ? !error && <p role="status">Loading the question bank…</p>
           : way === 'bank' ? <BankBrowser bank={bank} pool={pool} f={f} set={setF} picked={known} flip={flip} />
-          : way === 'paper' ? <Papers bank={bank} busy={d.tasks.length > 0} onPick={(p) => { put({ type: 'mock', title: `${p.series}, ${p.title}`.slice(0, 120), tasks: p.questions.map((question) => ({ kind: 'bank', question })), minutes: p.minutes, delivery: { mode: 'set', time_limit: p.minutes, attempts: 1, resubmit: false, hints: false, conditions: 'exam', paper: p.id } }); setStep(2); }} />
+          : way === 'paper' ? <Papers bank={bank} busy={d.tasks.length > 0} onPick={(p) => { put({ type: 'mock', title: `${paperName(p)}`.slice(0, 120), tasks: p.questions.map((question) => ({ kind: 'bank', question })), minutes: p.minutes, delivery: { mode: 'set', time_limit: p.minutes, attempts: 1, resubmit: false, hints: false, conditions: 'exam', paper: p.id } }); setStep(2); }} />
           : way === 'quick' ? <BankBrowser bank={bank} pool={bank.questions.filter((q) => !SLOW.has(q.kind) && !known.some((k) => k.id === q.id))} f={f} set={setF} picked={[]} flip={() => undefined}>{(found) => <Assemble pool={found} amount={10} onAdd={(l) => { add(l); put({ delivery: { ...d.delivery, mode: 'set', feedback: 'on_submit', conditions: undefined, hints: true } }); setStep(2); }} />}</BankBrowser>
           : way === 'auto' ? <BankBrowser bank={bank} pool={bank.questions.filter((q) => !known.some((k) => k.id === q.id))} f={f} set={setF} picked={[]} flip={() => undefined}>{(found) => <Assemble key={type} pool={found} amount={USUAL_QUESTIONS[type]} onAdd={(l) => { add(l); setStep(2); }} />}</BankBrowser>
           : way === 'past' ? <Retrieval classId={classId} count={USUAL_QUESTIONS[type]} used={d.tasks.flatMap((t) => (t.kind === 'bank' ? [t.question] : []))} onAdd={(l) => { add(l); setStep(2); }} />
@@ -184,6 +185,7 @@ export function AssessmentBuilder() {
 
 /** Answers a person has to read, so they never appear in a Quick Marks test. */
 const SLOW = new Set(['written', 'practical']);
+const paperName = (p: ExamPaper) => `${SERIES_LABEL[p.series as keyof typeof SERIES_LABEL] ?? 'Paper'} ${p.number}: ${p.title}`;
 function Papers({ bank, busy, onPick }: { bank: Bank; busy: boolean; onPick: (p: ExamPaper) => void }) {
   const { client } = useLearning();
   const [list, setList] = useState<ExamPaper[]>();
@@ -191,14 +193,16 @@ function Papers({ bank, busy, onPick }: { bank: Bank; busy: boolean; onPick: (p:
   useEffect(() => { let stop = false; examPapers(client).then((l) => !stop && setList(l), (e) => !stop && setError(message(e))); return () => { stop = true; }; }, [client]);
   if (error) return <p className="hw-alert" role="alert">{error}</p>;
   if (!list) return <p role="status">Loading the papers…</p>;
+  const none = bank.courses.filter((c) => !list.some((p) => p.course === c.id));
   return (
     <div className="as-papers">{bank.courses.map((c) => {
       const papers = list.filter((p) => p.course === c.id);
+      if (!papers.length) return null;
       return <section key={c.id} aria-label={c.title}><h3>{c.title}</h3>
-        {!papers.length ? <p className="ls-soft">There are no published papers for this qualification yet. You can build a test from its questions instead.</p>
-          : <ul className="tw-rows">{papers.map((p) => <li key={p.id}><span><b>{p.series}, {p.title}</b><small>{count(p.questions.length, 'question')} · {count(p.marks, 'mark')} · {p.minutes} min{p.left_out > 0 && `. ${count(p.left_out, 'practical question')} worth ${count(p.total - p.marks, 'mark')} left out, as ${p.left_out === 1 ? 'it is' : 'they are'} done away from the site`}</small></span>
-            <button type="button" className="hw-btn" aria-label={`Use ${p.series}, ${p.title}`} onClick={() => { if (!busy || confirm('Use this paper in place of the questions you have chosen?')) onPick(p); }}>Use this paper</button></li>)}</ul>}</section>;
-    })}</div>
+        <ul className="tw-rows">{papers.map((p) => <li key={p.id}><span><b>{paperName(p)}</b><small>{count(p.questions.length, 'question')} · {count(p.marks, 'mark')} · {p.minutes} min{p.left_out > 0 && `. Leaves out ${count(p.left_out, 'practical task')} worth ${count(p.total - p.marks, 'mark')}`}</small></span>
+            <button type="button" className="hw-btn" aria-label={`Use ${paperName(p)}`} onClick={() => { if (!busy || confirm('Use this paper in place of the questions you have chosen?')) onPick(p); }}>Use this paper</button></li>)}</ul></section>;
+    })}
+      {none.length > 0 && <p className="ls-soft">No papers are published yet for {none.map((c) => c.title).join(' or ')}. You can build a test from the questions instead.</p>}</div>
   );
 }
 
