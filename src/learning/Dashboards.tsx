@@ -39,6 +39,7 @@ import { workbook, marks, workbookTitle } from '../sqlcraft/year11';
 import { useWorkspace } from '../data/workspace';
 import { validActivity } from '../sqlcraft/preferences';
 
+const GuestCurriculum = lazyPage(() => import('../lessons/Curriculum'));
 const TeacherLive = lazyPage(() => import('../live/TeacherLive'));
 const Games = lazyPage(() => import('../games/Games'));
 const Classes = lazyPage(() => import('../homework/Classes'));
@@ -357,7 +358,12 @@ export function Guest({ toggle }: { toggle: () => void }) {
         <ChallengeLinks />
       </>
     );
-  if (page === 'curriculum') return <Curriculum />;
+  if (page === 'curriculum')
+    return (
+      <Suspense fallback={<p role="status">Loading the curriculum…</p>}>
+        <GuestCurriculum />
+      </Suspense>
+    );
   if (page === 'exam-prep')
     return <GuestExamPrep temporary={temporaryGuest(visitor)} />;
   if (page === 'my-projects')
@@ -409,7 +415,7 @@ export function Guest({ toggle }: { toggle: () => void }) {
       </section>
       {status}
       {group && <Assigned data={data} />}
-      <StudentOverview name={visitor?.nickname} group={visitor?.className} temporary={temporaryGuest(visitor) || group}/>
+      <StudentOverview guest name={visitor?.nickname} group={visitor?.className} temporary={temporaryGuest(visitor) || group}/>
       {(saved.length > 0 || designs.list().length > 0) && (
         <section>
           <h2>Continue working</h2>

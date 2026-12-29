@@ -216,3 +216,25 @@ it.each([
   renderAccount(path);
   expect(screen.getByRole('heading', { name: title, level: 1 })).toBeTruthy();
 });
+
+it('offers guests the lesson library and links to each course without signing in', async () => {
+  render(
+    <MemoryRouter initialEntries={['/guest/dashboard']}>
+      <AuthGate authClient={null}>
+        <App />
+      </AuthGate>
+    </MemoryRouter>,
+  );
+  const main = within(await screen.findByRole('main'));
+  const links = within(await main.findByRole('navigation', { name: 'Curriculum' }));
+  expect(links.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/guest/curriculum',
+    '/guest/curriculum?course=ks3-computing',
+    '/guest/curriculum?course=j836-r050',
+    '/guest/curriculum?course=j277-p1',
+    '/guest/curriculum?course=j277-p2',
+  ]);
+  expect(screen.getAllByRole('link', { name: 'Curriculum' }).some(
+    (link) => link.getAttribute('href') === '/guest/curriculum',
+  )).toBe(true);
+});

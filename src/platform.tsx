@@ -312,6 +312,7 @@ const guestMenu = [
     'Workspace',
     [
       ['/dashboard', 'Dashboard', LayoutDashboard],
+      ['/curriculum', 'Curriculum', BookOpen],
       ['/labs', 'Labs', FlaskConical],
       ['/projects', 'Projects', FolderKanban],
       ['/games', 'Games', Gamepad2],

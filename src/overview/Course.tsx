@@ -8,8 +8,13 @@ import { useExamState } from '../examprep/store';
 
 export function useCourse(){
   const store=useExamState();
-  const cs=store.state.qualification==='j277';
-  const choose=(value:string)=>store.update(s=>({...s,qualification:value}));
+  // A progress sync in another tab must not move a learner to a different course.
+  const [course,setCourse]=useState(()=>store.state.qualification);
+  const cs=course==='j277';
+  const choose=(value:'j277'|'j836-r050')=>{
+    setCourse(value);
+    store.update(s=>({...s,qualification:value}));
+  };
   const selector=<div className="hub-picker" role="group" aria-label="Choose your specification">
     <button aria-pressed={!cs} onClick={()=>choose('j836-r050')}><BookOpen size={19}/><span>Cambridge National in IT<small>J836 · R050</small></span></button>
     <button aria-pressed={cs} onClick={()=>choose('j277')}><GraduationCap size={20}/><span>GCSE Computer Science<small>J277 · Papers 1 and 2</small></span></button>

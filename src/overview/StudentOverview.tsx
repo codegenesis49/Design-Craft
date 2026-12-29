@@ -23,10 +23,10 @@ const practicePath=(cs:boolean)=>cs?csPath+'?view=progress':'/examprep/progress'
 
 /** /guest/exam-prep: ExamPrep without an account. */
 export function GuestExamPrep({temporary}:{temporary:boolean}) {
-  return <StudentOverview examPrep temporary={temporary}/>;
+  return <StudentOverview guest examPrep temporary={temporary}/>;
 }
 
-export function StudentOverview({name,group,temporary=false,examPrep=false,results,children}:{examPrep?:boolean;name?:string;group?:string;temporary?:boolean;results?:(course:Course)=>ReactNode;children?:ReactNode}) {
+export function StudentOverview({name,group,guest=false,temporary=false,examPrep=false,results,children}:{guest?:boolean;examPrep?:boolean;name?:string;group?:string;temporary?:boolean;results?:(course:Course)=>ReactNode;children?:ReactNode}) {
   const {state,cs,selector}=useCourse();
   const history=csLatest(state);
   const next=units.find(u=>{const s=csStats(history,u.code);return s.done<s.total});
@@ -50,6 +50,16 @@ export function StudentOverview({name,group,temporary=false,examPrep=false,resul
     :<div className="hub-head"><div><small>Student dashboard{group?' · '+group:''}</small>
       <h1>{name?'Welcome, '+name+'!':'Welcome back!'}</h1></div>
     </div>}
+    {guest && <>
+      <h2 className="hub-part">Curriculum</h2>
+      <nav className="hub-links" aria-label="Curriculum">
+        <Link className="hub-primary" to="/guest/curriculum"><BookOpen size={16} aria-hidden="true"/>Curriculum library</Link>
+        <Link to="/guest/curriculum?course=ks3-computing">KS3 Computing</Link>
+        <Link to="/guest/curriculum?course=j836-r050">IT · R050</Link>
+        <Link to="/guest/curriculum?course=j277-p1">Computer Science · J277 Paper 1</Link>
+        <Link to="/guest/curriculum?course=j277-p2">Computer Science · J277 Paper 2</Link>
+      </nav>
+    </>}
     {children && <><h2 className="hub-part">My classroom</h2>{children}<h2 className="hub-part">Independent learning</h2>
     <nav className="hub-links" aria-label="Independent learning"><Link to="/dashboard/curriculum"><BookOpen size={16}/>Curriculum library</Link><Link to="/dashboard/challenges"><Trophy size={16}/>Practical challenges</Link><Link to="/examprep"><GraduationCap size={16}/>ExamPrep</Link><Link to="/dashboard/my-projects"><Folder size={16}/>My projects</Link><Link to="/dashboard/progress"><ChartColumn size={16}/>My progress</Link></nav>
     <small>Your own practice is separate from work your teacher sets.</small></>}
