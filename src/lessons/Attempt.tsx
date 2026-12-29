@@ -34,6 +34,7 @@ export function BeforeStart({ data, onStart }: { data: PupilState; onStart: () =
       <Clock3 size={34} aria-hidden="true" />
       <h1>{data.title}</h1>
       <p><b>{t.limit} minutes</b>{!!data.tasks && ` for ${data.tasks} ${data.tasks === 1 ? 'question' : 'questions'}`}. The clock starts when you press Start and keeps running if you leave the page.</p>
+      {t.conditions === 'exam' && <p><b>Examination conditions.</b> Work on your own. There are no hints.</p>}
       <p>What you have written is handed in when the time runs out. {goes(t)}</p>
       <p className="ls-soft">Finish by {when(t.due)}.</p>
       {problem && <p className="hw-alert" role="alert">{problem}</p>}

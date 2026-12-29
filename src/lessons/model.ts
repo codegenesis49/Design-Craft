@@ -81,6 +81,12 @@ export type LessonDetails = { topics?: string[]; subtopics?: string[]; objective
 export type Delivery = {
   mode?: 'live' | 'set'; time_limit?: number; /** 0 is no limit. */ attempts?: number; shuffle_questions?: boolean; shuffle_answers?: boolean;
   feedback?: 'teacher' | 'on_submit' | 'at_end'; marking?: 'auto' | 'teacher'; late_days?: number; resubmit?: boolean;
+  /** exam: no help, and answers cannot change. guided: word banks and sentence starters are given. */
+  conditions?: 'exam' | 'guided' | 'normal';
+  /** true also gives the hints of the question bank, false gives none. Left out, only what the teacher wrote. */
+  hints?: boolean | null;
+  /** The ExamPrep paper the questions came from. */
+  paper?: string;
 };
 export type Notes = {
   teacher?: string; model?: string; vocab?: string; ask?: string; expect?: string; misconceptions?: string; next?: string; marking?: string; adapt?: string; extend?: string;

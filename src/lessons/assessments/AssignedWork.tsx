@@ -96,7 +96,7 @@ function ChangeDates({ w, onClose, onSaved }: { w: Assigned; onClose: () => void
   const [how, setHow] = useState<Delivery>(w.delivery ?? {});
   const save = async () => {
     if (opens && new Date(opens) >= new Date(due)) return setNote({ text: 'The work must open before it is due.', bad: true });
-    const r = await run('save', () => lessons(client, 'reset_dates', { id: w.id, title, due: new Date(due).toISOString(), opens: opens ? new Date(opens).toISOString() : null, delivery: { feedback: 'teacher', time_limit: null, attempts: 1, shuffle_questions: false, shuffle_answers: false, resubmit: true, marking: 'auto', late_days: 0, ...how } }));
+    const r = await run('save', () => lessons(client, 'reset_dates', { id: w.id, title, due: new Date(due).toISOString(), opens: opens ? new Date(opens).toISOString() : null, delivery: { feedback: 'teacher', time_limit: null, attempts: 1, shuffle_questions: false, shuffle_answers: false, resubmit: true, marking: 'auto', late_days: 0, conditions: 'normal', hints: null, ...how, ...(how.hints === undefined ? { hints: null } : {}), ...(how.conditions === undefined ? { conditions: 'normal' } : {}) } }));
     if (r) onSaved();
   };
   return (

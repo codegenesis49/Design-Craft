@@ -367,7 +367,7 @@ language sql stable security definer set search_path = '' as $$
     union all
     select t.due, t.finished or z.work_until <= now(),
       jsonb_build_object('id', z.id, 'kind', 'assessment', 'title', z.title, 'class', c.name, 'teacher', homework.name_of(z.teacher_id), 'due', t.due, 'closed', z.work_until <= now(),
-        'opens', case when z.opens_at > now() then z.opens_at end, 'limit', (z.delivery ->> 'time_limit')::int, 'done', t.sent, 'of', t.tasks,
+        'opens', case when z.opens_at > now() then z.opens_at end, 'limit', (z.delivery ->> 'time_limit')::int, 'conditions', z.delivery ->> 'conditions', 'done', t.sent, 'of', t.tasks,
         'status', case when t.finished then 'done' when z.work_until <= now() then case when t.sent > 0 then 'done' else 'missed' end
                        when t.begun then 'started' else 'new' end,
         'result', case when t.seen > 0 then jsonb_build_object('score', t.score, 'marks', t.seen, 'waiting', t.waiting) end)
@@ -811,6 +811,21 @@ begin
        where z.mode = 'set' and z.work_until > now() and (z.students is null or uid = any (z.students)) on conflict do nothing;
   end if;
   out := lessons.live_v4(action, p);
+  -- Called once for each class. "students" sets the work for some of it only.
+  if action = 'assign' and out ? 'id' and not out ? 'ids' then
+    sid := (out ->> 'id')::uuid;
+    if jsonb_typeof(p -> 'students') = 'array' then
+      if not exists (select 1 from jsonb_array_elements_text(p -> 'students') x)
+         or exists (select 1 from jsonb_array_elements_text(p -> 'students') x
+                     where not exists (select 1 from lessons.sessions s join labs.class_members m on m.class_id = s.class_id where s.id = sid and m.user_id::text = x)) then
+        perform lessons.fail('Choose students who are in this class.');
+      end if;
+      update lessons.sessions s set students = array(select distinct x::uuid from jsonb_array_elements_text(p -> 'students') x) where s.id = sid;
+      delete from lessons.participants m using lessons.sessions s where m.session_id = sid and s.id = sid and not m.user_id = any (s.students);
+    end if;
+    update lessons.session_blocks b set settings = b.settings || jsonb_build_object('support', case s.delivery ->> 'conditions' when 'guided' then 'full' else 'none' end)
+      from lessons.sessions s where s.id = sid and b.session_id = sid and s.delivery ->> 'conditions' is not null;
+  end if;
   if action = 'mine' then
     out := out || jsonb_build_object(
       'set', (select coalesce(jsonb_agg(x order by n) filter (where classroom.lesson_allowed((x ->> 'id')::uuid, uid)), '[]') from jsonb_array_elements(out -> 'set') with ordinality o(x, n)),

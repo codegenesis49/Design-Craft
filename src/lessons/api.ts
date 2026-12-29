@@ -162,7 +162,7 @@ export type LiveBlock = Block & {
   demo?: Demo | null;
 };
 export type ItemKind = 'question' | 'sql' | 'activity' | 'craft' | 'file' | 'design';
-export type Extra = { example?: string; help?: string; stretch?: boolean; starter?: unknown };
+export type Extra = { example?: string; help?: string; hints?: string[]; stretch?: boolean; starter?: unknown };
 export type LiveItem = {
   id: string;
   block: string;
@@ -285,7 +285,9 @@ export type PupilState = {
   /** How many tasks there are, before a timed attempt starts. */
   tasks?: number;
 };
-export type Try = { n: number; of: number; started: boolean; limit: number | null; ends: string | null; over: boolean; open: boolean; opens: string | null; due: string; closes: string; resubmit: boolean };
+export type Try = { n: number; of: number; started: boolean; limit: number | null; ends: string | null; over: boolean; open: boolean; opens: string | null; due: string; closes: string; resubmit: boolean; conditions?: 'exam' | 'guided' | null };
+/** A published ExamPrep paper a teacher can assign. */
+export type ExamPaper = { id: string; course: string; series: string; number: number; title: string; minutes: number; total: number; marks: number; questions: string[]; /** Questions that cannot be answered in an assessment, such as practical work. */ left_out: number };
 export type Mine = {
   today: { title: string; kind: string; class: string; status: string }[];
   live: { id: string; title: string; kind: string; class: string; started_at: string }[];
@@ -497,3 +499,6 @@ export const VARIANTS: Record<string, string> = {
   original: 'Original question', wording: 'Alternative wording', scenario: 'Different scenario', easier: 'Easier version',
   harder: 'Harder version', misconception: 'Misconception version', application: 'Application question',
 };
+
+/** The published ExamPrep papers. Drafts are never listed. */
+export const examPapers = (client: SupabaseClient | null) => call<ExamPaper[]>(client, 'exam_papers', {});

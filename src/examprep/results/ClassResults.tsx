@@ -1,11 +1,12 @@
 // Teacher: every pupil's ExamPrep results by class, with the leaderboard.
 // Used on the dashboard and on its own page.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, GraduationCap, Trophy } from 'lucide-react';
 import { homework, type ClassRow } from '../../homework/api';
 import { useLearning } from '../../learning/session';
-import { classTopics, classTotals, COURSES, ENOUGH, lastSeen, PERIODS, results, share, topicShare, weakest, type ClassResults as Data, type Course, type Period, type PupilDetail, type PupilRow, type Tally, type TopicRow } from './api';
+import { useCatchUp } from '../../lessons/autoMark';
+import { classTopics, minutes, classTotals, COURSES, ENOUGH, lastSeen, PERIODS, results, share, topicShare, weakest, type ClassResults as Data, type Course, type Period, type PupilDetail, type PupilRow, type Practice, type SetResult, type Tally, type TopicRow } from './api';
 import { BoardList, LearnerDetail, Problem, SavedTick, Stats, useResults } from './parts';
 
 const isPeriod = (v: string | null): v is Period => !!v && v in PERIODS;
@@ -66,12 +67,12 @@ export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
       </div>
       <Problem error={failed || error} retry={() => (failed ? again(tick + 1) : load())} />
       {classes && !current && (
-        <div className="panel"><p>Create a class and share its join code. Each pupil’s ExamPrep marks and the class leaderboard then appear here.</p>
+        <div className="panel"><p>Create a class and share its invitation link. Each pupil’s ExamPrep marks and the class leaderboard then appear here.</p>
           <Link className="action primary" to="/teacher/classes">Create a class <ArrowRight size={16} aria-hidden="true" /></Link></div>
       )}
       {((!classes && !failed) || (current && !shown && !error)) && <p role="status">Loading results…</p>}
       {shown && !shown.pupils.length && (
-        <div className="panel"><p>Nobody has joined {shown.name} yet. Share the join code with your pupils.</p><Link className="action primary" to="/teacher/classes">Open My Classes <ArrowRight size={16} aria-hidden="true" /></Link></div>
+        <div className="panel"><p>Nobody has joined {shown.name} yet. Share the invitation link with your pupils.</p><Link className="action primary" to="/teacher/classes">Open My Classes <ArrowRight size={16} aria-hidden="true" /></Link></div>
       )}
       {shown && shown.pupils.length > 0 && (
         <div className="er-stack" aria-busy={busy}>
@@ -98,23 +99,49 @@ export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
   );
 }
 
+const HELP: Record<string, string> = { hint: 'hint', lesson: 'lesson page', terms: 'key terms', cards: 'flashcards', simpler: 'simpler wording' };
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' });
+const KINDS: Record<string, string> = { do_now: 'Do Now', knowledge_check: 'Knowledge check', classwork: 'Classwork', homework: 'Homework', quiz: 'Quiz', test: 'Test', mock: 'Mock examination', assessment: 'Assessment' };
+
+function PracticeStats({ p }: { p: Practice }) {
+  return <Stats items={[
+    [p.answers, 'Questions attempted'], [p.answers ? `${p.correct} (${Math.round((100 * p.correct) / p.answers)}%)` : p.correct, 'Answered correctly'],
+    [p.finished, 'Tests completed'], [p.open, 'Tests in progress'], [minutes(p.seconds), 'Time on Quick Marks'], [p.helped, 'Test questions with help'],
+  ]} />;
+}
+/** Work this teacher set. Kept apart from what the student chose to practise. */
+function SetWork({ list }: { list: SetResult[] }) {
+  return <section className="panel" aria-labelledby="er-set"><h2 id="er-set">Set by you</h2>
+    {!list.length && <p>No work set for this course in this period.</p>}
+    {list.map((s) => {
+      const late = !s.done && !!s.due && Date.parse(s.due) < Date.now();
+      const state = s.done ? (s.waiting ? 'Handed in, marking not finished' : 'Completed') : s.sent || s.at ? 'In progress' : late ? 'Not done' : 'Not started';
+      return <details key={s.id} className="er-work">
+        <summary><strong>{s.title}</strong> · {s.paper ? 'Full ExamPrep paper' : KINDS[s.kind ?? ''] ?? 'Assessment'} · {state}{s.marks > 0 && ' · ' + result({ score: s.score, max: s.marks })}</summary>
+        <p>{[`${s.sent} of ${s.tasks} questions handed in`, s.waiting > 0 && `${s.waiting} to mark`, s.attempt > 1 && `attempt ${s.attempt}`, s.conditions === 'exam' && 'exam conditions', s.hints > 0 && `hints used on ${s.hints}`, s.due && 'due ' + when(s.due), s.at && 'last saved ' + when(s.at)].filter(Boolean).join(' · ')}</p>
+        <ol>{(s.items ?? []).map((q, i) => <li key={i}><strong>{[q.spec, q.topic].filter(Boolean).join(' · ')}</strong> {q.prompt} <b>{q.score !== null ? `${q.score}/${q.max}` : q.status === 'submitted' ? 'To mark' : q.status === 'draft' ? 'Started' : 'Not answered'}</b>{q.hints > 0 && ` · ${q.hints} ${q.hints === 1 ? 'hint' : 'hints'}`}</li>)}</ol>
+        <Link to={s.source === 'homework' ? `/teacher/homework/${s.id}` : `/teacher/assessments/results/${s.id}`}>See the answers and mark</Link>
+      </details>;
+    })}</section>;
+}
+
 type QuickTotals = { finished: number; open: number; score: number; max: number; last: string | null };
 type Session = { title: string; status: string; score: number; max: number; questions: number; updated: string; seconds: number | null;
-  items: { prompt: string; topic: string | null; spec: string | null; score: number | null; max: number | null; help: boolean }[] | null };
+  items: { prompt: string; topic: string | null; spec: string | null; score: number | null; max: number | null; help: boolean; kinds?: string[] }[] | null };
 const latest = (p: PupilRow & { quick?: QuickTotals }) => p.quick?.last && (!p.last_at || Date.parse(p.quick.last) > Date.parse(p.last_at)) ? p.quick.last : p.last_at;
 const result = (s: { score: number; max: number }) => s.max ? s.score + '/' + s.max + ' (' + Math.round(100*s.score/s.max) + '%)' : '–';
 function QuickHistory({ sessions }: { sessions: Session[] }) {
   return <section className="panel"><h2>Quick Marks</h2>
-    <p>Latest 30 saved tests in the selected period. Scores are for practice. Time is time on screen.</p>
+    <p>Independent practice. The latest 30 tests in this period, with time on screen.</p>
     {!sessions.length && <p>No saved tests in this period.</p>}
     {sessions.map((s,i) => {
       const items = s.items ?? [];
       const done = items.filter(q => q.score !== null).length;
       const finished = s.status === 'finished';
-      return <details key={s.updated + i} style={{paddingBlock:'0.6rem'}}>
-        <summary style={{cursor:'pointer'}}><strong>{s.title || 'Quick Marks'}</strong> · {finished ? 'Completed · ' + result(s) : 'In progress'} · {done}/{s.questions} marked · {new Date(s.updated).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'})}</summary>
-        <p>{s.seconds !== null && Math.floor(s.seconds/60) + ' min ' + s.seconds%60 + ' sec · '}{items.filter(q=>q.help).length} questions with help</p>
-        <ol>{items.map((q,j)=><li key={j} style={{marginBottom:'0.6rem'}}><strong>{[q.spec,q.topic].filter(Boolean).join(' · ')}</strong> {q.prompt} <b>{q.score == null ? 'Unmarked' : q.score + '/' + q.max}</b>{q.help && ' · Help used'}</li>)}</ol>
+      return <details key={s.updated + i} className="er-work">
+        <summary><strong>{s.title || 'Quick Marks'}</strong> · {finished ? 'Completed · ' + result(s) : 'In progress'} · {done}/{s.questions} marked · {new Date(s.updated).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'})}</summary>
+        <p>{s.seconds !== null && minutes(s.seconds) + ' · '}{items.filter(q=>q.help).length} questions with help</p>
+        <ol>{items.map((q,j)=><li key={j}><strong>{[q.spec,q.topic].filter(Boolean).join(' · ')}</strong> {q.prompt} <b>{q.score == null ? 'Unmarked' : q.score + '/' + q.max}</b>{q.help && ' · Used: ' + ((q.kinds ?? []).map((k) => HELP[k]).filter(Boolean).join(', ') || 'help')}</li>)}</ol>
       </details>;
     })}
   </section>;
@@ -141,25 +168,26 @@ function PupilTable({ data, totals, compact, query }: { data: Data; totals: Reco
   );
   return (
     <section className="panel" aria-labelledby="er-pupils">
-      <div className="er-head"><h3 id="er-pupils">Pupils</h3><small>Quick Marks combines completed tests only. Open tests are unfinished. – means fewer than {ENOUGH} questions.</small></div>
+      <div className="er-head"><h3 id="er-pupils">Pupils</h3><small>Questions, marks and topics are independent practice. Work you set has its own column. – means fewer than {ENOUGH} questions.</small></div>
       <div className="er-scroll">
         <table>
-          <thead><tr>{head('name', 'Pupil')}{head('questions', 'Questions')}{head('marks', 'Marks')}<th scope="col">Quick Marks</th>
+          <thead><tr>{head('name', 'Pupil')}{head('questions', 'Questions')}{head('marks', 'Marks')}<th scope="col">Quick Marks</th><th scope="col">Set by you</th>
             {data.topics.map((t) => <th scope="col" key={t.id} title={t.title}>{t.code}</th>)}{head('last', 'Last active')}</tr></thead>
           <tbody>
             {(all ? list : list.slice(0, FEW)).map((p) => (
               <tr key={p.id}>
                 <th scope="row"><Link to={`/teacher/exam-prep/${p.id}?${query}`}>{p.name}</Link></th>
-                <td>{p.questions}</td>
+                <td>{p.practice?.answers ?? p.questions}{!!p.practice?.answers && <><br/><small>{p.practice.correct} correct</small></>}</td>
                 <td><strong>{share(p) === null ? '–' : share(p) + '%'}</strong></td>
                 <td>{p.quick ? <>{p.quick.finished ? <strong>{result(p.quick)}</strong> : '–'}<br/><small>{p.quick.finished} finished · {p.quick.open} open</small></> : '–'}</td>
+                <td>{p.set?.set ? <>{p.set.marks ? <strong>{result({ score: p.set.score, max: p.set.marks })}</strong> : '–'}<br/><small>{p.set.done} of {p.set.set} done</small></> : '–'}</td>
                 {data.topics.map((t) => <Cell key={t.id} topic={t} tally={p.topics[t.id]} />)}
                 <td>{lastSeen(latest(p))}</td>
               </tr>
             ))}
           </tbody>
           <tfoot><tr><th scope="row">Whole class</th><td>{classTotals(data.pupils).questions}</td><td><strong>{classTotals(data.pupils).percent === null ? '–' : classTotals(data.pupils).percent + '%'}</strong></td>
-            <td />{data.topics.map((t) => <Cell key={t.id} topic={t} tally={totals[t.id]} />)}<td /></tr></tfoot>
+            <td /><td />{data.topics.map((t) => <Cell key={t.id} topic={t} tally={totals[t.id]} />)}<td /></tr></tfoot>
         </table>
       </div>
       {list.length > FEW && <button type="button" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length} pupils`}</button>}
@@ -183,6 +211,8 @@ export function PupilPage() {
   const pupil = useLocation().pathname.split('/')[3];
   const { group, period, course, set, query } = useFilters();
   const { data: response, error, load } = useResults<PupilDetail & { quickHistory?: Session[] }>(client, 'pupil', { class: group, pupil, period, ...(course && { course }) });
+  const reload = useCallback(async () => load(), [load]);
+  useCatchUp(client, response?.set?.reduce((n, s) => n + s.waiting, 0), reload);
   const data = response?.id === pupil && !error && response.course === (course ?? response.course) ? response : undefined;
   return (
     <section className="er">
@@ -193,6 +223,8 @@ export function PupilPage() {
       <Problem error={error} retry={load} />
       {!data && !error && <p role="status">Loading results…</p>}
       {data && <button type="button" onClick={load}>Refresh results</button>}
+      {data?.practice && <PracticeStats p={data.practice} />}
+      {data?.set && <SetWork list={data.set} />}
       {data?.quickHistory && <QuickHistory sessions={data.quickHistory} />}
       {data && (data.last_at || data.tests.length || data.papers.length ? <LearnerDetail data={data} /> : <p>No other ExamPrep answers for this course.</p>)}
     </section>
