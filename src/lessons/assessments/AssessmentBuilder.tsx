@@ -185,7 +185,7 @@ export function AssessmentBuilder() {
 
 /** Answers a person has to read, so they never appear in a Quick Marks test. */
 const SLOW = new Set(['written', 'practical']);
-const paperName = (p: ExamPaper) => `${SERIES_LABEL[p.series as keyof typeof SERIES_LABEL] ?? 'Paper'} ${p.number}: ${p.title}`;
+export const paperName = (p: ExamPaper) => `${SERIES_LABEL[p.series as keyof typeof SERIES_LABEL] ?? 'Paper'} ${p.number}: ${p.title}`;
 function Papers({ bank, busy, onPick }: { bank: Bank; busy: boolean; onPick: (p: ExamPaper) => void }) {
   const { client } = useLearning();
   const [list, setList] = useState<ExamPaper[]>();
@@ -206,7 +206,7 @@ function Papers({ bank, busy, onPick }: { bank: Bank; busy: boolean; onPick: (p:
   );
 }
 
-function Reuse({ skip, onAdd }: { skip?: string; onAdd: (t: Task[], b: Briefs) => void }) {
+export function Reuse({ skip, onAdd }: { skip?: string; onAdd: (t: Task[], b: Briefs) => void }) {
   const { client } = useLearning();
   const { bank } = useBank();
   const { data, error } = useLessons<LessonRow[]>(client, 'list');

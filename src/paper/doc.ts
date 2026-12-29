@@ -29,7 +29,7 @@ export type Block =
   | { k: 'marks'; text: string }
   | { k: 'total'; text: string; left?: string }
   /** A question or a part of one, with its number in the margin. */
-  | { k: 'item'; num?: string; part?: string; sub?: string; body: Block[]; whole?: boolean; id?: string }
+  | { k: 'item'; num?: string; part?: string; sub?: string; body: Block[]; whole?: boolean; id?: string; /** Stays with the item after it. */ tie?: boolean }
   | { k: 'gap'; mm: number }
   | { k: 'break' }
   | { k: 'logo' }

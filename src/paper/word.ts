@@ -265,7 +265,7 @@ class Writer {
     const made: Child[] = [];
     body.forEach((x, i) => {
       const next = body[i + 1];
-      const tied = !next ? e.keep : (whole || ['marks', 'total'].includes(next.k) || x.k === 'box' || x.k === 'p' || x.k === 'bank');
+      const tied = !next ? e.keep || !!b.tie : (whole || ['marks', 'total'].includes(next.k) || x.k === 'box' || x.k === 'p' || x.k === 'bank');
       made.push(...this.block(x, { ...inner, keep: tied }, newPage && !out.length && !made.length));
     });
     return [...out, ...made];

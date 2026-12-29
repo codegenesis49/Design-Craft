@@ -1,6 +1,6 @@
 // Shows a finished PDF page by page: thumbnails, zoom, and moving between
 // pages. What is seen here is the very file that is downloaded or printed.
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Minus, PanelLeft, Plus } from 'lucide-react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
@@ -34,12 +34,12 @@ const Sheet = memo(function Sheet({ pdf, n, width, ratio, root }: { pdf: PDFDocu
 });
 
 const ZOOMS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2];
-export function Viewer({ pdf, busy, target }: { pdf?: PDFDocumentProxy; busy: boolean; /** A page to show, such as the page of a question just picked. */ target?: { page: number; at: number } }) {
+export function Viewer({ pdf, busy, target, tools, over, empty }: { pdf?: PDFDocumentProxy; busy: boolean; tools?: ReactNode; /** Drawn over each page. `scale` turns points into pixels. */ over?: (page: number, scale: number) => ReactNode; empty?: ReactNode; /** A page to show, such as the page of a question just picked. */ target?: { page: number; at: number } }) {
   const main = useRef<HTMLDivElement>(null), side = useRef<HTMLElement>(null);
   const [zoom, setZoom] = useState(0), [thumbs, setThumbs] = useState(() => window.innerWidth > 1300), [page, setPage] = useState(1), [room, setRoom] = useState(700), [size, setSize] = useState({ w: 595, h: 842 });
   const pages = pdf?.numPages ?? 0;
   useEffect(() => {
-    const watch = new ResizeObserver(() => setRoom(main.current!.clientWidth));
+    const watch = new ResizeObserver(() => { if (main.current) setRoom(main.current.clientWidth); });
     watch.observe(main.current!);
     return () => watch.disconnect();
   }, []);
@@ -57,7 +57,7 @@ export function Viewer({ pdf, busy, target }: { pdf?: PDFDocumentProxy; busy: bo
   useEffect(() => { side.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); }, [page]);
   return (
     <section className="pp-view" aria-label="Preview" aria-busy={busy}>
-      <div className="pp-tools">
+      <div className="pp-tools">{tools}
         <button type="button" className="icon-btn" aria-pressed={thumbs} aria-label="Page thumbnails" title="Page thumbnails" onClick={() => setThumbs(!thumbs)}><PanelLeft size={18} /></button>
         <span className="pp-group">
           <button type="button" className="icon-btn" aria-label="Previous page" disabled={page <= 1} onClick={() => go(page - 1)}><ChevronUp size={18} /></button>
@@ -78,7 +78,7 @@ export function Viewer({ pdf, busy, target }: { pdf?: PDFDocumentProxy; busy: bo
           ))}
         </nav>}
         <div ref={main} className="pp-pages" onScroll={scrolled} tabIndex={0} aria-label="Pages of the document">
-          {pdf ? Array.from({ length: pages }, (_, i) => <div key={i} data-page={i + 1}><Sheet pdf={pdf} n={i + 1} width={Math.round(natural * scale)} ratio={size.h / size.w} root={main} /></div>) : <p role="status">Preparing the pages…</p>}
+          {pdf ? Array.from({ length: pages }, (_, i) => <div key={i} data-page={i + 1}><Sheet pdf={pdf} n={i + 1} width={Math.round(natural * scale)} ratio={size.h / size.w} root={main} />{over?.(i + 1, (Math.round(natural * scale)) / size.w)}</div>) : empty ?? <p role="status">Preparing the pages…</p>}
         </div>
       </div>
     </section>

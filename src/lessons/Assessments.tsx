@@ -25,14 +25,14 @@ export default function Assessments() {
   const { pathname, search } = useLocation();
   const tab = pathname.split('/')[3] ?? '';
   const name = TABS.find(([k]) => k === tab)?.[1] ?? 'Assessments';
-  const inner = tab === 'new' || tab === 'results';
+  const inner = tab === 'steps' || tab === 'results';
   useEffect(() => { if (!inner) document.title = `${name} · ITCraft Lab`; }, [name, inner]);
   // Addresses from before the four tabs.
   const params = new URLSearchParams(search);
   if (!tab && params.has('new')) { const type = params.get('new'); params.delete('new'); if (type) params.set('type', type); return <Navigate to={`/teacher/assessments/new?${params}`} replace />; }
   if (tab === 'mine') return <Navigate to="/teacher/assessments/library" replace />;
   if (tab === 'templates') return <Navigate to="/teacher/assessments/library?view=template" replace />;
-  if (tab === 'new') return <AssessmentBuilder key={params.get('edit') ?? 'new'} />;
+  if (tab === 'steps') return <AssessmentBuilder key={params.get('edit') ?? 'new'} />;
   if (tab === 'results') return <Results />;
   return (
     <div className="hw tw">

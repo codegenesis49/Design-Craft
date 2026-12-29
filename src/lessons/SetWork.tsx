@@ -16,7 +16,7 @@ export const localTime = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset
 const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(21, 0, 0, 0); return localTime(d); };
 /** `students` is empty while the teacher is choosing, and left out for the whole class. */
 type Dates = { due: string; opens: string; students?: string[] };
-const SETS: Assess[] = ['classwork', 'homework', 'quiz', 'test', 'mock'];
+const SETS: Assess[] = ['classwork', 'homework', 'quiz', 'test', 'unit_test', 'mock', 'revision', 'custom'];
 const at = (when: string) => new Date(when).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 export function SetWork({ lesson, only, assess = 'classwork', classId, title, delivery, onClose }: {

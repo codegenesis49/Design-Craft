@@ -16,7 +16,8 @@ type Line = { segs: Seg[]; w: number };
 /** One piece that never breaks. keep: 0 free, 1 better together, 2 always together with the next. */
 type Atom = { h: number; before: number; keep: 0 | 1 | 2; art?: boolean; /** The least height of a drawing space, when a page is nearly full. */ least?: number; resize?: (h: number) => Atom; draw: (g: PDFPage, x: number, y: number) => void; head?: Atom[]; page?: boolean; split?: (room: number) => [Atom, Atom] | null };
 
-export type Laid = { bytes: Uint8Array; pages: number; /** The page each question starts on, for the preview. */ where: Record<string, number>; warnings: string[]; /** Questions that need more than half a page, which Word may break too. */ tall: string[] };
+export type Spot = { id: string; page: number; y: number };
+export type Laid = { bytes: Uint8Array; pages: number; /** Where each question starts, in points from the top of its page, so the preview can point at it. */ where: Spot[]; warnings: string[]; /** Questions that need more than half a page, which Word may break too. */ tall: string[] };
 
 export async function writePdf(doc: Doc, look: Look, pics: Pictures, o: { logo?: Picture; sheet?: Sheet } = {}): Promise<Laid> {
   const pdf = await PDFDocument.create();
@@ -33,7 +34,7 @@ export async function writePdf(doc: Doc, look: Look, pics: Pictures, o: { logo?:
 
 class Layout {
   pages: PDFPage[] = [];
-  where: Record<string, number> = {};
+  where: Spot[] = [];
   warnings: string[] = [];
   tall: string[] = [];
   private S: number; private ink = rgb(0, 0, 0); private grey: RGB; private shade: RGB; private rule: RGB; private thin: number;
@@ -327,8 +328,8 @@ class Layout {
     const whole = b.whole && total < this.H * 0.52; if (!whole && b.id) this.tall.push(b.id);
     const H2 = [b.num && [0, b.num], b.part && [numW, b.part], b.sub && [numW + partW, b.sub]].filter(Boolean) as [number, string][];
     return list.map((a, i): Atom => this.shift(a, inset, {
-      before: a.before + (i === 0 ? S * 0.45 : 0), keep: i === list.length - 1 ? 0 : a.keep === 2 ? (a.art && !whole ? 1 : 2) : whole ? 1 : a.keep,
-      extra: i === 0 ? (g, x, y) => { H2.forEach(([dx, t]) => this.write(g, this.flow([{ t, b: true }], 80, S)[0], x + dx, y, S)); if (b.id) this.where[b.id] ??= this.pages.length; } : undefined,
+      before: a.before + (i === 0 ? S * 0.45 : 0), keep: b.tie ? 2 : i === list.length - 1 ? 0 : a.keep === 2 ? (a.art && !whole ? 1 : 2) : whole ? 1 : a.keep,
+      extra: i === 0 ? (g, x, y) => { H2.forEach(([dx, t]) => this.write(g, this.flow([{ t, b: true }], 80, S)[0], x + dx, y, S)); if (b.id && !this.where.some((w) => w.id === b.id)) this.where.push({ id: b.id, page: this.pages.length, y }); } : undefined,
     }));
   }
   private shift(a: Atom, dx: number, o: { before?: number; keep?: 0 | 1 | 2; extra?: Atom['draw'] } = {}): Atom {

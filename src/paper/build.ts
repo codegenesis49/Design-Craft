@@ -149,7 +149,7 @@ function questions(sections: Numbered[], s: Setup, which: Which): Block[] {
       first = false;
       const drawn = new Set<string>(), lead = q.parts[0].entry.context;
       const common = lead && !(q.parts.length === 1 && told(q.parts[0].entry, lead)) && lead.id !== shown?.id && q.parts.every((y) => y.entry.context?.id === lead.id || !y.entry.context);
-      if (common && which !== 'booklet') out.push({ k: 'item', num: q.num, body: [scenarioBox(lead!)], whole: true });
+      if (common && which !== 'booklet') out.push({ k: 'item', num: q.num, body: [scenarioBox(lead!)], whole: true, tie: true, id: q.parts[0].entry.key });
       if (common) shown = lead;
       q.parts.forEach((y, k) => {
         const e = introduced(y.entry, shown && (!y.entry.context || y.entry.context.id === shown.id) ? shown : common ? lead : undefined);
@@ -158,7 +158,7 @@ function questions(sections: Numbered[], s: Setup, which: Which): Block[] {
         // The same figure is printed once for a question, not once for each part.
         body = body.filter((b) => { if (b.k !== 'figure' || b.svg) return true; if (drawn.has(b.key)) return false; drawn.add(b.key); HOLDS[b.key]?.forEach((x) => drawn.add(x)); return true; });
         for (const b of body) if (b.k === 'figure' && !b.svg) b.auto = caption();
-        out.push({ k: 'item', num: k === 0 && !(common && which !== 'booklet') ? q.num : undefined, part: y.part && (!y.sub || y.sub === '(i)') ? y.part : undefined, sub: y.sub, body, id: e.id, whole: true });
+        out.push({ k: 'item', num: k === 0 && !(common && which !== 'booklet') ? q.num : undefined, part: y.part && (!y.sub || y.sub === '(i)') ? y.part : undefined, sub: y.sub, body, id: e.key ?? e.id, whole: true });
         if (k > 0 && e.print?.page && !s.onePer) out.splice(out.length - 1, 0, { k: 'break' });
       });
       if (q.parts.length > 1 && s.showMarks) out.push({ k: 'total', text: `Total for Question ${q.num}: [${q.marks}]` });

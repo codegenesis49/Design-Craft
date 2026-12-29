@@ -67,12 +67,19 @@ function Branch({ node, places, counts, onPick }: { node: Node; places: string[]
   );
 }
 
-export function BankBrowser({ bank, pool, f, set, picked, flip, tools, children, waiting, empty }: {
+const MORE = {
+  section: ['Exam section', [['A', 'Section A'], ['B', 'Section B']]], scene: ['Scenario', [['yes', 'With a scenario'], ['no', 'Without a scenario']]],
+  figure: ['Diagram', [['yes', 'With a diagram'], ['no', 'Without a diagram']]], use: ['Used before', [['new', 'Not used by me'], ['used', 'Used by me before'], ['class', 'Not set to this class']]],
+} as const;
+export function BankBrowser({ bank, pool, f, set, picked, flip, tools, children, waiting, empty, more, classes, look }: {
   bank: Bank; pool: Brief[]; f: Filters; set: (f: Filters) => void; picked: Brief[]; flip: (q: Brief) => void;
   /** More buttons for each question. */
   tools?: (q: Brief) => ReactNode;
   /** Shown instead of the list, such as a set built automatically. */
   children?: (list: Brief[]) => ReactNode; waiting?: boolean; empty?: ReactNode;
+  /** Shows the filters for section, scenario, diagram and past use. */
+  /** Another way to show one question and its marks. */ look?: (q: Brief) => ReactNode;
+  more?: boolean; /** A class is chosen, so what it has had can be left out. */ classes?: boolean;
 }) {
   const [show, setShow] = useState(30);
   const [side, setSide] = useState(false); // on a small screen the filters open over the list
@@ -94,6 +101,7 @@ export function BankBrowser({ bank, pool, f, set, picked, flip, tools, children,
     ...(f.command ? [[word(f.command), () => put({ command: '' })] as [string, () => void]] : []),
     ...(f.objective ? [[goals.find((g) => g.id === f.objective)?.title ?? 'Learning objective', () => put({ objective: '' })] as [string, () => void]] : []),
     ...(f.marks ? [[f.marks === '3' ? '3 to 5 marks' : f.marks === '6' ? '6 or more marks' : count(Number(f.marks), 'mark'), () => put({ marks: '' })] as [string, () => void]] : []),
+    ...(['section', 'scene', 'figure', 'use'] as const).flatMap((k): [string, () => void][] => (f.more?.[k] ? [[MORE[k][1].find(([v]) => v === f.more![k])![1], () => put({ more: { ...f.more, [k]: '' } })]] : [])),
     ...(f.minutes ? [[f.minutes === '1' ? 'Up to 1 minute' : f.minutes === '3' ? '1 to 3 minutes' : 'Over 3 minutes', () => put({ minutes: '' })] as [string, () => void]] : []),
   ];
   return (
@@ -108,6 +116,7 @@ export function BankBrowser({ bank, pool, f, set, picked, flip, tools, children,
         <label>Command word<select value={f.command} disabled={!commands.length} onChange={(e) => put({ command: e.target.value })}><option value="">All</option>{commands.map((c) => <option key={c} value={c}>{word(c)}</option>)}</select></label>
         <label>Marks<select value={f.marks} onChange={(e) => put({ marks: e.target.value })}><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3 to 5</option><option value="6">6 or more</option></select></label>
         <label>Time<select value={f.minutes} onChange={(e) => put({ minutes: e.target.value })}><option value="">Any</option><option value="1">Up to 1 minute</option><option value="3">1 to 3 minutes</option><option value="4">Over 3 minutes</option></select></label>
+        {more && (['section', 'scene', 'figure', 'use'] as const).map((k) => <label key={k}>{MORE[k][0]}<select value={f.more?.[k] ?? ''} onChange={(e) => put({ more: { ...f.more, [k]: e.target.value } })}><option value="">Any</option>{MORE[k][1].filter(([v]) => v !== 'class' || classes).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>)}
       </aside>
       <div className="bk-main">
         <div className="bk-find"><button type="button" className="hw-btn bk-toggle" aria-expanded={side} onClick={() => setSide(!side)}><SlidersHorizontal size={16} /> Filters</button>
@@ -115,7 +124,7 @@ export function BankBrowser({ bank, pool, f, set, picked, flip, tools, children,
         {chips.length > 0 && <p className="bk-chips">{chips.map(([name, off], i) => <button key={i + name} type="button" onClick={off} aria-label={`Remove ${name}`}>{name} <X size={13} /></button>)}<button type="button" className="hw-quiet" onClick={() => set({ ...NO_FILTERS, find: f.find })}>Clear filters</button></p>}
         {children ? children(list) : <>
           <p className="ls-soft" role="status">{waiting ? 'Loading…' : count(list.length, 'question')}</p>
-          <ul className="bk-list">{list.slice(0, show).map((q) => <BankRow key={q.id} q={q} bank={bank} on={picked.some((x) => x.id === q.id)} flip={() => flip(q)}>{tools?.(q)}</BankRow>)}</ul>
+          <ul className="bk-list">{list.slice(0, show).map((q) => <BankRow key={q.id} q={q} bank={bank} on={picked.some((x) => x.id === q.id)} flip={() => flip(q)} look={look?.(q)}>{tools?.(q)}</BankRow>)}</ul>
           {!list.length && !waiting && <p>{!pool.length && empty ? empty : 'No questions match. Remove a filter.'}</p>}
           {list.length > show && <p><button type="button" className="hw-btn" onClick={() => setShow(show + 60)}>Show more ({list.length - show})</button></p>}
         </>}
@@ -129,7 +138,7 @@ export function Ask({ text }: { text: string }) {
   const parts = text.trim().split(/\n{2,}/), ask = parts.pop();
   return <span className="bk-ask">{parts.length > 0 && <small>{parts.join(' ')}</small>}<b>{ask}</b></span>;
 }
-export function BankRow({ q, bank, on, flip, children }: { q: Brief; bank: Bank; on?: boolean; flip?: () => void; children?: ReactNode }) {
+export function BankRow({ q, bank, on, flip, children, look }: { look?: ReactNode; q: Brief; bank: Bank; on?: boolean; flip?: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const topic = bank.topics.find((t) => t.id === q.topic)?.title, sub = bank.subtopics.find((t) => t.id === q.subtopic)?.title, short = q.prompt.slice(0, 60);
   return (
@@ -139,7 +148,7 @@ export function BankRow({ q, bank, on, flip, children }: { q: Brief; bank: Bank;
         <p className="bk-facts"><span>{q.label}</span><span>{count(q.marks, 'mark')}</span><span>{LEVELS[q.difficulty - 1]}</span>{q.spec && <span>{q.spec}</span>}<small>{[topic, sub !== topic && sub, q.mine && 'My Question Bank', q.mine && q.version! > 1 && `version ${q.version}`].filter(Boolean).join(' · ')}</small></p>
         <span className="bk-tools"><button type="button" className="hw-quiet" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the question and mark scheme: ${short}`} onClick={() => setOpen(!open)}>{open ? 'Hide mark scheme' : 'Mark scheme'}</button>{children}</span>
       </div>
-      {open && <MarkScheme q={q} bank={bank} />}
+      {open && (look || <MarkScheme q={q} bank={bank} />)}
     </li>
   );
 }

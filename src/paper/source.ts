@@ -23,6 +23,8 @@ export type PrintTask = {
 export type SqlSheet = { prompt: string; tables: { name: string; fields: string[]; rows: (string | number | null)[][]; key?: string }[]; solution?: string; start?: string };
 export type Entry = {
   id: string;
+  /** Which line of the builder this is: one question can be used twice. */
+  key?: string;
   item?: Item;
   sql?: SqlSheet;
   /** A task that has no paper version, such as a lab activity. */
@@ -52,6 +54,8 @@ export type Numbered = Omit<PaperSection, 'entries'> & { questions: Question[]; 
 
 const letter = (n: number) => String.fromCharCode(97 + n);
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
+/** gep1-12a and gep1-12b belong together; fm-16a and os-16b only share a number. */
+const stem = (id: string) => id.replace(/[a-z]+$/, '');
 const bare = (p: string) => p.replace(/[()\s]/g, '');
 
 /** Numbers every question 1, (a), (i). Numbers a paper already has are kept. */
@@ -67,7 +71,7 @@ export function numbered(sections: PaperSection[]): Numbered[] {
       const joined = !!open && !!last && (
         e.print?.join !== undefined ? e.print.join > 0
           : set ? e.number === last.number
-            : !!e.group && e.group === last.group && !!e.part && !!last.part && e.part !== last.part);
+            : !!e.group && e.group === last.group && stem(e.id) === stem(last.id) && !!e.part && !!last.part && e.part !== last.part);
       if (joined) open.parts.push({ entry: e, label: '' });
       else { n++; questions.push({ num: set ? e.number! : String(n), parts: [{ entry: e, label: '' }], marks: 0 }); }
       last = e;

@@ -26,9 +26,12 @@ create table if not exists lessons.paper_settings (
   logo text check (logo is null or char_length(logo) <= 700000),
   updated_at timestamptz not null default now()
 );
+-- Papers still being built. They are listed under Drafts until they are used.
+create table if not exists lessons.paper_drafts (lesson_id uuid primary key references lessons.lessons (id) on delete cascade);
+alter table lessons.paper_drafts enable row level security;
 alter table qbank.export_rules enable row level security;
 alter table lessons.paper_settings enable row level security;
-revoke all on qbank.export_rules, lessons.paper_settings from public, anon, authenticated;
+revoke all on qbank.export_rules, lessons.paper_settings, lessons.paper_drafts from public, anon, authenticated;
 
 create or replace function qbank.may_print(p qbank.papers) returns boolean
 language sql stable set search_path = '' as $$
@@ -65,7 +68,7 @@ begin
   case action
   -- The papers this teacher may print.
   when 'papers' then
-    return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'version', x.version, 'updated_at', x.updated_at) order by x.position, x.id), '[]')
+    return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'version', x.version, 'unit', x.unit_id, 'series', x.series, 'number', x.number, 'title', x.title, 'marks', x.total_marks, 'minutes', x.minutes) order by x.position, x.id), '[]')
               from qbank.papers x where qbank.may_print(x));
 
   -- One whole paper with its answers.
@@ -102,6 +105,40 @@ begin
                  from jsonb_array_elements(p -> 'list') w join lessons.my_questions m on m.id::text = w ->> 'id' and m.owner_id = uid
                  left join lessons.my_question_versions v on v.question_id = m.id and w ->> 'v' ~ '^\d{1,6}$' and v.version = (w ->> 'v')::int
                 where w ->> 'mine' = 'true'));
+
+  -- What the paper builder's filters need: the section a question suits, whether
+  -- it has a diagram, which questions belong together, and where it was used.
+  when 'facts' then
+    if nullif(p ->> 'class', '') is not null then perform lessons.own_class((p ->> 'class')::uuid); end if;
+    return jsonb_build_object(
+      'questions', (select coalesce(jsonb_object_agg(q.id, jsonb_strip_nulls(jsonb_build_object('v', q.version, 'section', q.section,
+            'figure', case when jsonb_array_length(q.assets) > 0 or q.kind = 'label' then true end,
+            'scene', q.scenario_id, 'set', case when q.group_label is not null and q.part_label is not null then regexp_replace(q.id, '[a-z]+$', '') || '|' || q.group_label end, 'part', q.part_label))), '{}')
+          from qbank.questions q where q.status = 'published' and q.visibility = 'practice' and qbank.may_print(q)),
+      -- Drawing tasks have no online version inside a lesson, so only this page lists them.
+      'paper', (select coalesce(jsonb_agg(lessons.brief(q) order by q.position, q.id), '[]') from qbank.questions q where q.status = 'published' and q.visibility = 'practice' and q.kind = 'practical' and qbank.may_print(q)),
+      'used', (select coalesce(jsonb_object_agg(z.id, z.at), '{}') from (select w.id, max(w.at) as at from (
+            select t ->> 'question' as id, l.updated_at as at from lessons.lessons l join lessons.blocks b on b.lesson_id = l.id cross join jsonb_array_elements(b.tasks) t
+             where l.owner_id = uid and l.archived_at is null and l.id::text is distinct from p ->> 'skip' and t ->> 'kind' in ('bank', 'mine')
+            union all select i.source_id, s.started_at from lessons.sessions s join lessons.items i on i.session_id = s.id where s.teacher_id = uid and i.source_id is not null) w group by w.id) z where z.id is not null),
+      'set', case when nullif(p ->> 'class', '') is null then '[]'::jsonb else (select coalesce(jsonb_agg(distinct z.id), '[]') from (
+            select i.source_id as id from lessons.sessions s join lessons.items i on i.session_id = s.id where s.class_id = (p ->> 'class')::uuid and i.source_id is not null
+            union all select h.ref from homework.sets y join homework.items h on h.set_id = y.id where y.class_id = (p ->> 'class')::uuid and h.ref is not null) z) end);
+
+  -- A paper is a draft until it is saved on purpose, exported or assigned.
+  when 'draft' then
+    perform lessons.own((p ->> 'id')::uuid);
+    if coalesce((p ->> 'on')::boolean, true) then insert into lessons.paper_drafts (lesson_id) values ((p ->> 'id')::uuid) on conflict do nothing;
+    else delete from lessons.paper_drafts d where d.lesson_id = (p ->> 'id')::uuid; end if;
+    return jsonb_build_object('ok', true);
+  -- What the library shows beside each assessment.
+  when 'library' then
+    return (select coalesce(jsonb_object_agg(l.id, jsonb_strip_nulls(jsonb_build_object('draft', case when d.lesson_id is not null then true end, 'marks', m.marks,
+              'assigned', (select count(*) from lessons.sessions s where s.lesson_id = l.id and s.class_id is not null)))), '{}')
+              from lessons.lessons l left join lessons.paper_drafts d on d.lesson_id = l.id
+              cross join lateral (select sum(coalesce(q.marks, (y.q ->> 'marks')::int, (t #>> '{q,marks}')::int, (t ->> 'marks')::int, 0)) as marks from lessons.blocks b cross join jsonb_array_elements(b.tasks) t
+                     left join qbank.questions q on t ->> 'kind' = 'bank' and q.id = t ->> 'question' left join lessons.my_questions y on t ->> 'kind' = 'mine' and y.id::text = t ->> 'question' where b.lesson_id = l.id) m
+             where l.owner_id = uid and l.kind = 'assessment');
 
   -- How this teacher's printed work looks.
   when 'settings' then

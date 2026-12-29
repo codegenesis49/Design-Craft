@@ -5,7 +5,7 @@ import type { Assess, Delivery } from '../model';
 export function DeliveryForm({ type, value: d, onChange, mode = d.mode ?? 'set', dates = false }: { type: Assess; value: Delivery; onChange: (d: Delivery) => void; mode?: 'live' | 'set'; /** Dates are chosen beside it, so late work is explained. */ dates?: boolean }) {
   const set = (p: Partial<Delivery>) => onChange({ ...d, ...p });
   const strict = d.conditions === 'exam';
-  const alone = mode === 'set', exam = type === 'test' || type === 'mock';
+  const alone = mode === 'set', exam = type === 'test' || type === 'unit_test' || type === 'mock';
   const num = (v: string, max: number) => { const n = Math.round(Number(v)); return n > 0 ? Math.min(max, n) : undefined; };
   return (
     <div className="hw-row as-delivery">

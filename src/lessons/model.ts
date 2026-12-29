@@ -7,7 +7,7 @@ import type { DesignKey, DesignSetup, DesignTool, Scenario } from './design/doc'
 
 export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide' | 'assessment' | 'activity';
 /** What an assessment is for. It decides how it is listed, not what it can hold. */
-export type Assess = 'do_now' | 'knowledge_check' | 'classwork' | 'homework' | 'quiz' | 'test' | 'mock' | 'plenary';
+export type Assess = 'do_now' | 'knowledge_check' | 'classwork' | 'homework' | 'quiz' | 'test' | 'unit_test' | 'mock' | 'plenary' | 'revision' | 'custom';
 export type Stage = { title: string; text: string; seconds: number };
 export type Timer = {
   stages: Stage[];

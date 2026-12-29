@@ -19,6 +19,7 @@ import StorageNotice from './components/StorageNotice';
 const SQLCraft = lazyPage(() => import('./sqlcraft/LearningApp'));
 const NetworkCraft = lazyPage(() => import('./networkcraft/NetworkCraft'));
 const ExportPaper = lazyPage(() => import('./paper/ui/ExportPaper'));
+const PaperBuilder = lazyPage(() => import('./paper/ui/Build'));
 const ExamPrep = lazyPage(() => import('./examprep/ExamPrepApp'));
 const ContentAdmin = lazyPage(() => import('./content-admin/ContentAdmin'));
 const HomeworkPage = lazyPage(() => import('./homework/Work'));
@@ -56,6 +57,12 @@ export default function App() {
     return (
       <Suspense fallback={<p role="status">Loading homework…</p>}>
         <HomeworkPage />
+      </Suspense>
+    );
+  if (loc.pathname === '/teacher/assessments/new')
+    return (
+      <Suspense fallback={<p role="status">Loading the paper builder…</p>}>
+        <PaperBuilder />
       </Suspense>
     );
   if (/^\/teacher\/papers\/./.test(loc.pathname))
