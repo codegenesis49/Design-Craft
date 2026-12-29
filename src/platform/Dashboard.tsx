@@ -15,6 +15,7 @@ import { useWorkspace } from '../data/workspace';
 import { toolNames, type Project } from '../data/projects';
 import { challenges } from '../sqlcraft/challenges';
 import { validActivity } from '../sqlcraft/preferences';
+import { classAccount } from '../classroom/api';
 import {
   LabGrid,
   Labs,
@@ -41,6 +42,7 @@ const CurriculumLibrary = lazyPage(() => import('../lessons/Curriculum'));
 const MyLessons = lazyPage(() => import('../lessons/Mine'));
 const PastLesson = lazyPage(() => import('../lessons/Mine').then((m) => ({ default: m.PastLesson })));
 const ClassroomNow = lazyPage(() => import('../lessons/Mine').then((m) => ({ default: m.ClassroomNow })));
+const MyLoginId = lazyPage(() => import('../classroom/LoginDetails'));
 const Load = ({ children }: { children: ReactNode }) => (
   <Suspense fallback={<p role="status">Loading…</p>}>{children}</Suspense>
 );
@@ -148,8 +150,8 @@ function Overview({ user }: { user: User }) {
   return (
     <div className="overview">
       <StudentOverview name={name} results={(course) => <Load><MyExamPrep course={course} /></Load>}>
-        <Load><ClassroomNow /></Load>
         <Load><PupilSummary /></Load>
+        <Load><ClassroomNow /></Load>
       </StudentOverview>
       <section><h2>Active projects</h2><Library active /></section>
       <section className="summary-grid" aria-label="Activity on this device">
@@ -310,12 +312,15 @@ export function DashboardPages({
           <section>
             <h1>Account settings</h1>
             <article className="panel">
-              <h2>{user.email}</h2>
+              <h2>{classAccount(user) ? displayName(user) : user.email}</h2>
+              {classAccount(user) && <Load><MyLoginId /></Load>}
               <p>
                 Free account ·{' '}
                 {user.app_metadata?.itcraft_role === 'teacher'
                   ? 'Teacher'
-                  : 'Independent learner'}
+                  : classAccount(user)
+                    ? 'Class account'
+                    : 'Independent learner'}
               </p>
               <p>
                 Projects and progress are saved in this browser on this device.

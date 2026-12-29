@@ -278,6 +278,10 @@ const some = await live(teacher, 'assign', { lesson: lesson.id, class_id: b.id, 
 await db.query('update lessons.sessions set students = $1 where id = $2', [[mia.user], some.id]);
 await assert.rejects(live(james.user, 'state', { id: some.id }), /cannot open/);
 assert.ok((await live(mia.user, 'state', { id: some.id })).title);
+const mine = (await cls(mia.user, 'assigned')).find((x) => x.id === some.id);
+assert.deepEqual([mine.kind, mine.status, mine.done, mine.teacher, mine.result], ['assessment', 'new', 0, (await q('select homework.name_of($1) n', [teacher]))[0].n, null]);
+assert.ok(!(await cls(james.user, 'assigned')).some((x) => x.id === some.id));
+ok('The list of assigned work shows each student only their own');
 
 // ----------------------------------------- deleting a class or an account
 await hw(teacher, 'delete_class', { id: b.id });

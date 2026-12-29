@@ -40,6 +40,8 @@ import { emailProblem, ResendEmail } from './ResendEmail';
 import { PasswordField, AuthShell } from './AuthShell';
 import { ResetPassword } from './ResetPassword';
 import { TeacherAuth } from './TeacherAuth';
+import { classAccount, noteWay, usedClassAccount, type Tokens } from '../classroom/api';
+import { ClassSignIn, Joined, JoinClass, UseResetCode, type Enter } from './ClassAccount';
 import './auth.css';
 
 const JoinGame = lazyPage(() => import('../live/JoinGame'));
@@ -63,6 +65,7 @@ export function AuthGate({
   const [restored, setRestored] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [arriving, setArriving] = useState(false);
   const returnHome = useRef<(() => void) | null>(null);
   // Carried between sign in and password reset in memory only, so no address
   // is left in the history of a shared computer.
@@ -164,10 +167,10 @@ export function AuthGate({
         <JoinGame client={authClient} />
       </Suspense>
     );
-  if (session === undefined || !profileReady)
+  if (session === undefined || !profileReady || arriving)
     return (
       <main className="auth-card">
-        <p role="status">Checking your session…</p>
+        <p role="status">{arriving ? 'Opening your account…' : 'Checking your session…'}</p>
       </main>
     );
 
@@ -179,6 +182,9 @@ export function AuthGate({
   const registering = location.pathname === '/register' || joining;
   const guestRoute = location.pathname.startsWith('/guest/');
   const teacherRoute = location.pathname.startsWith('/teacher/');
+  // Accounts made by joining a class have no email to reset by.
+  if (location.pathname === '/reset-password' && classAccount(user))
+    return <Navigate replace to="/reset-code" />;
   if (location.pathname === '/reset-password' && !user)
     return <Navigate replace to="/forgot-password?problem=expired" />;
   if (guestRoute && user) return <Navigate replace to={home(user, null)} />;
@@ -197,7 +203,15 @@ export function AuthGate({
       </Platform>
     );
   const forgotting = location.pathname === '/forgot-password';
+  const joinPage = /^\/join(\/[\w-]*)?$/.test(location.pathname);
+  const joined = location.pathname === '/joined';
+  if (joined && !user) return <Navigate replace to="/login?with=class" />;
+  if (joined && teacher(user))
+    return <Navigate replace to="/teacher/classes" />;
+  const classPage =
+    joinPage || joined || location.pathname === '/reset-code';
   const authPage =
+    classPage ||
     registering ||
     forgotting ||
     teacherAccess ||
@@ -217,11 +231,14 @@ export function AuthGate({
   )
     return (
       <Navigate
-        // Most pupils opening a class link are new, so offer an account first.
+        // Class links from before /join: most pupils opening one are new.
         to={
           location.pathname === '/dashboard/class' &&
-          location.search.includes('code=')
-            ? '/register?role=student'
+          new URLSearchParams(location.search).get('code')
+            ? '/join/' +
+              encodeURIComponent(
+                new URLSearchParams(location.search).get('code')!,
+              )
             : '/login'
         }
         replace
@@ -274,7 +291,7 @@ export function AuthGate({
       location.pathname,
     );
   // Someone whose reset link ran out may still be signed in here.
-  if (authPage && !forgotting && user && !(restored && verificationError)) {
+  if (authPage && !classPage && !forgotting && user && !(restored && verificationError)) {
     const kept = teacher(user) ? null : recall();
     return (
       <Navigate
@@ -295,6 +312,20 @@ export function AuthGate({
       },
     });
   }
+
+  /** A session made by the account function, for the page it leads to. */
+  const enter: Enter = async (tokens: Tokens, to: string) => {
+    if (!authClient) return;
+    setArriving(true);
+    try {
+      const { error } = await authClient.auth.setSession(tokens);
+      navigate(error ? '/login?with=class' : to, { replace: true });
+    } catch {
+      navigate('/login?with=class', { replace: true });
+    } finally {
+      setArriving(false);
+    }
+  };
 
   async function signOut() {
     if (!authClient) return;
@@ -380,7 +411,17 @@ export function AuthGate({
             }
             personal={account || guestRoute}
           >
-            {forgotting ? (
+            {classPage ? (
+              <AuthShell>
+                {joined && user ? (
+                  <Joined client={authClient} user={user} logout={logout} />
+                ) : joinPage ? (
+                  <JoinClass client={authClient} user={user} enter={enter} />
+                ) : (
+                  <UseResetCode client={authClient} enter={enter} />
+                )}
+              </AuthShell>
+            ) : forgotting ? (
               <AuthShell>
                 <ForgotPassword
                   key={location.search}
@@ -434,6 +475,7 @@ export function AuthGate({
                 <AccountForm
                   initialEmail={typedEmail.current}
                   onForgot={openReset}
+                  enter={enter}
                   key={location.key}
                   client={authClient}
                   registering={registering}
@@ -485,8 +527,10 @@ function AccountForm({
   initialError,
   initialEmail,
   onForgot,
+  enter,
   onSession,
 }: {
+  enter: Enter;
   client: SupabaseClient | null;
   registering: boolean;
   initialError?: string;
@@ -520,6 +564,9 @@ function AccountForm({
       : 'guest',
   );
   const [independent, setIndependent] = useState(false);
+  const [byClass, setByClass] = useState(
+    () => !initialError && (query.get('with') === 'class' || usedClassAccount()),
+  );
   const emailField = useRef<HTMLInputElement>(null);
 
   const sendAgain = (email: string) =>
@@ -611,8 +658,10 @@ function AccountForm({
               ? 'Too many attempts. Wait a few minutes before trying again.'
               : 'Could not sign in. Check your email and password.',
           );
-        else if (result.data.session?.user.email_confirmed_at)
+        else if (result.data.session?.user.email_confirmed_at) {
+          noteWay('email');
           onSession(result.data.session);
+        }
         else
           setError(
             'No verified session was returned. Please try signing in again.',
@@ -675,6 +724,17 @@ function AccountForm({
               </button>
             ))}
           </div>
+          {role === 'student' && !classroomEnabled && (
+            <div className="auth-join">
+              <p>
+                <strong>Has your teacher given you a class code?</strong> You do
+                not need an email address.
+              </p>
+              <Link className="action primary" to={'/join' + (classCode ? '/' + encodeURIComponent(classCode) : '')}>
+                Join a class
+              </Link>
+            </div>
+          )}
           {role === 'student' && classroomEnabled && (
             <div className="segments">
               <button
@@ -746,10 +806,32 @@ function AccountForm({
           <ResendEmail send={() => sendAgain(sentTo)} />
         </>
       ) : (
+        <>
+        {!registering && (
+          <div className="segments" role="group" aria-label="How you sign in">
+            <button type="button" aria-pressed={!byClass} onClick={() => setByClass(false)}>
+              Email address
+            </button>
+            <button type="button" aria-pressed={byClass} onClick={() => setByClass(true)}>
+              Student login ID
+            </button>
+          </div>
+        )}
+        {!registering && byClass ? (
+          <ClassSignIn
+            client={client}
+            enter={enter}
+            to={
+              next
+                ? next.pathname + (next.search ?? '')
+                : recall() ?? '/dashboard'
+            }
+          />
+        ) : (
         <form onSubmit={submit}>
           {registering && (
             <>
-              <h2>Create your pupil account</h2>
+              <h2>Create an account with an email</h2>
               <small>
                 Use your real name. Your teacher sees it next to your work.
               </small>
@@ -838,6 +920,8 @@ function AccountForm({
             </button>
           )}
         </form>
+        )}
+        </>
       )}
       <nav aria-label="Other ways in">
         <p>
@@ -851,6 +935,11 @@ function AccountForm({
         </p>
         {!registering && (
           <>
+            {!classroomEnabled && (
+              <p>
+                Have a class code? <Link to="/join">Join a class</Link>
+              </p>
+            )}
             <p>
               Teaching a class?{' '}
               <Link to="/teacher-sign-in">Teacher sign in</Link>

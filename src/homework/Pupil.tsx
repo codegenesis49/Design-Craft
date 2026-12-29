@@ -2,12 +2,15 @@
 // whiteboards they joined while signed in.
 import { Suspense, lazy, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ClipboardList, PenLine, Users } from 'lucide-react';
+import { ArrowRight, PenLine, Users } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { qualifications, type QualificationId } from '../labs/core/curriculum';
 import type { PupilRound } from '../whiteboard/api';
 import { day, homework, KIND, message, NOT_READY, timeLeft, useHomework, when, type Kind, type Me, type WorkRow } from './api';
 import { NameForm } from './NameForm';
+import { PlaceList, usePlaces, WaitingText } from '../auth/ClassAccount';
+import { Assigned } from '../classroom/Assigned';
+import { classroom, cleanCode, type Place } from '../classroom/api';
 import './homework.css';
 
 // Homework set from the assessment builder lives with the lessons.
@@ -64,35 +67,33 @@ function BoardLines({ boards }: { boards: Me['whiteboards'] }) {
   );
 }
 
-/** The top of the student dashboard. */
+/** The student's classroom on the dashboard: set work, classes, whiteboards. */
 export function PupilSummary() {
+  const { client, user } = useLearning();
   const me = useMe();
+  const places = usePlaces(client, user);
   const { data } = me;
-  if (!data) return <section className="hub hub-info hw"><h2>My class and homework</h2><State {...me} /></section>;
-  const open = data.work.filter(todo).sort((a, b) => a.expires_at.localeCompare(b.expires_at));
-  const recent = data.work.filter((w) => !todo(w)).slice(0, 3);
+  const approved = places.me?.classes.filter((c) => c.status === 'approved') ?? [];
+  const waiting = places.me?.classes.some((c) => c.status === 'pending');
+  // Approved while this page was open: the work is there now.
+  const key = approved.map((c) => c.id).join();
   return (
-    <section className="hw hw-summary" aria-label="My class, homework and whiteboards">
-      <div className="panel">
-        <h2><Users size={18} aria-hidden="true" /> My class</h2>
-        {data.classes.length ? (
-          <ul className="hw-classes">{data.classes.map((c) => <li key={c.id}><b>{c.name}</b><small>{qualifications[c.qualification as QualificationId]?.title}</small></li>)}</ul>
-        ) : (
-          <p>You have not joined a class yet.</p>
-        )}
-        <Link to="/dashboard/class">{data.classes.length ? 'Join another class' : 'Join with a class code'}</Link>
-      </div>
-      <div className="panel">
-        <h2><ClipboardList size={18} aria-hidden="true" /> Homework and assignments</h2>
-        <Suspense fallback={null}><SetForMe none={open.length ? undefined : 'Nothing to hand in.'} /></Suspense>
-        {open.length > 0 && <ul className="hw-list">{open.slice(0, 5).map((w) => <WorkLine key={w.id} w={w} />)}</ul>}
-        {recent.length > 0 && <><h3>Recent</h3><ul className="hw-list">{recent.map((w) => <WorkLine key={w.id} w={w} />)}</ul></>}
-        <p><Link to="/dashboard/homework">See all homework</Link> · <Link to="/dashboard/classwork">See all assignments</Link></p>
-      </div>
-      <div className="panel">
-        <h2><PenLine size={18} aria-hidden="true" /> My whiteboards</h2>
-        {data.whiteboards.length ? <BoardLines boards={data.whiteboards.slice(0, 4)} /> : <p>Whiteboards you join while signed in appear here.</p>}
-        <p><Link to="/whiteboard/join">Join a whiteboard</Link>{data.whiteboards.length > 0 && <> · <Link to="/dashboard/whiteboards">See all</Link></>}</p>
+    <section className="hw" aria-label="My classes and work">
+      {waiting && !approved.length && <div className="panel cr-wait" role="status"><WaitingText /><PlaceList me={places.me!} />
+        <p className="hw-chips"><button type="button" disabled={places.busy} onClick={() => void places.refresh()}>{places.busy ? 'Checking…' : 'Refresh status'}</button></p></div>}
+      {(approved.length > 0 || !!data?.work.length) && <Assigned key={key} />}
+      <div className="hw hw-summary">
+        <div className="panel">
+          <h2><Users size={18} aria-hidden="true" /> My classes</h2>
+          {places.me ? places.me.classes.length ? <PlaceList me={places.me} /> : <p>You have not joined a class yet.</p>
+            : <p role="status">{places.error || 'Loading…'}</p>}
+          <Link to="/dashboard/class">{places.me?.classes.length ? 'My classes, or join another' : 'Join with a class code'}</Link>
+        </div>
+        <div className="panel">
+          <h2><PenLine size={18} aria-hidden="true" /> My whiteboards</h2>
+          {!data ? <State {...me} /> : data.whiteboards.length ? <BoardLines boards={data.whiteboards.slice(0, 4)} /> : <p>Whiteboards you join while signed in appear here.</p>}
+          <p><Link to="/whiteboard/join">Join a whiteboard</Link>{!!data?.whiteboards.length && <> · <Link to="/dashboard/whiteboards">See all</Link></>}</p>
+        </div>
       </div>
     </section>
   );
@@ -101,19 +102,20 @@ export function PupilSummary() {
 const Page = ({ title, children }: { title: string; children: ReactNode }) => <div className="hw"><h1>{title}</h1>{children}</div>;
 
 export function MyClass() {
-  const { client } = useLearning();
+  const { client, user } = useLearning();
   const me = useMe();
   const { data, load } = me;
+  const { me: places, error, refresh } = usePlaces(client, user);
   const [params, setParams] = useSearchParams();
-  const linked = params.get('code') ?? '';
+  const linked = cleanCode(params.get('code') ?? '');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   async function join(code: string) {
     setBusy(true);
     try {
-      const c = await homework<{ name: string }>(client, 'join_class', { code });
-      await load();
-      setNotice(`You have joined ${c.name}.`);
+      const c = await classroom<Place>(client, 'join', { code });
+      await refresh();
+      setNotice(c.status === 'pending' ? `Your request to join ${c.name} has been sent. You are waiting for your teacher to approve it.` : `You have joined ${c.name}.`);
       setParams({}, { replace: true });
     } catch (e) {
       setNotice(message(e));
@@ -130,24 +132,29 @@ export function MyClass() {
     void join(linked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linked, named]);
+  const joined = new Map(data?.classes.map((c) => [c.id, c]));
   return (
-    <Page title="My Class">
+    <Page title="My Classes">
       <State {...me} />
+      {error && <p role="alert">{error}</p>}
       <p role="status" className="hw-notice">{notice}</p>
       {data && !named && <NameForm onSaved={load} />}
       {data && named && (
         <>
           <p>Your teachers see you as <strong>{data.first_name} {data.last_name}</strong>.</p>
-          {data.classes.map((c) => (
+          {places?.classes.map((c) => (
             <article className="panel hw-class" key={c.id}>
               <h2>{c.name}</h2>
-              <small>{qualifications[c.qualification as QualificationId]?.title} · joined {day(c.joined_at)}</small>
-              <button className="hw-quiet" disabled={busy} onClick={() => confirm(`Leave ${c.name}? Work you have handed in stays with your teacher.`)
-                && void homework(client, 'leave_class', { id: c.id }).then(load, (e) => setNotice(message(e)))}>Leave class</button>
+              {c.status === 'approved' ? <small>{[qualifications[joined.get(c.id)?.qualification as QualificationId]?.title, joined.has(c.id) && 'joined ' + day(joined.get(c.id)!.joined_at)].filter(Boolean).join(' · ')}</small>
+                : c.status === 'pending' ? <WaitingText />
+                : c.status === 'suspended' ? <p>Your place in this class is paused. Speak to your teacher.</p>
+                : <p>Your request was not approved. Speak to your teacher if you think this is a mistake.</p>}
+              {(c.status === 'approved' || c.status === 'pending') && <button className="hw-quiet" disabled={busy} onClick={() => confirm(c.status === 'pending' ? `Cancel your request to join ${c.name}?` : `Leave ${c.name}? Work you have handed in stays with your teacher.`)
+                && void classroom(client, 'leave', { id: c.id }).then(refresh, (e) => setNotice(message(e)))}>{c.status === 'pending' ? 'Cancel request' : 'Leave class'}</button>}
             </article>
           ))}
-          {!data.classes.length && <p>You have not joined a class yet.</p>}
-          <form className="panel hw-row" onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); void join(String(new FormData(e.currentTarget).get('code'))); }}>
+          {places && !places.classes.length && <p>You have not joined a class yet.</p>}
+          <form className="panel hw-row" onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); void join(cleanCode(String(new FormData(e.currentTarget).get('code')))); }}>
             <label>Class code from your teacher<input name="code" required autoComplete="off" maxLength={20} defaultValue={linked} /></label>
             <button className="action primary" disabled={busy}>Join class</button>
           </form>

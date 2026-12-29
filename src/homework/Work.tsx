@@ -16,6 +16,7 @@ import { ActivityResult } from './Results';
 import { homework, KIND, message, timeLeft, when, type HomeworkItem, type Me, type Peek, type Work } from './api';
 import { contextsOf, numbers, questionsOf, toItem, total } from './marks';
 import { remember } from '../auth/pending';
+import { WaitingText } from '../auth/ClassAccount';
 import { NameForm } from './NameForm';
 import { AnswerReview, QuestionArea } from './Review';
 import './homework.css';
@@ -32,6 +33,7 @@ export default function HomeworkPage() {
   const [info, setInfo] = useState<Peek | null>();
   const [work, setWork] = useState<Work>();
   const [needsName, setNeedsName] = useState(false);
+  const [waiting, setWaiting] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -49,7 +51,11 @@ export default function HomeworkPage() {
       const me = await homework<Me>(client, 'me');
       if (!me.first_name || !me.last_name) return setNeedsName(true);
       setNeedsName(false);
-      setWork(await homework<Work>(client, 'open', at));
+      const opened = await homework<Work | { join_status: string; class: string }>(client, 'open', at);
+      // The teacher lets students into this class first.
+      if ('join_status' in opened) return setWaiting(opened.class);
+      setWaiting('');
+      setWork(opened);
     } catch (e) {
       setProblem(message(e));
     } finally {
@@ -80,12 +86,14 @@ export default function HomeworkPage() {
           )}
           {info === null && <p>Check the link, or ask your teacher for a new one.</p>}
           {problem && <p role="alert">{problem}</p>}
+          {waiting && <div role="status"><p><b>{waiting}</b></p><WaitingText /><p>This homework opens as soon as your teacher approves you.</p></div>}
           {!user && info !== null ? (
             <>
-              <p>Sign in so your teacher can see your work. New here? Create a pupil account with your name and email.</p>
+              <p>Sign in so your teacher can see your work. New here? Join your class with the code from your teacher, or create an account with an email address.</p>
               <div className="hw-actions">
-                <Link className="hw-btn primary" to="/register?role=student" state={{ destination: location }} onClick={() => remember(location)}>Create a pupil account</Link>
+                <Link className="hw-btn primary" to="/join" state={{ destination: location }} onClick={() => remember(location)}>Join with a class code</Link>
                 <Link className="hw-btn" to="/login" state={{ destination: location }} onClick={() => remember(location)}>Sign in</Link>
+                <Link className="hw-btn" to="/register?role=student" state={{ destination: location }} onClick={() => remember(location)}>Use an email address</Link>
               </div>
             </>
           ) : teacher(user) ? (
@@ -94,10 +102,10 @@ export default function HomeworkPage() {
             <>
               {!info.expired && <p>Your answers save as you work. You can leave and come back until the link expires.</p>}
               <button className="hw-btn primary" disabled={busy} onClick={() => void open()}>
-                {busy ? 'Opening…' : info.expired ? 'See my work' : 'Open homework'} <ArrowRight size={16} />
+                {busy ? 'Opening…' : waiting ? 'Refresh status' : info.expired ? 'See my work' : 'Open homework'} <ArrowRight size={16} />
               </button>
             </>
-          ) : at.id && !problem ? <p role="status">Opening…</p> : null}
+          ) : at.id && !problem && !waiting ? <p role="status">Opening…</p> : null}
         </section>
       )}
     </main>

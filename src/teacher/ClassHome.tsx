@@ -14,24 +14,30 @@ import { useBank } from '../lessons/Tasks';
 import { longDay, SlotTable } from '../lessons/Timetable';
 import { WorkTable } from '../lessons/Assessments';
 import { Note } from '../lessons/ui';
-import { Pupils } from '../homework/Classes';
+import { ClassSettings, Requests, Students as Roll, useClass } from '../classroom/ManageClass';
+import { classChanged } from '../classroom/waiting';
 import { practise, Students, Topics, Weeks } from './Reports';
 import '../homework/homework.css';
 import '../lessons/lessons.css';
 import '../lessons/workspace.css';
 
-const TABS = [['', 'Overview'], ['students', 'Students'], ['lessons', 'Lessons'], ['work', 'Assigned work'], ['coverage', 'Curriculum coverage'], ['performance', 'Performance']] as const;
+const TABS = [['', 'Overview'], ['students', 'Students'], ['requests', 'Joining requests'], ['assignments', 'Assignments'], ['progress', 'Progress'], ['settings', 'Settings']] as const;
+/** Tabs from before still open. */
+const MOVED: Record<string, string> = { lessons: '', work: 'assignments', coverage: 'progress', performance: 'progress' };
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : one + 's'}`;
 
 export default function ClassHome() {
-  const [, , , id, tab = ''] = useLocation().pathname.split('/');
+  const [, , , id, asked = ''] = useLocation().pathname.split('/');
+  const tab = MOVED[asked] ?? asked;
   const { client } = useLearning();
   const { bank } = useBank();
   const { data: h, error, load } = useLessons<Home>(client, 'class_home', { id });
   const { data: r } = useLessons<Report>(client, 'report', { class_id: id, days: 120 });
   const { data: rows, load: again } = useLoad<ClassRow[]>(() => homework<ClassRow[]>(client, 'classes'), 'classes');
   const row = rows?.find((c) => c.id === id);
+  const { data: roll, error: rollError, load: loadRoll } = useClass(id);
+  const reload = async () => { await loadRoll(); classChanged(); };
   useEffect(() => {
     if (!h) return;
     document.title = `${h.name} · ITCraft Lab`;
@@ -43,7 +49,7 @@ export default function ClassHome() {
   const course = h.qualification ? qualifications[h.qualification as QualificationId]?.title : '';
   return (
     <div className="hw tw">
-      <header className="hw-head"><div><Link className="hw-quiet" to="/teacher/classes"><ArrowLeft size={15} /> My Classes</Link><h1>{h.name}</h1><p>{[course, row && count(row.pupils.length, 'student')].filter(Boolean).join(' · ')}</p></div>
+      <header className="hw-head"><div><Link className="hw-quiet" to="/teacher/classes"><ArrowLeft size={15} /> My Classes</Link><h1>{h.name}</h1><p>{[course, (roll || row) && count(roll ? roll.students.filter((s) => s.status === 'approved').length : row!.pupils.length, 'student')].filter(Boolean).join(' · ')}</p></div>
         {live ? <Link className="action primary" to={'/teacher/lessons/live/' + live.id}><Radio size={16} /> Resume {live.title}</Link>
           : next?.lesson_id && next.ready ? <StartButton lesson={next.lesson_id} classId={id} label="Continue teaching" primary {...(next.source === 'plan' ? { planItem: next.id } : { slot: next.id })} />
           : <Link className="action primary" to="/teacher/lessons">Teach a lesson</Link>}</header>
@@ -53,13 +59,12 @@ export default function ClassHome() {
         <Link className="hw-btn" to={'/teacher/assessments/new?class=' + id}><ClipboardList size={16} /> Create assessment</Link>
         <Link className="hw-btn" to="/teacher/games"><Gamepad2 size={16} /> Host a game</Link>
         <Link className="hw-btn" to={'/teacher/reports?class=' + id}><ChartColumn size={16} /> View report</Link></nav>
-      <nav className="ml-tabs tw-tabs" aria-label={h.name}>{TABS.map(([k, name]) => <NavLink key={k} end to={`/teacher/classes/${id}${k && '/' + k}`}>{name}</NavLink>)}</nav>
-      {tab === 'students' ? <>{row && <Pupils c={row} onChange={again} />}{!!r?.pupils.length && <Students r={r} />}</>
-        : tab === 'lessons' ? <Lessons h={h} onChange={load} />
-        : tab === 'work' ? <section className="panel"><header className="ls-row"><h2>Assigned work</h2><Link to={'/teacher/assessments?class=' + id}>Dates, exports and more</Link></header>{r ? <WorkTable rows={r.work.filter((w) => w.kind === 'assessment' || w.mode === 'set')} /> : <p role="status">Loading…</p>}</section>
-        : tab === 'coverage' ? <Coverage id={id} />
-        : tab === 'performance' ? (r ? <><section className="panel"><h2>Progress over time</h2><Weeks rows={r.weeks} /></section><section className="panel"><h2>Topics</h2>{r.topics.length ? <Topics rows={r.topics} cls={id} subs={r.subtopics} /> : <p>Topic results appear after the first marked answers.</p>}</section><Mistakes r={r} id={id} /></> : <p role="status">Counting the results…</p>)
-        : <Overview h={h} r={r} bank={bank} next={next} />}
+      <nav className="ml-tabs tw-tabs" aria-label={h.name}>{TABS.map(([k, name]) => <NavLink key={k} end to={`/teacher/classes/${id}${k && '/' + k}`}>{name}{k === 'requests' && !!roll?.pending && <span className="cr-count">{roll.pending}<span className="sr-only"> waiting</span></span>}</NavLink>)}</nav>
+      {['students', 'requests', 'settings'].includes(tab) ? (!roll ? rollError ? <Note note={{ text: rollError, bad: true }} /> : <p role="status">Loading…</p>
+          : tab === 'students' ? <Roll c={roll} reload={reload} /> : tab === 'requests' ? <Requests c={roll} reload={reload} /> : <ClassSettings c={roll} reload={reload} reloadList={() => Promise.all([again(), load()])} />)
+        : tab === 'assignments' ? <section className="panel"><header className="ls-row"><h2>Assigned work</h2><Link to={'/teacher/assessments?class=' + id}>Dates, exports and more</Link></header>{r ? <WorkTable rows={r.work.filter((w) => w.kind === 'assessment' || w.mode === 'set')} /> : <p role="status">Loading…</p>}</section>
+        : tab === 'progress' ? (r ? <>{!!r.pupils.length && <Students r={r} />}<section className="panel"><h2>Progress over time</h2><Weeks rows={r.weeks} /></section><section className="panel"><h2>Topics</h2>{r.topics.length ? <Topics rows={r.topics} cls={id} subs={r.subtopics} /> : <p>Topic results appear after the first marked answers.</p>}</section><Mistakes r={r} id={id} /><Coverage id={id} /></> : <p role="status">Counting the results…</p>)
+        : <><Overview h={h} r={r} bank={bank} next={next} /><Lessons h={h} onChange={load} /></>}
     </div>
   );
 }
@@ -86,7 +91,7 @@ function Overview({ h, r, bank, next }: { h: Home; r?: Report; bank?: Bank; next
         <section className="panel"><h2>Outstanding work</h2>{!r ? <p role="status">Loading…</p> : due.length ? <ul className="tw-rows">{due.slice(0, 5).map((w) => <li key={w.id}><Link to={'/teacher/assessments/results/' + w.id}><span><b>{w.title}</b><small>{w.due_at ? `Due ${day(w.due_at)}` : ''}</small></span><span className="tw-num"><b>{w.expected - w.finished}</b> of {w.expected} to come</span></Link></li>)}</ul> : <p>Nothing is outstanding.</p>}</section>
         <section className="panel"><h2>Recent performance</h2>{!r ? <p role="status">Loading…</p> : recent ? <><p><b>{percent(recent.rate)}</b> average in the week of {day(recent.week)}, from {count(recent.answers, 'marked answer')}.</p><Weeks rows={r.weeks.slice(-6)} /></> : <p>Results appear after the first marked answers.</p>}</section>
         {r && <Mistakes r={r} id={h.id} />}
-        <section className="panel"><h2>Students needing support</h2>{!r ? <p role="status">Loading…</p> : support.length ? <ul className="tw-rows">{support.slice(0, 6).map((p) => <li key={p.id}><Link to={`/teacher/reports/pupil/${h.id}/${p.id}`}><span><b>{p.name}</b><small>{p.weakest ? 'Weakest: ' + p.weakest.title : ''}</small></span><span className="tw-num">{percent(p.rate)}</span></Link></li>)}</ul> : <p>{r.pupils.length ? 'Nobody has fewer than half their marks over at least four questions.' : <>No students have joined yet. <Link to={`/teacher/classes/${h.id}/students`}>Share the join link</Link></>}</p>}</section>
+        <section className="panel"><h2>Students needing support</h2>{!r ? <p role="status">Loading…</p> : support.length ? <ul className="tw-rows">{support.slice(0, 6).map((p) => <li key={p.id}><Link to={`/teacher/reports/pupil/${h.id}/${p.id}`}><span><b>{p.name}</b><small>{p.weakest ? 'Weakest: ' + p.weakest.title : ''}</small></span><span className="tw-num">{percent(p.rate)}</span></Link></li>)}</ul> : <p>{r.pupils.length ? 'Nobody has fewer than half their marks over at least four questions.' : <>No students have joined yet. <Link to={`/teacher/classes/${h.id}/settings`}>Share the class code or link</Link></>}</p>}</section>
       </div>
     </>
   );

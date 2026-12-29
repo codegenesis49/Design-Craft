@@ -348,6 +348,42 @@ $$;
 
 -- --------------------------------------------------- students and teachers
 
+-- Set work can be for some of the class only. Empty means everyone.
+alter table lessons.sessions add column if not exists students uuid[];
+
+-- Everything a student's teachers have set, old homework and assessments
+-- together, for "Assigned by your teacher". Marks only once they are released.
+create or replace function classroom.assigned(uid uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(x.j order by x.done, case when not x.done then x.due end, x.due desc), '[]') from (
+    select s.expires_at as due, a.submitted_at is not null or s.expires_at <= now() as done,
+      jsonb_build_object('id', s.id, 'kind', 'homework', 'title', s.title, 'class', c.name, 'teacher', homework.name_of(s.teacher_id), 'due', s.expires_at, 'closed', s.expires_at <= now(),
+        'done', (select count(*) from homework.responses r where r.attempt_id = a.id), 'of', (select count(*) from homework.items i where i.set_id = s.id),
+        'status', case when a.submitted_at is not null then 'done' when s.expires_at <= now() then 'missed' when a.id is not null then 'started' else 'new' end,
+        'result', case when homework.visible(s, a) then homework.score_json(a.id) || jsonb_build_object('marks', (select coalesce(sum(i.marks), 0) from homework.items i where i.set_id = s.id)) end) as j
+      from homework.sets s left join labs.classes c on c.id = s.class_id left join labs.class_members m on m.class_id = c.id and m.user_id = uid
+      left join homework.attempts a on a.set_id = s.id and a.user_id = uid
+     where (m.user_id is not null and (a.id is not null or s.expires_at > m.joined_at) or s.class_id is null and a.id is not null) and s.expires_at > now() - interval '60 days'
+    union all
+    select t.due, t.finished or z.work_until <= now(),
+      jsonb_build_object('id', z.id, 'kind', 'assessment', 'title', z.title, 'class', c.name, 'teacher', homework.name_of(z.teacher_id), 'due', t.due, 'closed', z.work_until <= now(),
+        'opens', case when z.opens_at > now() then z.opens_at end, 'limit', (z.delivery ->> 'time_limit')::int, 'done', t.sent, 'of', t.tasks,
+        'status', case when t.finished then 'done' when z.work_until <= now() then case when t.sent > 0 then 'done' else 'missed' end
+                       when t.begun then 'started' else 'new' end,
+        'result', case when t.seen > 0 then jsonb_build_object('score', t.score, 'marks', t.seen, 'waiting', t.waiting) end)
+      from lessons.participants q join lessons.sessions z on z.id = q.session_id and z.mode = 'set' join labs.classes c on c.id = z.class_id
+      join labs.class_members m on m.class_id = c.id and m.user_id = uid
+      cross join lateral (select count(*) as tasks, count(*) filter (where w.status = 'submitted') as sent, bool_or(w.response is not null) or exists (select 1 from lessons.tries y where y.session_id = z.id and y.user_id = uid) as begun,
+          count(*) > 0 and count(*) = count(*) filter (where w.status = 'submitted') as finished, coalesce(z.due_at, z.work_until) as due,
+          coalesce(sum(coalesce(w.teacher_marks, w.auto_marks)) filter (where v.shown), 0) as score, coalesce(sum(i.marks) filter (where v.shown), 0) as seen,
+          count(*) filter (where v.shown and w.status = 'submitted' and coalesce(w.teacher_marks, w.auto_marks) is null) as waiting
+        from lessons.items i join lessons.session_blocks b on b.id = i.block_id
+        left join lessons.answers w on w.item_id = i.id and w.user_id = uid and w.attempt = i.round
+        cross join lateral (select w.teacher_marks is not null or lessons.shown(b, i, w.status = 'submitted' and not w.returned, lessons.closed(z, b, i)) as shown) v
+       where i.session_id = z.id and i.role = 'main') t
+     where q.user_id = uid and not q.removed and (z.students is null or uid = any (z.students)) and z.work_until > now() - interval '60 days') x;
+$$;
+
 create or replace function public.classroom(action text, payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -393,6 +429,12 @@ begin
       'name', homework.name_of(uid),
       'classes', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', k.status, 'requested_at', k.requested_at) order by x.name), '[]')
                     from classroom.memberships k join labs.classes x on x.id = k.class_id where k.user_id = uid and k.status in ('pending', 'approved', 'suspended', 'rejected')));
+
+  when 'assigned' then
+    if not qbank.is_member() then return '[]'::jsonb; end if;
+    -- Adds work set before they joined.
+    perform public.lesson_live('mine', '{}');
+    return classroom.assigned(uid);
 
   when 'join' then
     return public.homework('join_class', p);
@@ -725,8 +767,6 @@ do $$ begin
 end $$;
 revoke all on function lessons.live_v4(text, jsonb) from public, anon, authenticated;
 
--- Set work can be for some of the class only. Empty means everyone.
-alter table lessons.sessions add column if not exists students uuid[];
 do $do$
 declare
   old constant text := $a$where z.mode = 'set' and z.work_until > now() on conflict do nothing;$a$;

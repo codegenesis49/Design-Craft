@@ -869,3 +869,29 @@
 .platform .dash-sidebar :is(a, button) {
   gap: 14px;
 }
+/* Students waiting to join, beside My Classes */
+.dash-sidebar a:has(.nav-count) {
+  position: relative;
+}
+.dash-sidebar .nav-count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+[data-collapsed='true'] .desktop-sidebar .nav-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 11px;
+}
