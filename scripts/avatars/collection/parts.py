@@ -181,7 +181,7 @@ def hood_down(f, name, *, y, wide, deep, thick, back, drop, front, voxel=0.0052,
 
 
 # ----------------------------------------------------------------- Hands
-def hand(f, voxel=0.0019, soft=5, nails=None, skin='#8a5232', palm=None):
+def hand(f, voxel=0.0019, soft=5, nails=None, skin='#8a5232', palm=None, creases=True):
     """A bare left hand with separate fingers."""
     k = f.size
     paw = f.digits == 3
@@ -208,7 +208,7 @@ def hand(f, voxel=0.0019, soft=5, nails=None, skin='#8a5232', palm=None):
     parts.append(limb('thumb', [(*(q[0] - THUMB * 0.012), r * 1.05, r * 1.05, 2.2), (*q[1], r, r, 2.2), (*q[2], r * 0.98, r * 0.95, 2.2), (*q[3], r * 0.82, r * 0.74, 2.2)], BACK, 24, 20, r * 0.5))
     tips.append((q[2] * 0.2 + q[3] * 0.8, unit(q[3] - q[2]), r * 0.84))
     o = weld(parts, 'hand.l', voxel, soft)
-    if not paw:
+    if not paw and creases:
         strokes(o, lines)
     p, n = points(o), normals(o)
     c = np.broadcast_to(colour(skin), p.shape).copy()

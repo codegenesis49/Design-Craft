@@ -19,6 +19,9 @@ import {
   withFont,
   pinFrom,
   CAST,
+  SPECIAL,
+  SPECIAL_MOVES,
+  movesOf,
   fromCast,
   randomLook,
 } from '../live/look';
@@ -73,8 +76,8 @@ describe('character looks', () => {
 describe('avatars', () => {
   const start = { c: 4, h: 3, a: 2, f: 5, m: 1 };
   it('fits every avatar into the numbers the server accepts', () => {
-    expect(AVATARS).toHaveLength(37);
-    expect(new Set(AVATARS.map((a) => a.name)).size).toBe(37);
+    expect(AVATARS).toHaveLength(38);
+    expect(new Set(AVATARS.map((a) => a.name)).size).toBe(38);
     AVATARS.forEach((_, n) => {
       const look = asAvatar(start, n);
       expect(isAvatar(look)).toBe(true);
@@ -112,10 +115,10 @@ describe('avatars', () => {
     }
   });
   it('offers only the cast, and keeps hidden characters in games already played', () => {
-    expect(CAST.map((n) => AVATARS[n].name)).toEqual(['Ares', 'Smiley', 'Purple ninja', 'Capy chill']);
+    expect(CAST.map((n) => AVATARS[n].name)).toEqual(['Scout', 'Ares', 'Smiley', 'Purple ninja', 'Capy chill']);
     // Every one of them is modelled all the way round.
     for (const n of CAST) expect({ ...CLIPS, ...MODELS }).toHaveProperty(AVATARS[n].id);
-    for (let c = 0; c < 53; c++) {
+    for (let c = 0; c < 54; c++) {
       const look = cleanLook({ c, h: 10, a: 2, f: 1, m: 3 }, 'x');
       expect(look.c).toBe(c);
       const next = fromCast(look);
@@ -123,6 +126,17 @@ describe('avatars', () => {
       expect(fromCast(next)).toBe(next);
       expect(next.m).toBe(3);
     }
+  });
+  it('gives the special move only to those who have one', () => {
+    const scout = AVATARS.findIndex((a) => a.name === 'Scout');
+    const ares = AVATARS.findIndex((a) => a.name === 'Ares');
+    expect(movesOf(scout)).toEqual([...AVATAR_MOVES, 'Leaf storm']);
+    expect(movesOf(ares)).toEqual(AVATAR_MOVES);
+    const look = { ...asAvatar(start, scout), m: SPECIAL };
+    expect(cleanLook(look, 'x')).toEqual(look);
+    expect(asAvatar(look, ares).m).toBe(0);
+    expect(cleanLook({ ...asAvatar(start, ares), m: SPECIAL }, 'x').m).toBeLessThan(SPECIAL);
+    for (const id of Object.keys(SPECIAL_MOVES)) expect(CLIPS[id].storm).toBe(true);
   });
   it('has every file and every move of the characters made in Blender', () => {
     const wanted = ['Idle', 'Run', 'Sprint', 'Jump', 'Land', 'Slide', 'Left', 'Right', 'Stumble', 'Victory', 'Defeat', 'Select', 'Sit', ...AVATAR_MOVES.map((_, i) => `Dance${i}`)];

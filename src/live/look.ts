@@ -90,6 +90,7 @@ export const AVATARS: { id: string; name: string }[] = [
   // From here on they are 3D models, not pictures (scripts/avatars/collection).
   { id: '36', name: 'Ares' },
   { id: '37', name: 'Smiley' },
+  { id: '38', name: 'Scout' },
 ];
 /**
  * Who can be picked, in the order of the page. The owner asked to leave out
@@ -97,9 +98,14 @@ export const AVATARS: { id: string; name: string }[] = [
  * the way round. The others are only hidden: their files stay, games that were
  * played with them still show them, and adding an id here brings one back.
  */
-export const CAST = ['36', '37', '03', '26'].map((id) => AVATARS.findIndex((a) => a.id === id));
+export const CAST = ['38', '36', '37', '03', '26'].map((id) => AVATARS.findIndex((a) => a.id === id));
 /** The eight moves again, under the names of what avatars do. */
 export const AVATAR_MOVES = ['Groove', 'Spin', 'Flip', 'Shuffle', 'Star jump', 'Headbang', 'Moonwalk', 'Power up'];
+/** A ninth move, only for some. It is also how they celebrate. */
+export const SPECIAL_MOVES: Record<string, string> = { '38': 'Leaf storm' };
+export const SPECIAL = AVATAR_MOVES.length;
+const special = (n: number) => SPECIAL_MOVES[AVATARS[n].id];
+export const movesOf = (n: number) => (special(n) ? [...AVATAR_MOVES, special(n)] : AVATAR_MOVES);
 /** What avatars have in place of a hat. The colours run from the middle out. */
 export const POWERS = [
   { name: 'No power', core: '#ffffff', mid: '#9aa3c7', out: '#4a5075' },
@@ -125,6 +131,7 @@ export const asAvatar = (look: Look, n: number): Look => ({
   c: FIRST + n,
   h: OWN_COLOURS,
   a: isAvatar(look) ? look.a : 0,
+  m: look.m === SPECIAL && !special(n) ? 0 : look.m,
 });
 /** For a new game: the same character, or somebody from the cast if theirs is hidden now. */
 export const fromCast = (look: Look): Look => (isAvatar(look) && CAST.includes(avatarOf(look)) ? look : asAvatar(look, CAST[look.c % CAST.length]));
@@ -163,6 +170,7 @@ export function cleanLook(value: unknown, nickname: string): Look {
       out[k] = v[k] as number;
   // Numbers past the end start again from the beginning.
   if (Number.isInteger(v.c) && (v.c as number) >= SIZES.c && (v.c as number) < 64) out.c = FIRST + (((v.c as number) - FIRST) % AVATARS.length);
+  if (v.m === SPECIAL && isAvatar(out) && special(avatarOf(out))) out.m = SPECIAL;
   if (isAvatar(out)) out.h = OWN_COLOURS;
   else if (out.h === OWN_COLOURS) out.h = BEST[out.c];
   return out;

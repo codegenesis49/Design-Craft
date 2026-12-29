@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dices } from 'lucide-react';
 import { Podest } from './Arena';
 import { Character, PlayerName } from './Character';
-import { AVATARS, AVATAR_MOVES, CAST, FONTS, POWERS, asAvatar, avatarOf, fontOf, isAvatar, randomLook, withFont, type Look } from './look';
+import { AVATARS, CAST, FONTS, POWERS, asAvatar, avatarOf, fontOf, isAvatar, movesOf, randomLook, withFont, type Look } from './look';
 
 /** As large as the window allows, without pushing the choices off the page. */
 const stageSize = (small: boolean) => (window.innerWidth < 380 ? 100 : window.innerWidth < 720 ? 124 : small ? 210 : window.innerWidth < 1100 ? 230 : Math.min(330, window.innerHeight * 0.34));
@@ -47,7 +47,7 @@ export function Picker({
         </Podest>
         <strong>{nickname ? <PlayerName look={look}>{nickname}</PlayerName> : AVATARS[me]?.name}</strong>
         <div className="picker-options">
-          {option('Move', AVATAR_MOVES, look.m, (m) => {
+          {option('Move', movesOf(Math.max(0, me)), look.m, (m) => {
             setMoving(true);
             onChange({ ...look, m });
           })}

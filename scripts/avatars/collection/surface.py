@@ -25,7 +25,11 @@ ARES = {
     'buckle': ('bronze', 500), 'skirt': ('leather', 5400), 'cape': ('wool', 7000), 'cowl': ('wool', 3000), 'shaft': ('leather', 600), 'socket': ('bronze', 800), 'blade': ('shell', 320),
 }
 SMILEY = {'ball': ('shell', 5200), 'hand': ('rubber', 2300), 'roll': ('rubber', 500)}
-KINDS = {'ares': ARES, 'smiley': SMILEY}
+SCOUT = {
+    'head': ('skin', 3600), 'hair': ('hair', 2600), 'mask': ('cotton', 2200), 'cap': ('cotton', 3600), 'hoodie': ('fleece', 2400), 'cowl': ('fleece', 900), 'pack': ('nylon', 500), 'bag': ('nylon', 900), 'strap': ('strap', 360),
+    'sleeve': ('fleece', 3000), 'trousers': ('cotton', 3400), 'pouch': ('cotton', 600), 'cord': ('knit', 160), 'sole': ('rubber', 1100), 'upper': ('leather', 1100), 'laces': ('knit', 420), 'hand': ('rubber', 2300),
+}
+KINDS = {'ares': ARES, 'smiley': SMILEY, 'scout': SCOUT}
 # roughness, metal, worn edges, how mottled, bumps: (kind, size, strength)
 STUFF = {
     'skin': (0.56, 0.0, 0.02, 0.03, None), 'hair': (0.46, 0.0, 0.16, 0.08, ('strands', 520, 0.12)), 'fur': (0.86, 0.0, 0.10, 0.10, ('strands', 420, 0.35)),
@@ -124,7 +128,7 @@ def stuff(name):
 
 
 def wear(objs, which):
-    for m in {o.data.materials[0] for o in objs}:
+    for m in {m for o in objs for m in o.data.materials}:
         t = m.node_tree
         t.links.new(t.nodes[which].outputs[0], t.nodes['out'].inputs['Surface'])
 

@@ -576,7 +576,7 @@
   box-shadow: none;
 }
 .picker[data-small] .picks {
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   max-height: 400px;
 }
 @media (max-width: 1100px) {
@@ -679,7 +679,7 @@
   }
   .picks {
     max-height: none;
-    grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
     gap: 8px;
     padding-inline: 2px;
     overflow: visible;
@@ -693,7 +693,7 @@
   }
   .picker[data-small] .picks {
     max-height: none;
-    grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
     padding-block: 6px 12px;
   }
 }

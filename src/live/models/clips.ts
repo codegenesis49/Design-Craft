@@ -9,15 +9,17 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Acting, Rig, Track } from '../characters3d';
 import { flames } from '../flames3d';
 import { flat, shape } from '../kit3d';
-import type { Look } from '../look';
+import { SPECIAL, type Look } from '../look';
 import { energy } from '../powers3d';
 import { GRADE } from './actor';
 import { EMBER, eyeLight } from './glow';
+import { STORM, leafStorm } from './leaves';
 
 /** The avatars made this way. `scale` gives each a good height in the games. */
-export const CLIPS: Record<string, { name: string; scale: number; crown: number; fire?: typeof EMBER }> = {
+export const CLIPS: Record<string, { name: string; scale: number; crown: number; fire?: typeof EMBER; storm?: boolean }> = {
   '36': { name: 'ares', scale: 1.36, crown: 0.86, fire: EMBER },
   '37': { name: 'smiley', scale: 1.84, crown: 1.2 },
+  '38': { name: 'scout', scale: 1.66, crown: 0.76, storm: true },
 };
 
 /** The games put a seat this high above a character's floor (`gifts3d.ts`). */
@@ -139,7 +141,7 @@ class Player {
 }
 
 export function buildClips(id: string, look: Look, small: boolean, file: Promise<GLTF>): Rig {
-  const { scale, fire, crown } = CLIPS[id];
+  const { scale, fire, crown, storm } = CLIPS[id];
   const holder = new Group();
   const root = new Group();
   const pivot = new Group();
@@ -151,6 +153,7 @@ export function buildClips(id: string, look: Look, small: boolean, file: Promise
   shadow.scale.setScalar(0.62);
   holder.add(shadow);
   const burn = flames(holder);
+  const leaves = storm ? leafStorm(holder, small) : null;
   let p: Player | null = null;
   let power: ReturnType<typeof energy> | null = null;
   const at = [new Vector3(), new Vector3()];
@@ -187,15 +190,22 @@ export function buildClips(id: string, look: Look, small: boolean, file: Promise
     power(t, at[0], at[1], much, still);
   }
 
+  /** The special move is `Victory` with leaves round it, and nobody in it for a moment. */
+  function whirl(still = false) {
+    if (!leaves || !p) return;
+    const there = leaves(p.now.name !== 'Victory' ? null : still ? STORM.down + 0.75 : p.now.time);
+    p.root.visible = shadow.visible = there;
+  }
+
   function pose(t: number, { mood, enter, still, gaze, heat = 0 }: Acting) {
     if (!p) return;
     const dt = Math.min(0.1, Math.max(0, t - last));
     last = t;
-    const dance = `Dance${look.m % 8}`;
+    const dance = storm && look.m === SPECIAL ? 'Victory' : `Dance${look.m % 8}`;
     let name = { idle: 'Idle', think: 'Idle', nervous: 'Idle', hope: 'Idle', sit: 'Sit', sad: 'Defeat', cheer: 'Victory', dance, run: 'Run' }[mood] ?? 'Idle';
     let time = t;
     let high = 0;
-    if (still) time = STILL[name] ?? 0.6;
+    if (still) time = storm && name === 'Victory' ? STORM.down + 0.75 : (STILL[name] ?? 0.6);
     else if (enter && t < DROP + 0.6 && mood !== 'sit') {
       // Dropped in from above.
       const k = Math.min(1, t / DROP);
@@ -204,11 +214,12 @@ export function buildClips(id: string, look: Look, small: boolean, file: Promise
       time = k < 1 ? 0.6 + 0.23 * k : t - DROP;
     } else if (mood === 'cheer') {
       const long = p.length('Victory');
-      if (t >= long) [name, time] = [dance, t - long];
-    } else if (name === 'Idle') time = t * (mood === 'nervous' ? 1.6 : 1) + offset;
+      if (t >= long) [name, time] = [dance, dance === 'Victory' ? t % long : t - long];
+    } else if (name === 'Victory') time = t % p.length(name); else if (name === 'Idle') time = t * (mood === 'nervous' ? 1.6 : 1) + offset;
     else if (mood === 'run') time = (t / 0.667) * p.length('Run');
     p.go(name, time, still || name === 'Jump' || name === 'Land' ? 0 : 0.2);
     p.show(still ? 1 : dt);
+    whirl(still);
     p.root.position.set(0, high, 0);
     if (mood === 'sit') {
       // The seat is at one height for everybody, however long the legs.
@@ -243,7 +254,7 @@ export function buildClips(id: string, look: Look, small: boolean, file: Promise
     let step = dt;
     if (cheer) {
       if (now.name !== 'Victory' && !/^Dance/.test(now.name)) p.go('Victory');
-      else if (now.name === 'Victory' && ended) p.go(`Dance${look.m % 8}`);
+      else if (now.name === 'Victory' && ended) p.go(storm && look.m === SPECIAL ? 'Victory' : `Dance${look.m % 8}`);
     } else if (y > 0.001) {
       if (!flying) {
         air = 0;
@@ -271,6 +282,7 @@ export function buildClips(id: string, look: Look, small: boolean, file: Promise
     if (p.now.name === 'Run' || p.now.name === 'Sprint') step = dt * Math.min(1.45, Math.max(1, (speed / scale / (p.speed[p.now.name] ?? 4)) * 0.42));
     p.now.time += step;
     p.show(dt);
+    whirl();
     // The game lifts the runner, so the height in the move itself is taken off.
     root.position.set(0, flying ? Math.max(0, y - p.lift() * scale) : 0, 0);
     root.rotation.set(0, 0, -bank * 0.6);

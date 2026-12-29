@@ -17,9 +17,9 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 import figure  # noqa: E402,F401  (finds the shared tools)
 
-WHO = {'ares': 'ares', 'smiley': 'smiley'}
+WHO = {'ares': 'ares', 'smiley': 'smiley', 'scout': 'scout'}
 SHEETS = ('clothes', 'rest')
-CLOTH = {'hoodie', 'cowl', 'hem', 'cuff', 'ankle', 'tee', 'cord', 'trousers', 'pocket', 'lid', 'shirt', 'jacket', 'armstraps', 'belt', 'harness', 'loops', 'thighband', 'buckle', 'holster', 'cape', 'skirt', 'cuirass', 'legs', 'pauldron', 'scarf', 'end'}
+CLOTH = {'hoodie', 'cowl', 'hem', 'cuff', 'ankle', 'tee', 'cord', 'trousers', 'pocket', 'lid', 'shirt', 'jacket', 'armstraps', 'belt', 'harness', 'loops', 'thighband', 'buckle', 'holster', 'cape', 'skirt', 'cuirass', 'legs', 'pauldron', 'scarf', 'end', 'sleeve', 'pouch', 'strap', 'bag', 'pack'}
 
 
 def work(who):
@@ -38,9 +38,12 @@ def model(who):
     from surface import STUFF, flat_colours, kind, spec, stuff
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = importlib.import_module(who).build()
+    mod = importlib.import_module(who)
+    parts = mod.build()
+    own = getattr(mod, 'OWN_STUFF', False)  # a finished model has its own materials
     for m in list(bpy.data.materials):
-        bpy.data.materials.remove(m)
+        if not own:
+            bpy.data.materials.remove(m)
     made = {k: stuff(k) for k in STUFF}
     flat = flat_colours()
     keep = {o.name for o in parts}
@@ -48,6 +51,9 @@ def model(who):
         if o.name not in keep:
             bpy.data.objects.remove(o)
     for o in parts:
+        if own and kind(o) != 'feature':
+            print(o.name, len(o.data.polygons))
+            continue
         o.data.materials.clear()
         o.data.materials.append(flat if kind(o) == 'feature' else made[spec(o, kinds(who))[0]])
         print(o.name, len(o.data.polygons))

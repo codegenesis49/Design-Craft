@@ -1,8 +1,12 @@
 # The character collection
 
-Ares and Smiley: real 3D characters, modelled, painted,
+Ares, Smiley and Scout: real 3D characters, modelled, painted,
 rigged and animated by these scripts in Blender. Nobody edits a model by hand,
 so any of them can be made again, or changed, from the numbers in its file.
+
+Scout is different: his shape and colours are the site owner's own model,
+`Scout-Woodland.blend`. `scout.py` only frees his arms from his pockets, gives
+him gloves and bones. To change his look, edit that file and build him again.
 
 They build on `../ninja` (Purple Ninja): the same modelling tools (`kit.py`) and
 the same recorded run. Nothing of the ninja's body or clothes is reused.
@@ -18,7 +22,7 @@ python build.py ares move OUT     # about 2 minutes: bones, moves, GLB files
 node pack.mjs OUT/*.glb           # smaller files that look the same
 ```
 
-`ares` or `smiley`. Work files go to `/tmp/collection` (`COLLECTION_WORK`).
+`ares`, `smiley` or `scout`. Work files go to `/tmp/collection` (`COLLECTION_WORK`).
 `OUT` gets `<name>.glb`, `<name>-school.glb` (about a third of the triangles and
 smaller pictures, for Chromebooks and full lobbies) and `<name>.json` with the
 length of each move and how fast the ground goes by in `Run` and `Sprint`.
@@ -43,6 +47,7 @@ which decides when each move is used in the quiz and in Cache Dash.
 | `parts.py` | Tools for faces, sleeves, trousers, trainers, hands, seams |
 | `street.py` | Hoodies and trousers that fit any body |
 | `ares.py`, `smiley.py` | Each character's shape, colours and loose parts |
+| `scout.py`, `Scout-Woodland.blend` | A finished model made ready to move |
 | `*_moves.py` | How that character stands, runs, celebrates and loses |
 | `surface.py` | Bakes the fine model on to the light one |
 | `skeleton.py` | Bones, and which points follow them |
@@ -59,6 +64,12 @@ fitted to each body; the rest are posed by hand in the files above.
 
 The way a character moves never changes the game: collision boxes belong to the
 Cache Dash engine and are the same for everyone.
+
+## A special move
+
+Scout's `Victory` is the leaf storm. Pupils can also pick it as his ninth move
+(`SPECIAL_MOVES` in `look.ts`). The leaves are drawn by
+`src/live/models/leaves.ts`, whose times (`STORM`) must match `scout_moves.py`.
 
 ## Adding a character
 

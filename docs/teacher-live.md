@@ -70,7 +70,7 @@ CHROME=/usr/bin/google-chrome node scripts/review/project.cjs [--canteen]
 - Pupils' streaks are counted on their own device and the teacher's screen
   works them out from the existing `report` action. Streaks never change the
   points.
-- Pupils pick Ares, Smiley, Purple ninja or Capy chill (33 more avatars are hidden from the picker, see `CAST` in `src/live/look.ts`), and give it a move,
+- Pupils pick Scout, Ares, Smiley, Purple ninja or Capy chill (33 more avatars are hidden from the picker, see `CAST` in `src/live/look.ts`), and give it a move,
   a power and lettering for the name (`Picker.tsx`, `look.ts`). A look is five
   small numbers, so nothing a pupil types or uploads reaches the big screen,
   and it is kept on the device. The server accepts whole numbers from 0 to 63
