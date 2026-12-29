@@ -1,0 +1,4 @@
+# Settings the Supabase CLI uses when it deploys the functions in this folder.
+[functions.classroom]
+# Students call it before they have a session. The function checks every request itself.
+verify_jwt = false

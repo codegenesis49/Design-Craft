@@ -6,7 +6,10 @@ import path from 'node:path';
 import { database, signUp, signUpTeacher, signInAnonymously, as } from './db.mjs';
 
 const db = await database();
-await db.exec(fs.readFileSync(path.resolve(import.meta.dirname, '../../supabase/migrations/20261222110000_homework.sql'), 'utf8'));
+// Class registration changes functions made here, so it follows again.
+for (const file of ['20261222110000_homework.sql', '20270101090000_class_registration.sql'])
+  await db.exec(fs.readFileSync(path.resolve(import.meta.dirname, '../../supabase/migrations', file), 'utf8'));
+await db.exec(`alter table labs.classes alter column approval set default 'automatic'`);
 const one = async (sql, args = []) => Object.values((await db.query(sql, args)).rows[0])[0];
 const hw = (who, action, payload = {}) =>
   as(db, who, () => one('select public.homework($1, $2)', [action, JSON.stringify(payload)]));

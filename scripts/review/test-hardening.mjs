@@ -118,16 +118,17 @@ const open = await q(`select n.nspname || '.' || c.relname t from pg_class c joi
 assert.deepEqual(open, [], 'every table has row level security');
 const reach = await q(`select n.nspname, r.rolname from pg_namespace n cross join pg_roles r
   where r.rolname in ('anon', 'authenticated') and has_schema_privilege(r.rolname, n.nspname, 'usage')
-    and n.nspname in ('whiteboard', 'itcraft_live', 'examprep', 'labs', 'qbank', 'homework', 'logicbank', 'guard', 'usage')`);
+    and n.nspname in ('whiteboard', 'itcraft_live', 'examprep', 'labs', 'qbank', 'homework', 'logicbank', 'guard', 'usage', 'classroom', 'lessons')`);
 assert.deepEqual(reach, [], 'private schemas are closed to browsers');
 const unsafe = await q(`select p.oid::regprocedure::text f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where p.prosecdef and n.nspname not in ('pg_catalog', 'information_schema')
     and not coalesce(p.proconfig::text ~ 'search_path=', false)`);
 assert.deepEqual(unsafe, [], 'every SECURITY DEFINER function fixes its search_path');
 
-// The migration can be run again without changing anything.
+// The migration can be run again without changing anything. (Class registration
+// later adds a check to request_teacher_access, so that one is left out.)
 const file = path.resolve(import.meta.dirname, '../../supabase/migrations/20261222140000_security_hardening.sql');
-const hash = async () => (await q(`select md5(string_agg(md5(prosrc), '' order by oid)) h from pg_proc where pronamespace::regnamespace::text in ('public', 'whiteboard', 'guard')`))[0].h;
+const hash = async () => (await q(`select md5(string_agg(md5(prosrc), '' order by oid)) h from pg_proc where pronamespace::regnamespace::text in ('public', 'whiteboard', 'guard') and proname <> 'request_teacher_access'`))[0].h;
 const before = await hash();
 await db.exec(fs.readFileSync(file, 'utf8'));
 assert.equal(await hash(), before);
