@@ -36,6 +36,16 @@ describe('paper export', () => {
   it('gives every question a mark scheme', () => {
     for (const item of all) expect(words(item, 'scheme'), item.id).toContain(String(item.marks));
   });
+  it('keeps the indentation of printed code', () => {
+    const item = all.find((x) => 'prompt' in x && /\n {4}\S/.test(x.prompt))!;
+    expect(words(item)).toMatch(/\n {4}\S/);
+  });
+  it('never skips a letter when only some parts of a question are chosen', () => {
+    const e = (part: string): Entry => ({ id: `rev-4${part}`, group: 'rev-4', part, marks: 1 });
+    const labels = (...x: string[]) => numbered([{ title: '', entries: x.map(e) }])[0].questions[0].parts.map((y) => y.label);
+    expect(labels('a', 'b', 'd')).toEqual(['1(a)', '1(b)', '1(c)']);
+    expect(labels('a', 'b', 'c')).toEqual(['1(a)', '1(b)', '1(c)']);
+  });
   it('numbers questions, parts and parts of parts', () => {
     const e = (id: string, join?: 0 | 1 | 2): Entry => ({ id, marks: 1, ...(join === undefined ? {} : { print: { join } }) });
     const [a, b] = numbered([{ title: 'A', entries: [e('1'), e('2', 0), e('3', 1), e('4', 2)] }, { title: 'B', entries: [e('5')] }]);

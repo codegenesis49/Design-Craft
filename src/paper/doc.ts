@@ -20,7 +20,7 @@ export type Block =
   /** Widths are shares of the line. `min` is the least height of a row, in mm. */
   | { k: 'table'; widths: number[]; head?: Cell[][]; rows: Cell[][]; min?: number; split?: boolean; keep?: boolean; size?: number; /** Everything sits in the middle of its cell, as on a card. */ mid?: boolean }
   /** Lines to write on. The marks sit at the end of the last one. */
-  | { k: 'lines'; n: number; label?: string; marks?: number; more?: boolean }
+  | { k: 'lines'; n: number; /** Nobody chose the number, so a few may go to save a nearly empty page. */ auto?: boolean; label?: string; marks?: number; more?: boolean }
   | { k: 'space'; mm: number; frame: 'box' | 'grid' | 'none'; label?: string }
   | { k: 'figure'; key: string; captions?: string[]; auto?: string; scale?: number; keep?: boolean; svg?: string; src?: string; alt?: string; only?: number }
   | { k: 'row'; figures: { key: string; label: string; answer: boolean; words?: string }[] }

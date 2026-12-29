@@ -71,9 +71,9 @@ function space(marks: number, usual: number, t: PrintTask | undefined, show: num
   if (kind === 'working') return [{ k: 'space', mm, frame: 'box', label: 'Working' }, { k: 'lines', n: 1, label: 'Answer', marks: show }];
   if (kind === 'grid') return [{ k: 'space', mm: t?.mm ?? 80, frame: 'grid' }, ...end];
   if (kind === 'code') return [codeBox(t?.lines ?? Math.max(6, marks * 2 + 2) + extra), ...end];
-  return [{ k: 'lines', n: Math.max(1, (t?.lines ?? usual) + extra), marks: show }];
+  return [{ k: 'lines', n: Math.max(1, (t?.lines ?? usual) + extra), auto: t?.lines === undefined && !extra, marks: show }];
 }
-export const codeBox = (n: number): Block => ({ k: 'table', widths: [0.07, 0.93], min: 8, split: true, rows: Array.from({ length: n }, (_, i) => [{ text: T(String(i + 1), { m: true, c: 'grey' }), align: 'center', shade: true }, { text: T('') }]) });
+export const codeBox = (n: number): Block => ({ k: 'table', widths: [0.07, 0.93], min: 8, split: n > 12, rows: Array.from({ length: n }, (_, i) => [{ text: T(String(i + 1), { m: true, c: 'grey' }), align: 'center', shade: true }, { text: T('') }]) });
 
 /** Widths that suit what is in each column. */
 function widths(columns: string[], rows: { text: string; blank: number }[][]): number[] {
@@ -253,7 +253,7 @@ export function askSql(e: Entry, o: AskOptions): Block[] {
   const s = e.sql!, end: Block[] = o.showMarks ? [{ k: 'marks', text: `[${e.marks}]` }] : [];
   const tables = s.tables.flatMap((x): Block[] => [
     p([yes(x.name), ...(x.key ? [run(`   Primary key: ${x.key}`, { c: 'grey' as const })] : [])], { keep: true, after: 0.3 }),
-    { k: 'table', widths: fit(x.fields, x.rows), size: 0.88, split: true, head: [x.fields.map((f) => head(f))], rows: x.rows.map((r) => r.map((v) => ({ text: T(v === null ? 'NULL' : String(v)) }))) },
+    { k: 'table', widths: fit(x.fields, x.rows), size: 0.88, split: x.rows.length > 14, keep: x.rows.length <= 14, head: [x.fields.map((f) => head(f))], rows: x.rows.map((r) => r.map((v) => ({ text: T(v === null ? 'NULL' : String(v)) }))) },
   ]);
   const ask = wording(s.prompt, { command: o.command });
   const body: Block[] = o.answers ? [{ k: 'box', tone: 'grey', blocks: [p(T('Model answer', { b: true }), { keep: true }), { k: 'code', text: s.solution ?? '' }] }, ...end]

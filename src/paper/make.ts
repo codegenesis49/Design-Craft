@@ -33,7 +33,15 @@ const fitted = (s: Setup, which: Which): Setup => (s.copies > 1 && which !== 'sc
 async function lay(client: SupabaseClient | null, src: Source, setup: Setup, which: Which) {
   const s = fitted(setup, which), doc = buildDoc(src, s, which);
   const [pics, crest, { writePdf }] = await Promise.all([pictures(client, doc, s.mono), logo(s), import('./pdf')]);
-  if (s.copies === 1) return { s, doc, pics, crest, laid: await writePdf(doc, s, pics, { logo: crest }) };
+  if (s.copies === 1) {
+    const laid = await writePdf(doc, s, pics, { logo: crest });
+    // A few lines alone on a last page: slightly closer spacing usually brings them back. The print itself stays the same size.
+    if (laid.pages > 1 && laid.last < 0.2) for (const t of [1, 2]) {
+      const look = { ...s, line: s.line * (1 - t * 0.025), para: s.para * (1 - t * 0.15), answer: s.answer * (1 - t * 0.03) }, again = await writePdf(doc, look, pics, { logo: crest });
+      if (again.pages < laid.pages) return { s: look, doc, pics, crest, laid: again };
+    }
+    return { s, doc, pics, crest, laid };
+  }
   // A small sheet has no running title or footer. Ordinary print may go down to 9 point if that puts it all on one side; larger print is never made smaller.
   const small = async (size: number, para = s.para) => {
     const look = { ...s, size, para }, d = { ...buildDoc(src, look, which), header: undefined, footer: undefined };

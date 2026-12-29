@@ -31,7 +31,7 @@ export function forPaper(prompt: string, item?: Item): string {
   if (item?.kind === 'multi') s = s.replace(/\bTick (one|two|three|four|five)\b(?! ?boxes| boxes)/g, 'Tick (✓) $1').replace(/\bTick the (one|two|three|four|five)\b/g, 'Tick (✓) the $1');
   if (item?.kind === 'categorise' && !item.grid && !tickTable(item)) s = s.replace(/^Tick \(✓\) whether/, 'Decide whether');
   if (item?.kind === 'categorise' && tickTable(item)) s = s.replace('Write each one in the correct column.', 'Tick (✓) one box in each row.').replace(/\bTick one box\b/g, 'Tick (✓) one box');
-  return s.replace(/ {2,}/g, ' ').trim();
+  return s.replace(/(\S) {2,}(?=\S)/g, '$1 ').trim();
 }
 /** Long statements are ticked in a table; short words are written in columns. */
 export function tickTable(item: Extract<Item, { kind: 'categorise' }>): boolean {

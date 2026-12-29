@@ -168,13 +168,16 @@ class Writer {
       }
       case 'lines': {
         const lh = Math.max(22.7, this.S * 1.95) * this.look.answer, inset = b.label ? S * 1.5 : 0, right = tw(e.left + e.width), mw = b.marks ? tw(S * (b.marks > 9 ? 2.6 : 2.1)) : 0, leader = this.look.lines === 'solid' ? LeaderType.UNDERSCORE : LeaderType.DOT;
-        return Array.from({ length: b.n }, (_, i) => {
-          const last = i === b.n - 1, mark = last && b.marks;
+        // Word sets the page breaks itself, so a long answer leaves it a little room to spare.
+        const count = b.auto && b.n >= 12 ? b.n - Math.round(b.n / 8) : b.n;
+        return Array.from({ length: count }, (_, i) => {
+          const last = i === count - 1, mark = last && b.marks;
           return this.p({
-            style: 'AnswerLine', keepNext: e.keep || (last ? undefined : b.n <= 6 || i < 3 || i > b.n - 5) || (last && b.more) || undefined,
+            style: 'AnswerLine', keepNext: e.keep || (last ? undefined : b.n <= 6 || i < 3 || i > count - 5) || (last && b.more) || undefined,
             spacing: { before: 0, after: last && !b.more ? tw(S * 0.7) : 0, line: tw(lh), lineRule: LineRuleType.EXACT },
             tabStops: [...(b.label ? [{ type: TabStopType.LEFT, position: tw(e.left + inset) }] : []), { type: TabStopType.RIGHT, position: right - (mark ? mw : 0), leader }, ...(mark ? [{ type: TabStopType.RIGHT, position: right }] : [])],
-            children: [...(b.label ? [new TextRun({ text: (i === 0 ? b.label : '') + '\t' })] : []), new TextRun({ text: '\t' }), ...(mark ? [new TextRun({ text: `\t[${b.marks}]`, bold: true })] : [])],
+            // The tiny space gives the line some text: without any, LibreOffice ignores its height.
+            children: [...(b.label ? [new TextRun({ text: (i === 0 ? b.label : '') + '\t' })] : []), new TextRun({ text: '\u00a0', size: 2 }), new TextRun({ text: '\t' }), ...(mark ? [new TextRun({ text: `\t[${b.marks}]`, bold: true })] : [])],
           }, e, newPage && i === 0);
         });
       }
@@ -182,7 +185,7 @@ class Writer {
       case 'total': {
         const edge = { ...this.edge(b.left ? BorderStyle.DASHED : BorderStyle.SINGLE), space: 5 }, w = b.text.length * S * 0.6 + S * 1.2;
         return [this.p({
-          spacing: { before: tw(S * 0.7), after: tw(S * 1.3) }, border: { top: edge, bottom: edge, left: edge, right: edge }, indent: b.left ? { left: 100, right: 100 } : { left: tw(e.width - w), right: 100 },
+          spacing: { before: tw(S * (b.left ? 1.1 : 0.7)), after: tw(S * 1.3) }, border: { top: edge, bottom: edge, left: edge, right: edge }, indent: b.left ? { left: 100, right: 100 } : { left: tw(e.width - w), right: 100 },
           alignment: b.left ? AlignmentType.LEFT : AlignmentType.CENTER, tabStops: b.left ? [{ type: TabStopType.RIGHT, position: tw(e.left + e.width - 5) }] : undefined,
           children: [new TextRun({ text: b.left ? `${b.left}\t${b.text}` : b.text, bold: true })],
         }, e, newPage)];
@@ -267,9 +270,9 @@ class Writer {
       const tall = (b.min ?? 0) * empty > 14;
       return new TableCell({ children: kids, columnSpan: c.span, width: { size: tw(w), type: WidthType.DXA }, borders: (c.plain ? NO_BORDERS : this.all()) as never, shading: c.head || c.shade ? { type: ShadingType.CLEAR, fill: this.shade, color: 'auto' } : undefined, verticalAlign: !b.mid && (c.blocks || tall || long) ? VerticalAlign.TOP : VerticalAlign.CENTER, margins: { top: tw(S * 0.36), bottom: tw(S * 0.36), left: tw(padX), right: tw(padX) } });
     };
-    const row = (r: Cell[], head: boolean, keep: boolean) => { let i = 0; return new TableRow({ tableHeader: head, cantSplit: head || !long || r.every((c) => sizeOf(c) < 900), height: !head && b.min ? { value: convertMillimetersToTwip(b.min * empty), rule: HeightRule.ATLEAST } : undefined, children: r.map((c) => { const x = cell(c, i, keep); i += c.span ?? 1; return x; }) }); };
+    const row = (r: Cell[], head: boolean, keep: boolean) => { let i = 0; return new TableRow({ tableHeader: head || undefined, cantSplit: head || !long || r.every((c) => sizeOf(c) < 900), height: !head && b.min ? { value: convertMillimetersToTwip(b.min * empty), rule: HeightRule.ATLEAST } : undefined, children: r.map((c) => { const x = cell(c, i, keep); i += c.span ?? 1; return x; }) }); };
     const n = b.rows.length;
-    return [...this.lead(newPage, e), this.table([...(b.head ?? []).map((r) => row(r, true, true)), ...b.rows.map((r, i) => row(r, false, i < n - 1 ? !b.split : e.keep))], ws, e), this.thin(e, 0.85)];
+    return [...this.lead(newPage, e), this.table([...(b.head ?? []).map((r) => row(r, true, true)), ...b.rows.map((r, i) => row(r, false, i < n - 1 ? !b.split : e.keep || !!b.keep))], ws, e), this.thin(e, 0.85)];
   }
   private item(b: Extract<Block, { k: 'item' }>, e: Env, newPage: boolean): Child[] {
     const S = this.S, numW = S * 2.1, partW = this.doc.parts ? S * 2.1 : 0, subW = b.sub ? S * 1.9 : 0, inset = numW + partW + subW;

@@ -14,10 +14,10 @@ export const SHEET: Sheet = { ...A4, side: 18 * MM, top: 19 * MM, bottom: 17 * M
 type Seg = { x: number; w: number; t: string; f?: PDFFont; size: number; grey?: boolean; gap?: boolean };
 type Line = { segs: Seg[]; w: number };
 /** One piece that never breaks. keep: 0 free, 1 better together, 2 always together with the next. */
-type Atom = { h: number; before: number; keep: 0 | 1 | 2; art?: boolean; /** The least height of a drawing space, when a page is nearly full. */ least?: number; resize?: (h: number) => Atom; draw: (g: PDFPage, x: number, y: number) => void; head?: Atom[]; page?: boolean; split?: (room: number) => [Atom, Atom] | null };
+type Atom = { h: number; before: number; keep: 0 | 1 | 2; art?: boolean; /** The least height of a drawing space, when a page is nearly full. */ least?: number; resize?: (h: number) => Atom; draw: (g: PDFPage, x: number, y: number) => void; head?: Atom[]; page?: boolean; /** The end of a scenario: a page may end here when it would be mostly empty otherwise. */ soft?: boolean; /** An answer line that may go: how many of its group may. */ spare?: number; split?: (room: number) => [Atom, Atom] | null };
 
 export type Spot = { id: string; page: number; y: number };
-export type Laid = { bytes: Uint8Array; pages: number; /** Where each question starts, in points from the top of its page, so the preview can point at it. */ where: Spot[]; warnings: string[]; /** Questions that need more than half a page, which Word may break too. */ tall: string[] };
+export type Laid = { bytes: Uint8Array; pages: number; /** How full the last page is, 0 to 1. */ last: number; /** Where each question starts, in points from the top of its page, so the preview can point at it. */ where: Spot[]; warnings: string[]; /** Questions that need more than half a page, which Word may break too. */ tall: string[] };
 
 export async function writePdf(doc: Doc, look: Look, pics: Pictures, o: { logo?: Picture; sheet?: Sheet } = {}): Promise<Laid> {
   const pdf = await PDFDocument.create();
@@ -29,7 +29,7 @@ export async function writePdf(doc: Doc, look: Look, pics: Pictures, o: { logo?:
   pdf.setAuthor('ITCraft Lab'); pdf.setCreator('ITCraft Lab'); pdf.setProducer('ITCraft Lab'); pdf.setLanguage('en-GB');
   const l = new Layout(pdf, doc, look, faces, pics, images, o.logo, o.sheet ?? SHEET);
   l.run();
-  return { bytes: await pdf.save(), pages: l.pages.length, where: l.where, warnings: l.warnings, tall: l.tall };
+  return { bytes: await pdf.save(), pages: l.pages.length, last: l.last, where: l.where, warnings: l.warnings, tall: l.tall };
 }
 
 class Layout {
@@ -37,6 +37,7 @@ class Layout {
   where: Spot[] = [];
   warnings: string[] = [];
   tall: string[] = [];
+  last = 1;
   private S: number; private ink = rgb(0, 0, 0); private grey: RGB; private shade: RGB; private rule: RGB; private thin: number;
   constructor(private pdf: PDFDocument, private doc: Doc, private look: Look, private faces: Faces, private pics: Pictures, private images: Map<Picture, PDFImage>, private logo: Picture | undefined, private sheet: Sheet) {
     this.S = look.size;
@@ -121,7 +122,7 @@ class Layout {
     for (const b of blocks) {
       const add = this.block(b, width, k);
       // A scenario stays with the question that follows it.
-      if (out.length && blocks[blocks.indexOf(b) - 1]?.k === 'box' && b.k === 'p') for (let i = out.length - 1; i >= 0 && !out[i].page; i--) { out[i].keep = 2; if (out[i].h) break; }
+      if (out.length && blocks[blocks.indexOf(b) - 1]?.k === 'box' && b.k === 'p') for (let i = out.length - 1; i >= 0 && !out[i].page; i--) { out[i].keep = 2; if (out[i].h) { out[i].soft = true; break; } }
       // Marks, totals and the closing line belong to what is above them.
       if (['marks', 'total'].includes(b.k) || (b.k === 'p' && b.style === 'end')) { for (let i = out.length - 1; i >= 0 && !out[i].page; i--) { out[i].keep = 2; if (out[i].h) break; } }
       out.push(...add);
@@ -215,6 +216,7 @@ class Layout {
         const mark = b.marks ? this.flow([{ t: `[${b.marks}]`, b: true }], 80, size)[0] : undefined, end = mark ? mark.w + S * 0.6 : 0;
         return Array.from({ length: b.n }, (_, i): Atom => ({
           h: lh + (i === b.n - 1 ? S * (b.more ? 0.1 : 0.75) : 0), before: 0,
+          spare: b.auto && b.n >= 12 && i >= 3 && i < b.n - 1 ? Math.floor(b.n / 5) : undefined,
           keep: i === b.n - 1 ? (b.more ? 1 : 0) : b.n <= 6 || i < 3 || i > b.n - 5 ? 2 : 0,
           draw: (g, x, y) => {
             const base = y + lh - S * 0.2;
@@ -228,7 +230,7 @@ class Layout {
         const line = this.flow([{ t: b.text, b: true }], width, S)[0];
         if (b.k === 'marks') return [{ h: this.lead(S) + S * 0.75, before: 0, keep: 0, draw: (g, x, y) => this.write(g, line, x + width - line.w, y, S) }];
         const left = b.left ? this.flow([{ t: b.left, b: true }], width, S)[0] : undefined, w = line.w + S * 1.6, h = this.lead(S) + S * 0.8;
-        return [{ h: h + S * 1.1, before: S * 0.2, keep: 0, draw: (g, x, y) => {
+        return [{ h: h + S * 1.1, before: S * (left ? 0.9 : 0.2), keep: 0, draw: (g, x, y) => {
           this.box(g, left ? x : x + width - w, y, left ? width : w, h, { dash: !!left });
           if (left) this.write(g, left, x + S * 0.8, y + S * 0.42, S);
           this.write(g, line, x + width - line.w - S * 0.8, y + S * 0.42, S);
@@ -327,6 +329,7 @@ class Layout {
     if (!list.length) return [];
     const whole = b.whole && total < this.H * 0.52; if (!whole && b.id) this.tall.push(b.id);
     const H2 = [b.num && [0, b.num], b.part && [numW, b.part], b.sub && [numW + partW, b.sub]].filter(Boolean) as [number, string][];
+    if (b.tie) { const end = [...list].reverse().find((a) => a.h); if (end) end.soft = true; }
     return list.map((a, i): Atom => this.shift(a, inset, {
       before: a.before + (i === 0 ? S * 0.45 : 0), keep: b.tie ? 2 : i === list.length - 1 ? 0 : a.keep === 2 ? (a.art && !whole ? 1 : 2) : whole ? 1 : a.keep,
       extra: i === 0 ? (g, x, y) => { H2.forEach(([dx, t]) => this.write(g, this.flow([{ t, b: true }], 80, S)[0], x + dx, y, S)); if (b.id && !this.where.some((w) => w.id === b.id)) this.where.push({ id: b.id, page: this.pages.length, y }); } : undefined,
@@ -419,6 +422,11 @@ class Layout {
     while (i < list.length) {
       const a = list[i];
       if (a.page) { if (!fresh) start(); i++; continue; }
+      if (a.spare) { // two or three lines alone on a new page help nobody
+        let end = i; while (list[end].spare) end++;
+        const extra = Math.ceil((size(i, end) - (bottom - y) - 0.5) / a.h);
+        if (extra > 0 && extra <= a.spare && extra < end - i) { list.splice(i, extra); continue; }
+      }
       const room = bottom - y, all = upto(i, 1), must = upto(i, 2);
       const over = () => { // a table that carries on repeats its heading
         start(); const at = list[i]; if (at.head && !at.head.includes(at) && i > 0 && list[i - 1].head === at.head) at.head.forEach((h) => put({ ...h }));
@@ -428,6 +436,8 @@ class Layout {
       const flex = list.findIndex((x, n) => n >= i && n <= all && !!x.resize), short = size(i, all) - room;
       if (flex >= 0 && short > 0 && list[flex].h - short >= list[flex].least!) { const old = list[flex]; list[flex] = { ...old.resize!(old.h - short - this.S * 0.6 - 1), before: old.before, keep: old.keep }; for (; i <= all; i++) put(list[i]); continue; }
       if (size(i, must) <= room + 0.5 && (fresh || room > this.H * 0.3 || size(i, all) > this.H)) { for (; i <= must; i++) put(list[i]); continue; }
+      const soft = list.findIndex((x, n) => n >= i && n < must && !!x.soft);
+      if (soft >= 0 && !fresh && room > this.H * 0.45 && size(i, soft) <= room) { for (; i <= soft; i++) put(list[i]); start(); continue; }
       if (a.split && room > this.H * 0.12) { const two = a.split(room); if (two) { put(two[0]); list.splice(i, 1, { ...two[1], head: a.head }); if (a.head && i > 0) { start(); a.head.forEach((h) => put({ ...h })); } else start(); continue; } }
       if (!fresh && !(a.head && y - this.sheet.top < a.head.reduce((t, h) => t + h.h, 0) + 2)) { over(); continue; }
       // Taller than a page even on its own: place what fits.
@@ -435,6 +445,7 @@ class Layout {
       while (i <= must && (n === 0 || y + list[i].before + list[i].h <= bottom + 0.5)) { if (n === 0 && list[i].h > bottom - y + 1) this.warnings.push('Something on this page is taller than the page.'); put(list[i]); i++; n++; }
       if (i <= must) start();
     }
+    this.last = fresh ? 1 : (y - this.sheet.top) / this.H;
     // A break at the very end leaves no empty page.
     if (fresh && this.pages.length > 1) { this.pdf.removePage(this.pages.length - 1); this.pages.pop(); }
     this.edges();

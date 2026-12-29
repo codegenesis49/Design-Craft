@@ -78,8 +78,10 @@ export function numbered(sections: PaperSection[]): Numbered[] {
     }
     for (const q of questions) {
       q.marks = q.parts.reduce((t, p) => t + p.entry.marks, 0);
-      let a = -1, r = 0;
-      const own = q.parts.length > 1 && q.parts.every((p) => p.entry.part && p.entry.print?.join === undefined);
+      let a = -1, r = 0, at = '`';
+      const own = q.parts.length > 1 && q.parts.every((p) => p.entry.part && p.entry.print?.join === undefined)
+        // Letters are kept only when none is missing: a paper never goes from (b) to (d).
+        && (set || q.parts.every((p) => { const x = bare(p.entry.part!)[0]?.toLowerCase() ?? ''; const ok = x === at || x.charCodeAt(0) === at.charCodeAt(0) + 1; at = x; return ok; }));
       for (const [i, p] of q.parts.entries()) {
         if (q.parts.length === 1) { if (set && p.entry.part) p.part = `(${bare(p.entry.part)})`; }
         else if (own) { const [, x, y] = /^\(?([a-z]+)\)?\s*\(?([ivx]+)?\)?$/i.exec(p.entry.part!.trim()) ?? [, bare(p.entry.part!)]; p.part = `(${x})`; if (y) p.sub = `(${y})`; }
