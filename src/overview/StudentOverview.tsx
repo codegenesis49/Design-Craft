@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChartColumn, FileText, Folder, GraduationCap, Layers, Trophy, Zap } from 'lucide-react';
+import { useLearning } from '../learning/session';
+import { useQuestionBank } from '../examprep/content/remote';
+import { StudyShelf, StudyReview } from './StudyShelf';
 import { useCourse, CSTopics } from './Course';
 import type { Course } from '../examprep/results/api';
 import { csLatest, csPath, csStats, units } from '../examprep/j277';
@@ -28,12 +31,15 @@ export function GuestExamPrep({temporary}:{temporary:boolean}) {
 
 export function StudentOverview({name,group,guest=false,temporary=false,examPrep=false,results,children}:{guest?:boolean;examPrep?:boolean;name?:string;group?:string;temporary?:boolean;results?:(course:Course)=>ReactNode;children?:ReactNode}) {
   const {state,cs,selector}=useCourse();
+  const library=guest?'/guest/curriculum':'/dashboard/curriculum';
+  const {client}=useLearning();
+  const bank=useQuestionBank(client);
   const history=csLatest(state);
   const next=units.find(u=>{const s=csStats(history,u.code);return s.done<s.total});
   const [plan,setPlan]=useState<{label:string;detail:string;to:string;evidence:Evidence}>();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
-    if(cs)return;
+    if(cs || bank==='loading')return;
     let current=true;
     void import('../examprep/insights').then(({topicEvidence,nextActivity})=>{
       if(!current)return;
@@ -44,12 +50,13 @@ export function StudentOverview({name,group,guest=false,temporary=false,examPrep
         to:next.kind==='topic'?'/examprep/topics/'+next.topic.id:next.kind==='mock'?'/examprep/mocks':'/examprep/revision'});
     }).catch(()=>{if(current)setFailed(true)});
     return ()=>{current=false};
-  },[state,cs]);
+  },[state,cs,bank]);
   return <div className="hub">
     {examPrep?<div className="hub-head"><div><h1>ExamPrep</h1><p>Revise and practise for your exam. You do not need an account.</p></div></div>
     :<div className="hub-head"><div><small>Student dashboard{group?' · '+group:''}</small>
-      <h1>{name?'Welcome, '+name+'!':'Welcome back!'}</h1></div>
+      <h1>{name?'Welcome, '+name+'!':guest?'What would you like to learn?':'Welcome back!'}</h1></div>
     </div>}
+    {!examPrep && <StudyShelf root={library}/>}
     {guest && <>
       <h2 className="hub-part">Curriculum</h2>
       <nav className="hub-links" aria-label="Curriculum">
@@ -66,6 +73,8 @@ export function StudentOverview({name,group,guest=false,temporary=false,examPrep
     {!examPrep && <h2 className="hub-part">ExamPrep</h2>}
     {selector}
     <ExamPrepParts cs={cs} to={results?'/dashboard/exam-prep':practicePath(cs)}/>
+    {bank!=='loading' && <StudyReview cs={cs} state={state} root={library}/>}
+    {bank==='offline' && <small role="status">Showing the saved question list. New questions may be missing.</small>}
     {results?null:cs?<section className="hub-next">
       <div><small>Next in ExamPrep · J277</small><h2>{next?next.code+' · '+next.title:'Review your results'}</h2><p>{csStats(history).done} of {csStats(history).total} questions attempted</p></div>
       <Link to={next?csPath+'?set='+next.code:csPath+'?view=progress'}>{next?'Practise topic':'My results'} <ArrowRight size={16}/></Link>
@@ -77,7 +86,7 @@ export function StudentOverview({name,group,guest=false,temporary=false,examPrep
     {results?.(cs?'j277':'j836-r050')}
     {!cs && failed && <p role="status">Your practice summary could not be loaded. Open ExamPrep to retry.</p>}
     <small>{temporary?'Practice is saved in this session.':results?'Your answers are saved in this browser and your marks on your account.':'Practice is saved in this browser.'} {!cs && !results && 'Topic counts exclude fully guided and unmarked attempts.'}</small>
-    {cs?<CSTopics history={history}/>:<Revision evidence={results?undefined:plan?.evidence}/>}
+    {bank==='loading'?<p role="status">Loading practice topics…</p>:cs?<CSTopics history={history} library={library}/>:<Revision library={library} evidence={plan?.evidence}/>}
   </div>
 }
 

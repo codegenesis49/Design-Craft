@@ -143,7 +143,7 @@ function Overview({ r, cls }: { r: Report; cls: string }) {
     <>
       <dl className="tw-facts">{([['Average mark', percent(rate)], ['Answers marked', String(answers)], ['Work finished', expected ? percent(finished / expected) : '–'], ['To mark', String(waiting)]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <section className="panel"><h2>What to do next</h2>
-        {!weak.length && !support.length && !waiting ? <p>{answers < ENOUGH ? 'There are not enough marked answers yet. Suggestions appear after the first Do Now or assessment.' : 'No topic is below 60% and nobody is falling behind. Keep old topics fresh with mixed retrieval.'}</p> : (
+        {!weak.length && !support.length && !waiting ? <p>{answers < ENOUGH ? 'There are not enough marked answers yet. Suggestions appear after the first Do Now or assessment.' : 'No topics or pupils have been flagged in these results. Check coverage before choosing what to revisit.'}</p> : (
           <ul className="tw-next">
             {waiting > 0 && <li><div><b>Mark {count(waiting, 'answer')}</b><small>Pupils see your feedback when you return it.</small></div><Link className="hw-btn primary" to="/teacher/assessments/marking">Mark now</Link></li>}
             {weak.slice(0, 3).map((t) => <li key={t.unit + t.spec}><div><b>Teach {t.spec} {t.title} again</b><small>{percent(t.rate)} across {count(t.answers, 'answer')} from {count(t.pupils, 'pupil')}{t.recent !== null && t.recent > t.rate + 0.05 ? `. Improving: ${percent(t.recent)} in the last month` : ''}</small></div>
@@ -152,7 +152,11 @@ function Overview({ r, cls }: { r: Report; cls: string }) {
           </ul>)}</section>
       <section className="panel"><h2>Progress over time</h2><Weeks rows={r.weeks} /></section>
       <section className="panel"><h2>Topics</h2>{r.topics.length ? <Topics rows={r.topics} cls={cls} subs={r.subtopics} /> : <p>Topic results appear after the first marked answers.</p>}</section>
-      <section className="panel"><h2>Common misconceptions</h2>{r.misconceptions.length ? <ul className="tw-next">{r.misconceptions.slice(0, 6).map((m) => <li key={m.id}><div><b>{m.text}</b><small>{m.title} · {count(m.pupils, 'pupil')} lost marks · {percent(m.rate)} over {count(m.answers, 'answer')}</small></div><Link className="hw-btn" to={practise(m, cls)}>Practise</Link></li>)}</ul> : <p>None found. A misconception is listed when at least {ENOUGH} answers on the same idea were marked and most lost marks.</p>}</section>
+      <section className="panel"><h2>Common misconceptions</h2>{r.misconceptions.length ? <ul className="tw-next">{r.misconceptions.slice(0, 6).map((m) => <li key={m.id}><div><b>{m.text}</b><small>{m.title} · {count(m.pupils, 'pupil')} lost marks · {percent(m.rate)} over {count(m.answers, 'answer')}</small></div><span className="hw-chips">
+        <Link className="hw-btn" to={'/teacher/curriculum/'+encodeURIComponent(m.unit)+'/'+encodeURIComponent(m.spec)}>Open lesson</Link>
+        <Link className="hw-btn" to={'/teacher/do-now?'+new URLSearchParams({unit:m.unit,spec:m.spec,...(cls?{class:cls}:{})})}>Create Do Now</Link>
+        <Link className="hw-btn" to={practise(m, cls)}>Practise</Link>
+      </span></li>)}</ul> : <p>None found. A misconception is listed when at least {ENOUGH} answers on the same idea were marked and most lost marks.</p>}</section>
       <section className="panel"><h2>Submissions and completion</h2><WorkTable rows={r.work.slice(0, 6)} /><p className="hw-chips"><Link to={'/teacher/reports/work' + (cls ? '?class=' + cls : '')}>All homework and assessments</Link>{cls && <Link to={'/teacher/reports/coverage?class=' + cls}>Curriculum coverage</Link>}<Link to="/teacher/lessons?tab=taught">Taught lessons</Link></p></section>
     </>
   );

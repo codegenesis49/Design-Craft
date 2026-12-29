@@ -11,6 +11,8 @@ import { useExamState } from '../examprep/store';
 import type { LessonRow } from './api';
 import { LessonQuestion, type Check } from './LessonQuestion';
 import { LessonQuestions, keyOf, LessonTerms, slug, TopicSection, type LessonTerm, type QuestionBlock, type Section, type TopicBody } from './TopicBody';
+import { useWorkspace } from '../data/workspace';
+import { practical, reading, remember, studyLinks } from './learningPath';
 import { Note } from './ui';
 
 export type Topic = {
@@ -48,18 +50,18 @@ export function KeyWords({ words }: { words: [string, string][] }) {
 }
 
 /** Everything else a learner can do on this topic, in one row. */
-export function TopicLinks({ t, links = [], whole = false }: { t: Topic; links?: { title: string; url: string }[]; whole?: boolean }) {
+export function TopicLinks({ t, links = [], group }: { t: Topic; links?: { title: string; url: string }[]; group?: string }) {
   const cs = t.course === 'j277';
-  const at = whole ? `topic=${t.topic}` : `spec=${t.code}`;
-  const list = cs ? [
-    { to: '/examprep/spec/j277/flashcards', title: 'Flashcards', Icon: Layers },
-    { to: '/examprep/spec/j277?set=' + t.code, title: 'Exam practice', Icon: ClipboardList },
-  ] : t.course === 'j836-r050' ? [
-    { to: `/examprep/flashcards?topic=${t.topic}${whole ? '' : '&spec=' + t.code}`, title: 'Flashcards', Icon: Layers },
-    { to: `/examprep/quick?${at}`, title: 'Quick Marks', Icon: Zap },
-    { to: `/examprep/practice?${at}`, title: 'Exam practice', Icon: ClipboardList },
+  const study = studyLinks(t.course,t.topic,t.code);
+  const list = study ? [
+    { to: study.cards, title: 'Flashcards', Icon: Layers },
+    { to: study.quick, title: 'Quick Marks', Icon: Zap },
+    { to: study.practice, title: 'Exam practice', Icon: ClipboardList },
   ] : [];
-  const labs = links.filter((l) => l.url.startsWith('#/')).map((l) => ({ to: l.url.slice(1), title: l.title, Icon: FlaskConical }));
+  const lab = practical(t.unit,t.code,group);
+  const labs = links.filter(l => l.url.startsWith('#/') && !(lab && l.url==='#/designcraft'))
+    .map(l => ({ to:l.url.slice(1), title:l.title, Icon:FlaskConical }));
+  if (lab && !labs.some(l=>l.to===lab[1])) labs.unshift({to:lab[1], title:lab[0], Icon:FlaskConical});
   const all = [...list, ...labs, ...(list.length ? [{ to: cs ? '/examprep/spec/j277?view=progress' : '/examprep/progress', title: 'Progress', Icon: BarChart3 }] : [])];
   if (!all.length) return null;
   return (
@@ -117,7 +119,23 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
   const steps = useMemo(() => stepsOf(sections, end), [sections, end]);
   const step = at === 'end' ? steps.length - 1 : Math.max(0, steps.findIndex((s) => s.key === at));
   const here = steps[step];
-  const link = (n: number) => `${parts[part].to}${n ? '?at=' + steps[n].key : ''}`;
+  const link = (n: number) => `${parts[part].to}${n ? '?at=' + encodeURIComponent(steps[n].key) : ''}`;
+  const { storage } = useWorkspace();
+  const path = link(step).slice(root.length);
+  const section = here.title;
+  const [saved,setSaved] = useState(false);
+  const [saveError,setSaveError] = useState(false);
+  const learner = !staff && !root.startsWith('/teacher');
+  useEffect(()=>{
+    if(!learner) return;
+    setSaved(reading(storage).saved.some(x=>x.path===path));
+    setSaveError(!remember(storage,{path,title,section}));
+  },[storage,learner,path,title,section]);
+  function bookmark(){
+    const ok=remember(storage,{path,title,section},true);
+    setSaveError(!ok);
+    if(ok) setSaved(reading(storage).saved.some(x=>x.path===path));
+  }
   const before = step ? { to: link(step - 1), title: steps[step - 1].title } : part > 0 ? { to: parts[part - 1].to + '?at=end', title: parts[part - 1].title } : undefined;
   const after = step < steps.length - 1 ? { to: link(step + 1), title: steps[step + 1].title } : parts[part + 1];
 
@@ -165,10 +183,12 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
     <LessonTerms.Provider value={t.terms ?? []}><LessonQuestions.Provider value={question}>
       <header className="hw-head ls-lesson-head"><div>{back}<h1>{title}</h1></div>
         <span className="hw-chips no-print">
+          {learner && <button type="button" className="hw-btn" aria-pressed={saved} onClick={bookmark}>{saved?'Bookmarked':'Bookmark this step'}</button>}
           {staff && <button type="button" className="hw-btn" onClick={() => setShowing(here.section ? sections.findIndex((s) => keyOf(s) === keyOf(here.section!)) : 0)}><MonitorUp size={16} aria-hidden="true" /> Show to class</button>}
           <button type="button" className="hw-btn" onClick={() => void print()}><Printer size={16} aria-hidden="true" /> Print</button>
         </span></header>
-      <TopicLinks t={t} links={body.links} whole={!!body.continuous || t.code.startsWith('intro-')} />
+      {saveError && <p role="status">Could not save your place on this device. You can still read the lesson.</p>}
+      <TopicLinks t={t} links={body.links} group={now} />
       {teach}
       {staff && t.status !== 'published' && <Note note={{ text: 'This lesson is a draft. Students cannot see it until it is published in Content management.' }} />}
       {store.problem && <Note note={{ text: store.problem, bad: true }} />}

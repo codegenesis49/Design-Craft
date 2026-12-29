@@ -103,3 +103,14 @@
 .platform .hub .hub-parts a:hover{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 8%,var(--surface))}
 .hub .hub-parts svg{box-sizing:content-box;padding:8px;border-radius:9px;color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent)}
 .hub .hub-parts b{font-size:16.5px}
+
+.platform .study-breakdown{display:grid;gap:12px}
+.platform .study-breakdown>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(62px,1fr) auto;align-items:center;gap:12px}
+.platform .study-breakdown progress{width:100%;accent-color:var(--primary)}
+.platform .class-focus{display:grid;gap:14px;min-width:0}
+.platform .class-focus .tw-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin:0}
+.platform .class-focus .tw-facts dd{font-size:1.05rem;overflow-wrap:anywhere;margin:5px 0 0}
+.platform .class-focus select,.platform .class-focus label{max-width:100%;min-width:0}
+.platform .class-focus .tw-next li,.platform .class-focus header{flex-wrap:wrap;gap:10px}
+.platform .hub a:focus-visible,.platform .class-focus a:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+@media(max-width:540px){.platform .study-breakdown>div{grid-template-columns:1fr auto}.platform .study-breakdown span{grid-column:1/-1}.platform .hub .hub-links a{min-height:44px;white-space:normal;overflow-wrap:anywhere}}

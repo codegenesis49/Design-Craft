@@ -141,7 +141,7 @@ export function FlashHome({ store, cs = false }: { store: Store; cs?: boolean })
                     </button>
                     <Link
                       className="ep-btn"
-                      to={`/examprep/practice?spec=${w.spec}`}
+                      to={`/examprep/practice?course=${cs ? 'j277' : 'j836-r050'}&spec=${w.spec}`}
                     >
                       Practise questions
                     </Link>

@@ -76,6 +76,8 @@ export function QuickSetup({ store, quick }: Props) {
   const available = covered(pool, attempts, filters).length;
   const n = size === 'all' ? available : Math.min(size, available);
   const { user } = useLearning();
+  const parentCode = points.find(p=>p.code===spec)?.topic;
+  const parentTopic = topics.find(t=>t.code===parentCode);
   const toRead = source === 'spec' ? spec : source === 'topic' ? points.find((p) => p.topic === topics.find((t) => t.id === topic)?.code)?.code : undefined;
   const open = quick.list.filter((s) => s.status === 'open' && s.course === course);
   const go = () => {
@@ -141,6 +143,10 @@ export function QuickSetup({ store, quick }: Props) {
             {n > 150 && !openAccess && ' You can open 150 different questions a day. A longer test can be finished another day.'}
           </p>
         </fieldset>
+        {!available && source==='spec' && parentTopic && count({topic:parentTopic.id})>0 &&
+          <button type="button" className="ep-btn" onClick={()=>{setSource('topic'); setTopic(parentTopic.id);}}>
+            Practise the whole topic · {parentTopic.title} ({count({topic:parentTopic.id})} questions)
+          </button>}
         <SupportPicker store={store} />
         <button className="ep-btn primary big" disabled={!n}><Zap size={20} aria-hidden="true" /> Start {n > 0 && `${n} ${n === 1 ? 'question' : 'questions'}`}</button>
       </form>

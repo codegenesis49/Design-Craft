@@ -167,6 +167,7 @@ function Session({ store }: { store: Store }) {
             ? 'You have no questions to review. Questions you drop marks on, or flag, appear here.'
             : 'No questions match this choice.'}
         </p>
+        {spec && topic && <Link className="ep-btn" to={'/examprep/practice?'+new URLSearchParams({course,topic})}>Practise the whole topic</Link>}
         <Link className="ep-btn primary" to={back}>
           Back
         </Link>

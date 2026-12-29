@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlarmClock, ArrowRight, BookOpen, CalendarDays, ChartColumn, CirclePlay, ClipboardCheck, ClipboardList, FileText, Gamepad2, HeartHandshake, PenLine, Presentation, Radio, RotateCcw, SquarePen, Users, UserX, Zap, type LucideIcon } from 'lucide-react';
+import { ClassFocus } from './ClassFocus';
 import { classroomEnabled, useLearning } from '../learning/session';
 import { firstName } from '../platform/Dashboard';
 import { useCatchUp } from '../lessons/autoMark';
@@ -84,9 +85,10 @@ export function TeacherOverview({ data: older, status }: Props) {
               {rows.length ? <SlotTable slots={rows} dates={span === 'week' || span === 'next'} onChange={load} />
                 : <div className="tw-none"><p>No lessons are scheduled for {said}.</p><p className="hw-chips"><Link className="hw-btn primary" to="/teacher/lessons/new">Plan a lesson</Link><Link className="hw-btn" to="/teacher/lessons">Schedule one you have</Link></p></div>}</section>
             <section className="panel" aria-label="Requires attention"><h2>Requires attention</h2>
-              {waiting.length ? <ul className="tw-todo">{waiting.slice(0, all ? 40 : 6).map((t) => <li key={t.key}><t.Icon size={18} aria-hidden="true" /><span><b>{t.title}</b><small>{t.note}</small></span><Link to={t.to} aria-label={`${t.go}: ${t.title}`}>{t.go}</Link></li>)}</ul> : <p>Nothing is waiting for you.</p>}
+              {waiting.length ? <ul className="tw-todo">{waiting.slice(0, all ? waiting.length : 6).map((t) => <li key={t.key}><t.Icon size={18} aria-hidden="true" /><span><b>{t.title}</b><small>{t.note}</small></span><Link to={t.to} aria-label={`${t.go}: ${t.title}`}>{t.go}</Link></li>)}</ul> : <p>Nothing is waiting for you.</p>}
               {waiting.length > 6 && <button type="button" className="hw-quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show ${waiting.length - 6} more`}</button>}</section>
           </div>
+          <ClassFocus desk={data} />
           <section className="panel" aria-label="Recently accessed"><h2>Recently accessed</h2>
             {recent.length ? <ul className="tw-recent">{recent.slice(0, 8).map((r) => { const [kind, Icon] = KINDS[r.kind] ?? KINDS.resource; return <li key={r.path}><Link to={r.path}><Icon size={18} aria-hidden="true" /><span><b>{r.title}</b><small>{kind} · {ago(r.at)}</small></span></Link></li>; })}</ul> : <p>Lessons, assessments, games and resources you open appear here.</p>}</section>
         </>

@@ -22,7 +22,7 @@ export function useCourse(){
   return {cs,selector,state:store.state};
 }
 
-export function CSTopics({history,teacher=false}:{history:CSHistory;teacher?:boolean}){
+export function CSTopics({history,teacher=false,library}:{history:CSHistory;teacher?:boolean;library?:string}){
   const [paper,setPaper]=useState(1);
   const [code,select]=useState('1.1');
   const [show,reveal]=useState(false);
@@ -47,7 +47,8 @@ export function CSTopics({history,teacher=false}:{history:CSHistory;teacher?:boo
       {show && <div className="hub-answer"><b>{check[1][check[2]]}</b><p>{check[3]}</p></div>}</>
         :<p role="status">{state==='loading'?'Loading the question…':'The question could not be loaded. Practice still opens below.'}</p>}
       <div className="hub-links"><Link className="hub-primary" to={csPath+'?set='+code}>Practise {code} · {stats.total} questions <ArrowRight size={15}/></Link>
-      <Link to={csPath+(paper===1?'/paper1':'')+'/flashcards?topic='+code}>Flashcards for {code}</Link>
+      {library && <Link to={library+'?course=j277-p'+paper+'&topic='+code}>Read the topic</Link>}
+      <Link to={csPath+'/flashcards?topic='+code}>Flashcards for {code}</Link>
       {unit.lab && <Link to={unit.lab[1]}>{unit.lab[0]}</Link>}</div>
       </div>
     </div>

@@ -141,15 +141,17 @@ export function useExamState() {
     const sync = (e: StorageEvent) => {
       if (!e.key?.endsWith(KEY) || !e.newValue) return;
       try {
+        // Ignore stale writes and updates belonging to other workspaces on this device.
+        if (storage.getItem(KEY) !== e.newValue) return;
         const parsed = JSON.parse(e.newValue);
-        if (valid(parsed)) setState((s) => ({ ...s, ...parsed }));
+        if (valid(parsed)) setState((s) => ({ ...s, ...parsed, qualification: s.qualification }));
       } catch {
         /* ignore */
       }
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
-  }, []);
+  }, [storage]);
   const update = useCallback(
     (fn: (s: ExamState) => ExamState) =>
       setState((prev) => {

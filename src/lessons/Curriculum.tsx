@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { AppWindow, ArrowLeft, ArrowRight, Binary, BookOpen, Bug, CircuitBoard, ClipboardList, Code2, Cpu, Database, HardDrive, Lock, MessagesSquare, MonitorSmartphone, Network, PenLine, PenTool, Printer, Scale, Search, ShieldCheck, Terminal, Wifi, Workflow, Zap, type LucideIcon } from 'lucide-react';
+import { useWorkspace } from '../data/workspace';
 import { useLearning } from '../learning/session';
 import { Curriculum as EarlierPage } from '../platform/Public';
 import type { ScenarioRow } from '../examprep/content/map';
@@ -70,9 +71,14 @@ function Topics({ root, bank }: { root: string; bank?: Bank }) {
   const [params] = useSearchParams();
   const [find, setFind] = useState('');
   const asked = params.get('course');
-  const unit = asked ?? localStorage.getItem(COURSE) ?? '';
+  const { storage } = useWorkspace();
+  let unit = asked ?? '';
+  try { if(!unit) unit = storage.getItem(COURSE) ?? ''; } catch { /* Storage may be disabled. */ }
   const topicId = params.get('topic');
-  useEffect(() => { if (asked) localStorage.setItem(COURSE, asked); }, [asked]);
+  useEffect(() => {
+    try { if (asked && data?.units.some(u=>u.id===asked)) storage.setItem(COURSE, asked); }
+    catch { /* The course in the URL still works without browser storage. */ }
+  }, [asked,data,storage]);
   useEffect(() => { document.title = 'Curriculum library · ITCraft Lab'; }, []);
   // Until the library is set up on the server, keep the page that was here.
   if (error) return <EarlierPage personal={root.startsWith('/dashboard')} />;

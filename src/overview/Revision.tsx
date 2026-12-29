@@ -14,7 +14,7 @@ const checks = [
 ];
 const course = topics.filter(t=>t.qualification==='j836-r050');
 export type Evidence = Record<string,{attempted:number; available:number; mastery:string|null}>;
-export function Revision({teacher=false, evidence}: {teacher?:boolean; evidence?:Evidence}) {
+export function Revision({teacher=false, evidence,library}: {teacher?:boolean; evidence?:Evidence;library?:string}) {
   const [index,setIndex]=useState(0);
   const [show,reveal]=useState(false);
   const topic=course[index], check=checks[index];
@@ -34,7 +34,7 @@ export function Revision({teacher=false, evidence}: {teacher?:boolean; evidence?
         <button type="button" className="hub-toggle" aria-expanded={show} onClick={()=>reveal(v=>!v)}>{show?'Hide answer':'Reveal answer'}</button>
         {show && <div className="hub-answer"><p>{check[1]}</p><p><b>{teacher?'Follow-up':'Think further'}</b> · {check[2]}</p></div>}
         <div className="hub-links">
-          <Link to={'/examprep/topics/'+topic.id}><BookOpen size={16}/>Topic guide</Link>
+          <Link to={library?library+'?course=j836-r050&topic='+topic.id:'/examprep/topics/'+topic.id}><BookOpen size={16}/>Read the topic</Link>
           <Link to={'/examprep/flashcards/study?set=all&topic='+topic.id}><Layers size={16}/>Flashcards</Link>
           <Link to={'/examprep/practice?topic='+topic.id}><PenLine size={16}/>Practise</Link>
         </div>
