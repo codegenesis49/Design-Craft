@@ -60,6 +60,7 @@ export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
             </select>
             {shown && <CoursePicker value={shown.course} set={set} />}
             <PeriodPicker value={period} set={set} />
+            <button type="button" disabled={busy} onClick={load}>Refresh results</button>
           </div>
         )}
       </div>
@@ -75,7 +76,7 @@ export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
       {shown && shown.pupils.length > 0 && (
         <div className="er-stack" aria-busy={busy}>
           <Stats items={[
-            [`${totals.active} of ${shown.pupils.length}`, 'Pupils practised'],
+            [`${totals.active} of ${shown.pupils.length}`, 'Pupils answering questions'],
             [totals.questions.toLocaleString('en-GB'), 'Questions answered'],
             [totals.percent === null ? '–' : totals.percent + '%', 'Marks won first time'],
             [low ? `${low.topic.code} · ${low.percent}%` : '–', 'Weakest topic'],
@@ -97,20 +98,42 @@ export function ClassExamPrep({ compact = false }: { compact?: boolean }) {
   );
 }
 
+type QuickTotals = { finished: number; open: number; score: number; max: number; last: string | null };
+type Session = { title: string; status: string; score: number; max: number; questions: number; updated: string; seconds: number | null;
+  items: { prompt: string; topic: string | null; spec: string | null; score: number | null; max: number | null; help: boolean }[] | null };
+const latest = (p: PupilRow & { quick?: QuickTotals }) => p.quick?.last && (!p.last_at || Date.parse(p.quick.last) > Date.parse(p.last_at)) ? p.quick.last : p.last_at;
+const result = (s: { score: number; max: number }) => s.max ? s.score + '/' + s.max + ' (' + Math.round(100*s.score/s.max) + '%)' : '–';
+function QuickHistory({ sessions }: { sessions: Session[] }) {
+  return <section className="panel"><h2>Quick Marks</h2>
+    <p>Latest 30 saved tests in the selected period. Scores are for practice. Time is time on screen.</p>
+    {!sessions.length && <p>No saved tests in this period.</p>}
+    {sessions.map((s,i) => {
+      const items = s.items ?? [];
+      const done = items.filter(q => q.score !== null).length;
+      const finished = s.status === 'finished';
+      return <details key={s.updated + i} style={{paddingBlock:'0.6rem'}}>
+        <summary style={{cursor:'pointer'}}><strong>{s.title || 'Quick Marks'}</strong> · {finished ? 'Completed · ' + result(s) : 'In progress'} · {done}/{s.questions} marked · {new Date(s.updated).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'})}</summary>
+        <p>{s.seconds !== null && Math.floor(s.seconds/60) + ' min ' + s.seconds%60 + ' sec · '}{items.filter(q=>q.help).length} questions with help</p>
+        <ol>{items.map((q,j)=><li key={j} style={{marginBottom:'0.6rem'}}><strong>{[q.spec,q.topic].filter(Boolean).join(' · ')}</strong> {q.prompt} <b>{q.score == null ? 'Unmarked' : q.score + '/' + q.max}</b>{q.help && ' · Help used'}</li>)}</ol>
+      </details>;
+    })}
+  </section>;
+}
+
 type Sort = 'name' | 'questions' | 'marks' | 'last';
 const sorters: Record<Sort, (a: PupilRow, b: PupilRow) => number> = {
   name: () => 0, // the server sends them in name order
   questions: (a, b) => b.questions - a.questions,
   // Lowest first: that is who a teacher is looking for. No marks go last.
   marks: (a, b) => (share(a) ?? 101) - (share(b) ?? 101),
-  last: (a, b) => (b.last_at ?? '').localeCompare(a.last_at ?? ''),
+  last: (a, b) => (latest(b) ?? '').localeCompare(latest(a) ?? ''),
 };
 const FEW = 10;
 
 function PupilTable({ data, totals, compact, query }: { data: Data; totals: Record<string, Tally>; compact: boolean; query: string }) {
   const [sort, setSort] = useState<Sort>('name');
   const [all, setAll] = useState(!compact);
-  const list = [...data.pupils].sort(sorters[sort]);
+  const list: (PupilRow & { quick?: QuickTotals })[] = [...data.pupils].sort(sorters[sort]);
   const head = (id: Sort, label: string) => (
     <th scope="col" aria-sort={sort === id ? (id === 'name' || id === 'marks' ? 'ascending' : 'descending') : undefined}>
       <button type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
@@ -118,10 +141,10 @@ function PupilTable({ data, totals, compact, query }: { data: Data; totals: Reco
   );
   return (
     <section className="panel" aria-labelledby="er-pupils">
-      <div className="er-head"><h3 id="er-pupils">Pupils</h3><small>Stronger colour means more marks won. – means fewer than {ENOUGH} questions.</small></div>
+      <div className="er-head"><h3 id="er-pupils">Pupils</h3><small>Quick Marks combines completed tests only. Open tests are unfinished. – means fewer than {ENOUGH} questions.</small></div>
       <div className="er-scroll">
         <table>
-          <thead><tr>{head('name', 'Pupil')}{head('questions', 'Questions')}{head('marks', 'Marks')}
+          <thead><tr>{head('name', 'Pupil')}{head('questions', 'Questions')}{head('marks', 'Marks')}<th scope="col">Quick Marks</th>
             {data.topics.map((t) => <th scope="col" key={t.id} title={t.title}>{t.code}</th>)}{head('last', 'Last active')}</tr></thead>
           <tbody>
             {(all ? list : list.slice(0, FEW)).map((p) => (
@@ -129,13 +152,14 @@ function PupilTable({ data, totals, compact, query }: { data: Data; totals: Reco
                 <th scope="row"><Link to={`/teacher/exam-prep/${p.id}?${query}`}>{p.name}</Link></th>
                 <td>{p.questions}</td>
                 <td><strong>{share(p) === null ? '–' : share(p) + '%'}</strong></td>
+                <td>{p.quick ? <>{p.quick.finished ? <strong>{result(p.quick)}</strong> : '–'}<br/><small>{p.quick.finished} finished · {p.quick.open} open</small></> : '–'}</td>
                 {data.topics.map((t) => <Cell key={t.id} topic={t} tally={p.topics[t.id]} />)}
-                <td>{lastSeen(p.last_at)}</td>
+                <td>{lastSeen(latest(p))}</td>
               </tr>
             ))}
           </tbody>
           <tfoot><tr><th scope="row">Whole class</th><td>{classTotals(data.pupils).questions}</td><td><strong>{classTotals(data.pupils).percent === null ? '–' : classTotals(data.pupils).percent + '%'}</strong></td>
-            {data.topics.map((t) => <Cell key={t.id} topic={t} tally={totals[t.id]} />)}<td /></tr></tfoot>
+            <td />{data.topics.map((t) => <Cell key={t.id} topic={t} tally={totals[t.id]} />)}<td /></tr></tfoot>
         </table>
       </div>
       {list.length > FEW && <button type="button" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length} pupils`}</button>}
@@ -158,7 +182,8 @@ export function PupilPage() {
   const { client } = useLearning();
   const pupil = useLocation().pathname.split('/')[3];
   const { group, period, course, set, query } = useFilters();
-  const { data, error, load } = useResults<PupilDetail>(client, 'pupil', { class: group, pupil, period, ...(course && { course }) });
+  const { data: response, error, load } = useResults<PupilDetail & { quickHistory?: Session[] }>(client, 'pupil', { class: group, pupil, period, ...(course && { course }) });
+  const data = response?.id === pupil && !error && response.course === (course ?? response.course) ? response : undefined;
   return (
     <section className="er">
       <Link to={'/teacher/exam-prep?' + query}><ArrowLeft size={16} aria-hidden="true" /> All pupils</Link>
@@ -167,7 +192,9 @@ export function PupilPage() {
       </div>
       <Problem error={error} retry={load} />
       {!data && !error && <p role="status">Loading results…</p>}
-      {data && (data.last_at ? <LearnerDetail data={data} /> : <p>No ExamPrep answers yet for this course.</p>)}
+      {data && <button type="button" onClick={load}>Refresh results</button>}
+      {data?.quickHistory && <QuickHistory sessions={data.quickHistory} />}
+      {data && (data.last_at || data.tests.length || data.papers.length ? <LearnerDetail data={data} /> : <p>No other ExamPrep answers for this course.</p>)}
     </section>
   );
 }

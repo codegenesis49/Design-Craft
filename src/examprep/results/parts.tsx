@@ -183,11 +183,11 @@ export function LearnerDetail({ data, own = false }: { data: Learner; own?: bool
         )}
       </section>
       <div className="er-two">
-        <section className="panel"><h2>Quick Marks tests</h2>
+        {(own || !("quickHistory" in data)) && <section className="panel"><h2>Quick Marks tests</h2>
           {data.tests.length ? <ul className="er-list">
             {data.tests.map((t, i) => <li key={i}><span>{t.title}</span>{marksOf(t)}<small>{lastSeen(t.at)} · {t.questions} questions</small></li>)}
           </ul> : <p>No tests yet.</p>}
-        </section>
+        </section>}
         <section className="panel"><h2>Full papers</h2>
           {data.papers.length ? <ul className="er-list">
             {data.papers.map((t, i) => <li key={i}><span>{t.title}</span>{marksOf(t)}<small>{lastSeen(t.at)} · {LEVELS[t.mode] ?? t.mode} conditions{t.pending ? ` · ${t.pending} written answers not counted` : ''}</small></li>)}
