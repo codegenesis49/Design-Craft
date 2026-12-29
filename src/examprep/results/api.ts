@@ -4,8 +4,8 @@
 // (supabase/migrations/20261229120000_examprep_results.sql).
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type Period = 'week' | 'month' | 'all';
-export const PERIODS: Record<Period, string> = { week: 'This week', month: 'This month', all: 'All time' };
+export type Period = 'today' | 'week' | 'month' | 'all';
+export const PERIODS: Record<Period, string> = { today: 'Today', week: 'This week', month: 'This month', all: 'All time' };
 export const COURSES = { 'j836-r050': 'Cambridge National IT · R050', j277: 'GCSE Computer Science · J277' } as const;
 export type Course = keyof typeof COURSES;
 
@@ -32,7 +32,13 @@ export type Learner = Summary & {
   papers: { title: string; series: string; number: number; mode: string; score: number; max: number; pending: number; at: string }[];
   tests: { title: string; score: number; max: number; questions: number; at: string }[];
 };
-export type PupilDetail = Learner & { id: string; name: string; class: string };
+/** A student's own practice in one period. An answer is correct when it won every mark. */
+export type Practice = { answers: number; correct: number; supported: number; finished: number; open: number; seconds: number; helped: number };
+/** One piece of work the teacher set, with its questions. */
+export type SetResult = { id: string; source: 'assessment' | 'homework'; title: string; kind: string | null; paper: boolean; conditions: string | null; due: string | null; attempt: number; begun: boolean; at: string | null;
+  tasks: number; sent: number; score: number; marks: number; waiting: number; hints: number; done: boolean;
+  items: { prompt: string; topic: string | null; spec: string | null; max: number; score: number | null; status: 'new' | 'draft' | 'submitted'; hints: number }[] | null };
+export type PupilDetail = Learner & { practice?: Practice; set?: SetResult[]; other?: Course[] } & { id: string; name: string; class: string };
 export type BoardLine = { place: number; name: string; score: number; questions: number; id?: string; hidden?: boolean; me?: boolean };
 export type Board = {
   id: string;
@@ -45,8 +51,8 @@ export type Board = {
   hide_name?: boolean;
   me?: { place: number; score: number; questions: number; next: number | null } | null;
 };
-export type PupilRow = Summary & { id: string; name: string };
-export type ClassResults = { id: string; name: string; course: Course; topics: TopicRow[]; pupils: PupilRow[]; board: Board };
+export type PupilRow = Summary & { practice?: Practice; set?: { set: number; done: number; score: number; marks: number } } & { id: string; name: string };
+export type ClassResults = { id: string; name: string; course: Course; topics: TopicRow[]; pupils: PupilRow[]; board: Board; /** Other courses with work in this period. */ other?: Course[] };
 
 export const NOT_READY = 'ExamPrep results are not available yet.';
 
@@ -94,6 +100,9 @@ export function classTopics(pupils: PupilRow[]): Record<string, Tally> {
     }
   return out;
 }
+
+/** 95 → "1 min 35 sec". */
+export const minutes = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} hr ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} sec` : ''}` : `${s} sec`);
 
 export function lastSeen(iso: string | null, now = Date.now()) {
   if (!iso) return 'Not yet';

@@ -2,7 +2,7 @@
 // be changed about it on the right.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarPlus, ChevronDown, Code2, Download, Eye, FileUp, History, Image, LayoutTemplate, ListOrdered, MoreHorizontal, MousePointerClick, Palette, PanelRight, Plus, Printer, Redo2, Settings2, Shapes, Sigma, Sparkles, SquarePlus, Table2, Type, Undo2, Workflow } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarPlus, ChevronDown, Code2, Download, Eye, FileText, FileUp, History, Image, LayoutTemplate, ListOrdered, MoreHorizontal, MousePointerClick, Palette, PanelRight, Plus, Printer, Redo2, Settings2, Shapes, Sigma, Sparkles, SquarePlus, Table2, Type, Undo2, Workflow } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { ART_NAMES } from '../art';
 import { isOffline, lessons, message, useLessons, type BlockType, type FullLesson, type LessonRow, type Resource } from '../api';
@@ -296,7 +296,7 @@ export function Studio({ loaded, types, reload }: { loaded: FullLesson; types: B
           {item(Settings2, 'Lesson details and length', () => setOpen('details'), close)}{item(Palette, 'Theme', () => setOpen('theme'), close)}{(meta.kind === 'lesson' || meta.kind === 'assessment' || meta.kind === 'activity') && item(CalendarPlus, 'Assign to a class', () => setOpen('assign'), close)}
           {item(FileUp, 'Add slides from PowerPoint or PDF', () => setOpen('import'), close)}{item(LayoutTemplate, 'Add a lesson template', () => setOpen('templates'), close)}{item(LayoutTemplate, 'Save lesson as a template', () => void keepLesson(), close)}
           {item(Download, 'Download as PowerPoint', async () => { setNote('Making the PowerPoint…'); try { const { savePptx } = await import('../canvas/toPptx'); const left = await savePptx({ client, title: meta.title, design, list, titles: (b) => b.tasks.map((t) => describe(t, briefs, bank).title) }); setNote(left.length ? 'Downloaded. ' + left.join(' ') : 'Downloaded. Words, shapes and tables can be edited in PowerPoint.'); } catch (e) { setNote(message(e)); } }, close)}
-          {item(Printer, 'Print, PDF and workbooks', async () => { if (await save()) navigate('/teacher/lessons/print/' + loaded.id); }, close)}{item(History, 'Earlier versions', () => setOpen('versions'), close)}
+          {item(Printer, 'Print, PDF and workbooks', async () => { if (await save()) navigate('/teacher/lessons/print/' + loaded.id); }, close)}{item(FileText, 'Questions as a worksheet', async () => { if (await save()) navigate('/teacher/papers/' + loaded.id); }, close)}{item(History, 'Earlier versions', () => setOpen('versions'), close)}
           <div className="st-look"><ThemeControls /></div></>}</Menu>
       </header>
       {stuck && <p className="hw-alert st-alert" role="alert">This lesson was changed in another tab or on another device. <button type="button" className="hw-quiet" onClick={() => void reload()}>Open the newer version</button> or <button type="button" className="hw-quiet" onClick={async () => {

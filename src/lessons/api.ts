@@ -162,7 +162,7 @@ export type LiveBlock = Block & {
   demo?: Demo | null;
 };
 export type ItemKind = 'question' | 'sql' | 'activity' | 'craft' | 'file' | 'design';
-export type Extra = { example?: string; help?: string; stretch?: boolean; starter?: unknown };
+export type Extra = { example?: string; help?: string; hints?: string[]; stretch?: boolean; starter?: unknown };
 export type LiveItem = {
   id: string;
   block: string;
@@ -285,7 +285,9 @@ export type PupilState = {
   /** How many tasks there are, before a timed attempt starts. */
   tasks?: number;
 };
-export type Try = { n: number; of: number; started: boolean; limit: number | null; ends: string | null; over: boolean; open: boolean; opens: string | null; due: string; closes: string; resubmit: boolean };
+export type Try = { n: number; of: number; started: boolean; limit: number | null; ends: string | null; over: boolean; open: boolean; opens: string | null; due: string; closes: string; resubmit: boolean; conditions?: 'exam' | 'guided' | null };
+/** A published ExamPrep paper a teacher can assign. */
+export type ExamPaper = { id: string; course: string; series: string; number: number; title: string; minutes: number; total: number; marks: number; questions: string[]; /** Questions that cannot be answered in an assessment, such as practical work. */ left_out: number };
 export type Mine = {
   today: { title: string; kind: string; class: string; status: string }[];
   live: { id: string; title: string; kind: string; class: string; started_at: string }[];
@@ -293,7 +295,7 @@ export type Mine = {
   set?: (Try & { id: string; title: string; class: string | null; assess?: Assess | null; tasks: number; done: number })[];
   previous: {
     id: string; title: string; kind: string; at: string; class: string | null; status: string;
-    workbook: boolean; workbook_open: boolean; work_until: string | null; returned: number; comments: number;
+    /** Done on paper. */ on_paper?: boolean; workbook: boolean; workbook_open: boolean; work_until: string | null; returned: number; comments: number;
   }[];
   feedback: { session: string; title: string; task: string; comment: string; returned: boolean; at: string }[];
 };
@@ -335,10 +337,12 @@ export type Slot = {
   status: string; ready: boolean; minutes: number | null; unit: string | null; specs: string[] | null; session: string | null; live: boolean;
 };
 /** One piece of work given to one class. */
+/** Where a teacher opens one piece of work. Paper work opens its marks. */
+export const workPage = (w: { id: string; source?: string; delivery?: Delivery; on_paper?: boolean }) => (w.source === 'homework' ? '/teacher/assignments/' : w.on_paper || w.delivery?.on_paper ? '/teacher/assessments/paper/' : '/teacher/lessons/live/') + w.id;
 export type Assigned = Omit<SessionInfo, 'code' | 'lesson_id'> & Required<Progress> & { source: 'lesson' | 'homework'; lesson_id?: string | null; late: number; topics: string[]; units: string[]; exists: boolean };
 export type Marksheet = SessionInfo & Required<Progress> & {
   late: number;
-  tasks: { id: string; activity: string; task: string; marks: number; unit: string | null; spec: string | null; topic: string | null }[];
+  tasks: { id: string; activity: string; /** Its number on the printed paper. */ label?: string | null; task: string; marks: number; unit: string | null; spec: string | null; topic: string | null }[];
   people: { id: string; name: string; tries: number; at: string | null; late: boolean; done: number; marks: Record<string, number | null> }[];
 };
 type About = { unit: string | null; specs: string[]; topics: string[]; subtopics: string[] };
@@ -364,7 +368,7 @@ export type PupilReport = {
   name: string;
   topics: { unit: string; spec: string; title: string; rate: number; answers: number; last: string }[];
   weeks: { week: string; rate: number; answers: number }[];
-  work: { id: string; title: string; at: string; due: string | null; mode: 'live' | 'set'; tasks: number; done: number }[];
+  work: { id: string; title: string; on_paper?: boolean; at: string; due: string | null; mode: 'live' | 'set'; tasks: number; done: number }[];
 };
 
 export const NOT_READY = 'Lessons have not been set up on the server yet.';
@@ -497,3 +501,6 @@ export const VARIANTS: Record<string, string> = {
   original: 'Original question', wording: 'Alternative wording', scenario: 'Different scenario', easier: 'Easier version',
   harder: 'Harder version', misconception: 'Misconception version', application: 'Application question',
 };
+
+/** The published ExamPrep papers. Drafts are never listed. */
+export const examPapers = (client: SupabaseClient | null) => call<ExamPaper[]>(client, 'exam_papers', {});

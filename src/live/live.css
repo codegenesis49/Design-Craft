@@ -442,159 +442,150 @@
   background: #63e6be;
   box-shadow: 0 0 14px #63e6be;
 }
-/* ---- Character maker */
+/* ---- Character maker: the character and its options beside everyone to choose from */
 .picker {
   display: grid;
-  grid-template-columns: minmax(330px, 0.85fr) minmax(0, 1.25fr);
-  gap: clamp(30px, 5vw, 84px);
+  grid-template-columns: minmax(300px, 0.75fr) minmax(0, 1.25fr);
+  gap: clamp(24px, 3.4vw, 56px);
   align-items: center;
   width: 100%;
 }
 .picker-stage {
   display: grid;
   justify-items: center;
-  gap: 14px;
-  padding-top: 40px;
+  gap: 12px;
+  padding-top: 36px;
 }
 .picker-stage .podest {
-  margin-bottom: 74px;
+  margin-bottom: clamp(34px, 6vh, 60px);
 }
 .picker-stage strong {
+  position: relative;
+  z-index: 1;
   max-width: 100%;
-  font-size: 42px;
+  color: #fff;
+  font-size: 36px;
   line-height: 1.15;
   text-align: center;
   overflow-wrap: anywhere;
   text-shadow: 0 2px 0 #b9b4e6, 0 4px 0 #7f77c7, 0 12px 18px rgb(5 2 30 / 60%);
 }
-.picker-title {
-  margin: 0;
-  color: #dfe3ff;
-  font-size: 19px;
-  text-align: center;
-}
-.picker-title b {
-  color: #ffd43b;
-}
-.live-student .picker-stage .ghost {
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 56px;
-  margin-top: 8px;
-  padding-inline: 28px;
-  border-radius: 18px;
-  background: rgb(18 12 62 / 70%);
-  font-size: 18px;
-}
-.picker-choices {
-  padding: clamp(18px, 2.2vw, 34px);
-}
-.picker-tabs {
+.picker-options {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 26px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
 }
-.live-student .picker-tabs button {
-  min-height: 58px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 16px;
-  background: #3b31a0;
+.picker-options label {
+  display: grid;
+  gap: 4px;
+  color: #dfe3ff;
+  font-size: 15px;
+}
+.picker-options select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 2px solid rgb(190 200 255 / 45%);
+  border-radius: 12px;
+  background: #2a2180;
   color: #fff;
   font: inherit;
-  font-weight: 700;
-  font-size: 17px;
-  cursor: pointer;
-  box-shadow: 0 6px 0 #1d1566;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
 }
-.live-student .picker-tabs button[aria-pressed='true'] {
-  background: linear-gradient(#ffe066, #ffc21f);
-  color: #2a1a3d;
-  box-shadow: 0 2px 0 #b87a00;
-  transform: translateY(4px);
+.picker-choices {
+  padding: clamp(14px, 1.7vw, 26px);
+}
+.picker-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.live-student .picker-head h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+.live-student .picker-head .ghost {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  padding-inline: 16px;
+  border-radius: 14px;
+  background: rgb(18 12 62 / 70%);
+  font-size: 16px;
 }
 .picks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  gap: 20px;
-  height: clamp(300px, 100vh - 500px, 620px);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  max-height: clamp(280px, 100vh - 430px, 620px);
   align-content: start;
   /* Room for the tiles to lift and tilt. */
   padding: 10px 10px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.picks[data-tab='Name'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.picks[data-tab='Move'] {
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-}
 .live-student .pick {
   position: relative;
-  display: grid;
-  place-items: center;
-  gap: 8px;
-  min-height: 112px;
-  padding: 14px 6px;
+  padding: 6px 0 0;
   border: 0;
   border-radius: 20px;
   background: linear-gradient(#6656dd, #35299a);
-  color: #fff;
-  font: inherit;
-  font-size: 18px;
-  font-weight: 700;
   cursor: pointer;
   overflow: hidden;
   box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 8px 0 #1a1260, 0 16px 22px rgb(4 2 30 / 40%);
 }
 .live-student .pick[aria-pressed='true'] {
   background: linear-gradient(#ffe27a, #ff9f1a);
-  color: #2a1a3d;
   box-shadow: inset 0 2px 0 rgb(255 255 255 / 70%), 0 8px 0 #a85f00, 0 0 30px rgb(255 200 60 / 65%);
 }
-.picks[data-tab='Character'] {
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-}
-.live-student .picks[data-tab='Character'] .pick {
-  gap: 0;
-  padding: 6px 0 0;
-}
-.picks[data-tab='Character'] img {
+.picks img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
 }
-.picks[data-tab='Character'] .pick span {
-  width: 100%;
-  padding: 8px 0;
-  background: rgb(18 10 66 / 88%);
-  color: #fff;
-  font-size: 16px;
+/* Part of a page with more to choose, such as the start of Cache Dash. */
+.picker[data-small] {
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1fr);
+  gap: 22px;
 }
-.picks i {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  box-shadow: inset 0 -8px 12px rgb(0 0 0 / 28%), inset 0 5px 8px rgb(255 255 255 / 55%), 0 5px 10px rgb(4 2 30 / 45%);
+.picker[data-small] .picker-stage {
+  gap: 8px;
+  padding-top: 46px;
 }
-.picks .orb {
-  background: radial-gradient(circle at 42% 38%, var(--core) 0 14%, var(--mid) 46%, var(--out) 88%);
-  box-shadow: 0 0 24px var(--mid);
+.picker[data-small] .picker-stage .podest {
+  margin-bottom: 34px;
 }
-.picks .orb[data-off] {
+.picker[data-small] .picker-stage strong {
+  font-size: 24px;
+}
+.picker[data-small] .picker-choices {
+  padding: 0;
+  border: 0;
+  background: none;
   box-shadow: none;
-  opacity: 0.55;
+}
+.picker[data-small] .picks {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  max-height: 400px;
 }
 @media (max-width: 1100px) {
   .join-hall {
     gap: 24px;
   }
   .picker {
-    grid-template-columns: minmax(250px, 0.7fr) minmax(0, 1.3fr);
-    gap: 28px;
+    grid-template-columns: minmax(270px, 0.8fr) minmax(0, 1.2fr);
+    gap: 24px;
   }
 }
 @media (max-width: 860px) {
@@ -619,9 +610,10 @@
     height: 78px;
     font-size: 36px;
   }
-  .picker {
+  .picker,
+  .picker[data-small] {
     grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
+    gap: 20px;
   }
   .lobby-head p {
     margin-top: 12px;
@@ -633,66 +625,76 @@
     top: 8px;
     z-index: 3;
     grid-template-columns: auto minmax(0, 1fr);
-    justify-items: start;
-    align-items: center;
-    gap: 4px clamp(22px, 8vw, 34px);
-    padding: 46px 14px 16px 18px;
+    gap: 6px 20px;
+    padding: 34px 14px 14px;
     border: 2px solid rgb(190 200 255 / 45%);
     border-radius: 24px;
     background: linear-gradient(160deg, #5a45cf, #231a6e);
     box-shadow: 0 8px 0 #17104f, 0 20px 30px rgb(4 2 30 / 45%);
   }
-  .picker-stage .podest {
-    grid-row: span 3;
-    margin: 0 0 20px;
+  .picker-stage .podest,
+  .picker[data-small] .picker-stage .podest {
+    grid-row: span 2;
+    align-self: center;
+    margin: 0 0 18px;
   }
-  .picker-stage strong {
+  .picker-stage strong,
+  .picker[data-small] .picker-stage strong {
     align-self: end;
-    font-size: clamp(20px, 6.4vw, 25px);
+    justify-self: start;
+    font-size: clamp(19px, 6vw, 24px);
     text-align: left;
   }
-  .picker-title {
-    font-size: 16px;
-    text-align: left;
+  .picker-options {
+    grid-auto-flow: row;
+    align-self: start;
+    gap: 6px;
   }
-  .live-student .picker-stage .ghost {
-    min-height: 46px;
-    padding-inline: 12px;
-    font-size: 16px;
-    white-space: nowrap;
+  .picker-options label {
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  .picker-options select {
+    min-height: 44px;
   }
   .picker-choices {
     border-radius: 24px;
   }
-  .picker-tabs {
-    grid-template-columns: 1.6fr 1fr 1.1fr 1fr;
-    gap: 8px;
+  .live-student .picker-head h2 {
+    font-size: 18px;
   }
-  .live-student .picker-tabs button {
-    min-height: 50px;
-    padding: 0 2px;
-    font-size: clamp(13px, 3.9vw, 16px);
+  .live-student .picker-head .ghost {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .picker[data-small] .picker-head {
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .live-student .pick {
+    border-radius: 12px;
   }
   .picks {
-    height: auto;
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    gap: 16px;
+    max-height: none;
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    gap: 8px;
     padding-inline: 2px;
     overflow: visible;
   }
-  .picks[data-tab='Character'] {
-    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  .picker[data-small] .picker-stage {
+    position: static;
+    padding: 24px 0 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
-}
-@media (max-width: 379px) {
-  .picker-stage {
-    column-gap: 14px;
-    padding-inline: 12px 10px;
-  }
-  .live-student .picker-stage .ghost {
-    gap: 6px;
-    padding-inline: 10px;
-    font-size: 15px;
+  .picker[data-small] .picks {
+    max-height: none;
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    padding-block: 6px 12px;
   }
 }
 .live-question {
@@ -2043,8 +2045,7 @@ tr.invalid td {
   .podest-disc i:nth-child(2) {
     animation: disc-glow 2.6s ease-in-out infinite alternate;
   }
-  .live-student .pick,
-  .live-student .picker-tabs button {
+  .live-student .pick {
     transition: transform 0.18s, box-shadow 0.18s;
   }
   .live-student .pick:hover {
@@ -2077,9 +2078,6 @@ tr.invalid td {
   }
   .host-splash {
     animation: zoom-away 0.35s 1.2s both ease-in;
-  }
-  .picker-stage strong .player-name {
-    display: inline-block;
   }
   .host-count b {
     animation: slam 0.8s both cubic-bezier(0.2, 1.4, 0.4, 1);

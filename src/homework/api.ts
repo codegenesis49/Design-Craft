@@ -19,6 +19,10 @@ export type ClassRow = {
   name: string;
   qualification: string;
   code: string;
+  /** Students waiting for approval. */
+  pending?: number;
+  open?: boolean;
+  approval?: 'automatic' | 'manual';
   pupils: { id: string; name: string; joined_at: string }[];
 };
 export type SetRow = {
@@ -142,7 +146,7 @@ export function useHomework<T>(client: SupabaseClient | null, action: string, pa
 
 export const site = () => window.location.origin + window.location.pathname;
 export const homeworkLink = (code: string) => site() + '#/h/' + code;
-export const classLink = (code: string) => site() + '#/dashboard/class?code=' + code;
+export const classLink = (code: string) => site() + '#/join/' + code;
 
 export const when = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

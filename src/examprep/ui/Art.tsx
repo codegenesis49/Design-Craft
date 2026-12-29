@@ -271,7 +271,9 @@ export function Picture({ drawing, caption, wide }: { drawing: Pick<Drawing, 'al
   );
 }
 
-function BuiltIn({ name }: { name: FigureName }) {
+/** The names BuiltIn can draw. Everything else is in the diagram library. */
+export const BUILT_IN: ReadonlySet<string> = new Set(['riverside-wireframe', 'riverside-poster', 'riverside-mindmap', 'riverside-flowchart', 'flowchart-symbols', 'wireframe-symbols', 'library-poster', 'kiosk-flowchart', 'starlight-tools', 'starlight-flowchart']);
+export function BuiltIn({ name }: { name: FigureName }) {
   const ink = 'currentColor';
   switch (name) {
     case 'riverside-wireframe':
@@ -363,9 +365,9 @@ function BuiltIn({ name }: { name: FigureName }) {
             </g>
             <g fontSize="10" textAnchor="middle" fill={ink}>
               <rect
-                x="112"
+                x="98"
                 y="94"
-                width="96"
+                width="124"
                 height="32"
                 rx="16"
                 fill="var(--ep-card)"
@@ -406,19 +408,17 @@ function BuiltIn({ name }: { name: FigureName }) {
                 [196, 200, 'Large text'],
                 [284, 200, 'Voice'],
               ].map(([x, y, t]) => (
-                <text
-                  key={t as string}
-                  x={x as number}
-                  y={(y as number) + 4}
-                  fontSize="9"
-                >
-                  {t}
-                </text>
+                <g key={t as string}>
+                  <rect x={(x as number) - 31} y={(y as number) - 9} width="62" height="18" rx="9" fill="var(--ep-card)" stroke={ink} />
+                  <text x={x as number} y={(y as number) + 3} fontSize="9">
+                    {t}
+                  </text>
+                </g>
               ))}
             </g>
             <Badge x={118} y={136} id="A" />
-            <Badge x={304} y={190} id="B" />
-            <Badge x={222} y={100} id="C" />
+            <Badge x={306} y={180} id="B" />
+            <Badge x={236} y={104} id="C" />
           </svg>
           <figcaption>Figure C</figcaption>
         </figure>
@@ -503,7 +503,7 @@ function BuiltIn({ name }: { name: FigureName }) {
       return (
         <figure>
           <svg
-            viewBox="0 0 320 70"
+            viewBox="0 4 330 74"
             role="img"
             aria-label="Four flowchart shapes: oval, diamond, rectangle, parallelogram"
           >
@@ -514,16 +514,16 @@ function BuiltIn({ name }: { name: FigureName }) {
               <path d="M262 50l12-30h46l-12 30z" />
             </g>
             <g fontSize="9" textAnchor="middle" fill={ink}>
-              <text x="39" y="66">
+              <text x="39" y="71">
                 Oval
               </text>
-              <text x="120" y="68">
+              <text x="120" y="71">
                 Diamond
               </text>
-              <text x="205" y="66">
+              <text x="205" y="71">
                 Rectangle
               </text>
-              <text x="290" y="66">
+              <text x="290" y="71">
                 Parallelogram
               </text>
             </g>
@@ -546,7 +546,7 @@ function BuiltIn({ name }: { name: FigureName }) {
               fill="none"
               stroke="var(--ep-line-2)"
             />
-            <text x="8" y="16" fontSize="12" fontWeight="800" fill={ink}>
+            <text x="8" y="16" fontSize="12" fontWeight="800" fill={ink} stroke="none">
               {n}
             </text>
             <g transform="translate(10 22)">{children}</g>
@@ -703,8 +703,8 @@ function BuiltIn({ name }: { name: FigureName }) {
               <path d="M165 360h25" />
               <path d="M170 130h45" />
               <path d="M177 204h46" />
-              <path d="M275 144v12h20v196h-55" />
-              <path d="M283 218v120" />
+              <path d="M275 144v12h74v209h-86" />
+              <path d="M283 218v147" markerEnd="none" />
             </g>
             <g fontSize="10" textAnchor="middle" fill={ink}>
               <text x="115" y="26">
@@ -754,10 +754,10 @@ function BuiltIn({ name }: { name: FigureName }) {
               <text x="198" y="198">
                 No
               </text>
-              <text x="125" y="170">
+              <text x="129" y="168">
                 Yes
               </text>
-              <text x="125" y="246">
+              <text x="129" y="244">
                 Yes
               </text>
             </g>

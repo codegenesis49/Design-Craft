@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Archive, BarChart3, CalendarClock, CalendarPlus, Copy, Download, Eye, MoreHorizontal, Pencil, PencilLine, Plus, RotateCcw } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { saveTable } from '../../shared/tables';
-import { lessons, useLessons, type Assigned, type LessonRow, type Marksheet } from '../api';
+import { lessons, useLessons, workPage, type Assigned, type LessonRow, type Marksheet } from '../api';
 import { ASSESS, ASSESS_TYPES } from '../assess';
 import { useCatchUp } from '../autoMark';
 import type { Delivery } from '../model';
@@ -17,16 +17,17 @@ import { Dialog, Note, useAction } from '../ui';
 import { DeliveryForm } from './DeliveryForm';
 import { marksheet } from './Results';
 
-export type WorkState = 'scheduled' | 'live' | 'open' | 'marking' | 'marked' | 'closed';
-export const STATES: Record<WorkState, string> = { scheduled: 'Scheduled', live: 'Live now', open: 'Open', marking: 'Needs marking', marked: 'Marked', closed: 'Closed' };
+export type WorkState = 'paper' | 'scheduled' | 'live' | 'open' | 'marking' | 'marked' | 'closed';
+export const STATES: Record<WorkState, string> = { paper: 'Marks to enter', scheduled: 'Scheduled', live: 'Live now', open: 'Open', marking: 'Needs marking', marked: 'Marked', closed: 'Closed' };
 export function stateOf(w: Assigned, now = Date.now()): WorkState {
+  if (w.delivery?.on_paper) return !w.finished ? 'paper' : 'marked';
   if (w.status === 'active') return 'live';
   if (w.opens_at && Date.parse(w.opens_at) > now) return 'scheduled';
   if (w.mode === 'set' && w.work_until && Date.parse(w.work_until) > now) return w.to_mark > 0 ? 'marking' : 'open';
   return w.to_mark > 0 ? 'marking' : w.finished > 0 && w.rate !== null ? 'marked' : 'closed';
 }
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-const pageOf = (w: Assigned) => (w.source === 'homework' ? '/teacher/assignments/' : '/teacher/lessons/live/') + w.id;
+const pageOf = workPage;
 const FILTERS = ['class', 'course', 'topic', 'type', 'status', 'from', 'to', 'find'] as const;
 
 export function AssignedWork() {
@@ -66,13 +67,13 @@ export function AssignedWork() {
             const state = stateOf(w);
             const item = (Icon: typeof Copy, text: string, go: () => void) => <button key={text} type="button" className="st-item" onClick={go}><Icon size={16} /> {text}</button>;
             return (
-              <tr key={w.id}><th scope="row"><Link to={pageOf(w)}>{w.title}</Link></th><td>{w.class ?? (w.source === 'homework' ? 'Anyone with the link' : 'No class')}</td><td>{w.assess ? ASSESS[w.assess].name : 'Do Now'}</td>
-                <td>{w.mode === 'set' && w.due_at ? <>{day(w.due_at)}{state === 'scheduled' && <small> opens {day(w.opens_at!)}</small>}</> : <>{day(w.started_at)} <small>in class</small></>}</td>
+              <tr key={w.id}><th scope="row"><Link to={pageOf(w)}>{w.title}</Link></th><td>{w.class ?? (w.source === 'homework' ? 'Anyone with the link' : 'No class')}</td><td>{w.assess ? ASSESS[w.assess].name : 'Do Now'}{w.delivery?.on_paper && <small>On paper</small>}</td>
+                <td>{w.mode === 'set' && w.due_at ? <>{day(w.due_at)}{state === 'scheduled' && <small> opens {day(w.opens_at!)}</small>}</> : <>{day(w.started_at)} <small>{w.delivery?.on_paper ? 'on paper' : 'in class'}</small></>}</td>
                 <td>{w.expected ? `${w.finished} of ${w.expected}` : w.finished}{w.late > 0 && <small> {w.late} late</small>}</td><td><span className={'as-state ' + state}>{STATES[state]}{state === 'marking' && ` (${w.to_mark})`}</span></td>
-                <td><span className="as-acts">{state === 'marking' ? <Link className="hw-btn" to={pageOf(w)}>Mark</Link> : state === 'live' ? <Link className="hw-btn" to={pageOf(w)}>Resume</Link> : w.finished > 0 ? <Link className="hw-btn" to={w.source === 'homework' ? pageOf(w) : '/teacher/assessments/results/' + w.id}>Results</Link> : <Link className="hw-btn" to={pageOf(w)}>View</Link>}
+                <td><span className="as-acts">{w.delivery?.on_paper ? <Link className="hw-btn" to={pageOf(w)}>Enter marks</Link> : state === 'marking' ? <Link className="hw-btn" to={pageOf(w)}>Mark</Link> : state === 'live' ? <Link className="hw-btn" to={pageOf(w)}>Resume</Link> : w.finished > 0 ? <Link className="hw-btn" to={w.source === 'homework' ? pageOf(w) : '/teacher/assessments/results/' + w.id}>Results</Link> : <Link className="hw-btn" to={pageOf(w)}>View</Link>}
                   <Menu name={`More for ${w.title}, ${w.class ?? 'no class'}`} className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => { const go = (f: () => void) => () => { close(); f(); }; return <>
                     {item(Eye, 'View', go(() => navigate(pageOf(w))))}{w.source === 'lesson' && <>
-                      {w.mode === 'set' && item(PencilLine, 'Change dates and settings', go(() => setPop({ kind: 'dates', w })))}
+                      {w.mode === 'set' && !w.delivery?.on_paper && item(PencilLine, 'Change dates and settings', go(() => setPop({ kind: 'dates', w })))}
                       {w.exists && w.lesson_id && item(Pencil, 'Edit the original', go(() => navigate('/teacher/assessments/new?edit=' + w.lesson_id)))}{w.exists && w.lesson_id && item(Copy, 'Duplicate', go(() => void copy(w)))}{w.exists && w.lesson_id && item(CalendarPlus, 'Assign again', go(() => setPop({ kind: 'again', w })))}
                       {w.to_mark > 0 && item(CalendarClock, 'Mark', go(() => navigate(pageOf(w))))}{item(BarChart3, 'View results', go(() => navigate('/teacher/assessments/results/' + w.id)))}{item(Download, 'Export to Excel', go(() => void save(w)))}
                       {state !== 'live' && item(old ? RotateCcw : Archive, old ? 'Restore' : 'Archive', go(() => void run('archive', () => lessons(client, 'archive_work', { id: w.id, on: !old }), old ? 'Restored.' : 'Archived. Marks and reports are kept.').then(load)))}</>}</>; }}</Menu></span></td></tr>
@@ -96,7 +97,7 @@ function ChangeDates({ w, onClose, onSaved }: { w: Assigned; onClose: () => void
   const [how, setHow] = useState<Delivery>(w.delivery ?? {});
   const save = async () => {
     if (opens && new Date(opens) >= new Date(due)) return setNote({ text: 'The work must open before it is due.', bad: true });
-    const r = await run('save', () => lessons(client, 'reset_dates', { id: w.id, title, due: new Date(due).toISOString(), opens: opens ? new Date(opens).toISOString() : null, delivery: { feedback: 'teacher', time_limit: null, attempts: 1, shuffle_questions: false, shuffle_answers: false, resubmit: true, marking: 'auto', late_days: 0, ...how } }));
+    const r = await run('save', () => lessons(client, 'reset_dates', { id: w.id, title, due: new Date(due).toISOString(), opens: opens ? new Date(opens).toISOString() : null, delivery: { feedback: 'teacher', time_limit: null, attempts: 1, shuffle_questions: false, shuffle_answers: false, resubmit: true, marking: 'auto', late_days: 0, conditions: 'normal', hints: null, ...how, ...(how.hints === undefined ? { hints: null } : {}), ...(how.conditions === undefined ? { conditions: 'normal' } : {}) } }));
     if (r) onSaved();
   };
   return (

@@ -7,12 +7,14 @@ import { flat, shape } from '../kit3d';
 import { AVATARS, avatarOf, isAvatar, type Look } from '../look';
 import { energy } from '../powers3d';
 import { SEAT, createActor, type Actor, type GameMove, type ModelId } from './actor';
-import { loadModel } from './load';
+import { CLIPS, buildClips } from './clips';
+import { loadModel, loadMoves } from './load';
 
 /** Which avatars have been modelled. The others are still moving drawings. */
 export const MODELS: Record<string, ModelId> = { '03': 'ninja', '06': 'glitch', '26': 'capy' };
 const modelOf = (look: Look) => (isAvatar(look) ? MODELS[AVATARS[avatarOf(look)].id] : undefined);
-export const isModelled = (look: Look) => !!modelOf(look);
+export const isModelled = (look: Look) => !!modelOf(look) || clipsOf(look);
+const clipsOf = (look: Look) => isAvatar(look) && AVATARS[avatarOf(look)].id in CLIPS;
 
 /** The games put a seat this high above a character's floor (`gifts3d.ts`). */
 const GAME_SEAT = 0.84;
@@ -22,10 +24,13 @@ const CHEER: Record<ModelId, number> = { ninja: 2.5, glitch: 2.6, capy: 3.1 };
 
 const files = new Map<string, Promise<GLTF>>();
 export function fetchModel(look: Look, small: boolean) {
-  const name = AVATARS[avatarOf(look)].id + (small ? 's' : 'm');
+  const { id } = AVATARS[avatarOf(look)];
+  const name = id + (small ? 's' : 'm');
   let file = files.get(name);
   if (!file) {
     file = loadModel(`/avatars/${name}.glb`);
+    // The Blender ones keep their moves in one file for both sizes.
+    if (id in CLIPS) file = Promise.all([file, loadMoves(`/avatars/${id}a.bin`)]).then(([model, animations]) => Object.assign(model, { animations }));
     // A dropped connection should not last for the whole lesson.
     file.catch(() => files.delete(name));
     files.set(name, file);
@@ -34,6 +39,7 @@ export function fetchModel(look: Look, small: boolean) {
 }
 
 export function buildModel(look: Look, small = false): Rig {
+  if (clipsOf(look)) return buildClips(AVATARS[avatarOf(look)].id, look, small, fetchModel(look, small));
   const id = modelOf(look)!;
   const holder = new Group();
   const root = new Group();

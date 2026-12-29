@@ -15,7 +15,7 @@ import { applySupport } from '../support';
 import type { Item } from '../types';
 import { Figure } from './Art';
 import { Drawer } from './Drawer';
-import { CardArt } from './Flashcards';
+import { CardArt } from './CardArt';
 import { ResponseFor } from './Responses';
 import { TermText } from './Terms';
 

@@ -3,9 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, CircleDashed, CircleHelp, Clock, History, Home, Layers, LifeBuoy,
-  ListChecks, Play, RotateCcw, Shuffle, Sparkles, Target, XCircle, Zap,
+  ListChecks, Play, Printer, RotateCcw, Shuffle, Sparkles, Target, XCircle, Zap,
 } from 'lucide-react';
-import { home, useLearning } from '../../learning/session';
+import { home, teacher, useLearning } from '../../learning/session';
 import { addLoaded, findItems, getItem, getTopic, openAccess, qualifications, specPoints, topicsOf, unitOfPoint } from '../bank';
 import { fetchQuestions, LIMITED, OFFLINE, useMember } from '../content/load';
 import { formatLabel } from '../format';
@@ -60,6 +60,7 @@ const cardsFor = (course: string, spec: string) => `${course === 'j277' ? csPath
 export function QuickSetup({ store, quick }: Props) {
   const [params] = useSearchParams();
   const begin = useBegin({ store, quick });
+  const navigate = useNavigate();
   const member = useMember();
   const asked = params.get('topic') ?? undefined;
   const course = params.get('course') ?? (asked ? getTopic(asked)?.qualification : undefined) ?? R050;
@@ -149,6 +150,7 @@ export function QuickSetup({ store, quick }: Props) {
           </button>}
         <SupportPicker store={store} />
         <button className="ep-btn primary big" disabled={!n}><Zap size={20} aria-hidden="true" /> Start {n > 0 && `${n} ${n === 1 ? 'question' : 'questions'}`}</button>
+        {teacher(user) && n > 0 && <button type="button" className="ep-btn" onClick={() => navigate('/teacher/papers/questions?' + new URLSearchParams({ type: 'quiz', title: titleOf(filters, course), ids: choose({ pool, attempts, filters, seed: seed.current }).slice(0, 100).join(',') }))}><Printer size={18} aria-hidden="true" /> Print this test</button>}
       </form>
       {!member && <p className="ep-note">{openAccess ? 'You do not need an account. Your results are cleared when you close the browser. ' : 'You are using the free sample. '}<Link to="/login">Sign in</Link> {openAccess ? 'to keep them.' : 'for every question, and to keep your results.'}</p>}
       <p><Link className="ep-btn ghost" to={pastTests(course)}><History size={18} aria-hidden="true" /> Past tests and progress</Link></p>

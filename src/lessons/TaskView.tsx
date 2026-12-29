@@ -45,8 +45,23 @@ export type TaskProps = {
 };
 const none = () => {};
 
-export function TaskView(p: TaskProps) {
-  const { task: t, number } = p;
+/** Hints open one at a time. How many were opened is saved with the answer, for the teacher. */
+function Hints({ list, used, onUse }: { list: string[]; used: number; onUse?: (n: number) => void }) {
+  const [open, setOpen] = useState(0);
+  const n = Math.min(list.length, Math.max(open, used));
+  if (!list.length || (!onUse && !n)) return null;
+  const more = () => { setOpen(n + 1); onUse?.(n + 1); };
+  return (
+    <div className="ls-hints" aria-live="polite">
+      {list.slice(0, n).map((x, i) => <p key={i}><b>{list.length > 1 ? `Hint ${i + 1}` : 'Hint'}</b> {x}</p>)}
+      {onUse && n < list.length && <button type="button" className="hw-quiet" onClick={more}>{n ? 'Show another hint' : 'Need a hint?'}</button>}
+    </div>
+  );
+}
+
+export function TaskView(props: TaskProps) {
+  const { task: t, number, response: had, onChange } = props;
+  const p: TaskProps = onChange && had?.hints ? { ...props, onChange: (r) => onChange({ hints: had.hints, ...r }) } : props;
   const extra = t.extra ?? {};
   return (
     <article className="ls-task">
@@ -66,7 +81,7 @@ export function TaskView(p: TaskProps) {
           </Suspense>
         </>
       )}
-      {extra.help && <details className="ls-help"><summary>Need a hint?</summary><p>{extra.help}</p></details>}
+      <Hints list={[...(extra.help ? [extra.help] : []), ...(extra.hints ?? [])]} used={Number(p.response?.hints) || 0} onUse={p.onChange && !p.locked ? (n) => p.onChange!({ ...p.response, hints: n }) : undefined} />
       {p.children}
     </article>
   );

@@ -378,6 +378,7 @@ function OwnPace({ data, answers, session, onAgain }: { data: PupilState; answer
       {t?.over && <p className="hw-notice" role="status"><b>Your time is up.</b> Everything you wrote has been handed in.</p>}
       {late && !t?.over && <p className="hw-notice">This was due on {new Date(t!.due).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. You can still hand it in, and it will be marked as late.</p>}
       {!t?.over && <p className="hw-notice">{total ? (todo ? <><b>{total - todo} of {total}</b> tasks handed in.</> : <><b>All done.</b> Every task is handed in.</>) : 'Read through each slide.'}{data.work_until && !late && <> Finish by <b>{new Date(t?.due ?? data.work_until).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</b>.</>}{fixed && ' An answer cannot change once it is handed in.'}</p>}
+      {t?.conditions === 'exam' && !t.over && todo > 0 && <p className="hw-notice"><b>Examination conditions.</b> Work on your own. There are no hints.</p>}
       <TryAgain data={data} done={total > 0 && todo === 0} onAgain={onAgain} />
       <header className="ls-activity-head"><h1>{block.title}</h1></header>
       <Teaching block={block} design={data.design} folded={false} />

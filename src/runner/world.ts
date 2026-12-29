@@ -471,13 +471,18 @@ export function createWorld(canvas: HTMLCanvasElement, looks: { me: Look; rivals
   const shadowY = 0.03;
 
   /** Sets arms, legs and lean for one runner. */
-  function run(r: Runner, o: { x: number; z: number; y: number; speed: number; dt: number; slide: number; bank: number; cheer?: boolean; clock: number }) {
+  function run(r: Runner, o: { x: number; z: number; y: number; speed: number; dt: number; slide: number; bank: number; cheer?: boolean; clock: number; lane?: number; hit?: boolean }) {
     const { root, pivot, arms, feet, shadow } = r.rig.limbs;
     const moving = Math.min(1, o.speed / 6);
     r.stride += o.dt * (5 + o.speed * 0.72) * moving;
     const swing = Math.sin(r.stride);
     const air = o.y > 0.05;
     const slide = o.slide;
+    if (r.rig.track) {
+      r.rig.root.position.set(o.x, shadowY, o.z);
+      r.rig.track({ dt: o.dt, y: o.y, speed: o.speed, sliding: slide > 0.05, bank: o.bank, cheer: !!o.cheer, hit: !!o.hit, lane: o.lane ?? 1 });
+      return;
+    }
     if (r.rig.human) {
       // The avatars run, jump and cheer by themselves. One stride is one turn of `stride`.
       const mood = o.cheer ? 'cheer' : moving > 0.15 || air ? 'run' : 'idle';
@@ -546,6 +551,7 @@ export function createWorld(canvas: HTMLCanvasElement, looks: { me: Look; rivals
   const tint = (into: Color, key: 'top' | 'low' | 'ground' | 'track' | 'edge' | 'light', from: Mood, to: Mood, k: number) => into.copy(a.set(from[key])).lerp(b.set(to[key]), k);
 
   let clock = 0;
+  let hurt = 0;
   let shake = 0;
   let intro = 0; // 0 facing the camera, 1 behind the runner
   let wide = 1;
@@ -647,7 +653,8 @@ export function createWorld(canvas: HTMLCanvasElement, looks: { me: Look; rivals
     const waiting = g.phase === 'ready';
     const target = laneX(g.lane) - g.x;
     bank += (Math.max(-0.35, Math.min(0.35, target * 0.16)) - bank) * Math.min(1, dt * 10);
-    run(me, { x: g.x, z: 0, y: g.y, speed: waiting || g.phase === 'explain' || g.phase === 'over' ? 0 : g.speed, dt, slide: Math.min(1, g.sliding * 5), bank, cheer: done || (waiting && clock % 3 < 1.2), clock });
+    run(me, { x: g.x, z: 0, y: g.y, speed: waiting || g.phase === 'explain' || g.phase === 'over' ? 0 : g.speed, dt, slide: Math.min(1, g.sliding * 5), bank, cheer: done || (waiting && clock % 3 < 1.2), clock, lane: g.lane, hit: g.hurt > hurt });
+    hurt = g.hurt;
     me.rig.root.visible = !(g.hurt > 0 && !calm && Math.floor(g.hurt * 9) % 2 === 1 && g.phase === 'run');
     rivals.forEach((r, i) => {
       const lead = g.rivals[i] ? g.dist - g.rivals[i].dist : 0;

@@ -147,7 +147,7 @@ function AssessStep({ as, name, about, onAdd }: { as: Assess; name: string; abou
   const { busy, note, run } = useAction();
   // Homework waits: it is set for home at the end, not worked on in the lesson.
   const home = (b: Block): Block => (as === 'homework' ? { ...b, type: 'homework', minutes: 0, settings: { ...b.settings, hold: true } } : b);
-  const make = (tasks: Task[] = []): Block => home({ ...activity(as === 'knowledge_check' ? 'diagnostic' : as === 'classwork' || as === 'homework' ? 'workbook' : as === 'test' ? 'exam' : as === 'mock' ? 'exam' : as, { title: name, tasks, minutes: as === 'homework' ? 0 : ASSESS[as].minutes > 20 ? 10 : ASSESS[as].minutes }) });
+  const make = (tasks: Task[] = []): Block => home({ ...activity(as === 'knowledge_check' ? 'diagnostic' : ['classwork', 'homework', 'revision', 'custom'].includes(as) ? 'workbook' : ['test', 'unit_test', 'mock'].includes(as) ? 'exam' : as, { title: name, tasks, minutes: as === 'homework' ? 0 : ASSESS[as].minutes > 20 ? 10 : ASSESS[as].minutes }) });
   const saved = (data ?? []).filter((l) => l.kind === 'assessment' && l.blocks > 0).sort((a, b) => Number(b.assess === as) - Number(a.assess === as) || near(b, about) - near(a, about));
   if (way === 'past') return <><Retrieval lesson={about.id} count={as === 'do_now' ? 5 : 4} used={found.map((q) => q.id)} verb="Choose" onAdd={(l) => setFound([...found, ...l])} />
     {found.length > 0 && <div className="ap-end"><p>{found.length} {found.length === 1 ? 'question' : 'questions'} chosen</p><button type="button" className="action primary" onClick={() => onAdd({ blocks: [make(found.map(taskOf))], briefs: Object.fromEntries(found.map((q) => [q.id, q])) })}>Add to the lesson</button></div>}</>;

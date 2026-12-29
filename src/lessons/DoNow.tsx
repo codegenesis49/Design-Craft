@@ -1,8 +1,8 @@
 // The Digital Do Now: choose a class, choose where the questions come from,
 // start. Everything else has a sensible default behind "Options".
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Play, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Play, Printer, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { lessons, message, useLessons, type Brief, type FullLesson, type LessonRow, type QueueRow } from './api';
 import { newBlock, type Block, type Settings, type Task } from './model';
@@ -27,6 +27,7 @@ const LAST = 'itcraft.donow.class';
 export default function DoNow() {
   const { client } = useLearning();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const { data: classes } = useClasses();
   const { bank, error: bankError } = useBank();
   const { data: starters } = useLessons<LessonRow[]>(client, 'list', { kind: 'starter' });
@@ -158,6 +159,7 @@ export default function DoNow() {
       <div className="hw-bar">
         <span>{why || `${tasks.length} ${tasks.length === 1 ? 'question' : 'questions'}, ${minutes} min`}</span>
         <span className="hw-chips"><button type="button" className="hw-btn" disabled={!!why || !!busy} onClick={() => void save()}><Save size={16} /> Save</button>
+          <button type="button" className="hw-btn" disabled={!!why || !!busy} title="Save it, then print it or download it in Word or PDF" onClick={async () => { const id = await save(true); if (id) navigate('/teacher/papers/' + id); }}><Printer size={16} /> Print</button>
           <button type="button" className="action primary" disabled={!!why || !!busy || starting} onClick={() => void begin()}><Play size={16} /> {starting ? 'Starting…' : 'Start Do Now'}</button></span>
       </div>
       <p className="ls-soft">To put a Do Now inside a full lesson, add a Do Now activity in <Link to="/teacher/lessons">My lessons</Link>.</p>

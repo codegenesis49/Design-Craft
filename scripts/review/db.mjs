@@ -6,7 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // `without` is a pattern for migrations to leave out, to test the site before it is applied.
-export async function database(root = path.resolve(import.meta.dirname, '../..'), without = null) {
+// New classes make the teacher approve each student. Most scripts test something
+// else, so here their classes let students straight in unless `asShipped` is set.
+export async function database(root = path.resolve(import.meta.dirname, '../..'), without = null, asShipped = false) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create extension if not exists pgcrypto;
@@ -28,6 +30,8 @@ export async function database(root = path.resolve(import.meta.dirname, '../..')
   const dir = path.join(root, 'supabase/migrations');
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.sql') && !(without && new RegExp(without).test(f))).sort())
     await db.exec(fs.readFileSync(path.join(dir, file), 'utf8'));
+  if (!asShipped && (await db.query(`select to_regclass('classroom.memberships') is not null as yes`)).rows[0].yes)
+    await db.exec(`alter table labs.classes alter column approval set default 'automatic'`);
   return db;
 }
 

@@ -171,7 +171,10 @@ async function run() {
   ok('3: scheduled, delivered to 10A, answered live, homework set');
 
   // 4. A second lesson, from the Create menu.
+  // The step by step builder these journeys were written for is still there; "Create" now opens the paper builder.
+  const steps = { Homework: 'homework', Test: 'test' };
   const create = async (what) => {
+    if (steps[what]) return t.goto(BASE + '/teacher/assessments/steps?type=' + steps[what]);
     await t.goto(BASE + '/teacher/dashboard');
     await button(t, 'Create', true).click();
     await t.getByRole('navigation', { name: 'Create' }).getByRole('link', { name: what, exact: true }).click();
@@ -367,7 +370,7 @@ async function run() {
   const opening = async (id) => (await sql(`select title from lessons.blocks where lesson_id = '${id}' order by position limit 1`))[0].title;
   assert.equal(await opening(first), 'Do Now');
   assert.equal(await opening(await lessonNamed('Design tools and mind maps, 11C')), 'Do Now for 11C');
-  await t.goto(BASE + '/teacher/assessments/new?edit=' + test);
+  await t.goto(BASE + '/teacher/assessments/steps?edit=' + test);
   await button(t, 'Remove task 1', true).click();
   await go('Settings');
   await go('Finish');

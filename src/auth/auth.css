@@ -319,3 +319,78 @@
     display: none;
   }
 }
+
+/* Joining a class and accounts without an email address */
+.platform .auth-card input.auth-code {
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.auth-card small b {
+  color: var(--ink);
+}
+.platform .auth-card .auth-wrong {
+  color: var(--danger);
+}
+.auth-join {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.login-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--active);
+}
+.login-id > :is(span, small) {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.login-id small:empty {
+  display: none;
+}
+.login-id output {
+  flex: 1 1 auto;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.places {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.places div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.places dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.places dd {
+  margin: 0;
+}
+.auth-sign-out button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border) !important;
+}
+.auth-sign-out svg {
+  width: 18px;
+  height: 18px;
+}

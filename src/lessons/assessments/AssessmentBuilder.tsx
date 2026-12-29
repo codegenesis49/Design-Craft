@@ -4,8 +4,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookmarkPlus, Check, CopyPlus, Eye, PencilLine, Play, Printer, Save, Send } from 'lucide-react';
+import { SERIES_LABEL } from '../../examprep/support';
 import { useLearning } from '../../learning/session';
-import { lessons, message, useLessons, type Brief, type FullLesson, type LessonRow } from '../api';
+import { examPapers, lessons, message, useLessons, type Bank, type Brief, type ExamPaper, type FullLesson, type LessonRow } from '../api';
 import { ASSESS, ASSESS_TYPES, USUAL_QUESTIONS } from '../assess';
 import { BankBrowser, taskOf } from '../BankBrowser';
 import { newBlock, type Assess, type Block, type Delivery, type LessonDetails, type Task } from '../model';
@@ -21,8 +22,9 @@ import { AddTo } from './AddTo';
 import { DeliveryForm, deliveryWords } from './DeliveryForm';
 import { placesIn } from './QuestionBank';
 
-type Way = 'bank' | 'auto' | 'reuse' | 'past' | 'own';
+type Way = 'paper' | 'quick' | 'bank' | 'auto' | 'reuse' | 'past' | 'own';
 const WAYS: [Way, string, string][] = [
+  ['paper', 'A full ExamPrep paper', 'Every question of a published practice paper'], ['quick', 'A Quick Marks test', 'Short questions the site marks itself, with hints'],
   ['bank', 'Choose from the question bank', 'Filter by specification, then tick questions'], ['auto', 'Build it for me', 'Say how many questions or marks'],
   ['past', 'Previous learning and mistakes', 'From earlier lessons, assessments or what a class got wrong'], ['reuse', 'Reuse another assessment', 'Take questions from one you made before'], ['own', 'Write my own, or add a practical task', 'Your questions, SQL, coding, design and lab tasks'],
 ];
@@ -50,14 +52,15 @@ export function AssessmentBuilder() {
     return { ...EMPTY, type, places, delivery: type ? ASSESS[type].delivery : {}, tasks: chosen.map(taskOf), briefs: Object.fromEntries(chosen.map((q) => [q.id, q])) };
   });
   const [step, setStep] = useState(() => (d.type && !editing ? 1 : 0));
-  const [way, setWay] = useState<Way>(() => (params.get('way') === 'auto' ? 'auto' : params.get('way') === 'past' ? 'past' : 'bank'));
+  const [way, setWay] = useState<Way>(() => (params.get('way') === 'auto' ? 'auto' : WAYS.some(([w]) => w === params.get('way')) ? (params.get('way') as Way) : 'bank'));
   const [rest, setRest] = useState<Filters>(NO_FILTERS);
   const f = useMemo(() => ({ ...rest, places: d.places }), [rest, d.places]); // the draft holds the places, so the two never differ
   const setF = (x: Filters) => { setRest(x); put({ places: x.places }); };
   const mine = useMyBank();
   const [pop, setPop] = useState<'student' | 'lesson' | 'set' | 'saved' | ''>('');
   const [row, setRow] = useState<LessonRow>();
-  const put = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  // Once its questions change, it is no longer the full paper.
+  const put = (p: Partial<Draft>) => setD((x) => ({ ...x, ...(p.tasks && !p.delivery ? { delivery: { ...x.delivery, paper: undefined } } : {}), ...p }));
   const loaded = useRef('');
   const source = useRef<Block>(); // the activity being changed, with its layout and notes
 
@@ -88,7 +91,7 @@ export function AssessmentBuilder() {
   const autoTitle = type ? (subject ? `${ASSESS[type].name}: ${subject}` : `${ASSESS[type].name}, ${today()}`).slice(0, 120) : '';
   const add = (list: Brief[]) => setD((x) => {
     const has = new Set(x.tasks.flatMap((t) => (t.kind === 'bank' || t.kind === 'mine' ? [t.question] : [])));
-    return { ...x, tasks: [...x.tasks, ...list.filter((q) => !has.has(q.id)).map(taskOf)].slice(0, 60), briefs: { ...x.briefs, ...Object.fromEntries(list.map((q) => [q.id, q])) } };
+    return { ...x, delivery: { ...x.delivery, paper: undefined }, tasks: [...x.tasks, ...list.filter((q) => !has.has(q.id)).map(taskOf)].slice(0, 60), briefs: { ...x.briefs, ...Object.fromEntries(list.map((q) => [q.id, q])) } };
   });
   const flip = (q: Brief) => { if (d.tasks.some((t) => (t.kind === 'bank' || t.kind === 'mine') && t.question === q.id)) put({ tasks: d.tasks.filter((t) => !((t.kind === 'bank' || t.kind === 'mine') && t.question === q.id)) }); else add([q]); };
   const pool = useMemo(() => [...(mine.list ?? []), ...(bank?.questions ?? [])], [mine.list, bank]);
@@ -137,6 +140,8 @@ export function AssessmentBuilder() {
         <fieldset className="as-ways"><legend>How do you want to choose questions?</legend>{WAYS.map(([k, name, text]) => <label key={k}><input type="radio" name="way" checked={way === k} onChange={() => setWay(k)} /><span><b>{name}</b><small>{text}</small></span></label>)}</fieldset>
         {!bank ? !error && <p role="status">Loading the question bank…</p>
           : way === 'bank' ? <BankBrowser bank={bank} pool={pool} f={f} set={setF} picked={known} flip={flip} />
+          : way === 'paper' ? <Papers bank={bank} busy={d.tasks.length > 0} onPick={(p) => { put({ type: 'mock', title: `${paperName(p)}`.slice(0, 120), tasks: p.questions.map((question) => ({ kind: 'bank', question })), minutes: p.minutes, delivery: { mode: 'set', time_limit: p.minutes, attempts: 1, resubmit: false, hints: false, conditions: 'exam', paper: p.id } }); setStep(2); }} />
+          : way === 'quick' ? <BankBrowser bank={bank} pool={bank.questions.filter((q) => !SLOW.has(q.kind) && !known.some((k) => k.id === q.id))} f={f} set={setF} picked={[]} flip={() => undefined}>{(found) => <Assemble pool={found} amount={10} onAdd={(l) => { add(l); put({ delivery: { ...d.delivery, mode: 'set', feedback: 'on_submit', conditions: undefined, hints: true } }); setStep(2); }} />}</BankBrowser>
           : way === 'auto' ? <BankBrowser bank={bank} pool={bank.questions.filter((q) => !known.some((k) => k.id === q.id))} f={f} set={setF} picked={[]} flip={() => undefined}>{(found) => <Assemble key={type} pool={found} amount={USUAL_QUESTIONS[type]} onAdd={(l) => { add(l); setStep(2); }} />}</BankBrowser>
           : way === 'past' ? <Retrieval classId={classId} count={USUAL_QUESTIONS[type]} used={d.tasks.flatMap((t) => (t.kind === 'bank' ? [t.question] : []))} onAdd={(l) => { add(l); setStep(2); }} />
           : way === 'reuse' ? <Reuse skip={d.id} onAdd={(t, b) => { put({ tasks: [...d.tasks, ...t].slice(0, 60), briefs: { ...d.briefs, ...b } }); setStep(2); }} />
@@ -178,7 +183,30 @@ export function AssessmentBuilder() {
   );
 }
 
-function Reuse({ skip, onAdd }: { skip?: string; onAdd: (t: Task[], b: Briefs) => void }) {
+/** Answers a person has to read, so they never appear in a Quick Marks test. */
+const SLOW = new Set(['written', 'practical']);
+export const paperName = (p: ExamPaper) => `${SERIES_LABEL[p.series as keyof typeof SERIES_LABEL] ?? 'Paper'} ${p.number}: ${p.title}`;
+function Papers({ bank, busy, onPick }: { bank: Bank; busy: boolean; onPick: (p: ExamPaper) => void }) {
+  const { client } = useLearning();
+  const [list, setList] = useState<ExamPaper[]>();
+  const [error, setError] = useState('');
+  useEffect(() => { let stop = false; examPapers(client).then((l) => !stop && setList(l), (e) => !stop && setError(message(e))); return () => { stop = true; }; }, [client]);
+  if (error) return <p className="hw-alert" role="alert">{error}</p>;
+  if (!list) return <p role="status">Loading the papers…</p>;
+  const none = bank.courses.filter((c) => !list.some((p) => p.course === c.id));
+  return (
+    <div className="as-papers">{bank.courses.map((c) => {
+      const papers = list.filter((p) => p.course === c.id);
+      if (!papers.length) return null;
+      return <section key={c.id} aria-label={c.title}><h3>{c.title}</h3>
+        <ul className="tw-rows">{papers.map((p) => <li key={p.id}><span><b>{paperName(p)}</b><small>{count(p.questions.length, 'question')} · {count(p.marks, 'mark')} · {p.minutes} min{p.left_out > 0 && `. Leaves out ${count(p.left_out, 'practical task')} worth ${count(p.total - p.marks, 'mark')}`}</small></span>
+            <button type="button" className="hw-btn" aria-label={`Use ${paperName(p)}`} onClick={() => { if (!busy || confirm('Use this paper in place of the questions you have chosen?')) onPick(p); }}>Use this paper</button></li>)}</ul></section>;
+    })}
+      {none.length > 0 && <p className="ls-soft">No papers are published yet for {none.map((c) => c.title).join(' or ')}. You can build a test from the questions instead.</p>}</div>
+  );
+}
+
+export function Reuse({ skip, onAdd }: { skip?: string; onAdd: (t: Task[], b: Briefs) => void }) {
   const { client } = useLearning();
   const { bank } = useBank();
   const { data, error } = useLessons<LessonRow[]>(client, 'list');

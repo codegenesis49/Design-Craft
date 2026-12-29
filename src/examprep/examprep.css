@@ -3285,6 +3285,28 @@ button.ep-step:hover {
 .ep-p-list > li {
   max-width: none;
 }
+/* Teachers can also take a paper away as Word or PDF. */
+.ep-p-taken {
+  display: flex;
+  align-items: stretch;
+  gap: 0.6em;
+}
+.ep-p-taken > .ep-p-row {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ep-p-taken > .ep-p-export {
+  flex: none;
+  align-self: center;
+}
+@media (max-width: 640px) {
+  .ep-p-taken {
+    flex-direction: column;
+  }
+  .ep-p-taken > .ep-p-export {
+    align-self: flex-start;
+  }
+}
 .ep-p-row {
   display: flex;
   align-items: center;

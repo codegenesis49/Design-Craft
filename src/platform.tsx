@@ -39,6 +39,8 @@ import { useLearning, home, teacher } from './learning/session';
 import { Teacher, Guest } from './learning/Dashboards';
 import './learning/learning.css';
 import './dashboard-scale.css';
+import { classAccount } from './classroom/api';
+import { useWaiting } from './classroom/waiting';
 import { TEACHER_NOTICE } from './auth/TeacherAuth';
 
 // Shown once to a learner account that tried the teacher sign-in. Learner
@@ -52,7 +54,7 @@ function TeacherAccessNotice({ user }: { user: User | null }) {
   useEffect(() => {
     sessionStorage.removeItem(TEACHER_NOTICE);
   }, []);
-  if (!open || !user || teacher(user)) return null;
+  if (!open || !user || teacher(user) || classAccount(user)) return null;
   return (
     <div className="teacher-notice" role="status">
       <p>
@@ -244,7 +246,7 @@ const navigation = [
     'Workspace',
     [
       ['', 'Dashboard', LayoutDashboard],
-      ['/class', 'My Class', Users],
+      ['/class', 'My Classes', Users],
       ['/games', 'Games', Gamepad2],
       ['/challenges', 'Challenges', Trophy],
       ['/curriculum', 'Curriculum', BookOpen],
@@ -369,7 +371,8 @@ function useRoot() {
 function DashboardSidebar({ logout }: { logout: ReactNode }) {
   const root = useRoot();
   const { pathname } = useLocation();
-  const { user } = useLearning();
+  const { user, client } = useLearning();
+  const waiting = Object.values(useWaiting(client, root === '/teacher' && teacher(user))).reduce((n, x) => n + x, 0);
   const home = root === '/teacher' && inside['/' + pathname.split('/')[2]];
   return (
     <aside className={'dash-sidebar' + (root === '/teacher' ? ' grouped' : '')}>
@@ -384,7 +387,11 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
           {items.map(([path, label, Icon]) => (
             <NavLink
               key={path}
-              aria-label={label}
+              aria-label={
+                path === '/classes' && waiting
+                  ? `${label}, ${waiting} waiting to join`
+                  : label
+              }
               title={label}
               data-tone={tones[path]}
               to={root + path}
@@ -395,6 +402,9 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
             >
               <Icon size={26} />
               <span>{label}</span>
+              {path === '/classes' && waiting > 0 && (
+                <b className="nav-count">{waiting}</b>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -433,7 +443,7 @@ function DashboardSidebar({ logout }: { logout: ReactNode }) {
 function AccountMenu({ user, logout }: { user: User; logout: ReactNode }) {
   const menu = useMenu();
   const root = useRoot();
-  const initials = (displayName(user) || user.email?.split('@')[0] || '')
+  const initials = (displayName(user) || (classAccount(user) ? 'Student' : user.email?.split('@')[0]) || '')
     .split(/[\s._+-]+/)
     .slice(0, 2)
     .map((part) => part[0])

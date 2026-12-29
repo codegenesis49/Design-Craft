@@ -6,6 +6,8 @@ import { draftProblem, draftToQuestion, emptyDraft, type Draft, type OwnQuestion
 /** Where a question sits: `u|unit`, `t|topic`, `s|unit|code` or `b|subtopic`. */
 export type Filters = {
   places: string[]; kinds: string[]; difficulty: string[]; command: string; marks: string; minutes: string; objective: string; find: string;
+  /** Only the paper builder has these: it knows more about each question. */
+  more?: { section?: '' | 'A' | 'B'; scene?: '' | 'yes' | 'no'; figure?: '' | 'yes' | 'no'; use?: '' | 'new' | 'used' | 'class' };
 };
 export const NO_FILTERS: Filters = { places: [], kinds: [], difficulty: [], command: '', marks: '', minutes: '', objective: '', find: '' };
 export const placeKey = { unit: (id: string) => 'u|' + id, topic: (id: string) => 't|' + id, spec: (unit: string, code: string) => `s|${unit}|${code}`, subtopic: (id: string) => 'b|' + id };
@@ -50,6 +52,13 @@ export function minutesFor(q: Pick<Brief, 'kind' | 'marks'> & { scenario?: boole
 }
 export const minutesOf = (list: Parameters<typeof minutesFor>[0][]) => Math.round(list.reduce((n, q) => n + minutesFor(q), 0) * 2) / 2;
 
+/** Section, scenario, diagram and past use, for questions that carry those facts. */
+function fits(q: Brief & { fact?: { section?: string; figure?: boolean; scene?: string }; used?: string; given?: boolean }, m: Filters['more']): boolean {
+  if (!m) return true;
+  const is = (want: string | undefined, has: boolean) => !want || (want === 'yes') === has;
+  return (!m.section || q.fact?.section === m.section) && is(m.scene, !!q.fact?.scene || q.scenario) && is(m.figure, !!q.fact?.figure)
+    && (!m.use || (m.use === 'new' ? !q.used : m.use === 'used' ? !!q.used : !q.given));
+}
 export function matches(q: Brief, f: Filters): boolean {
   const words = f.find.trim().toLowerCase();
   const m = minutesFor(q);
@@ -57,7 +66,7 @@ export function matches(q: Brief, f: Filters): boolean {
     && (!f.difficulty.length || f.difficulty.includes(String(q.difficulty))) && (!f.command || q.command === f.command)
     && (!f.marks || (f.marks === '6' ? q.marks >= 6 : f.marks === '3' ? q.marks >= 3 && q.marks <= 5 : q.marks === Number(f.marks)))
     && (!f.minutes || (f.minutes === '1' ? m <= 1 : f.minutes === '3' ? m > 1 && m <= 3 : m > 3))
-    && (!f.objective || q.family === f.objective)
+    && (!f.objective || q.family === f.objective) && fits(q, f.more)
     && (!words || `${q.prompt} ${q.spec} ${q.label} ${q.command ?? ''}`.toLowerCase().includes(words));
 }
 

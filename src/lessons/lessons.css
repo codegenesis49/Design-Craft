@@ -697,3 +697,7 @@ div.ls-tone { display: grid; gap: 20px; }
 .ls-game h3 { margin: 0; }
 .ls-bar .st-pop { width: max-content; }
 .pr-strip .pr-list button { grid-template-columns: minmax(0, 1fr) !important; }
+.ls-hints { display: grid; gap: 8px; justify-items: start; }
+.ls-hints p { padding: 12px 16px; border-radius: 10px; background: var(--active); white-space: pre-wrap; justify-self: stretch; }
+
+.ls-paperwork :is(th, td):not(:nth-child(2)) { white-space: nowrap; width: 1%; }

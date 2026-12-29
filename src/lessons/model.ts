@@ -7,7 +7,7 @@ import type { DesignKey, DesignSetup, DesignTool, Scenario } from './design/doc'
 
 export type LessonKind = 'lesson' | 'starter' | 'template' | 'slide' | 'assessment' | 'activity';
 /** What an assessment is for. It decides how it is listed, not what it can hold. */
-export type Assess = 'do_now' | 'knowledge_check' | 'classwork' | 'homework' | 'quiz' | 'test' | 'mock' | 'plenary';
+export type Assess = 'do_now' | 'knowledge_check' | 'classwork' | 'homework' | 'quiz' | 'test' | 'unit_test' | 'mock' | 'plenary' | 'revision' | 'custom';
 export type Stage = { title: string; text: string; seconds: number };
 export type Timer = {
   stages: Stage[];
@@ -81,6 +81,14 @@ export type LessonDetails = { topics?: string[]; subtopics?: string[]; objective
 export type Delivery = {
   mode?: 'live' | 'set'; time_limit?: number; /** 0 is no limit. */ attempts?: number; shuffle_questions?: boolean; shuffle_answers?: boolean;
   feedback?: 'teacher' | 'on_submit' | 'at_end'; marking?: 'auto' | 'teacher'; late_days?: number; resubmit?: boolean;
+  /** exam: no help, and answers cannot change. guided: word banks and sentence starters are given. */
+  conditions?: 'exam' | 'guided' | 'normal';
+  /** true also gives the hints of the question bank, false gives none. Left out, only what the teacher wrote. */
+  hints?: boolean | null;
+  /** The ExamPrep paper the questions came from. */
+  paper?: string;
+  /** Done on paper. The teacher typed the marks in, and nobody can open it online. */
+  on_paper?: boolean; shared?: boolean;
 };
 export type Notes = {
   teacher?: string; model?: string; vocab?: string; ask?: string; expect?: string; misconceptions?: string; next?: string; marking?: string; adapt?: string; extend?: string;

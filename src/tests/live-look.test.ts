@@ -18,8 +18,14 @@ import {
   isAvatar,
   withFont,
   pinFrom,
+  CAST,
+  SPECIAL,
+  SPECIAL_MOVES,
+  movesOf,
+  fromCast,
   randomLook,
 } from '../live/look';
+import { CLIPS } from '../live/models/clips';
 import { MODELS } from '../live/models/rig';
 import { giftFor, giftOfClass } from '../live/gifts';
 
@@ -52,7 +58,7 @@ describe('character looks', () => {
   });
   it('spreads nicknames over many characters', () => {
     const seen = Array.from({ length: 200 }, (_, i) => defaultLook('Player ' + i).c);
-    expect(new Set(seen).size).toBeGreaterThan(12);
+    expect(new Set(seen).size).toBe(CAST.length);
   });
   it('never trusts a stored look', () => {
     const good = { c: 4, h: 4, a: 5, f: 1, m: 4 };
@@ -62,14 +68,16 @@ describe('character looks', () => {
   });
   it('makes valid surprises', () => {
     for (let i = 0; i < 200; i++) expect(valid(randomLook())).toBe(true);
+    for (let i = 0; i < 200; i++) expect(CAST).toContain(avatarOf(randomLook()));
+    for (let i = 0; i < 200; i++) expect(CAST).toContain(avatarOf(defaultLook('Player ' + i)));
   });
 });
 
 describe('avatars', () => {
   const start = { c: 4, h: 3, a: 2, f: 5, m: 1 };
   it('fits every avatar into the numbers the server accepts', () => {
-    expect(AVATARS).toHaveLength(35);
-    expect(new Set(AVATARS.map((a) => a.name)).size).toBe(35);
+    expect(AVATARS).toHaveLength(38);
+    expect(new Set(AVATARS.map((a) => a.name)).size).toBe(38);
     AVATARS.forEach((_, n) => {
       const look = asAvatar(start, n);
       expect(isAvatar(look)).toBe(true);
@@ -106,12 +114,49 @@ describe('avatars', () => {
       }
     }
   });
+  it('offers only the cast, and keeps hidden characters in games already played', () => {
+    expect(CAST.map((n) => AVATARS[n].name)).toEqual(['Scout', 'Ares', 'Smiley', 'Purple ninja', 'Capy chill']);
+    // Every one of them is modelled all the way round.
+    for (const n of CAST) expect({ ...CLIPS, ...MODELS }).toHaveProperty(AVATARS[n].id);
+    for (let c = 0; c < 54; c++) {
+      const look = cleanLook({ c, h: 10, a: 2, f: 1, m: 3 }, 'x');
+      expect(look.c).toBe(c);
+      const next = fromCast(look);
+      expect(CAST).toContain(avatarOf(next));
+      expect(fromCast(next)).toBe(next);
+      expect(next.m).toBe(3);
+    }
+  });
+  it('gives the special move only to those who have one', () => {
+    const scout = AVATARS.findIndex((a) => a.name === 'Scout');
+    const ares = AVATARS.findIndex((a) => a.name === 'Ares');
+    expect(movesOf(scout)).toEqual([...AVATAR_MOVES, 'Leaf storm']);
+    expect(movesOf(ares)).toEqual(AVATAR_MOVES);
+    const look = { ...asAvatar(start, scout), m: SPECIAL };
+    expect(cleanLook(look, 'x')).toEqual(look);
+    expect(asAvatar(look, ares).m).toBe(0);
+    expect(cleanLook({ ...asAvatar(start, ares), m: SPECIAL }, 'x').m).toBeLessThan(SPECIAL);
+    for (const id of Object.keys(SPECIAL_MOVES)) expect(CLIPS[id].storm).toBe(true);
+  });
+  it('has every file and every move of the characters made in Blender', () => {
+    const wanted = ['Idle', 'Run', 'Sprint', 'Jump', 'Land', 'Slide', 'Left', 'Right', 'Stumble', 'Victory', 'Defeat', 'Select', 'Sit', ...AVATAR_MOVES.map((_, i) => `Dance${i}`)];
+    for (const id of Object.keys(CLIPS)) {
+      expect(AVATARS.some((a) => a.id === id)).toBe(true);
+      expect(existsSync(`public/avatars/${id}p.webp`)).toBe(true);
+      for (const [file, most] of [['m.glb', 1_700_000], ['s.glb', 750_000], ['a.bin', 900_000]] as const) expect(readFileSync(`public/avatars/${id}${file}`).length, id + file).toBeLessThan(most);
+      const raw = readFileSync(`public/avatars/${id}a.bin`);
+      const clips = JSON.parse(raw.toString('utf8', 4, 4 + raw.readUInt32LE(0))) as { name: string }[];
+      expect(clips.map((c) => c.name).sort()).toEqual([...wanted].sort());
+    }
+  });
   it('has every file each avatar needs', () => {
-    for (const { id } of AVATARS)
+    const drawn = AVATARS.filter((a) => !(a.id in CLIPS));
+    expect(drawn).toHaveLength(35);
+    for (const { id } of drawn)
       for (const f of [`${id}.bin`, `${id}.webp`, `${id}b.webp`, `${id}p.webp`]) {
         expect(existsSync('public/avatars/' + f), f).toBe(true);
       }
-    for (const { id } of AVATARS) {
+    for (const { id } of drawn) {
       const raw = readFileSync(`public/avatars/${id}.bin`);
       const { fx } = JSON.parse(raw.toString('utf8', 4, 4 + raw.readUInt32LE(0))) as { fx: string };
       if (fx) expect(existsSync(`public/avatars/${id}f.webp`), id + ' light').toBe(true);
