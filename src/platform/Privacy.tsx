@@ -118,6 +118,17 @@ export default function PrivacyNotice() {
               </td>
             </tr>
             <tr>
+              <th scope="row">You join a class without an email address</th>
+              <td>
+                First and last name, a login ID we make for you, the class you
+                asked to join, and your password in hashed form. We do not ask
+                for an email address, date of birth or anything else. Your
+                teacher sees your name, login ID and whether you are approved.
+                We also keep a dated record of joining, approval and password
+                resets, without names or passwords in it.
+              </td>
+            </tr>
+            <tr>
               <th scope="row">You join a class or do homework</th>
               <td>
                 The classes you belong to, and for homework and assignments:
@@ -305,8 +316,10 @@ export default function PrivacyNotice() {
           lessons. Pupils can join whiteboards and games with a code and a
           display name, without creating an account. We recommend using a
           first name or nickname rather than a full name when joining this
-          way. Homework needs a pupil account with an email address, first
-          name and last name, so that the teacher knows whose work it is.
+          way. Homework and assigned work need a pupil account with a first and
+          last name, so that the teacher knows whose work it is. Pupils can
+          create one with a class code and a password. No email address is
+          needed.
         </p>
         <p>
           If a teacher uses ITCraft Lab with a class, their school may also be

@@ -255,9 +255,8 @@ const PASSWORD = 'seven purple otters';
 
   // ---- dark
   for (const [p, path, name] of [[t, `/teacher/classes/${cls.id}/settings`, '18-settings-dark'], [s2, '/dashboard', '19-dashboard-dark']]) {
-    await p.evaluate(() => localStorage.setItem('itcraft.theme', JSON.stringify('dark')));
     await go(p, path);
-    await p.reload();
+    await button(p, 'Use dark mode').click();
     await p.waitForTimeout(1200);
     await shot(p, name);
   }

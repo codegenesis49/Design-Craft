@@ -116,7 +116,8 @@ revoke all on all tables in schema classroom from public, anon, authenticated;
 -- Everyone already in a class stays in it. Nobody registers again.
 insert into classroom.memberships (class_id, user_id, status, requested_at, decided_at, joined_at, hide_name)
   select m.class_id, m.user_id, 'approved', m.joined_at, m.joined_at, m.joined_at, m.hide_name from labs.class_members m
-on conflict (class_id, user_id) do nothing;
+on conflict (class_id, user_id) do update set status = 'approved', joined_at = excluded.joined_at
+  where classroom.memberships.status <> 'approved';
 insert into classroom.codes (code, class_id) select c.join_code, c.id from labs.classes c on conflict (code) do nothing;
 
 -- ----------------------------------------------------------------- helpers
