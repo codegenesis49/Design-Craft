@@ -287,7 +287,7 @@ export function AuthGate({
   // teacher's own workspace around them.
   const lessonScreen =
     /^\/lesson(\/|$)/.test(location.pathname) ||
-    /^\/teacher\/lessons\/(live|project|print|edit)\/[\w-]+$/.test(
+    /^\/teacher\/(lessons\/(live|project|print|edit)|papers)\/[\w-]+$/.test(
       location.pathname,
     );
   // Someone whose reset link ran out may still be signed in here.

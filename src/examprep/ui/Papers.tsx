@@ -1,7 +1,8 @@
 // Full papers grouped by level. A paper is named by its level and number
 // (Guided Practice 01); its scenario is shown second.
 import { Link } from 'react-router-dom';
-import { ArrowRight, FileText } from 'lucide-react';
+import { ArrowRight, FileDown, FileText } from 'lucide-react';
+import { usePrintable } from '../../paper/api';
 import { papers } from '../bank';
 import type { Store } from '../store';
 import {
@@ -41,6 +42,7 @@ export function PaperLevels({
   qualification?: string;
 }) {
   const s = store.state;
+  const printable = usePrintable();
   const list = papers.filter(
     (p) => !qualification || p.qualification === qualification,
   );
@@ -69,7 +71,7 @@ export function PaperLevels({
                       ? `/examprep/mocks/${p.id}/sit`
                       : `/examprep/mocks/${p.id}`;
                   return (
-                    <li key={p.id}>
+                    <li key={p.id} className={printable.has(p.id) ? 'ep-p-taken' : undefined}>
                       <Link className="ep-p-row" to={to}>
                         <span className="ep-p-code">
                           <FileText size={22} aria-hidden="true" />
@@ -114,6 +116,15 @@ export function PaperLevels({
                           aria-hidden="true"
                         />
                       </Link>
+                      {printable.has(p.id) && (
+                        <Link
+                          className="ep-btn ep-p-export"
+                          to={`/teacher/papers/${p.id}`}
+                          aria-label={`Export ${paperName(p)} to Word or PDF`}
+                        >
+                          <FileDown size={18} aria-hidden="true" /> Export
+                        </Link>
+                      )}
                     </li>
                   );
                 })}
