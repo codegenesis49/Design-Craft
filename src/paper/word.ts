@@ -1,7 +1,7 @@
 // Writes the same document as a real Word file: styles, paragraphs, tables
 // and page fields that a teacher can edit. Only diagrams are pictures.
 import {
-  AlignmentType, BorderStyle, convertMillimetersToTwip, Document, Footer, Header, HeadingLevel, HeightRule, ImageRun, LeaderType, LineRuleType, Packer, PageNumber,
+  AlignmentType, BorderStyle, ColumnBreak, convertMillimetersToTwip, Document, Footer, Header, HeadingLevel, HeightRule, ImageRun, LeaderType, LineRuleType, Packer, PageNumber, PageOrientation,
   Paragraph, SectionType, ShadingType, Table, TableCell, TableLayoutType, TableRow, TabStopType, TextRun, VerticalAlign, WidthType, type IParagraphOptions, type ISectionOptions,
 } from 'docx';
 import { fitWidths, FONT_NAME, type Block, type Cell, type Doc, type Look, type Text } from './doc';
@@ -17,19 +17,18 @@ export async function writeWord(doc: Doc, look: Look, pics: Pictures, o: { logo?
   const w = new Writer(doc, look, pics, o.logo, new Set(o.tall ?? []));
   const page = o.page ?? { w: 595.28, h: 841.89, side: 51, top: 54, bottom: 48 };
   const font = FONT_NAME[look.font], size = look.size * 2, copies = o.copies ?? 1;
-  const gap = 34, width = copies === 2 ? (page.w - page.side * 2 - gap) / 2 : page.w - page.side * 2;
-  const children = w.blocks(doc.blocks, { width, left: 0, k: 1, keep: false });
-  const body: Child[] = copies === 2 ? [...children, new Paragraph({ children: [new TextRun({ children: [] })], pageBreakBefore: false }), ...w.blocks(doc.blocks, { width, left: 0, k: 1, keep: false }, true)] : children;
-  const section: ISectionOptions = {
-    properties: {
-      type: SectionType.NEXT_PAGE, titlePage: !!doc.cover,
-      page: { size: { width: tw(page.w), height: tw(page.h) }, margin: { top: tw(page.top), bottom: tw(page.bottom + 6), left: tw(page.side), right: tw(page.side), header: tw(24), footer: tw(20) } },
-      ...(copies === 2 ? { column: { count: 2, space: tw(gap), equalWidth: true, separate: true } } : {}),
-    },
-    headers: { default: w.header(page.w - page.side * 2), first: new Header({ children: [new Paragraph('')] }) },
-    footers: { default: w.footer(page.w - page.side * 2), first: w.footer(page.w - page.side * 2) },
-    children: body.length ? body : [new Paragraph('')],
-  };
+  const section = copies > 1 ? shared(w, doc, page, copies, o.pages ?? 1) : ((): ISectionOptions => {
+    const children = w.blocks(doc.blocks, { width: page.w - page.side * 2, left: 0, k: 1, keep: false });
+    return {
+      properties: {
+        type: SectionType.NEXT_PAGE, titlePage: !!doc.cover,
+        page: { size: { width: tw(page.w), height: tw(page.h) }, margin: { top: tw(page.top), bottom: tw(page.bottom + 6), left: tw(page.side), right: tw(page.side), header: tw(24), footer: tw(20) } },
+      },
+      headers: { default: w.header(page.w - page.side * 2), first: new Header({ children: [new Paragraph('')] }) },
+      footers: { default: w.footer(page.w - page.side * 2), first: w.footer(page.w - page.side * 2) },
+      children: children.length ? children : [new Paragraph('')],
+    };
+  })();
   const file = new Document({
     title: doc.title, subject: doc.subject, creator: 'ITCraft Lab', lastModifiedBy: 'ITCraft Lab', description: '',
     ...(look.paper === 'cream' ? { background: { color: 'FFFAEB' } } : {}),
@@ -52,6 +51,27 @@ export async function writeWord(doc: Doc, look: Look, pics: Pictures, o: { logo?
   });
   const blob = await Packer.toBlob(file);
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** Two or four copies on a sheet of A4. A copy that fits its share of the page goes in a table with lines to cut along; a longer one runs on in two columns. */
+function shared(w: Writer, doc: Doc, page: { w: number; h: number; side: number; top: number; bottom: number }, copies: number, pages: number): ISectionOptions {
+  const wide = copies === 2, W = wide ? 841.89 : 595.28, H = wide ? 595.28 : 841.89, cut = { style: BorderStyle.DASHED, size: 4, color: '8C8C8C' };
+  const make = (width: number) => w.blocks(doc.blocks, { width, left: 0, k: 1, keep: false });
+  // The docx library turns a landscape page itself, so it is given the portrait size.
+  const size = { width: tw(595.28), height: tw(841.89), orientation: wide ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT };
+  if (pages === 1) {
+    const tall = (H - 14) / (copies / 2), cell = () => new TableCell({ width: { size: tw(W / 2), type: WidthType.DXA }, margins: { top: tw(page.top - 6), bottom: 0, left: tw(page.side), right: tw(page.side) }, children: w.closed(make(W / 2 - page.side * 2)) });
+    const rows = Array.from({ length: copies / 2 }, () => new TableRow({ cantSplit: true, height: { value: tw(tall), rule: HeightRule.EXACT }, children: [cell(), cell()] }));
+    return {
+      properties: { page: { size, margin: { top: tw(6), bottom: tw(2), left: 0, right: 0, header: 0, footer: 0 } } },
+      children: [new Table({ rows, layout: TableLayoutType.FIXED, width: { size: tw(W), type: WidthType.DXA }, columnWidths: [tw(W / 2), tw(W / 2)], borders: { ...NO_BORDERS, insideHorizontal: cut, insideVertical: cut } as never }), new Paragraph({ children: [], spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } })],
+    };
+  }
+  const side = 34, gap = 40, width = (W - side * 2 - gap) / 2;
+  return {
+    properties: { page: { size, margin: { top: tw(34), bottom: tw(34), left: tw(side), right: tw(side), header: 0, footer: 0 } }, column: { count: 2, space: tw(gap), equalWidth: true, separate: true } },
+    children: Array.from({ length: copies }, (_, i) => [...(i ? [new Paragraph({ children: [new ColumnBreak()], spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } })] : []), ...make(width)]).flat(),
+  };
 }
 
 /** Roughly how much a cell holds, to decide whether its row may break over two pages. */
@@ -192,7 +212,7 @@ class Writer {
       case 'item': return this.item(b, e, newPage);
     }
   }
-  private closed(kids: Child[]): Child[] { return kids.length && kids[kids.length - 1] instanceof Table ? [...kids, new Paragraph({ children: [], spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } })] : kids.length ? kids : [new Paragraph('')]; }
+  closed(kids: Child[]): Child[] { return kids.length && kids[kids.length - 1] instanceof Table ? [...kids, new Paragraph({ children: [], spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } })] : kids.length ? kids : [new Paragraph('')]; }
   private bare(child: Paragraph | Paragraph[], w: number): TableCell { return new TableCell({ borders: NO_BORDERS as never, width: { size: tw(w), type: WidthType.DXA }, margins: { top: 0, bottom: 0, left: 0, right: 40 }, verticalAlign: VerticalAlign.CENTER, children: Array.isArray(child) ? child : [child] }); }
   private image(p: Picture, w: number, h: number): ImageRun {
     return new ImageRun({ type: 'png', data: p.png, transformation: { width: Math.round((w * 96) / 72), height: Math.round((h * 96) / 72) }, altText: { title: p.caption ?? 'Diagram', description: p.alt, name: p.caption ?? 'Diagram' } });
@@ -245,7 +265,7 @@ class Writer {
       const w = ws.slice(i, i + (c.span ?? 1)).reduce((a, z) => a + z, 0), align = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT }[c.align ?? 'left'];
       const kids = c.blocks ? this.closed(this.blocks(c.blocks, { width: w - padX * 2, left: 0, k, keep: keep && !long, inCell: true })) : [new Paragraph({ alignment: align, keepNext: keep || undefined, spacing: { before: 0, after: 0, line: Math.round(240 * this.look.line), lineRule: LineRuleType.AUTO }, children: this.runs(c.text ?? [], k) })];
       const tall = (b.min ?? 0) * empty > 14;
-      return new TableCell({ children: kids, columnSpan: c.span, width: { size: tw(w), type: WidthType.DXA }, borders: (c.plain ? NO_BORDERS : this.all()) as never, shading: c.head || c.shade ? { type: ShadingType.CLEAR, fill: this.shade, color: 'auto' } : undefined, verticalAlign: c.blocks || tall || long ? VerticalAlign.TOP : VerticalAlign.CENTER, margins: { top: tw(S * 0.36), bottom: tw(S * 0.36), left: tw(padX), right: tw(padX) } });
+      return new TableCell({ children: kids, columnSpan: c.span, width: { size: tw(w), type: WidthType.DXA }, borders: (c.plain ? NO_BORDERS : this.all()) as never, shading: c.head || c.shade ? { type: ShadingType.CLEAR, fill: this.shade, color: 'auto' } : undefined, verticalAlign: !b.mid && (c.blocks || tall || long) ? VerticalAlign.TOP : VerticalAlign.CENTER, margins: { top: tw(S * 0.36), bottom: tw(S * 0.36), left: tw(padX), right: tw(padX) } });
     };
     const row = (r: Cell[], head: boolean, keep: boolean) => { let i = 0; return new TableRow({ tableHeader: head, cantSplit: head || !long || r.every((c) => sizeOf(c) < 900), height: !head && b.min ? { value: convertMillimetersToTwip(b.min * empty), rule: HeightRule.ATLEAST } : undefined, children: r.map((c) => { const x = cell(c, i, keep); i += c.span ?? 1; return x; }) }); };
     const n = b.rows.length;

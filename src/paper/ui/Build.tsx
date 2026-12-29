@@ -3,7 +3,7 @@
 // ordinary assessment, so it can be printed or assigned online.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, CopyPlus, FileArchive, FileText, FileType, Files, LayoutTemplate, Lock, LockOpen, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Printer, Redo2, Save, Send, Trash2, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, CopyPlus, FileArchive, FileText, FileType, Files, LayoutTemplate, Lock, LockOpen, MoreHorizontal, PanelLeft, PanelRight, Pencil, PencilLine, Plus, Printer, Redo2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { SERIES_LABEL } from '../../examprep/support';
 import { useLearning } from '../../learning/session';
 import { lessons, message, type Brief, type FullLesson, type LessonRow } from '../../lessons/api';
@@ -41,6 +41,7 @@ import { Auto, type AutoAsk } from './Auto';
 import { useUsual } from './ExportPaper';
 import { useFiles, usePaper } from './Preview';
 import { QuestionPanel } from './Question';
+import { StartMarks } from './Marks';
 import { PaperSettings } from './Settings';
 import { useBodies, useHistory, useSaved } from './useSheet';
 import { Viewer } from './Viewer';
@@ -89,7 +90,7 @@ function Builder({ edit, onMade }: { edit: string; onMade: (id: string) => void 
   const [f, setF] = useState<Filters>(() => ({ ...NO_FILTERS, places: placesIn(params) }));
   const [ask, setAsk] = useState<AutoAsk>(), [notes, setNotes] = useState<string[]>();
   const [picked, setPicked] = useState(''), [target, setTarget] = useState<{ page: number; at: number }>();
-  const [pop, setPop] = useState<'set' | 'lesson' | ''>(''), [editing, setEditing] = useState<{ key: string; q?: Brief; own?: Extract<Task, { kind: 'own' }>; design?: Extract<Task, { kind: 'design' }> }>();
+  const [pop, setPop] = useState<'set' | 'lesson' | 'marks' | ''>(''), [editing, setEditing] = useState<{ key: string; q?: Brief; own?: Extract<Task, { kind: 'own' }>; design?: Extract<Task, { kind: 'design' }> }>();
   const [say, setSay] = useState<{ text: string; bad?: boolean }>(), { busy, note, run } = useAction();
 
   useEffect(() => { paperExport<Saved>(client, 'settings').then(setSaved, () => undefined); }, [client]);
@@ -300,6 +301,7 @@ function Builder({ edit, onMade }: { edit: string; onMade: (id: string) => void 
           {item(FileArchive, 'Complete pack (ZIP)', () => void act(() => files.pack())(), close, off)}
           {item(Save, 'Save to the library', () => void act(() => setSay({ text: 'Saved in My assessments.' }))(), close)}
           {item(Copy, 'Duplicate', () => void copyAs('assessment')(), close)}{item(Files, 'Make an alternative paper', () => void alternative(), close)}
+          {item(PencilLine, 'Enter marks from paper', () => void act(() => setPop('marks'))(), close, off)}
           {item(LayoutTemplate, 'Save as a template', () => void copyAs('template')(), close)}{item(CopyPlus, 'Add to a lesson', () => void act(() => setPop('lesson'))(), close)}
           {item(Plus, 'Start a new one', () => { void saver.save(); navigate('/teacher/assessments/new'); if (!edit) { loaded.current = false; start(undefined); } }, close, false)}</>}</Menu>
         <ThemeControls />
@@ -318,7 +320,7 @@ function Builder({ edit, onMade }: { edit: string; onMade: (id: string) => void 
           <div className="pb-centre">
             <span className="pb-pair"><button type="button" className="icon-btn" aria-pressed={showLeft} aria-label="Question bank panel" title="Question bank" onClick={() => { setShowLeft(!showLeft); if (narrow()) setShowRight(false); }}><PanelLeft size={18} /></button></span>
             {tabs<'paper' | 'order'>('View', [['paper', 'Paper'], ['order', 'Order']], mode, setMode)}
-            {mode === 'paper' && <label className="pb-doc"><span className="sr-only">Document</span><select value={which} onChange={(e) => setWhich(e.target.value as Which)}>{(['student', ...(setup.answers === 'booklet' ? ['booklet' as const] : []), 'scheme', 'answers'] as Which[]).map((w) => <option key={w} value={w}>{WHICH[w]}</option>)}</select></label>}
+            {mode === 'paper' && <label className="pb-doc"><span className="sr-only">Document</span><select value={which} onChange={(e) => setWhich(e.target.value as Which)}>{(['student', ...(setup.answers === 'booklet' ? ['booklet' as const] : []), 'scheme', 'answers', ...(SMALL.includes(sheet.type) ? ['both' as const] : [])] as Which[]).map((w) => <option key={w} value={w}>{WHICH[w]}</option>)}</select></label>}
             <span className="ls-space" /><span className="pb-sum"><b>{total}</b> {total === 1 ? 'mark' : 'marks'}<i /><b>{lines.length}</b> {lines.length === 1 ? 'question' : 'questions'}<i /><b>{minutes}</b> min</span>
             <button type="button" className="icon-btn" aria-pressed={showRight} aria-label="Settings panel" title="Settings" onClick={() => { setShowRight(!showRight); if (narrow()) setShowLeft(false); }}><PanelRight size={18} /></button>
           </div>
@@ -342,6 +344,7 @@ function Builder({ edit, onMade }: { edit: string; onMade: (id: string) => void 
               </section>}</div></aside>}
       </div>
       {pop === 'set' && sheet.id && <SetWork lesson={sheet.id} title={sheet.title || autoTitle} assess={sheet.type} classId={classId || undefined} delivery={{ ...sheet.delivery }} onClose={() => setPop('')} />}
+      {pop === 'marks' && sheet.id && fresh && <StartMarks what={{ lesson: sheet.id }} title={sheet.title || autoTitle} load={async () => fresh} onClose={() => setPop('')} />}
       {pop === 'lesson' && sheet.id && <AddTo kind="lesson" what={{ assessment: sheet.id }} name={`“${sheet.title || autoTitle}”`} about={{ unit: about.unit, specs: about.specs, details: { topics: about.topics, subtopics: about.subtopics } }} onClose={() => setPop('')} />}
       {editing?.q && bank && <EditMyQuestion brief={editing.q} bank={bank} onClose={() => setEditing(undefined)} onSaved={(b) => { change((s) => setLine({ ...s, briefs: { ...s.briefs, [b.id]: b } }, editing.key, (x) => ({ ...x, task: taskFor({ ...b, mine: true } as Known), v: undefined }))); setEditing(undefined); }} />}
       {editing?.own && <OwnQuestion draft={(editing.own.q as { draft?: never }).draft} onClose={() => setEditing(undefined)} onSave={(q: Own) => { change((s) => setLine(s, editing.key, (x) => ({ ...x, task: { ...x.task, kind: 'own', q } as Task }))); setEditing(undefined); }} />}

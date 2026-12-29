@@ -76,6 +76,7 @@
 .pb-about details { border-top: 1px solid var(--border); padding-top: 12px; }
 .pb-more .tw-choices, .pb-start .tw-choices { margin-top: 0; }
 .pb-more .tw-choices { grid-template-columns: minmax(0, 1fr); }
+.pb-more .tw-rows > li > .hw-btn { flex: none; white-space: nowrap; }
 .pb-more .tw-rows > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .pb-more .tw-rows > li > span { display: grid; }
 .pb-start { overflow: auto; }

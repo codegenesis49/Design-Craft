@@ -101,7 +101,7 @@ export function blocksOf(s: Sheet, minutes: number, before: Block[]): Block[] {
   });
 }
 export function openSheet(l: FullLesson): Sheet {
-  const type = l.assess ?? 'classwork';
+  const type = l.assess ?? (l.kind === 'starter' ? 'do_now' : 'classwork');
   return {
     id: l.id, type, title: l.title, briefs: { ...l.bank, ...l.mine }, delivery: l.delivery && Object.keys(l.delivery).length ? l.delivery : ASSESS[type].delivery, objectives: l.details?.objectives?.join('\n') ?? '', minutes: l.minutes,
     paper: ((l.list[0]?.settings as { paper?: Partial<Setup> } | undefined)?.paper) ?? {},

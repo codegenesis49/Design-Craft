@@ -1,9 +1,10 @@
 // Assessments that can be used again, whether or not they have been set.
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Archive, CalendarClock, Copy, CopyPlus, Eye, FileText, FileType, LayoutTemplate, ListChecks, MoreHorizontal, Pencil, PencilLine, Plus, Printer, RotateCcw, Star } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { paperExport } from '../../paper/api';
+import { lazyPart } from '../../shared/updates';
 import { lessons, useLessons, type LessonRow } from '../api';
 import { ASSESS, ASSESS_TYPES } from '../assess';
 import { mins, type Assess } from '../model';
@@ -15,6 +16,7 @@ import { Note, useAction } from '../ui';
 import { AddTo } from './AddTo';
 import { count } from './QuestionBank';
 
+const StartMarks = lazyPart(() => import('../../paper/ui/Marks').then((m) => ({ default: m.StartMarks })));
 type View = 'all' | 'draft' | 'assigned' | 'template' | 'recent' | 'starred' | 'shared' | 'archived';
 const VIEWS: [View, string][] = [['all', 'My assessments'], ['draft', 'Drafts'], ['assigned', 'Assigned'], ['template', 'Saved templates'], ['recent', 'Recently used'], ['starred', 'Favourites'], ['shared', 'Shared with me'], ['archived', 'Archived']];
 const NONE: Record<View, [string, string]> = {
@@ -37,7 +39,7 @@ export function Library() {
   const { bank } = useBank();
   const { busy, note, run } = useAction();
   const [by, setBy] = useState({ type: '', unit: '', topic: '', find: '' });
-  const [pop, setPop] = useState<{ kind: 'set' | 'lesson'; l: LessonRow }>();
+  const [pop, setPop] = useState<{ kind: 'set' | 'lesson' | 'marks'; l: LessonRow }>();
   const codes = useMemo(() => new Set(bank?.specs.filter((s) => s.topic === by.topic).map((s) => s.code)), [bank, by.topic]);
   const all = (view === 'archived' ? old.data : data)?.filter((l) => l.kind === 'assessment' || l.kind === 'starter' || (l.kind === 'template' && !!l.assess));
   const shares = data?.some((l) => l.shared && l.kind === 'assessment');
@@ -73,11 +75,12 @@ export function Library() {
               {view !== 'archived' && <Menu name={`More for ${l.title}`} float className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => <>
                 {own && item(Pencil, 'Edit', () => navigate(to), close)}{own && l.kind === 'assessment' && item(PencilLine, 'Open in the slide editor', () => navigate('/teacher/lessons/edit/' + l.id), close)}
                 {l.kind !== 'template' && full && item(CopyPlus, 'Add to a lesson', () => setPop({ kind: 'lesson', l }), close)}{l.kind !== 'starter' && item(Copy, 'Duplicate', () => void copy(l, l.kind === 'template' ? 'template' : 'assessment'), close)}
-                {l.kind === 'assessment' && item(LayoutTemplate, 'Save as a template', () => void copy(l, 'template'), close)}{full && l.kind !== 'template' && <>{item(Eye, 'Preview', () => navigate('/teacher/papers/' + l.id), close)}{item(FileType, 'Export Word', () => void file(l, 'word'), close)}{item(FileText, 'Export PDF', () => void file(l, 'pdf'), close)}{item(ListChecks, 'Export mark scheme', () => void file(l, 'word', 'scheme'), close)}{item(Printer, 'Print', () => void file(l, 'print'), close)}</>}{own && item(Archive, 'Archive', () => void act('archive', l, { on: true }, 'Archived. Work already set is not affected.'), close)}</>}</Menu>}
+                {l.kind === 'assessment' && item(LayoutTemplate, 'Save as a template', () => void copy(l, 'template'), close)}{full && l.kind !== 'template' && <>{item(Eye, 'Preview', () => navigate('/teacher/papers/' + l.id), close)}{item(FileType, 'Export Word', () => void file(l, 'word'), close)}{item(FileText, 'Export PDF', () => void file(l, 'pdf'), close)}{item(ListChecks, 'Export mark scheme', () => void file(l, 'word', 'scheme'), close)}{item(Printer, 'Print', () => void file(l, 'print'), close)}{own && item(PencilLine, 'Enter marks from paper', () => setPop({ kind: 'marks', l }), close)}</>}{own && item(Archive, 'Archive', () => void act('archive', l, { on: true }, 'Archived. Work already set is not affected.'), close)}</>}</Menu>}
               {view !== 'archived' && l.kind !== 'template' && full && <StartButton lesson={l.id} label="Launch" />}</span></td></tr>
         );
       })}</tbody></table></div> : <section className="panel ls-centre"><h2>{filtered ? 'Nothing matches' : NONE[view][0]}</h2><p>{filtered ? 'Remove a filter.' : NONE[view][1]}</p>{!filtered && view === 'all' && <Link className="action primary" to="/teacher/assessments/new"><Plus size={17} /> Create assessment</Link>}</section>}
       {pop?.kind === 'set' && <SetWork lesson={pop.l.id} assess={typeOf(pop.l)} title={pop.l.title} onClose={() => { setPop(undefined); void load(); }} />}
+      {pop?.kind === 'marks' && <Suspense fallback={null}><StartMarks what={{ lesson: pop.l.id }} title={pop.l.title} load={async () => (await (await import('../../paper/saved')).openSaved(client!, pop.l.id)).source} onClose={() => setPop(undefined)} /></Suspense>}
       {pop?.kind === 'lesson' && <AddTo kind="lesson" what={{ assessment: pop.l.id }} name={`“${pop.l.title}”`} about={{ unit: pop.l.unit, specs: pop.l.specs, details: pop.l.details }} onClose={() => setPop(undefined)} />}
     </>
   );

@@ -2,7 +2,7 @@
 // lesson in any of five ways.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, CalendarDays, CalendarPlus, Check, Copy, Download, Eye, FileUp, Folder, FolderInput, LayoutTemplate, MoreHorizontal, PencilLine, Pencil, Plus, Printer, Star, Trash2, Users, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, CalendarDays, CalendarPlus, Check, Copy, Download, Eye, FileText, FileUp, Folder, FolderInput, LayoutTemplate, MoreHorizontal, PencilLine, Pencil, Plus, Printer, Star, Trash2, Users, type LucideIcon } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { changeLesson, lessonLive, lessons, useLessons, useLoad, type Covers, type FullLesson, type LessonRow, type SessionRow } from './api';
 import { Calendar } from './Calendar';
@@ -172,7 +172,7 @@ export default function MyLessons({ planner }: { planner?: ReactNode }) {
                         {mine && item(PencilLine, 'Rename', () => { const t = prompt('Lesson title', l.title); if (t?.trim() && t.trim() !== l.title) void act('tidy', l, { title: t.trim() }); }, close)}
                         {mine && item(FolderInput, 'Move to a folder', () => setPop({ kind: 'move', l }), close)}
                         {l.kind === 'lesson' && item(LayoutTemplate, 'Save as a template', () => void copy(l, 'template', l.title), close)}
-                        {item(Download, 'Download as PowerPoint', () => void download(l), close)}{item(Printer, 'Print, PDF and workbooks', () => navigate('/teacher/lessons/print/' + l.id), close)}
+                        {item(Download, 'Download as PowerPoint', () => void download(l), close)}{item(Printer, 'Print, PDF and workbooks', () => navigate('/teacher/lessons/print/' + l.id), close)}{l.blocks > 0 && item(FileText, 'Questions as a worksheet', () => navigate('/teacher/papers/' + l.id), close)}
                         {mine && item(Archive, 'Archive', () => void act('archive', l, { on: true }, `“${l.title}” is archived. Find it under Archived.`), close)}
                         {mine && item(Trash2, 'Delete', () => { if (confirm(`Delete “${l.title}” for good? This cannot be undone. Results from lessons already taught are kept.`)) void run('delete', async () => { await lessons(client, 'archive', { id: l.id, on: true }); await lessons(client, 'delete', { id: l.id }); }, 'Lesson deleted.').then(again); }, close)}</>}</Menu>
                     </footer>

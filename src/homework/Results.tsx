@@ -2,7 +2,7 @@
 // marks by name, and each pupil's answers.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Copy, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Copy, Printer, RefreshCw } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import {
   copy, FEEDBACK, homework, homeworkLink, KIND, localInput, message, timeLeft, useHomework, when,
@@ -71,7 +71,10 @@ export function HomeworkResults({ id }: { id: string }) {
           <h1>{data.title}</h1>
           <small>{KIND[data.kind]} · {data.class ?? 'Anyone with the link'} · {data.tasks} tasks, {data.marks} marks</small>
         </div>
-        <button disabled={busy} onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
+        <span className="hw-chips">
+          {data.items.some((i) => i.kind === 'question') && <Link className="hw-btn" to={'/teacher/papers/questions?' + new URLSearchParams({ type: 'homework', title: data.title, class: data.class ?? '', ids: data.items.flatMap((i) => (i.kind === 'question' ? [`${i.body.id}@${i.body.version ?? ''}`] : [])).join(',') })}><Printer size={15} /> Print</Link>}
+          <button disabled={busy} onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
+        </span>
       </div>
       <p role="status" className="hw-notice">{notice}</p>
       <section className="panel hw-linkbox">

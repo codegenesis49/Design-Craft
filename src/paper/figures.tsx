@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BUILT_IN, BuiltIn } from '../examprep/ui/Art';
+import { CardArt } from '../examprep/ui/CardArt';
+import type { CardVisual } from '../examprep/bank/flashcards';
 import type { Diagram } from '../examprep/content/learning';
 import { cleanSvg } from './svg';
 
@@ -31,11 +33,11 @@ function fromPage(name: string): Drawn[] {
   const host = document.createElement('div');
   // Paper is white whatever colour the site is set to.
   host.className = 'ep';
-  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;color:#111;background:#fff;--ep-card:#fff;--ep-ink:#111;--ep-soft:#eee;--ep-line:#777;--ep-muted:#444;--ep-accent:#333;font-family:Arial,"Liberation Sans",sans-serif';
+  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;color:#111;background:#fff;--ep-card:#fff;--ep-ink:#111;--ep-soft:#eee;--ep-line:#777;--ep-muted:#444;--ep-accent:#333;--ep-primary:#3b5bdb;font-family:Arial,"Liberation Sans",sans-serif';
   document.body.append(host);
   const root = createRoot(host);
   try {
-    flushSync(() => root.render(<BuiltIn name={name} />));
+    flushSync(() => root.render(name.startsWith('card:') ? <CardArt visual={name.slice(5) as CardVisual} /> : <BuiltIn name={name} />));
     const figures = [...host.querySelectorAll('figure')].filter((f) => !f.querySelector('figure'));
     return (figures.length ? figures : [host]).flatMap((f): Drawn[] => {
       const words = f.querySelector('figcaption')?.cloneNode(true) as HTMLElement | undefined;
@@ -93,7 +95,7 @@ async function photo(src: string, alt: string, mono: boolean): Promise<Picture> 
 export async function loadPictures(client: SupabaseClient | null, wanted: { key: string; svg?: string; src?: string; alt?: string; caption?: string }[], mono: boolean): Promise<Pictures> {
   const out: Pictures = new Map();
   const list = [...new Map(wanted.map((x) => [x.key, x])).values()];
-  const names = list.filter((x) => !x.svg && !x.src && !BUILT_IN.has(x.key)).map((x) => x.key);
+  const names = list.filter((x) => !x.svg && !x.src && !BUILT_IN.has(x.key) && !x.key.startsWith('card:')).map((x) => x.key);
   const library = new Map<string, Diagram>();
   for (let i = 0; i < names.length && client; i += 12) {
     const { data, error } = await client.rpc('examprep_diagrams', { names: names.slice(i, i + 12) });

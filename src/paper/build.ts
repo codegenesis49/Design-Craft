@@ -44,8 +44,8 @@ export const SETUP: Setup = {
   cover: 'page', candidate: false, scores: true, tag: 'PRACTICE MATERIAL', headerTitle: true, footerText: '', numbers: true,
   showMarks: true, showSpec: false, command: false, answers: 'space', banks: 'paper', extraPages: 0,
 };
-export type Which = 'student' | 'scheme' | 'answers' | 'booklet';
-export const WHICH: Record<Which, string> = { student: 'Student paper', scheme: 'Mark scheme', answers: 'Questions with model answers', booklet: 'Answer booklet' };
+export type Which = 'student' | 'scheme' | 'answers' | 'booklet' | 'both';
+export const WHICH: Record<Which, string> = { student: 'Student paper', scheme: 'Mark scheme', answers: 'Questions with model answers', booklet: 'Answer booklet', both: 'Questions, then answers' };
 
 export const time = (m: number) => {
   const h = Math.floor(m / 60), r = Math.round(m % 60);
@@ -180,6 +180,8 @@ export function buildDoc(source: Source, setup: Setup, which: Which): Doc {
     header: s.headerTitle ? { left: which === 'student' ? s.title : `${s.title}  ·  ${WHICH[which]}`, right: which === 'scheme' ? 'Teacher copy' : s.tag ? sentence(s.tag) : '' } : undefined,
     footer: { left: foot, numbers: s.numbers, turn: which === 'student' && s.duplex && s.cover === 'page' }, cover: s.cover === 'page', blocks: [],
   };
+  // Short work: the students' page first, then the answers on a page of their own.
+  if (which === 'both') { const q = buildDoc(source, setup, 'student'); return { ...q, file, blocks: [...q.blocks, { k: 'break' }, ...scheme({ ...s, logo: '', school: '' }, sections, total)] }; }
   if (which === 'scheme') { doc.blocks = scheme(s, sections, total); doc.cover = false; return doc; }
   const cover = s.cover === 'none' ? [] : front(which === 'answers' ? { ...s, scores: false } : s, sections, total, which);
   doc.blocks = [...cover, ...questions(sections, s, which)];

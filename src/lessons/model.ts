@@ -87,6 +87,8 @@ export type Delivery = {
   hints?: boolean | null;
   /** The ExamPrep paper the questions came from. */
   paper?: string;
+  /** Done on paper. The teacher typed the marks in, and nobody can open it online. */
+  on_paper?: boolean; shared?: boolean;
 };
 export type Notes = {
   teacher?: string; model?: string; vocab?: string; ask?: string; expect?: string; misconceptions?: string; next?: string; marking?: string; adapt?: string; extend?: string;

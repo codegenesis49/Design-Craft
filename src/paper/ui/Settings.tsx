@@ -44,7 +44,11 @@ export function PaperSettings({ setup: s, onChange: set, which, small }: { setup
   const preset = READY.find(([, , l]) => Object.entries(l).every(([k, v]) => k === 'copies' || k === 'onePer' || k === 'duplex' || s[k as keyof Setup] === v))?.[0];
   return (
     <div className="pp-settings hw">
-      <Part title="Reading support" open>
+      {small && which !== 'scheme' && which !== 'both' && <Part title="On each sheet" open>
+        <Pick label="Copies on each sheet of A4" value={s.copies} options={[[1, 'One'], [2, 'Two, to cut in half'], [4, 'Four, to cut in quarters']]} onChange={(copies) => set({ copies })} />
+        <Pick label="What to print" value={s.answers === 'none' ? 'none' : 'space'} options={[['space', 'Questions and answer spaces'], ['none', 'Questions only']]} onChange={(answers) => set({ answers })} />
+      </Part>}
+      <Part title="Reading support" open={!small}>
         <div className="pp-presets" role="group" aria-label="Ready-made styles">
           {READY.map(([name, about, look]) => <button key={name} type="button" aria-pressed={preset === name} onClick={() => set({ ...look, copies: s.copies, onePer: s.onePer, duplex: s.duplex })}><span><b>{name}</b><small>{about}</small></span></button>)}
         </div>
@@ -99,9 +103,6 @@ export function PaperSettings({ setup: s, onChange: set, which, small }: { setup
         <Tick label="“Turn over” on two-sided papers" on={s.duplex} onChange={(duplex) => set({ duplex })} />
         <Words label="Footer" value={s.footerText} onChange={(footerText) => set({ footerText })} hint="School name and title" />
       </Part>
-      {small && which !== 'scheme' && <Part title="Copies on a page" open={s.copies > 1}>
-        <Pick label="Copies on each sheet of A4" value={s.copies} options={[[1, 'One'], [2, 'Two, to cut in half'], [4, 'Four, to cut in quarters']]} onChange={(copies) => set({ copies })} />
-      </Part>}
       <button type="button" className="hw-quiet" onClick={() => set({ ...SETUP, title: s.title, subtitle: s.subtitle, subject: s.subject, qualification: s.qualification, minutes: s.minutes, tag: s.tag, logo: s.logo, school: s.school, cover: s.cover })}>Back to the standard look</button>
     </div>
   );

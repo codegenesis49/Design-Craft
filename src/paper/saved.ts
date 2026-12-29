@@ -3,11 +3,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { QuestionRow, ScenarioRow } from '../examprep/content/map';
 import { bankList, lessons, type Bank, type FullLesson } from '../lessons/api';
-import { ASSESS } from '../lessons/assess';
+import { ASSESS, ASSESS_TYPES } from '../lessons/assess';
+import type { Assess } from '../lessons/model';
 import { covers, minutesFor } from '../lessons/questions';
 import { paperExport, type Saved } from './api';
 import type { Setup, Which } from './build';
-import { linesOf, openSheet, refOf, setupOf, sourceOf, type Bodies, type Line, type Sheet } from './sheet';
+import { emptySheet, line, linesOf, openSheet, part, refOf, setupOf, sourceOf, type Bodies, type Line, type Sheet } from './sheet';
 import type { Source } from './source';
 
 export type Want = { id: string; mine?: true; v?: number; key: string };
@@ -38,10 +39,17 @@ export function aboutSheet(s: Sheet, bank: Bank) {
   const unit = bank.units.find((u) => u.id === about.unit), course = bank.courses.find((c) => c.id === unit?.course);
   return { subject: unit?.title, qualification: course?.title, title: ASSESS[s.type].name, minutes: s.minutes ?? Math.max(1, Math.ceil(known.reduce((n, q) => n + minutesFor(q), 0))) };
 }
-export async function openSaved(client: SupabaseClient, id: string, className = ''): Promise<{ sheet: Sheet; source: Source; setup: Setup }> {
-  const [l, bank, look] = await Promise.all([lessons<FullLesson>(client, 'get', { id }), bankList(client), paperExport<Saved>(client, 'settings').catch((): Saved => ({ look: {}, logo: null }))]);
-  const sheet = openSheet(l), { fresh } = await loadBodies(client, wants(linesOf(sheet)));
-  if (!linesOf(sheet).length) throw new Error('This assessment has no questions to print yet.');
+export type Opened = { sheet: Sheet; source: Source; setup: Setup };
+export const openSaved = async (client: SupabaseClient, id: string, className = ''): Promise<Opened> => ready(client, openSheet(await lessons<FullLesson>(client, 'get', { id })), className);
+/** A list of bank questions, such as a homework or a Quick Marks set. An ID can carry its version: `id@3`. */
+export async function openQuestions(client: SupabaseClient, params: URLSearchParams): Promise<Opened> {
+  const type = ASSESS_TYPES.find((t) => t === params.get('type')) ?? ('classwork' as Assess);
+  const lines = (params.get('ids') ?? '').split(',').filter(Boolean).slice(0, 200).map((x) => { const [id, v] = x.split('@'); return line({ kind: 'bank', question: id }, { v: +v || undefined }); });
+  return ready(client, { ...emptySheet(type), title: (params.get('title') ?? '').slice(0, 120), parts: [part({ lines })] }, params.get('class') ?? '');
+}
+async function ready(client: SupabaseClient, sheet: Sheet, className: string): Promise<Opened> {
+  const [bank, look, { fresh }] = await Promise.all([bankList(client), paperExport<Saved>(client, 'settings').catch((): Saved => ({ look: {}, logo: null })), loadBodies(client, wants(linesOf(sheet)))]);
+  if (!linesOf(sheet).length) throw new Error('This has no questions to print yet.');
   return { sheet, source: sourceOf(sheet, fresh), setup: setupOf(sheet, { ...look.look, logo: look.logo ?? '', className }, aboutSheet(sheet, bank)) };
 }
 /** One action from a list: a file, or the print window. */

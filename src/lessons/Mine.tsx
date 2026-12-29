@@ -1,6 +1,6 @@
 // The pupil's lessons on their dashboard: join the live one, finish a
 // workbook, read feedback, and look back at earlier lessons.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, MessageSquareText, Printer, Radio } from 'lucide-react';
 import { useLearning } from '../learning/session';
@@ -33,7 +33,7 @@ function useMine(live = false) {
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 type Earlier = MineRow['previous'][number];
 const Row = ({ s }: { s: Earlier }) => (
-  <li><Link className="hw-line" to={'/dashboard/lessons/' + s.id}><div><b>{s.title}</b><small>{[s.class, day(s.at), s.comments > 0 && `${s.comments} ${s.comments === 1 ? 'comment' : 'comments'}`].filter(Boolean).join(' · ')}</small></div>{s.returned > 0 && <span className="hw-tag off">Improve {s.returned}</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
+  <li><Link className="hw-line" to={'/dashboard/lessons/' + s.id}><div><b>{s.title}</b><small>{[s.class, day(s.at), s.on_paper && 'On paper, marks ready', s.comments > 0 && `${s.comments} ${s.comments === 1 ? 'comment' : 'comments'}`].filter(Boolean).join(' · ')}</small></div>{s.returned > 0 && <span className="hw-tag off">Improve {s.returned}</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
 );
 const Work = ({ s }: { s: Earlier }) => (
   <li><Link className="hw-line" to={'/lesson/' + s.id}><BookOpen size={18} aria-hidden="true" /><div><b>{s.title}</b><small>{s.work_until ? `Open until ${day(s.work_until)}` : 'Open now'}</small></div>{s.returned > 0 && <span className="hw-tag off">Improve {s.returned}</span>}<ArrowRight size={17} aria-hidden="true" /></Link></li>
@@ -100,7 +100,7 @@ export default function MyLessons() {
   );
 }
 
-type Past = { id: string; title: string; at: string; class: string | null; status: string; design?: Design; blocks: PupilBlock[] };
+type Past = { on_paper?: boolean; id: string; title: string; at: string; class: string | null; status: string; design?: Design; blocks: PupilBlock[] };
 export function PastLesson() {
   const { id = '' } = useParams();
   const { client } = useLearning();
@@ -109,6 +109,7 @@ export function PastLesson() {
   const blocks = useMemo(() => data?.blocks.filter((b) => b.items?.length || Object.keys(b.content).length) ?? [], [data]);
   const back = <Link to="/dashboard/lessons" className="hw-quiet no-print"><ArrowLeft size={15} /> My lessons</Link>;
   if (!data) return <div className="hw">{back}<p role={error ? 'alert' : 'status'}>{error || 'Opening your lesson…'}</p></div>;
+  if (data.on_paper) return <PaperResult data={data} back={back} />;
   return (
     <div className="hw ls-past">
       <header className="hw-head"><div>{back}<h1>{data.title}</h1><p className="ls-soft">{[data.class, day(data.at)].filter(Boolean).join(' · ')}</p></div>
@@ -132,6 +133,21 @@ export function PastLesson() {
             );
           })}</section>
       ))}
+    </div>
+  );
+}
+
+/** Work done on paper: the marks the teacher typed in, and nothing to open. */
+function PaperResult({ data, back }: { data: Past; back: ReactNode }) {
+  const rows = data.blocks.flatMap((b) => (b.items ?? []).map((i) => ({ i, section: b.title, got: i.answers[0]?.marks })));
+  const marked = rows.filter((r) => typeof r.got === 'number'), got = marked.reduce((n, r) => n + (r.got ?? 0), 0), of = rows.reduce((n, r) => n + r.i.marks, 0);
+  return (
+    <div className="hw ls-past">
+      <header className="hw-head"><div>{back}<h1>{data.title}</h1><p className="ls-soft">{[data.class, day(data.at), 'Done on paper'].filter(Boolean).join(' · ')}</p></div></header>
+      {!marked.length ? <p>You have no marks for this paper. If you did it, tell your teacher.</p> : <section className="panel"><h2>{got} out of {of} ({Math.round((got / of) * 100)}%)</h2>
+        <div className="hw-scroll"><table className="ls-paperwork"><thead><tr><th scope="col">Question</th><th scope="col">About</th><th scope="col">Your mark</th></tr></thead>
+          <tbody>{rows.map(({ i, got: g }) => <tr key={i.id}><th scope="row">{(i.extra as { label?: string }).label}</th><td>{i.body.prompt}</td><td>{typeof g === 'number' ? `${g} of ${i.marks}` : 'Not marked'}</td></tr>)}</tbody></table></div>
+        <p className="ls-soft">Your teacher marked this from your paper copy. Ask to see it to find out where marks were lost.</p></section>}
     </div>
   );
 }

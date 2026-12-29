@@ -71,7 +71,7 @@ export function FileButtons({ files, which, ready = true, children }: { files: R
 export function Preview({ source, setup, onSetup, small, actions }: { source: Source; setup: Setup; onSetup: (change: Partial<Setup>) => void; small?: boolean; actions?: ReactNode }) {
   const [which, setWhich] = useState<Which>('student'), [panel, setPanel] = useState(() => window.innerWidth > 1000);
   const paper = usePaper(source, setup, which), files = useFiles(source, setup), wrong = useMemo(() => problems(source), [source]);
-  const list: Which[] = ['student', ...(setup.answers === 'booklet' ? ['booklet' as const] : []), 'scheme', 'answers'];
+  const list: Which[] = ['student', ...(setup.answers === 'booklet' ? ['booklet' as const] : []), 'scheme', 'answers', ...(small ? ['both' as const] : [])];
   useEffect(() => { if (which === 'booklet' && setup.answers !== 'booklet') setWhich('student'); }, [which, setup.answers]);
   return (
     <div className="pp hw">

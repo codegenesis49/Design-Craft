@@ -1,6 +1,6 @@
 // Everything a teacher sets, checks and marks. The landing page is the work
 // classes have now. Creating is one builder, opened from the button.
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, Plus } from 'lucide-react';
 import { useLearning } from '../learning/session';
@@ -11,13 +11,15 @@ import { AssignedWork } from './assessments/AssignedWork';
 import { Library } from './assessments/Library';
 import { QuestionBank } from './assessments/QuestionBank';
 import { Results } from './assessments/Results';
+import { lazyPart } from '../shared/updates';
 import { useCatchUp } from './autoMark';
-import { useLessons, type Desk, type Report } from './api';
+import { useLessons, workPage, type Desk, type Report } from './api';
 import { useClasses } from './start';
 import { Note } from './ui';
 import './studio/studio.css';
 import './workspace.css';
 
+const PaperMarks = lazyPart(() => import('../paper/ui/Marks').then((m) => ({ default: m.PaperMarks })));
 const TABS = [['', 'Assigned work'], ['library', 'Assessment library'], ['bank', 'Question bank'], ['marking', 'Marking']] as const;
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -25,7 +27,7 @@ export default function Assessments() {
   const { pathname, search } = useLocation();
   const tab = pathname.split('/')[3] ?? '';
   const name = TABS.find(([k]) => k === tab)?.[1] ?? 'Assessments';
-  const inner = tab === 'steps' || tab === 'results';
+  const inner = tab === 'steps' || tab === 'results' || tab === 'paper';
   useEffect(() => { if (!inner) document.title = `${name} · ITCraft Lab`; }, [name, inner]);
   // Addresses from before the four tabs.
   const params = new URLSearchParams(search);
@@ -34,6 +36,7 @@ export default function Assessments() {
   if (tab === 'templates') return <Navigate to="/teacher/assessments/library?view=template" replace />;
   if (tab === 'steps') return <AssessmentBuilder key={params.get('edit') ?? 'new'} />;
   if (tab === 'results') return <Results />;
+  if (tab === 'paper') return <Suspense fallback={<p role="status">Loading the marks…</p>}><PaperMarks key={pathname} /></Suspense>;
   return (
     <div className="hw tw">
       <header className="hw-head"><h1>Assessments</h1><Link className="action primary" to="/teacher/assessments/new"><Plus size={17} /> Create assessment</Link></header>
@@ -79,7 +82,7 @@ export function WorkTable({ rows }: { rows: Report['work'] }) {
   const part = (n: number, of: number) => (of ? `${n} of ${of}` : String(n));
   return (
     <div className="hw-scroll"><table><thead><tr><th scope="col">Work</th><th scope="col">Class</th><th scope="col">Date</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Average</th><th scope="col">To mark</th></tr></thead>
-      <tbody>{rows.map((w) => <tr key={w.id}><th scope="row"><Link to={'/teacher/lessons/live/' + w.id}>{w.title}</Link>{w.assess && <small> {ASSESS[w.assess].name}</small>}</th><td>{w.class ?? 'No class'}</td><td>{w.mode === 'set' && w.work_until ? `Due ${day(w.work_until)}` : day(w.started_at)}</td>
+      <tbody>{rows.map((w) => <tr key={w.id}><th scope="row"><Link to={workPage(w)}>{w.title}</Link>{w.assess && <small> {ASSESS[w.assess].name}</small>}{w.delivery?.on_paper && <small> · On paper</small>}</th><td>{w.class ?? 'No class'}</td><td>{w.mode === 'set' && w.work_until ? `Due ${day(w.work_until)}` : day(w.started_at)}</td>
         <td>{part(w.started, w.expected)}</td><td>{w.tasks ? part(w.finished, w.expected) : '–'}</td><td>{w.rate === null ? '–' : Math.round(w.rate * 100) + '%'}</td><td>{w.to_mark || ''}</td></tr>)}</tbody></table></div>
   );
 }

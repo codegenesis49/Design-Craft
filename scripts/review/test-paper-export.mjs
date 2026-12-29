@@ -7,6 +7,7 @@ import { database, signUp, signUpTeacher, as } from './db.mjs';
 
 const db = await database();
 await db.exec(fs.readFileSync(path.resolve(import.meta.dirname, '../../supabase/migrations/20270102090000_paper_export.sql'), 'utf8')); // twice is safe
+for (const f of ['20270102090100_paper_builder', '20270102090200_paper_marks']) await db.exec(fs.readFileSync(path.resolve(import.meta.dirname, `../../supabase/migrations/${f}.sql`), 'utf8'));
 const ok = (name) => console.log('✓ ' + name);
 const q = async (sql, args = []) => (await db.query(sql, args)).rows;
 const rpc = (fn) => (who, action, payload = {}) => as(db, who, async () => (await db.query(`select public.${fn}($1, $2) v`, [action, JSON.stringify(payload)])).rows[0].v);
@@ -110,4 +111,51 @@ const seen = JSON.stringify(await live(pupil, 'state', { id: sid }).catch(() => 
 assert.ok(seen.length > 200 && !/SECRETNOTE|prints|"paper"/.test(seen), 'print settings stay with the teacher');
 assert.equal((await q('select count(*)::int n from lessons.items where session_id = $1', [sid]))[0].n, 1, 'a drawing task is left out online');
 ok('A printed paper can be assigned online, and students never receive its print settings');
+
+// ------------------------------------------------ marks for work done on paper
+const marks = rpc('paper_marks'), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+await assert.rejects(marks(pupil, 'start', { lesson: made[0].id, class: klass.id }), /Teacher access/);
+await assert.rejects(marks(other, 'start', { lesson: made[0].id, class: klass.id }), /./);
+await assert.rejects(marks(teacher, 'start', { lesson: made[0].id, class: klass.id, date: '2999-01-01' }), /no later than today/);
+const second = await signUp(db, 'q@example.test', { first_name: 'Ben', last_name: 'Cole' }); await homework(second, 'join_class', { code: klass.code });
+const run = await marks(teacher, 'start', { lesson: made[0].id, class: klass.id, date: today, labels: ['1', '2(a)<b>'] });
+await assert.rejects(marks(other, 'sheet', { id: run.id }), /./); await assert.rejects(marks(pupil, 'sheet', { id: run.id }), /Teacher access/);
+let sheet = await marks(teacher, 'sheet', { id: run.id });
+assert.deepEqual(sheet.tasks.map((x) => x.label), ['1', '2(a)b'], 'a drawing task can be marked on paper'); assert.equal(sheet.tasks[1].marks, drawing.marks);
+assert.deepEqual(sheet.people.map((x) => x.id).sort(), [pupil, second].sort());
+const [one1, two2] = sheet.tasks, cell = (user, item, m) => ({ user, item: item.id, marks: m });
+for (const bad of [one1.marks + 1, -1, 1.5, '1', 'x']) if (bad !== '1') await assert.rejects(marks(teacher, 'save', { id: run.id, marks: [cell(pupil, one1, bad)] }), /whole number/);
+await assert.rejects(marks(teacher, 'save', { id: run.id, marks: [cell(other, one1, 1)] }), /not in this class/);
+await assert.rejects(marks(teacher, 'save', { id: run.id, marks: [{ user: pupil, item: crypto.randomUUID(), marks: 1 }] }), /not on this paper/);
+await assert.rejects(marks(teacher, 'save', { id: sid, marks: [cell(pupil, one1, 1)] }), /not found/, 'online work cannot be changed here');
+await marks(teacher, 'save', { id: run.id, marks: [cell(pupil, one1, 1), cell(pupil, two2, 3), cell(second, one1, 0)] });
+await marks(teacher, 'save', { id: run.id, marks: [cell(pupil, two2, 4), cell(second, one1, null)] });
+sheet = await marks(teacher, 'sheet', { id: run.id });
+assert.deepEqual(sheet.marks, { [pupil]: { [one1.id]: 1, [two2.id]: 4 } });
+ok('Marks for work on paper are checked, belong to one teacher, and can be corrected');
+
+const row = (await lessons(teacher, 'assigned', {})).find((x) => x.id === run.id);
+assert.ok(row.delivery.on_paper && row.finished === 1 && row.to_mark === 0 && row.expected === 2 && row.rate > 0);
+const res = await lessons(teacher, 'results', { session: run.id }); assert.deepEqual(res.tasks.map((x) => x.label), ['1', '2(a)b']); assert.equal(res.people.find((x) => x.id === pupil).marks[two2.id], 4);
+const report = await lessons(teacher, 'report', { class_id: klass.id, days: 30 }); assert.ok(report.topics.length && report.work.some((x) => x.id === run.id && x.delivery.on_paper));
+const person = await lessons(teacher, 'pupil', { id: pupil, class_id: klass.id }); assert.ok(person.work.find((x) => x.id === run.id).on_paper && !person.work.find((x) => x.id === sid).on_paper); assert.ok(person.topics.length);
+assert.ok(!(await lessons(teacher, 'desk', {})).missing.some((x) => x.id === run.id), 'nobody is chased for paper work');
+ok('Paper marks appear in assigned work, results, reports and the student record, labelled as paper');
+
+const forPupil = () => live(pupil, 'mine');
+assert.ok(!(await forPupil()).previous.some((x) => x.id === run.id)); await assert.rejects(live(pupil, 'review', { id: run.id }), /cannot open/);
+await marks(teacher, 'change', { id: run.id, shared: true });
+const past = (await forPupil()).previous.find((x) => x.id === run.id); assert.ok(past.on_paper);
+const look = await live(pupil, 'review', { id: run.id }); assert.ok(look.on_paper && look.blocks[0].items[1].answers[0].marks === 4); assert.ok(!/"answer"|points|criteria/.test(JSON.stringify(look)));
+await assert.rejects(live(pupil, 'submit', { id: run.id, item: one1.id, response: { value: 1 } }), /./);
+await lessons(teacher, 'reset_dates', { id: run.id, due: new Date(Date.now() + 864e5).toISOString() });
+const still = (await q('select status, work_until, delivery from lessons.sessions where id = $1', [run.id]))[0]; assert.ok(still.status === 'ended' && !still.work_until && still.delivery.on_paper && still.delivery.shared, 'it can never open online');
+assert.ok(!(await forPupil()).set.some((x) => x.id === run.id));
+const whole = await marks(teacher, 'start', { paper: 'gep1', class: klass.id, how: 'total', title: 'Mock' }), full = await marks(teacher, 'sheet', { id: whole.id });
+assert.deepEqual(full.tasks.map((x) => [x.label, x.marks]), [['Total', 70]]);
+const each = await marks(teacher, 'sheet', { id: (await marks(teacher, 'start', { paper: 'gep1', class: klass.id })).id }); assert.equal(each.tasks.reduce((n, x) => n + x.marks, 0), 70);
+await marks(teacher, 'save', { id: whole.id, marks: [cell(pupil, full.tasks[0], 55)] });
+await assert.rejects(marks(other, 'remove', { id: whole.id }), /./); await marks(teacher, 'remove', { id: whole.id }); await assert.rejects(marks(teacher, 'sheet', { id: whole.id }), /./);
+await assert.rejects(marks(teacher, 'remove', { id: sid }), /not found/);
+ok('Students see paper marks only once shared, never an answer, and can never answer it online');
 process.exit(0);

@@ -365,7 +365,7 @@ class Layout {
     const shell = (cells: Laid[], h: number, keep: 0 | 1 | 2): Atom => ({
       h, before: 0, keep,
       draw: (g, x, y) => {
-        const top = cells.some((c) => c.c.blocks || h - c.h > S * 3);
+        const top = !b.mid && cells.some((c) => c.c.blocks || h - c.h > S * 3);
         // Shading first, then every line, so no fill covers a neighbour's border.
         for (const c of cells) if ((c.c.head || c.c.shade) && !this.look.contrast) this.box(g, x + c.x, y, c.w, h, { fill: this.shade, line: 0 });
         for (const c of cells) {

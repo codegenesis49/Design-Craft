@@ -18,7 +18,7 @@ export type Block =
   | { k: 'box'; tone: 'grey' | 'plain' | 'dashed'; blocks: Block[]; keep?: boolean }
   | { k: 'bank'; words: string[] }
   /** Widths are shares of the line. `min` is the least height of a row, in mm. */
-  | { k: 'table'; widths: number[]; head?: Cell[][]; rows: Cell[][]; min?: number; split?: boolean; keep?: boolean; size?: number }
+  | { k: 'table'; widths: number[]; head?: Cell[][]; rows: Cell[][]; min?: number; split?: boolean; keep?: boolean; size?: number; /** Everything sits in the middle of its cell, as on a card. */ mid?: boolean }
   /** Lines to write on. The marks sit at the end of the last one. */
   | { k: 'lines'; n: number; label?: string; marks?: number; more?: boolean }
   | { k: 'space'; mm: number; frame: 'box' | 'grid' | 'none'; label?: string }

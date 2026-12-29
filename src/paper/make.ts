@@ -8,7 +8,7 @@ import type { Laid, Sheet } from './pdf';
 import type { Source } from './source';
 
 export type Made = Laid & { file: string; which: Which };
-const A5: Sheet = { w: 419.53, h: 595.28, side: 34, top: 40, bottom: 36 }, A6: Sheet = { w: 297.64, h: 420.94, side: 22, top: 27, bottom: 24 };
+const A5: Sheet = { w: 419.53, h: 595.28, side: 34, top: 36, bottom: 30 }, A6: Sheet = { w: 297.64, h: 420.94, side: 22, top: 24, bottom: 20 };
 /** The size of one copy when two or four share a sheet of A4. */
 export const sheetFor = (copies: number) => (copies === 2 ? A5 : copies === 4 ? A6 : undefined);
 
@@ -28,12 +28,20 @@ function logo(s: Setup): Promise<Picture | undefined> {
   return badge.job;
 }
 /** Small sheets have no room for a front cover. A mark scheme is for the teacher, so large print leaves it at 12 point. */
-const fitted = (s: Setup, which: Which): Setup => (s.copies > 1 && which !== 'scheme' ? { ...s, cover: s.cover === 'page' ? 'top' : s.cover } : { ...s, copies: 1, ...(which === 'scheme' ? { size: Math.min(s.size, 12), figure: Math.min(s.figure, 1), onePer: false, paper: 'white' } : {}) });
+const fitted = (s: Setup, which: Which): Setup => (s.copies > 1 && which !== 'scheme' && which !== 'both' ? { ...s, cover: s.cover === 'page' ? 'top' : s.cover } : { ...s, copies: 1, ...(which === 'scheme' ? { size: Math.min(s.size, 12), figure: Math.min(s.figure, 1), onePer: false, paper: 'white' } : {}) });
 
 async function lay(client: SupabaseClient | null, src: Source, setup: Setup, which: Which) {
   const s = fitted(setup, which), doc = buildDoc(src, s, which);
   const [pics, crest, { writePdf }] = await Promise.all([pictures(client, doc, s.mono), logo(s), import('./pdf')]);
-  return { s, doc, pics, crest, laid: await writePdf(doc, s, pics, { logo: crest, sheet: sheetFor(s.copies) }) };
+  if (s.copies === 1) return { s, doc, pics, crest, laid: await writePdf(doc, s, pics, { logo: crest }) };
+  // A small sheet has no running title or footer. Ordinary print may go down to 9 point if that puts it all on one side; larger print is never made smaller.
+  const small = async (size: number, para = s.para) => {
+    const look = { ...s, size, para }, d = { ...buildDoc(src, look, which), header: undefined, footer: undefined };
+    return { s: look, doc: d, pics, crest, laid: await writePdf(d, look, pics, { logo: crest, sheet: sheetFor(s.copies) }) };
+  };
+  const first = await small(s.size);
+  for (let size = s.size; first.laid.pages > 1 && s.size <= 11 && size > 9; ) { const t = await small(--size, Math.min(s.para, 0.7)); if (t.laid.pages === 1) return t; }
+  return first;
 }
 export async function makePdf(client: SupabaseClient | null, src: Source, setup: Setup, which: Which): Promise<Made> {
   const { s, doc, laid } = await lay(client, src, setup, which);

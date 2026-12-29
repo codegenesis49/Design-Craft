@@ -6,7 +6,7 @@ import { ArrowLeft, Download, FileSpreadsheet, Printer, Sparkles, Timer } from '
 import { useLearning } from '../learning/session';
 import { useCatchUp } from '../lessons/autoMark';
 import { homework, type ClassRow } from '../homework/api';
-import { lessons, useLessons, useLoad, type Assigned, type ClassReport, type PupilReport, type Report } from '../lessons/api';
+import { lessons, useLessons, useLoad, workPage, type Assigned, type ClassReport, type PupilReport, type Report } from '../lessons/api';
 import { MarkingList, WorkTable } from '../lessons/Assessments';
 import { Rate } from '../lessons/ClassReport';
 import { percent } from '../lessons/marking';
@@ -126,7 +126,7 @@ function Work({ r }: { r: Report }) {
       {due > 0 && <dl className="tw-facts">{([['Set to do alone', String(home.length)], ['Finished', percent(sent / due)], ['Still to come', String(Math.max(0, due - sent))], ['Handed in late', String(late)]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       <section className="panel"><h2>Homework and assessments</h2><p className="ls-soft">Open one for its marksheet, question by question.</p>
         {r.work.length ? <div className="hw-scroll"><table><thead><tr><th scope="col">Work</th><th scope="col">Class</th><th scope="col">Finished</th><th scope="col">Late</th><th scope="col">Average mark</th><th scope="col">Next</th></tr></thead>
-          <tbody>{r.work.map((w) => <tr key={w.id}><th scope="row"><Link to={'/teacher/assessments/results/' + w.id}>{w.title}</Link><small> {w.due_at ? 'Due ' + week(w.due_at) : week(w.started_at)}</small></th><td>{w.class ?? 'No class'}</td><td>{w.expected ? `${w.finished} of ${w.expected}` : w.finished}</td><td>{w.late || ''}</td><td><Rate value={w.rate} /></td><td>{w.to_mark > 0 ? <Link to={'/teacher/lessons/live/' + w.id}>Mark {w.to_mark}</Link> : <Link to={'/teacher/assessments/results/' + w.id}>Results</Link>}</td></tr>)}</tbody></table></div> : <p>No work matches these filters.</p>}</section>
+          <tbody>{r.work.map((w) => <tr key={w.id}><th scope="row"><Link to={'/teacher/assessments/results/' + w.id}>{w.title}</Link><small> {w.due_at ? 'Due ' + week(w.due_at) : week(w.started_at)}{w.delivery?.on_paper && ' · On paper'}</small></th><td>{w.class ?? 'No class'}</td><td>{w.expected ? `${w.finished} of ${w.expected}` : w.finished}</td><td>{w.late || ''}</td><td><Rate value={w.rate} /></td><td>{w.to_mark > 0 ? <Link to={'/teacher/lessons/live/' + w.id}>Mark {w.to_mark}</Link> : <Link to={'/teacher/assessments/results/' + w.id}>Results</Link>}</td></tr>)}</tbody></table></div> : <p>No work matches these filters.</p>}</section>
     </>
   );
 }
@@ -211,7 +211,7 @@ function Pupil({ cls, id }: { cls: string; id: string }) {
         <>
           <section className="panel"><h2>Topics</h2>{p.topics.length ? <ul className="hw-list">{p.topics.map((t) => <li key={t.unit + t.spec}><div><b>{t.spec} {t.title}</b><small>{count(t.answers, 'answer')}, last on {week(t.last)}</small></div><Rate value={t.rate} /></li>)}</ul> : <p>No marked answers yet.</p>}</section>
           <section className="panel"><h2>Progress over time</h2><Weeks rows={p.weeks} /></section>
-          <section className="panel"><h2>Work</h2>{p.work.length ? <ul className="tw-rows">{p.work.map((w) => <li key={w.id}><Link to={'/teacher/lessons/live/' + w.id}><span><b>{w.title}</b><small>{w.due ? `Due ${week(w.due)}` : week(w.at)}</small></span><span className="tw-num">{w.tasks ? <><b>{w.done}</b> of {w.tasks} tasks</> : 'Took part'}</span></Link></li>)}</ul> : <p>This student has not joined a lesson or assessment yet.</p>}</section>
+          <section className="panel"><h2>Work</h2>{p.work.length ? <ul className="tw-rows">{p.work.map((w) => <li key={w.id}><Link to={workPage(w)}><span><b>{w.title}</b><small>{w.due ? `Due ${week(w.due)}` : week(w.at)}{w.on_paper && ' · On paper'}</small></span><span className="tw-num">{w.tasks ? <><b>{w.done}</b> of {w.tasks} tasks</> : 'Took part'}</span></Link></li>)}</ul> : <p>This student has not joined a lesson or assessment yet.</p>}</section>
         </>
       )}
     </div>
