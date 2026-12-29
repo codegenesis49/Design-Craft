@@ -7,7 +7,7 @@ import { AnswerTiles } from './Tiles';
 import { Arena, Podest } from './Arena';
 import { Character, PlayerName, preloadCharacters } from './Character';
 import { Picker } from './Picker';
-import { AVATARS, asAvatar, cleanLook, defaultLook, pinFrom, type Look } from './look';
+import { CAST, asAvatar, avatarOf, cleanLook, defaultLook, fromCast, pinFrom, type Look } from './look';
 import { CountUp } from './Stage';
 import Gift, { preloadGifts } from './Gift';
 import { giftFor, giftTitle, heatOf, type GiftKind } from './gifts';
@@ -25,7 +25,7 @@ const LOOK_KEY = 'itcraft.live.look';
 function usualLook(nickname: string) {
   try {
     const saved = localStorage.getItem(LOOK_KEY);
-    if (saved) return cleanLook(JSON.parse(saved), nickname);
+    if (saved) return fromCast(cleanLook(JSON.parse(saved), nickname));
   } catch {
     /* Fall back to the nickname's own character. */
   }
@@ -177,7 +177,8 @@ function JoinForm({
   const [busy, setBusy] = useState(false);
   // The pupil's own character in front, with two others.
   const mine = usualLook(nickname.trim());
-  const side = (step: number) => ({ ...asAvatar(mine, (mine.c + step) % AVATARS.length), m: step % 2 ? 0 : 7 });
+  const others = CAST.filter((n) => n !== avatarOf(mine));
+  const side = (i: number) => ({ ...asAvatar(mine, others[i]), m: i ? 0 : 7 });
   const [sizes] = useState(() => (window.innerWidth < 720 ? [150, 96] : window.innerWidth < 1100 ? [230, 140] : [Math.min(340, window.innerWidth * 0.21), Math.min(220, window.innerWidth * 0.13)]));
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -209,7 +210,7 @@ function JoinForm({
   return (
     <div className="join-hall">
       <div className="join-cast" aria-hidden="true">
-        {[side(1), mine, side(10)].map((look, i) => (
+        {[side(0), mine, side(1)].map((look, i) => (
           <Podest key={i} className={i === 1 ? 'main' : 'side'}>
             <Character look={look} size={i === 1 ? sizes[0] : sizes[1]} enter />
           </Podest>

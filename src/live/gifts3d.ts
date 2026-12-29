@@ -529,7 +529,7 @@ function galaxy({ scene, rig, wide }: Stage): Show {
       if (head) {
         world.updateMatrixWorld();
         world.worldToLocal(head.getWorldPosition(crown.position));
-        crown.position.y += 0.44;
+        crown.position.y += rig.crown ?? 0.44;
       } else crown.position.set(0, 2.04 + 3.1 + (t > 2.1 ? rig.limbs.root.position.y * 1.18 : 0), 0);
       crown.position.y += (1 - drop * drop) * 6 + bump;
       crown.rotation.y = t * 1.6;

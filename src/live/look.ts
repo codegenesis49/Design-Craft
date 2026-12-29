@@ -87,7 +87,17 @@ export const AVATARS: { id: string; name: string }[] = [
   { id: '33', name: 'Solar orbit' },
   { id: '34', name: 'Emerald wings' },
   { id: '35', name: 'Cyan coat' },
+  // From here on they are 3D models, not pictures (scripts/avatars/collection).
+  { id: '36', name: 'Ares' },
+  { id: '37', name: 'Smiley' },
 ];
+/**
+ * Who can be picked, in the order of the page. The owner asked to leave out
+ * everyone who looks skewed from any side, so these are the ones modelled all
+ * the way round. The others are only hidden: their files stay, games that were
+ * played with them still show them, and adding an id here brings one back.
+ */
+export const CAST = ['36', '37', '03', '26'].map((id) => AVATARS.findIndex((a) => a.id === id));
 /** The eight moves again, under the names of what avatars do. */
 export const AVATAR_MOVES = ['Groove', 'Spin', 'Flip', 'Shuffle', 'Star jump', 'Headbang', 'Moonwalk', 'Power up'];
 /** What avatars have in place of a hat. The colours run from the middle out. */
@@ -116,6 +126,8 @@ export const asAvatar = (look: Look, n: number): Look => ({
   h: OWN_COLOURS,
   a: isAvatar(look) ? look.a : 0,
 });
+/** For a new game: the same character, or somebody from the cast if theirs is hidden now. */
+export const fromCast = (look: Look): Look => (isAvatar(look) && CAST.includes(avatarOf(look)) ? look : asAvatar(look, CAST[look.c % CAST.length]));
 export const fontOf = (look: Look) => look.f;
 export const withFont = (look: Look, f: number): Look => ({ ...look, f });
 
@@ -137,7 +149,7 @@ export function defaultLook(nickname: string): Look {
     h = Math.floor(h / n);
     return v;
   };
-  return { c: FIRST + take(AVATARS.length), h: OWN_COLOURS, a: 0, f: 0, m: take(SIZES.m) };
+  return { c: FIRST + CAST[take(CAST.length)], h: OWN_COLOURS, a: 0, f: 0, m: take(SIZES.m) };
 }
 
 /** Anything missing or out of range falls back to the nickname's own look. */
@@ -159,7 +171,7 @@ export function cleanLook(value: unknown, nickname: string): Look {
 export function randomLook(random: () => number = Math.random): Look {
   const out = {} as Look;
   for (const k of KEYS) out[k] = Math.floor(random() * SIZES[k]);
-  out.c = FIRST + Math.floor(random() * AVATARS.length);
+  out.c = FIRST + CAST[Math.floor(random() * CAST.length)];
   out.h = OWN_COLOURS;
   // Most drawings look best without anything added.
   if (random() < 0.6) out.a = 0;

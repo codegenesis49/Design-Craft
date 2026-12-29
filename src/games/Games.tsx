@@ -2,14 +2,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Brain, CircuitBoard, Database, Play, ShieldCheck, Zap } from 'lucide-react';
-import { AVATARS, pinFrom } from '../live/look';
+import { AVATARS, CAST, pinFrom } from '../live/look';
 import { useWorkspace } from '../data/workspace';
 import { read } from '../runner/save';
 import './games.css';
 
 const minutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** Characters that wave from the join card. */
-const CREW = ['22', '01', '34'].map((id) => AVATARS.find((a) => a.id === id)!);
+const CREW = [CAST[0], CAST[1], CAST[3]].map((n) => AVATARS[n]);
 
 const more = [
   { to: '/sqlcraft/challenges', icon: Database, name: 'SQL challenges', about: 'Write queries and build a streak.' },

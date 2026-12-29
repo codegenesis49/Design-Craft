@@ -668,7 +668,7 @@ const ORANGE = 0.133;
 export const SEAT = 0.6;
 
 /** The studio with its reflections is bright; the open air of Cache Dash is not. */
-const GRADE = `
+export const GRADE = `
 #ifdef USE_ENVMAP
 outgoingLight = pow(outgoingLight, vec3(1.22)) * .92;
 #else

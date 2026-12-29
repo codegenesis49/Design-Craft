@@ -133,24 +133,22 @@ try {
   await btn(s2, 'Capy chill').click();
   await s2.waitForTimeout(900);
   await shot(s2, '01d-pupil-avatar');
-  await btn(s2, 'Power').click();
-  await btn(s2, 'Ice').click();
-  for (const [tab, pick] of [['Character', 'Purple ninja'], ['Power', 'Lightning'], ['Name', 'Bubbly'], ['Move', 'Flip']]) {
-    await btn(s1, tab).click();
-    await btn(s1, pick).click();
-    if (tab === 'Power') {
+  await s2.getByRole('combobox', { name: 'Power', exact: true }).selectOption({ label: 'Ice' });
+  await btn(s1, 'Purple ninja').click();
+  for (const [option, label] of [['Power', 'Lightning'], ['Name style', 'Bubbly'], ['Move', 'Flip']]) {
+    await s1.getByRole('combobox', { name: option, exact: true }).selectOption({ label });
+    if (option === 'Power') {
       await s1.waitForTimeout(900);
       await shot(s1, '01b-pupil-power');
     }
   }
-  await btn(s1, 'Character').click();
   const chosen = { c: 16 + 2, h: 10, a: 2, f: 1, m: 2 };
   await s1.waitForTimeout(1500);
   await shot(s1, '01c-pupil-character');
   const stored = async () => (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'BlueFalcon').look;
   assert.deepEqual(await stored(), chosen);
   await s1.reload();
-  await btn(s1, 'Character').click();
+  await btn(s1, 'Purple ninja').waitFor();
   assert.equal(await btn(s1, 'Purple ninja').getAttribute('aria-pressed'), 'true', 'kept after a refresh');
   const panda = (await rpc(teacher, 'host_state', { game_id: game.id })).leaderboard.find((x) => x.nickname === 'RedPanda').look;
   assert.equal(panda.c, 16 + 25, 'the teacher gets the avatar');

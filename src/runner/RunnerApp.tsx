@@ -19,7 +19,7 @@ import { useQuestionBank } from '../examprep/content/remote';
 import { ReadAloud } from '../examprep/ui/Reading';
 import { useLearning } from '../learning/session';
 import { Character } from '../live/Character';
-import { cleanLook, randomLook, type Look } from '../live/look';
+import { CAST, asAvatar, avatarOf, cleanLook, fromCast, randomLook, type Look } from '../live/look';
 import { Picker } from '../live/Picker';
 import { ColourMenu } from '../reading/colour';
 import { createGame, reward, zoneAt, HEARTS, RACE_QUESTIONS, ZONES, type Answered, type Event, type Game, type Options } from './engine';
@@ -35,12 +35,18 @@ const seed = () => Math.random().toString(36).slice(2);
 function myLook(): Look {
   try {
     const saved = localStorage.getItem(LOOK_KEY);
-    if (saved) return cleanLook(JSON.parse(saved), 'Player');
+    if (saved) return fromCast(cleanLook(JSON.parse(saved), 'Player'));
   } catch {
     /* Start with a new character. */
   }
   return randomLook();
 }
+
+/** Three others to race, all different. */
+const rivalsOf = (me: Look) =>
+  CAST.filter((n) => n !== avatarOf(me))
+    .slice(0, 3)
+    .map((n) => asAvatar(randomLook(), n));
 
 type Choice = { id: string; name: string; detail: string };
 const pool = (topic: string) =>
@@ -113,7 +119,7 @@ export default function RunnerApp() {
       setRun({
         questions,
         options: { mode: saved.mode, pace: saved.pace, untimed: saved.untimed },
-        rivals: saved.mode === 'race' ? [randomLook(), randomLook(), randomLook()] : [],
+        rivals: saved.mode === 'race' ? rivalsOf(look) : [],
         key: s,
       });
       setState('idle');
@@ -161,77 +167,72 @@ export default function RunnerApp() {
       </header>
       <main className="cd-home">
         <div className="cd-hero">
-          <div>
-            <h1>Cache Dash</h1>
-            <p>Run along a giant circuit board. Collect coins, dodge what is in the way, and run through the gate with the right answer.</p>
-          </div>
-          <Character look={look} size={150} mood="dance" />
+          <h1>Cache Dash</h1>
+          <p>Run, collect coins and go through the gate with the right answer.</p>
         </div>
 
-        <section aria-labelledby="cd-topic">
-          <h2 id="cd-topic">What do you want to practise?</h2>
-          {bank === 'loading' ? (
-            <p role="status">Loading topics…</p>
-          ) : (
-            <div className="cd-options cd-topics">
-              {list.map((c) => (
-                <button key={c.id} type="button" aria-pressed={c.id === chosen?.id} onClick={() => setTopic(c.id)}>
-                  <strong>{c.name}</strong>
-                  <small>{c.detail}</small>
+        <div className="cd-setup">
+          <section className="cd-picker live-student">
+            <Picker look={look} small onChange={pickLook} />
+          </section>
+
+          <section className="cd-game-options" aria-label="Your game">
+            <label className="cd-field">
+              <span>Topic</span>
+              {bank === 'loading' ? (
+                <span role="status">Loading topics…</span>
+              ) : (
+                <select value={chosen?.id} onChange={(e) => setTopic(e.target.value)}>
+                  {list.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.detail})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </label>
+
+            <div className="cd-field">
+              <span id="cd-mode">Game</span>
+              <div className="cd-segments" role="group" aria-labelledby="cd-mode">
+                <button type="button" aria-pressed={saved.mode === 'race'} onClick={() => keep((s) => ({ ...s, mode: 'race' }))}>
+                  <Flag size={20} aria-hidden="true" /> Race
                 </button>
-              ))}
+                <button type="button" aria-pressed={saved.mode === 'endless'} onClick={() => keep((s) => ({ ...s, mode: 'endless' }))}>
+                  <Endless size={20} aria-hidden="true" /> Endless run
+                </button>
+              </div>
+              <small>
+                {saved.mode === 'race' ? `Beat three racers to the finish. ${RACE_QUESTIONS} questions.` : `See how far you can go with ${HEARTS} hearts.`}
+                {saved.mode === 'race' && saved.bestTime !== null && <b> Best time {minutes(saved.bestTime)}</b>}
+                {saved.mode === 'endless' && saved.bestDistance > 0 && <b> Best run {saved.bestDistance} m</b>}
+              </small>
             </div>
-          )}
-        </section>
 
-        <section aria-labelledby="cd-mode">
-          <h2 id="cd-mode">Choose a game</h2>
-          <div className="cd-options cd-modes">
-            <button type="button" aria-pressed={saved.mode === 'race'} onClick={() => keep((s) => ({ ...s, mode: 'race' }))}>
-              <Flag size={26} aria-hidden="true" />
-              <span>
-                <strong>Race</strong>
-                <small>Beat three computer racers to the finish. {RACE_QUESTIONS} questions. Right answers make you faster.</small>
-                {saved.bestTime !== null && <small className="cd-best">Best time {minutes(saved.bestTime)}</small>}
-              </span>
-            </button>
-            <button type="button" aria-pressed={saved.mode === 'endless'} onClick={() => keep((s) => ({ ...s, mode: 'endless' }))}>
-              <Endless size={26} aria-hidden="true" />
-              <span>
-                <strong>Endless run</strong>
-                <small>See how far you can go with {HEARTS} hearts. Three right answers in a row win a heart back.</small>
-                {saved.bestDistance > 0 && <small className="cd-best">Best run {saved.bestDistance} m</small>}
-              </span>
-            </button>
-          </div>
-        </section>
-
-        <section aria-labelledby="cd-speed">
-          <h2 id="cd-speed">Speed</h2>
-          <div className="cd-row">
-            <div className="cd-segments" role="group" aria-label="Running speed">
-              {(['gentle', 'normal', 'fast'] as const).map((p) => (
-                <button key={p} type="button" aria-pressed={saved.pace === p} onClick={() => keep((s) => ({ ...s, pace: p }))}>
-                  {p[0].toUpperCase() + p.slice(1)}
-                </button>
-              ))}
+            <div className="cd-field">
+              <span id="cd-speed">Speed</span>
+              <div className="cd-segments" role="group" aria-labelledby="cd-speed">
+                {(['gentle', 'normal', 'fast'] as const).map((p) => (
+                  <button key={p} type="button" aria-pressed={saved.pace === p} onClick={() => keep((s) => ({ ...s, pace: p }))}>
+                    {p[0].toUpperCase() + p.slice(1)}
+                  </button>
+                ))}
+              </div>
             </div>
             <label className="cd-check">
               <input type="checkbox" checked={saved.untimed} onChange={(e) => keep((s) => ({ ...s, untimed: e.target.checked }))} />
-              No time limit for reading questions
+              No time limit for questions
             </label>
-          </div>
-        </section>
 
-        <div className="cd-play">
-          <button type="button" className="cd-main" disabled={!chosen || state === 'loading'} onClick={() => void play()}>
-            <Play size={22} aria-hidden="true" /> {state === 'loading' ? 'Getting your questions…' : 'Play'}
-          </button>
-          <Problem state={state} />
+            <button type="button" className="cd-main" disabled={!chosen || state === 'loading'} onClick={() => void play()}>
+              <Play size={22} aria-hidden="true" /> {state === 'loading' ? 'Getting your questions…' : 'Play'}
+            </button>
+            <Problem state={state} />
+          </section>
         </div>
 
-        <section aria-labelledby="cd-how">
-          <h2 id="cd-how">How to play</h2>
+        <details className="cd-help">
+          <summary>How to play</summary>
           <ul className="cd-how">
             <li><span className="cd-keys"><kbd><ArrowLeft size={16} aria-label="Left" /></kbd><kbd><ArrowRight size={16} aria-label="Right" /></kbd></span> Change lane</li>
             <li><span className="cd-keys"><kbd><ArrowUp size={16} aria-label="Up" /></kbd></span> Jump over the striped barriers</li>
@@ -239,11 +240,7 @@ export default function RunnerApp() {
             <li><span className="cd-keys"><kbd>P</kbd></span> Pause</li>
           </ul>
           <p className="cd-touch">On a phone or tablet, swipe left, right, up or down.</p>
-        </section>
-
-        <section className="cd-picker live-student" aria-label="Your character">
-          <Picker look={look} nickname="You" onChange={pickLook} />
-        </section>
+        </details>
       </main>
     </div>
   );

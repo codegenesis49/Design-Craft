@@ -308,6 +308,9 @@ export type Acting = {
   heat?: number;
 };
 
+/** How a runner in Cache Dash is getting on. */
+export type Track = { dt: number; y: number; speed: number; sliding: boolean; bank: number; cheer: boolean; hit: boolean; lane: number };
+
 export type Rig = {
   root: Group;
   pose: (t: number, acting: Acting) => void;
@@ -324,6 +327,10 @@ export type Rig = {
   };
   /** Avatars have a skeleton: their arms and feet are not in `limbs`. */
   human?: boolean;
+  /** How far above the neck a crown sits, for a big head. */
+  crown?: number;
+  /** Some avatars have moves of their own for Cache Dash, and are told how they stand. */
+  track?: (now: Track) => void;
   /** Avatars are fetched. Until this settles there is nothing to see. */
   ready?: Promise<void>;
 };
