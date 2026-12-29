@@ -57,6 +57,8 @@ ok('A paper goes to one whole class and to one chosen student of another; nobody
 
 // -------------------------------------------------------- taking a paper
 await live(ada, 'begin', { id: sa });
+assert.equal((await results(teacher, 'pupil', { class: a.id, pupil: ada, course: paper.course, period: 'all' })).set[0].begun, true, 'opening a paper shows as started');
+assert.equal((await results(teacher, 'pupil', { class: b.id, pupil: cy, course: paper.course, period: 'all' })).set[0].begun, false);
 let st = await live(ada, 'state', { id: sa });
 const items = st.workbooks.flatMap((w) => w.items);
 assert.equal(items.length, paper.questions.length);

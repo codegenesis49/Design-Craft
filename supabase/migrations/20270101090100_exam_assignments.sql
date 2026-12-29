@@ -109,7 +109,7 @@ create or replace function classroom.set_results(cid uuid, who uuid, course text
 language sql stable security definer set search_path = '' as $$
   with rows as (
     select z.id, 'assessment' as source, z.title, z.assess as kind, z.delivery ->> 'paper' is not null as paper, z.delivery ->> 'conditions' as conditions, coalesce(z.due_at, z.work_until) as due, z.started_at as set_at,
-        coalesce(t.n, 1) as attempt, w.at, w.items, w.tasks, w.sent, w.score, w.marks, w.waiting, w.hints, w.sent > 0 and w.sent = w.tasks as done
+        coalesce(t.n, 1) as attempt, t.n is not null or w.at is not null as begun, w.at, w.items, w.tasks, w.sent, w.score, w.marks, w.waiting, w.hints, w.sent > 0 and w.sent = w.tasks as done
       from lessons.sessions z join lessons.participants m on m.session_id = z.id and m.user_id = who
       left join lessons.tries t on t.session_id = z.id and t.user_id = who
       cross join lateral (
@@ -127,7 +127,7 @@ language sql stable security definer set search_path = '' as $$
          where i.session_id = z.id and i.role = 'main') w
      where z.class_id = cid and z.mode = 'set' and w.ours
     union all
-    select s.id, 'homework', s.title, s.kind, false, null, s.expires_at, s.created_at, 1, coalesce(a.submitted_at, w.at), w.items, w.tasks, w.sent, w.score, w.marks, w.waiting, 0, a.submitted_at is not null
+    select s.id, 'homework', s.title, s.kind, false, null, s.expires_at, s.created_at, 1, a.id is not null, coalesce(a.submitted_at, w.at), w.items, w.tasks, w.sent, w.score, w.marks, w.waiting, 0, a.submitted_at is not null
       from homework.sets s join classroom.memberships m on m.class_id = s.class_id and m.user_id = who and m.status in ('approved', 'suspended')
       left join homework.attempts a on a.set_id = s.id and a.user_id = who
       cross join lateral (

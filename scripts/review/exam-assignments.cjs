@@ -98,7 +98,7 @@ let everyone = [];
   await shot(s1, '25-taking-paper');
   // The rest is answered through the same server function the page uses.
   const [set] = await sql(`select id from lessons.sessions order by started_at desc limit 1`);
-  const choice = s1.locator('.ls-task input[type=radio], .ls-task .ep-option');
+  const choice = s1.locator('.ls-task .ep-choice');
   if (await choice.count()) { await choice.first().click({ force: true }); await button(s1, /Send/).click(); await s1.waitForTimeout(1000); }
   ok('The chosen student starts the paper from the dashboard, with no hints on offer');
 
@@ -107,6 +107,7 @@ let everyone = [];
   await button(t, 'Start a new one').click().catch(() => {});
   await go(t, '/teacher/assessments/new?type=quiz&way=quick');
   await t.reload();
+  await t.getByLabel('Multiple choice').first().check();
   await field(t, 'Aim for').fill('3');
   await t.getByRole('button', { name: /^Add 3 questions/ }).click();
   await button(t, 'Settings').last().click();
@@ -123,7 +124,21 @@ let everyone = [];
   await shot(s2, '26-quick-test-phone');
   const wide = await s2.evaluate(() => [...document.querySelectorAll('.ls-task *')].filter((x) => x.scrollWidth > x.clientWidth + 2 && getComputedStyle(x).overflowX !== 'visible').map((x) => `${x.className} ${getComputedStyle(x).overflowX}`));
   if (wide.length) console.log('  scrolls sideways on a phone:', wide.join('; '));
-  ok('A Quick Marks test reaches the whole class');
+  // Answers every question with a list of choices, and hands them in.
+  let sent = 0;
+  for (const n of ['1', '2', '3']) {
+    await s2.getByRole('button', { name: new RegExp('^Question ' + n) }).click();
+    const options = s2.locator('.ls-task .ep-choice');
+    if (!(await options.count())) continue;
+    const hint = button(s2, 'Need a hint?');
+    if (await hint.count()) await hint.click();
+    await options.first().click();
+    await button(s2, 'Check my answer').click();
+    await s2.getByText(`${++sent} of 3 sent`).waitFor();
+  }
+  assert.ok(sent > 0, 'at least one question has choices');
+  await shot(s2, '26b-marked-phone');
+  ok('A Quick Marks test reaches the whole class, and answers are marked straight away');
 
   // ---- independent Quick Marks, saved to the account
   const s3 = await person('student, another computer');
@@ -178,6 +193,15 @@ let everyone = [];
   await shot(t, '31-individual-answers');
   ok('The teacher sees practice and assigned work apart, then the individual answers');
 
+  await t.getByRole('row', { name: /Ben Cole/ }).getByRole('link').or(t.getByRole('row', { name: /Ben Cole/ }).getByRole('button')).first().click().catch(() => {});
+  await go(t, '/teacher/exam-prep');
+  await button(t, /^Show Cambridge National/).click().catch(() => {});
+  await t.getByRole('link', { name: 'Ben Cole' }).click();
+  await t.locator('.er-work summary').first().click();
+  await t.locator('.er-work li b', { hasText: /\d\/\d/ }).first().waitFor();
+  assert.match(await t.locator('.er-work summary').first().innerText(), /In progress|Completed/);
+  await shot(t, '32-assigned-marks');
+  ok('A submitted answer is marked and shown to the teacher, question by question');
   assert.ok(set.id);
   assert.deepEqual(errors, []);
   await b.close();

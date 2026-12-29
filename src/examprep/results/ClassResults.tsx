@@ -119,7 +119,7 @@ function SetWork({ list }: { list: SetResult[] }) {
     {!list.length && <p>No work set for this course in this period.</p>}
     {list.map((s) => {
       const late = !s.done && !!s.due && Date.parse(s.due) < Date.now();
-      const state = s.done ? (s.waiting ? 'Handed in, marking not finished' : 'Completed') : s.sent || s.at ? 'In progress' : late ? 'Not done' : 'Not started';
+      const state = s.done ? (s.waiting ? 'Handed in, marking not finished' : 'Completed') : s.begun ? 'In progress' : late ? 'Not done' : 'Not started';
       return <details key={s.id} className="er-work">
         <summary><strong>{s.title}</strong> · {s.paper ? 'Full ExamPrep paper' : KINDS[s.kind ?? ''] ?? 'Assessment'} · {state}{s.marks > 0 && ' · ' + result({ score: s.score, max: s.marks })}</summary>
         <p>{[`${s.sent} of ${s.tasks} questions handed in`, s.waiting > 0 && `${s.waiting} to mark`, s.attempt > 1 && `attempt ${s.attempt}`, s.conditions === 'exam' && 'exam conditions', s.hints > 0 && `hints used on ${s.hints}`, s.due && 'due ' + when(s.due), s.at && 'last saved ' + when(s.at)].filter(Boolean).join(' · ')}</p>

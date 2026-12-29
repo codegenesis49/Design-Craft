@@ -35,7 +35,7 @@ export type Learner = Summary & {
 /** A student's own practice in one period. An answer is correct when it won every mark. */
 export type Practice = { answers: number; correct: number; supported: number; finished: number; open: number; seconds: number; helped: number };
 /** One piece of work the teacher set, with its questions. */
-export type SetResult = { id: string; source: 'assessment' | 'homework'; title: string; kind: string | null; paper: boolean; conditions: string | null; due: string | null; attempt: number; at: string | null;
+export type SetResult = { id: string; source: 'assessment' | 'homework'; title: string; kind: string | null; paper: boolean; conditions: string | null; due: string | null; attempt: number; begun: boolean; at: string | null;
   tasks: number; sent: number; score: number; marks: number; waiting: number; hints: number; done: boolean;
   items: { prompt: string; topic: string | null; spec: string | null; max: number; score: number | null; status: 'new' | 'draft' | 'submitted'; hints: number }[] | null };
 export type PupilDetail = Learner & { practice?: Practice; set?: SetResult[]; other?: Course[] } & { id: string; name: string; class: string };
