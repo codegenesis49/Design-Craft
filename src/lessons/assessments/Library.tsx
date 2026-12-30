@@ -1,7 +1,7 @@
 // Assessments that can be used again, whether or not they have been set.
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Archive, CalendarClock, Copy, CopyPlus, Eye, FileText, FileType, LayoutTemplate, ListChecks, MoreHorizontal, Pencil, PencilLine, Plus, Printer, RotateCcw, Star } from 'lucide-react';
+import { Archive, CalendarClock, Copy, CopyPlus, Eye, FileText, FileType, LayoutTemplate, ListChecks, MoreHorizontal, Pencil, PencilLine, Plus, Printer, RotateCcw, Star, Trash2 } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { paperExport } from '../../paper/api';
 import { lazyPart } from '../../shared/updates';
@@ -12,7 +12,7 @@ import { SetWork } from '../SetWork';
 import { StartButton } from '../StartButton';
 import { Menu } from '../studio/bits';
 import { unitName, useBank } from '../Tasks';
-import { Note, useAction } from '../ui';
+import { Dialog, Note, useAction } from '../ui';
 import { AddTo } from './AddTo';
 import { count } from './QuestionBank';
 
@@ -37,14 +37,16 @@ export function Library() {
   const [paper, setPaper] = useState<Record<string, { draft?: boolean; assigned?: number; marks?: number }>>({}), [making, setMaking] = useState('');
   useEffect(() => { paperExport<typeof paper>(client, 'library').then(setPaper, () => undefined); }, [client, data]);
   const { bank } = useBank();
-  const { busy, note, run } = useAction();
+  const { busy, note, setNote, run } = useAction();
   const [by, setBy] = useState({ type: '', unit: '', topic: '', find: '' });
-  const [pop, setPop] = useState<{ kind: 'set' | 'lesson' | 'marks'; l: LessonRow }>();
+  const [pop, setPop] = useState<{ kind: 'set' | 'lesson' | 'marks' | 'delete'; l: LessonRow }>();
   const codes = useMemo(() => new Set(bank?.specs.filter((s) => s.topic === by.topic).map((s) => s.code)), [bank, by.topic]);
   const all = (view === 'archived' ? old.data : data)?.filter((l) => l.kind === 'assessment' || l.kind === 'starter' || (l.kind === 'template' && !!l.assess));
   const shares = data?.some((l) => l.shared && l.kind === 'assessment');
+  // Not finished yet: still being built, or it has no questions.
+  const isDraft = (l: LessonRow) => l.kind !== 'template' && !l.shared && !l.library && (!((l.questions ?? l.blocks) > 0) || !!paper[l.id]?.draft);
   const shown = all?.filter((l) => {
-    const made = l.kind !== 'template' && !l.shared && !l.library, full = (l.questions ?? l.blocks) > 0 && !paper[l.id]?.draft;
+    const made = l.kind !== 'template' && !l.shared && !l.library, full = !isDraft(l);
     return view === 'archived' || (view === 'all' ? made && full : view === 'draft' ? made && !full : view === 'assigned' ? made && !!paper[l.id]?.assigned : view === 'template' ? l.kind === 'template' && !l.shared : view === 'recent' ? made && !!l.taught : view === 'starred' ? !!l.starred : l.shared);
   }).filter((l) => (!by.type || typeOf(l) === by.type) && (!by.unit || l.unit === by.unit) && (!by.topic || l.details?.topics?.includes(by.topic) || l.specs.some((s) => codes.has(s))) && l.title.toLowerCase().includes(by.find.trim().toLowerCase()));
   const rows = view === 'recent' ? shown?.sort((a, b) => (b.taught ?? '').localeCompare(a.taught ?? '')) : shown;
@@ -75,13 +77,32 @@ export function Library() {
               {view !== 'archived' && <Menu name={`More for ${l.title}`} float className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => <>
                 {own && item(Pencil, 'Edit', () => navigate(to), close)}{own && l.kind === 'assessment' && item(PencilLine, 'Open in the slide editor', () => navigate('/teacher/lessons/edit/' + l.id), close)}
                 {l.kind !== 'template' && full && item(CopyPlus, 'Add to a lesson', () => setPop({ kind: 'lesson', l }), close)}{l.kind !== 'starter' && item(Copy, 'Duplicate', () => void copy(l, l.kind === 'template' ? 'template' : 'assessment'), close)}
-                {l.kind === 'assessment' && item(LayoutTemplate, 'Save as a template', () => void copy(l, 'template'), close)}{full && l.kind !== 'template' && <>{item(Eye, 'Preview', () => navigate('/teacher/papers/' + l.id), close)}{item(FileType, 'Export Word', () => void file(l, 'word'), close)}{item(FileText, 'Export PDF', () => void file(l, 'pdf'), close)}{item(ListChecks, 'Export mark scheme', () => void file(l, 'word', 'scheme'), close)}{item(Printer, 'Print', () => void file(l, 'print'), close)}{own && item(PencilLine, 'Enter marks from paper', () => setPop({ kind: 'marks', l }), close)}</>}{own && item(Archive, 'Archive', () => void act('archive', l, { on: true }, 'Archived. Work already set is not affected.'), close)}</>}</Menu>}
+                {l.kind === 'assessment' && item(LayoutTemplate, 'Save as a template', () => void copy(l, 'template'), close)}{full && l.kind !== 'template' && <>{item(Eye, 'Preview', () => navigate('/teacher/papers/' + l.id), close)}{item(FileType, 'Export Word', () => void file(l, 'word'), close)}{item(FileText, 'Export PDF', () => void file(l, 'pdf'), close)}{item(ListChecks, 'Export mark scheme', () => void file(l, 'word', 'scheme'), close)}{item(Printer, 'Print', () => void file(l, 'print'), close)}{own && item(PencilLine, 'Enter marks from paper', () => setPop({ kind: 'marks', l }), close)}</>}{own && item(Archive, 'Archive', () => void act('archive', l, { on: true }, 'Archived. Work already set is not affected.'), close)}{isDraft(l) && item(Trash2, 'Delete draft', () => setPop({ kind: 'delete', l }), close)}</>}</Menu>}
+              {view === 'archived' && isDraft(l) && <button type="button" className="hw-btn danger" onClick={() => setPop({ kind: 'delete', l })}><Trash2 size={15} /> Delete draft</button>}
               {view !== 'archived' && l.kind !== 'template' && full && <StartButton lesson={l.id} label="Launch" />}</span></td></tr>
         );
       })}</tbody></table></div> : <section className="panel ls-centre"><h2>{filtered ? 'Nothing matches' : NONE[view][0]}</h2><p>{filtered ? 'Remove a filter.' : NONE[view][1]}</p>{!filtered && view === 'all' && <Link className="action primary" to="/teacher/assessments/new"><Plus size={17} /> Create assessment</Link>}</section>}
       {pop?.kind === 'set' && <SetWork lesson={pop.l.id} assess={typeOf(pop.l)} title={pop.l.title} onClose={() => { setPop(undefined); void load(); }} />}
+      {pop?.kind === 'delete' && <DeleteDraft l={pop.l} used={paper[pop.l.id]?.assigned ?? 0} onClose={() => setPop(undefined)} onDone={() => { setPop(undefined); setNote({ text: `“${pop.l.title}” was deleted.` }); void again(); }} />}
       {pop?.kind === 'marks' && <Suspense fallback={null}><StartMarks what={{ lesson: pop.l.id }} title={pop.l.title} load={async () => (await (await import('../../paper/saved')).openSaved(client!, pop.l.id)).source} onClose={() => setPop(undefined)} /></Suspense>}
       {pop?.kind === 'lesson' && <AddTo kind="lesson" what={{ assessment: pop.l.id }} name={`“${pop.l.title}”`} about={{ unit: pop.l.unit, specs: pop.l.specs, details: pop.l.details }} onClose={() => setPop(undefined)} />}
     </>
+  );
+}
+
+function DeleteDraft({ l, used, onClose, onDone }: { l: LessonRow; used: number; onClose: () => void; onDone: () => void }) {
+  const { client } = useLearning();
+  const { busy, note, run } = useAction();
+  const n = l.questions ?? 0;
+  // The server only deletes what has been archived.
+  const remove = async () => { if (await run('delete', async () => { await lessons(client, 'archive', { id: l.id, on: true }); return lessons(client, 'delete', { id: l.id }); })) onDone(); };
+  return (
+    <Dialog title="Delete this draft?" onClose={onClose}>
+      <Note note={note} />
+      <p><b>{l.title}</b>{n > 0 && `, ${count(n, 'question')}`}</p>
+      <p className="hw-alert"><b>The draft and its layout will be deleted.</b> This cannot be undone.</p>
+      <ul><li>Questions from the question banks stay in the banks. Anything written only in this draft is lost.</li>{used > 0 && <li>Work already set from it, with its answers and marks, is kept.</li>}</ul>
+      <p className="hw-chips"><button type="button" className="hw-btn danger" disabled={!!busy} onClick={() => void remove()}><Trash2 size={16} /> Delete draft</button><button type="button" className="hw-btn" onClick={onClose}>Cancel</button></p>
+    </Dialog>
   );
 }

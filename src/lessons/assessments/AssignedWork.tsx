@@ -18,14 +18,20 @@ import { Dialog, Note, useAction } from '../ui';
 import { DeliveryForm } from './DeliveryForm';
 import { marksheet } from './Results';
 
-export type WorkState = 'paper' | 'scheduled' | 'live' | 'open' | 'marking' | 'marked' | 'closed';
-export const STATES: Record<WorkState, string> = { paper: 'Marks to enter', scheduled: 'Scheduled', live: 'Live now', open: 'Open', marking: 'Needs marking', marked: 'Marked', closed: 'Closed' };
+// Whether students can hand in. What is left to mark is shown beside it, never instead of it.
+export type WorkState = 'open' | 'scheduled' | 'live' | 'closed' | 'paper';
+export const STATES: Record<WorkState, string> = { open: 'Open', scheduled: 'Scheduled', live: 'Live now', closed: 'Closed', paper: 'On paper' };
 export function stateOf(w: Assigned, now = Date.now()): WorkState {
-  if (w.delivery?.on_paper) return !w.finished ? 'paper' : 'marked';
+  if (w.delivery?.on_paper) return 'paper';
   if (w.status === 'active') return 'live';
   if (w.opens_at && Date.parse(w.opens_at) > now) return 'scheduled';
-  if (w.mode === 'set' && w.work_until && Date.parse(w.work_until) > now) return w.to_mark > 0 ? 'marking' : 'open';
-  return w.to_mark > 0 ? 'marking' : w.finished > 0 && w.rate !== null ? 'marked' : 'closed';
+  if (w.mode === 'set' && w.work_until && Date.parse(w.work_until) > now) return 'open';
+  return 'closed';
+}
+export const needsMarking = (w: Assigned) => (w.delivery?.on_paper ? !w.finished : w.to_mark > 0);
+export function markingOf(w: Assigned, state = stateOf(w)): string {
+  if (needsMarking(w)) return w.delivery?.on_paper ? 'Marks to enter' : `${w.to_mark} ${w.to_mark === 1 ? 'answer' : 'answers'} to mark`;
+  return (state === 'closed' || state === 'paper') && w.finished > 0 && w.rate !== null ? 'All marked' : '';
 }
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const pageOf = workPage;
@@ -49,7 +55,7 @@ export function AssignedWork() {
   const rows = data?.filter((w) => {
     const when = (w.due_at ?? w.started_at).slice(0, 10);
     return (!by.class || w.class_id === by.class) && (!by.course || w.units.some((u) => units.has(u))) && (!by.topic || w.topics.includes(by.topic)) && (!by.type || w.assess === by.type)
-      && (!by.status || stateOf(w) === by.status) && (!by.from || when >= by.from) && (!by.to || when <= by.to) && (!by.find || `${w.title} ${w.class ?? ''}`.toLowerCase().includes(by.find.trim().toLowerCase()));
+      && (!by.status || (by.status === 'marking' ? needsMarking(w) : stateOf(w) === by.status)) && (!by.from || when >= by.from) && (!by.to || when <= by.to) && (!by.find || `${w.title} ${w.class ?? ''}`.toLowerCase().includes(by.find.trim().toLowerCase()));
   });
   const select = (k: (typeof FILTERS)[number], name: string, list: [string, string][]) => <label>{name}<select value={by[k]} onChange={(e) => put(k, e.target.value)}><option value="">All</option>{list.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
   const copy = async (w: Assigned) => { const r = await run('copy', () => lessons<LessonRow>(client, 'duplicate', { id: w.lesson_id, kind: 'assessment' })); if (r) navigate('/teacher/assessments/new?edit=' + r.id); };
@@ -58,20 +64,20 @@ export function AssignedWork() {
     <>
       <Note note={note ?? (error ? { text: error, bad: true } : undefined)} />
       <div className="hw-row tw-filter"><label className="grow">Search<input type="search" value={by.find} onChange={(e) => put('find', e.target.value)} /></label>
-        {select('class', 'Class', classes?.map((c) => [c.id, c.name]) ?? [])}{select('type', 'Type', ASSESS_TYPES.map((k) => [k, ASSESS[k].name]))}{select('status', 'Status', Object.entries(STATES))}</div>
+        {select('class', 'Class', classes?.map((c) => [c.id, c.name]) ?? [])}{select('type', 'Type', ASSESS_TYPES.map((k) => [k, ASSESS[k].name]))}{select('status', 'Status', [...Object.entries(STATES), ['marking', 'Needs marking']])}</div>
       <details className="as-more" open={!!(by.course || by.topic || by.from || by.to) || undefined}><summary>More filters</summary><div className="hw-row tw-filter">
         {select('course', 'Qualification', bank?.courses.map((c) => [c.id, c.title]) ?? [])}{select('topic', 'Topic', bank?.topics.filter((t) => !by.course || units.has(t.unit)).map((t) => [t.id, `${/^\d|^TA/.test(t.code) ? t.code + ' ' : ''}${t.title}`]) ?? [])}
         <label>From<input type="date" value={by.from} onChange={(e) => put('from', e.target.value)} /></label><label>To<input type="date" value={by.to} onChange={(e) => put('to', e.target.value)} /></label></div></details>
       {!rows ? !error && <p role="status">Loading…</p> : rows.length ? (
         <div className="hw-scroll as-scroll"><table className="as-table"><thead><tr><th scope="col">Assessment</th><th scope="col">Class</th><th scope="col">Type</th><th scope="col">Due date</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{rows.map((w) => {
-            const state = stateOf(w);
+            const state = stateOf(w), marking = markingOf(w, state);
             const item = (Icon: typeof Copy, text: string, go: () => void) => <button key={text} type="button" className="st-item" onClick={go}><Icon size={16} /> {text}</button>;
             return (
-              <tr key={w.id}><th scope="row"><Link to={pageOf(w)}>{w.title}</Link></th><td>{w.class ?? (w.source === 'homework' ? 'Anyone with the link' : 'No class')}</td><td>{w.assess ? ASSESS[w.assess].name : 'Do Now'}{w.delivery?.on_paper && <small>On paper</small>}</td>
+              <tr key={w.id}><th scope="row"><Link to={pageOf(w)}>{w.title}</Link></th><td>{w.class ?? (w.source === 'homework' ? 'Anyone with the link' : 'No class')}</td><td>{w.assess ? ASSESS[w.assess].name : 'Do Now'}</td>
                 <td>{w.mode === 'set' && w.due_at ? <>{day(w.due_at)}{state === 'scheduled' && <small> opens {day(w.opens_at!)}</small>}</> : <>{day(w.started_at)} <small>{w.delivery?.on_paper ? 'on paper' : 'in class'}</small></>}</td>
-                <td>{w.expected ? `${w.finished} of ${w.expected}` : w.finished}{w.late > 0 && <small> {w.late} late</small>}</td><td><span className={'as-state ' + state}>{STATES[state]}{state === 'marking' && ` (${w.to_mark})`}</span></td>
-                <td><span className="as-acts">{w.delivery?.on_paper ? <Link className="hw-btn" to={pageOf(w)}>Enter marks</Link> : state === 'marking' ? <Link className="hw-btn" to={pageOf(w)}>Mark</Link> : state === 'live' ? <Link className="hw-btn" to={pageOf(w)}>Resume</Link> : w.finished > 0 ? <Link className="hw-btn" to={w.source === 'homework' ? pageOf(w) : '/teacher/assessments/results/' + w.id}>Results</Link> : <Link className="hw-btn" to={pageOf(w)}>View</Link>}
+                <td>{w.expected ? `${w.finished} of ${w.expected}` : w.finished}{w.late > 0 && <small> {w.late} late</small>}</td><td><span className={'as-state ' + state}>{STATES[state]}</span>{marking && <small className={needsMarking(w) ? 'as-tomark' : undefined}>{marking}</small>}</td>
+                <td><span className="as-acts">{w.delivery?.on_paper ? <Link className="hw-btn" to={pageOf(w)}>Enter marks</Link> : state === 'live' ? <Link className="hw-btn" to={pageOf(w)}>Resume</Link> : w.to_mark > 0 ? <Link className="hw-btn" to={pageOf(w)}>Mark</Link> : w.finished > 0 ? <Link className="hw-btn" to={w.source === 'homework' ? pageOf(w) : '/teacher/assessments/results/' + w.id}>Results</Link> : <Link className="hw-btn" to={pageOf(w)}>View</Link>}
                   <Menu name={`More for ${w.title}, ${w.class ?? 'no class'}`} float className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => { const go = (f: () => void) => () => { close(); f(); }; return <>
                     {item(Eye, 'View', go(() => navigate(pageOf(w))))}{w.source === 'lesson' && <>
                       {w.mode === 'set' && !w.delivery?.on_paper && item(PencilLine, 'Change dates and settings', go(() => setPop({ kind: 'dates', w })))}
