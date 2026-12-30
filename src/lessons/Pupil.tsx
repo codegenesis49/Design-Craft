@@ -21,7 +21,7 @@ import { AssessmentPaper } from './AssessmentPaper';
 import { BlockContent, Clock, Screen, ThemeControls, useOffset, useStage } from './ui';
 import './present.css';
 import { useAnswers, useUid, type Answers } from './useAnswers';
-import { BeforeStart, TimeLeft, TryAgain } from './Attempt';
+import { BeforeStart, Limit, TryAgain } from './Attempt';
 import { Seed } from '../examprep/ui/order';
 
 const Board = lazyPart(() => import('../whiteboard/Join').then((m) => ({ default: m.Board })));
@@ -203,7 +203,7 @@ function Lesson({ id, onAgain }: { id: string; onAgain: () => void }) {
       <main className={'ls-main hw' + (data.mode === 'set' || (block?.content.canvas && !open && !data.board) ? ' wide' : '')}>
         {answers.problem && <p className="hw-alert" role="alert">{answers.problem}</p>}
         {data.mode === 'set' ? (data.try && !data.workbooks.length && data.tasks ? <BeforeStart data={data} onStart={force} />
-          : <>{data.try?.ends && !data.try.over && <TimeLeft ends={data.try.ends} offset={offset} flush={flush} refresh={force} />}<OwnPace data={data} answers={answers} session={id} onAgain={onAgain} /></>) : ended ? <Ended data={data} answers={answers} session={id} />
+          : <>{data.try?.ends && !data.try.over && <Limit ends={data.try.ends} offset={offset} flush={flush} refresh={force} id={`${id} ${data.try.n}`} />}<OwnPace data={data} answers={answers} session={id} onAgain={onAgain} /></>) : ended ? <Ended data={data} answers={answers} session={id} />
           : open ? <Workbook design={data.design} block={open} answers={answers} session={id} />
           : data.board ? <><BoardSeat id={id} />{block?.show === 'all' && block.content.canvas && <Teaching block={{ ...block, content: { canvas: block.content.canvas }, instructions: '', model: null }} design={data.design} folded />}</>
           : !block ? <Waiting />

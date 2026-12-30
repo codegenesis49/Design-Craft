@@ -260,7 +260,12 @@ for (const k of ['answer', 'accepted', 'model', 'points', 'why', 'misconceptions
   const timed = await assign('Timed paper', { feedback: 'on_finish', time_limit: 30, resubmit: false }, ['gep1-2', 'gep1-9', 'gep1-10c']);
   const d = await person('p5');
   await d.goto(`${BASE}/lesson/${timed}`);
+  await d.getByText(/30 minutes/).first().waitFor();
   await button(d, 'Start', true).click();
+  await button(d, 'Show timer').waitFor();
+  assert.equal(await d.getByRole('timer').count(), 0, 'no clock until the student asks for it');
+  await shot(d, '18-timer-off');
+  await button(d, 'Show timer').click();
   await d.getByRole('timer').waitFor();
   const began = async () => (await sql(`select count(*), min(started_at) as at from lessons.tries where session_id = '${timed}'`))[0];
   const start = await began();
@@ -269,8 +274,19 @@ for (const k of ['answer', 'accepted', 'model', 'points', 'why', 'misconceptions
   await rpc('p5', 'lesson_live', 'begin', { id: timed });
   assert.deepEqual(await began(), start, 'opening it again neither restarts the clock nor makes a second attempt');
   await shot(d, '18-timer');
+  // Closed for ten minutes: the answer comes back and the limit has kept running.
+  await d.locator('.ep-question').getByRole('radio').nth(1).click();
+  await saved(d);
+  await d.goto('about:blank');
+  await sql(`update lessons.tries set started_at = started_at - interval '10 minutes' where session_id = '${timed}' returning n`);
+  await d.goto(`${BASE}/lesson/${timed}`);
+  assert.match(await d.getByRole('timer').innerText(), /^19:/, 'the limit ran on while the page was closed');
+  await question(d, '1');
+  assert.equal(await d.locator('.ep-question [role=radio][aria-checked=true]').count(), 1, 'the answer is still there');
+  await button(d, 'Hide timer').click();
   await sql(`update lessons.tries set started_at = now() - interval '30 minutes' + interval '9 seconds' where session_id = '${timed}' returning n`);
   await d.reload();
+  await button(d, 'Last minute').waitFor(); // hidden, but the end does not come as a surprise
   await question(d, '3');
   await d.locator('.ep-question textarea').first().fill('It is quick');
   await d.getByText('Your time is up. Everything you wrote has been handed in.').waitFor({ timeout: 15000 });
@@ -279,6 +295,23 @@ for (const k of ['answer', 'accepted', 'model', 'points', 'why', 'misconceptions
   assert.equal(end.status, 'submitted'); assert.match(JSON.stringify(end.response), /It is quick/);
   await shot(d, '19-time-up');
   ok('the clock is the server’s; when it ends, the answer being typed is handed in');
+
+  // ---- a second attempt, where the teacher allows two
+  const twice = await assign('Two attempts', { feedback: 'on_submit', attempts: 2, time_limit: 30 }, ['gep1-2']);
+  const f = await person('p4');
+  await f.goto(`${BASE}/lesson/${twice}`);
+  await button(f, 'Start', true).click();
+  await f.locator('.ep-question').getByRole('radio').first().click();
+  await saved(f);
+  await button(f, 'Review and hand in').first().click();
+  await button(f.getByRole('dialog'), 'Hand in', true).click();
+  await sql(`update lessons.tries set started_at = now() - interval '20 minutes' where session_id = '${twice}' returning n`);
+  await button(f, 'Try again').click();
+  await button(f, 'Show timer').click();
+  assert.match(await f.getByRole('timer').innerText(), /^(30:00|29:)/, 'a second attempt has its own full time');
+  assert.equal(await f.locator('.ep-question [role=radio][aria-checked=true]').count(), 0, 'and starts empty');
+  assert.equal((await sql(`select count(*)::int n from lessons.past_tries where session_id = '${twice}' and answers::text like '%submitted%'`))[0].n, 1, 'the first attempt is kept');
+  ok('a second attempt starts empty with its own full time, and the teacher keeps the first');
 
   // ---- marks only when the teacher releases them, and answers that may change
   const held = await assign('Held marks', { feedback: 'teacher' }, ['gep1-2', 'gep1-9']);

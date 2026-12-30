@@ -689,8 +689,10 @@ div.ls-tone { display: grid; gap: 20px; }
 .pr-list a svg { vertical-align: -2px; }
 .ls-gamestage { display: grid; gap: 8px; }
 .ls-gamestage p { margin: 0; }
-.ls-timeleft { position: sticky; top: 70px; z-index: 3; justify-self: end; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-weight: 700; font-variant-numeric: tabular-nums; }
-.ls-timeleft.low { border-color: var(--bad); color: var(--bad); }
+.ls-timeleft { position: sticky; top: 70px; z-index: 3; justify-self: end; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-variant-numeric: tabular-nums; }
+.ls-timeleft :is(button, .ep-timer) { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.ls-timeleft .ep-timer button { min-height: 28px; padding: 4px; }
+.ls-timeleft .low { color: var(--bad); }
 .ls-aims { padding: 14px 10px 0; }
 .ls-aims h2 { margin: 0 0 4px; font-size: 14px; color: var(--ink-soft); }
 .ls-game { display: grid; gap: 10px; justify-items: start; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }

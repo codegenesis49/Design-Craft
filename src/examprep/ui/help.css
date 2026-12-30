@@ -50,7 +50,7 @@
 .ep-simpler-said ul { margin: 0.5em 0 0.8em; padding-left: 1.2em; }
 
 /* A name for each diagram. */
-.ep-gallery { list-style: none; display: grid; gap: 1.1em; margin: 1em 0 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr)); }
+.ep-gallery { list-style: none; display: grid; gap: 1.1em; margin: 1em 0 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20em, 40%)), 1fr)); }
 .ep-drop { position: relative; display: flex; flex-direction: column; gap: 0.6em; justify-content: space-between; padding: 0.7em; border: 2px solid var(--ep-line); border-radius: var(--ep-radius); background: var(--ep-card); }
 .ep-drop.ready { cursor: pointer; border-style: dashed; border-color: var(--ep-primary); }
 .ep-drop.over { background: var(--ep-soft); border-color: var(--ep-primary); }

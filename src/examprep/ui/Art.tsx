@@ -222,9 +222,10 @@ export function Figure({ name }: { name: FigureName }) {
   return useLibrary(client).diagrams[name] ? <Kept name={name} fallback={<BuiltIn name={name} />} /> : <BuiltIn name={name} />;
 }
 
-const spinPoster = () => visualisation('spin-class');
+const spinPoster = () => visualisation('spin-class', { big: true });
 const libraryPage = () => ({
   ...visualisation('library-page', {
+    big: true,
     letters: { heading: 'A', picture: 'B' },
     tags: { colours: 'C', size: 'D', font: 'E', button: 'F' },
   }),
@@ -245,7 +246,7 @@ export function Picture({ drawing, caption, wide }: { drawing: Pick<Drawing, 'al
   const src = useMemo(() => drawingUrl(drawing.svg), [drawing.svg]);
   const img = <img src={src} alt={drawing.alt} draggable={false} />;
   return (
-    <figure className={'ep-pic' + (wide ? ' wide' : '')}>
+    <figure className={'ep-pic' + (wide ? ' wide' : '') + (/^(a )?visualisation diagram/i.test(drawing.alt) ? ' vis' : '')}>
       {img}
       <figcaption>{caption} <Enlarge name={caption ?? 'picture'}>{img}</Enlarge></figcaption>
     </figure>
@@ -260,7 +261,7 @@ export function BuiltIn({ name }: { name: FigureName }) {
     case 'riverside-wireframe':
       return (
         <div className="ep-figures">
-          <Shown caption="Figure A" className="tall wide">
+          <Shown caption="Figure A" className="tall">
             <svg
               viewBox="0 0 180 250"
               role="img"
@@ -326,7 +327,7 @@ export function BuiltIn({ name }: { name: FigureName }) {
               </text>
             </svg>
           </Shown>
-          <Picture drawing={spinPoster()} caption="Figure B" wide />
+          <Picture drawing={spinPoster()} caption="Figure B" />
           <Figure name="riverside-mindmap" />
           <Figure name="riverside-flowchart" />
         </div>

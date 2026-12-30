@@ -22,7 +22,7 @@ const SERIES_INTRO: Record<Paper['series'], string> = {
     'Less help: word banks that are part of the question stay, but no starters or worked examples.',
   independent:
     'Answer from memory. Word banks added for practice are removed and you type your answers.',
-  mock: 'Exam conditions with a 90-minute timer. Answers and marks are shown only when you finish.',
+  mock: 'Exam conditions, with a suggested time of 90 minutes. Answers and marks are shown only when you finish.',
   mastery:
     'Harder questions that test close distinctions, unfamiliar contexts and justified judgements.',
   special:

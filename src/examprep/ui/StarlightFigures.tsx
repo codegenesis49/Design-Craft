@@ -137,7 +137,7 @@ export function StarlightTools() {
       <MindMap />
       <StarlightFlowchart labels={false} />
       <Wireframe />
-      <Picture drawing={visualisation('film-club')} caption="Figure D" />
+      <Picture drawing={visualisation('film-club', { big: true })} caption="Figure D" />
     </div>
   );
 }

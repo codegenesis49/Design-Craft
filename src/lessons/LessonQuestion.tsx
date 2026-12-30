@@ -13,6 +13,7 @@ import { answered, mark } from '../examprep/marking';
 import { recordAttempt, type Store } from '../examprep/store';
 import type { Context, Item } from '../examprep/types';
 import { Figure } from '../examprep/ui/Art';
+import { Images } from '../examprep/ui/Viewer';
 import { Feedback } from '../examprep/ui/Feedback';
 import { ReadAloud, speakable } from '../examprep/ui/Reading';
 import { ResponseFor } from '../examprep/ui/Responses';
@@ -107,7 +108,7 @@ function Answer({ item, context, store, exam }: { item: Item; context?: Context;
       </div>
       {!checked && hints.slice(0, hint).map((h) => <p key={h} className="ep-support-note" role="status">{h}</p>)}
       {item.figure && item.kind !== 'label' && <div className="ep-figure-box"><Figure name={item.figure} /></div>}
-      {item.images?.map((i) => <div className="ep-figure-box" key={i.src}><img className="ep-q-image" src={i.src} alt={i.alt} /></div>)}
+      <Images list={item.images} />
       <ResponseFor item={item} value={value} onChange={(v) => put({ value: v, checked: false })} locked={checked} reveal={!!outcome && !outcome.pending} />
       {correct && outcome ? (
         <div className="ep-score full" role="status">

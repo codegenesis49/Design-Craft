@@ -1571,6 +1571,10 @@ button.ep-step:hover {
   background: var(--ep-bad-bg);
   color: var(--ep-bad);
 }
+.ep-timer-on.low {
+  background: var(--ep-warn-bg);
+  color: var(--ep-warn);
+}
 .ep-timer .ep-icon {
   width: 1.9em;
   height: 1.9em;
@@ -4079,4 +4083,10 @@ div.ep-fc-inner {
     margin: 0;
     justify-content: center;
   }
+}
+
+@media (max-width: 640px) {
+  .ep-player-bar .ep-timer-on:not(.low) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Two columns fit a phone, so the answer boxes are in view. */
+  .ep-table:not(:has(tr > :nth-child(3))) { min-width: 0; }
 }

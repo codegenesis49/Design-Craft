@@ -451,24 +451,36 @@ function Label({
     onChange(next);
   };
   const right = (l: LabelItem['labels'][number]) => l.answer.some((a) => sameAnswer(a, v[l.id] ?? ''));
+  // In exam conditions the names are typed, not picked from a list.
+  const typed = (l: LabelItem['labels'][number], name: string) => (
+    <input
+      className={'ep-input' + (reveal ? (right(l) ? ' good' : ' bad') : '')}
+      aria-label={name}
+      disabled={locked}
+      value={v[l.id] ?? ''}
+      maxLength={80}
+      autoComplete="off"
+      onChange={(e) => onChange({ ...v, [l.id]: e.target.value })}
+    />
+  );
   // One diagram for each name, with its answer directly underneath.
   if (item.gallery)
     return (
       <Placement disabled={locked}>
-        <Bank tokens={words.filter((t) => !placed.includes(t))} label="Names" />
+        {!item.recall && <Bank tokens={words.filter((t) => !placed.includes(t))} label="Names" />}
         <ol className="ep-gallery">
           {item.labels.map((l, i) => (
             <DropArea key={l.id} onPlace={(t) => set(l.id, t)} status={reveal ? right(l) : null}>
               <span className="ep-label-badge" aria-hidden="true">{l.id}</span>
               <Figure name={item.gallery![i]} />
-              <Slot
+              {item.recall ? typed(l, `Diagram ${l.id}`) : <Slot
                 label={`Diagram ${l.id}`}
                 value={v[l.id]}
                 status={reveal ? right(l) : null}
                 onPlace={(t) => set(l.id, t)}
                 onClear={() => set(l.id)}
                 wide
-              />
+              />}
             </DropArea>
           ))}
         </ol>
@@ -491,22 +503,7 @@ function Label({
                   {l.id}
                 </span>
                 {item.recall ? (
-                  <input
-                    className={
-                      'ep-input' +
-                      (reveal
-                        ? l.answer.some((a) => sameAnswer(a, v[l.id] ?? ''))
-                          ? ' good'
-                          : ' bad'
-                        : '')
-                    }
-                    aria-label={`Label ${l.id}`}
-                    disabled={locked}
-                    value={v[l.id] ?? ''}
-                    maxLength={80}
-                    autoComplete="off"
-                    onChange={(e) => onChange({ ...v, [l.id]: e.target.value })}
-                  />
+                  typed(l, `Label ${l.id}`)
                 ) : (
                   <Slot
                     label={`Label ${l.id}`}

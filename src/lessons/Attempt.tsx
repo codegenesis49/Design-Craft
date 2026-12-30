@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Clock3, Play, RotateCcw } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { lessonLive, message, type PupilState, type Try } from './api';
+import { TimerSpot } from '../examprep/ui/Timer';
 import { clock } from './model';
 import { useNow } from './ui';
 
@@ -33,7 +34,7 @@ export function BeforeStart({ data, onStart }: { data: PupilState; onStart: () =
     <section className="panel ls-centre">
       <Clock3 size={34} aria-hidden="true" />
       <h1>{data.title}</h1>
-      <p><b>{t.limit} minutes</b>{!!data.tasks && ` for ${data.tasks} ${data.tasks === 1 ? 'question' : 'questions'}`}. The clock starts when you press Start and keeps running if you leave the page.</p>
+      <p><b>{t.limit} minutes</b>{!!data.tasks && ` for ${data.tasks} ${data.tasks === 1 ? 'question' : 'questions'}`}. The clock starts when you press Start and keeps running if you leave the page. You can choose to see the time left while you work.</p>
       {t.conditions === 'exam' && <p><b>Examination conditions.</b> Work on your own. There are no hints.</p>}
       <p>What you have written is handed in when the time runs out. {goes(t)}</p>
       <p className="ls-soft">Finish by {when(t.due)}.</p>
@@ -64,12 +65,27 @@ export function useDeadline(ends: string | null, offset: { current: number }, fl
   }, [ends, offset]);
   return up;
 }
-/** The time left. */
-export function TimeLeft({ ends, offset, flush, refresh }: { ends: string; offset: { current: number }; flush: () => Promise<unknown>; refresh: () => Promise<unknown> }) {
+/** The time left, for students who want to see it. The limit applies either way,
+    so close to the end the button says so in words. */
+export function TimeLeft({ ends, offset, id }: { ends: string; offset: { current: number }; id: string }) {
   const now = useNow(offset);
-  const left = Math.max(0, (Date.parse(ends) - now) / 1000);
-  useDeadline(ends, offset, flush, refresh);
-  return <span className={'ls-timeleft' + (left < 60 ? ' low' : '')} role="timer"><Clock3 size={16} aria-hidden="true" /> {clock(left)} left</span>;
+  const key = 'timer ' + id;
+  const [on, setOn] = useState(() => { try { return sessionStorage.getItem(key) === 'on'; } catch { return false; } });
+  const change = (v: boolean) => { setOn(v); try { sessionStorage.setItem(key, v ? 'on' : 'off'); } catch { /* it lasts until the page closes */ } };
+  const left = Math.max(0, (Date.parse(ends) - now) / 1000), mins = Math.ceil(left / 60);
+  const say = (on ? [30, 10, 5, 1] : [5, 1]).includes(mins) ? `${mins} ${mins === 1 ? 'minute' : 'minutes'} left` : '';
+  return (
+    <>
+      <TimerSpot on={on} onChange={change} role="Time left" tone={left <= 300 ? ' low' : ''} label={left <= 60 ? 'Last minute' : left <= 300 ? 'Last 5 minutes' : 'Show timer'}>{clock(left)}</TimerSpot>
+      <span className="ep-sr" aria-live="polite">{say}</span>
+    </>
+  );
+}
+
+/** The same for work that is not laid out as a paper. */
+export function Limit({ flush, refresh, ...p }: { ends: string; offset: { current: number }; id: string; flush: () => Promise<unknown>; refresh: () => Promise<unknown> }) {
+  useDeadline(p.ends, p.offset, flush, refresh);
+  return <div className="ls-timeleft"><TimeLeft {...p} /></div>;
 }
 
 /** Another attempt, once this one is handed in. */

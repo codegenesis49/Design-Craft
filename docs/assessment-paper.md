@@ -25,3 +25,9 @@ Not answered yet, Saved (not handed in), Handed in. "Check answer" shows only wh
 ## Checks
 - `npx vitest run src/tests/assessment-paper.test.tsx`
 - `node scripts/review/assessment-paper.cjs` (fresh test API and dev server, see the top of the file)
+
+## Timer
+Hidden until the student presses Show timer. Practice papers (`Countdown`): the clock starts then, stops while the paper is closed, hidden or asleep, and belongs to one sitting. Set assessments with a limit (`TimeLeft`): the server's limit always applies; hidden, the button says "Last 5 minutes" and "Last minute".
+
+## Several figures
+Use `.ep-figures` (two by two, one per row on phones), or `Images` in `Viewer.tsx` for uploaded pictures. Posters beside other figures use `visualisation(name, { big: true })`.
