@@ -1,0 +1,2083 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Inside the Computer | ITCraft Lab</title>
+<meta name="description" content="A 3D simulation of booting, RAM, virtual memory and the CPU registers for GCSE Computer Science.">
+<link rel="canonical" href="https://itcraftlab.uk/simulators/computer.html">
+<style>
+/* Fonts and 3D library are kept on this site, so no other site is contacted. */
+@font-face{font-family:'Lexend';font-weight:100 900;font-display:swap;src:url(fonts/lexend-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:100 800;font-display:swap;src:url(fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2')}
+</style>
+<style>
+:root{
+  /* Layout: compact view bar · upright 3D motherboard (left ~63%) beside a fixed monitor, apps, meters and lesson panel (right ~37%) · transport deck always on screen */
+  --bg:#0b1015; --surface:#121a22; --surface-2:#19232e; --line:#2a3846; --fg:#eef3f8; --muted:#a9b7c5;
+  --accent:#ffcf5a; --accent-ink:#1d1503;
+  --cpu:#5ea8ff; --ram:#3fd18b; --rom:#f0b43c; --ssd:#a68bff; --display:#dfe8f1; --bus:#9aa8b8;
+  --p-instr:#3ff0ff; --p-data:#fff27a; --p-os:#ff7a45; --p-page:#ff5fb2; --warn:#ff5d5d; --ok:#3fd18b;
+  --font-display:'Lexend','Atkinson Hyperlegible',system-ui,sans-serif;
+  --font-body:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--font-body);margin:0;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,textarea:focus-visible,input:focus-visible+.track{outline:3px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+
+/* =============== top bar =============== */
+.topbar{display:flex;align-items:center;gap:14px;padding:7px 14px;border-bottom:1px solid var(--line);min-width:0}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand-mark{width:28px;height:28px;border-radius:7px;flex:none;border:1px solid var(--line);background:
+  linear-gradient(var(--cpu),var(--cpu)) 5px 5px/8px 8px no-repeat,
+  linear-gradient(var(--ram),var(--ram)) 15px 5px/8px 8px no-repeat,
+  linear-gradient(var(--rom),var(--rom)) 5px 15px/8px 8px no-repeat,
+  linear-gradient(var(--ssd),var(--ssd)) 15px 15px/8px 8px no-repeat,var(--surface-2)}
+.brand h1{font:700 18px/1.1 var(--font-display);margin:0;white-space:nowrap;letter-spacing:-.01em}
+.brand p{margin:1px 0 0;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.views{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;padding-block:3px;scrollbar-width:thin}
+.views .lbl{font:600 11.5px var(--font-display);letter-spacing:.12em;color:var(--muted);flex:none;margin-right:2px}
+.chip{flex:none;white-space:nowrap;font:600 13px var(--font-display);letter-spacing:.04em;text-transform:uppercase;padding:7px 11px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line)}
+.chip:hover{border-color:var(--muted)}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:0}
+.top-actions{display:flex;align-items:center;gap:12px;flex:none}
+.labbtn{display:inline-flex;align-items:center;gap:8px;font:700 13px var(--font-display);letter-spacing:.05em;padding:7px 13px;border-radius:8px;background:transparent;border:2px solid var(--cpu);white-space:nowrap}
+.labbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+.labbtn:hover{background:rgba(94,168,255,.12)}
+.labbtn[aria-pressed="true"]{background:var(--cpu);color:#06121f}
+.app.lab-mode .views{visibility:hidden}
+.app.lab-mode .follow{display:none}
+
+.switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;font:600 13px var(--font-display);letter-spacing:.05em;white-space:nowrap}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:40px;height:22px;border-radius:11px;background:#2a3846;position:relative;transition:background .2s;flex:none}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#dfe8f1;transition:transform .2s}
+.switch input:checked+.track{background:var(--accent)}
+.switch input:checked+.track::after{transform:translateX(18px);background:var(--accent-ink)}
+
+/* =============== main simulation area =============== */
+.work{display:grid;grid-template-columns:minmax(0,63fr) minmax(0,37fr);gap:12px;padding:10px 14px;min-height:0}
+.viewport{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#070b0f;min-height:0;min-width:0}
+#scene{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.clabel,.tag{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap}
+.clabel{font:700 13px/1.1 var(--font-display);letter-spacing:.08em;padding:4px 9px;border-radius:6px;background:rgba(8,12,16,.86);border:2px solid var(--c);color:#fff;transition:background .25s,color .25s,box-shadow .25s}
+.clabel.is-active{background:var(--c);color:#0b1015;box-shadow:0 0 18px var(--c)}
+.tag{font:700 13.5px var(--font-display);letter-spacing:.06em;padding:5px 10px;border-radius:6px;color:#0b1015;background:var(--t,#fff)}
+.tag::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--t,#fff)}
+.tag[data-tone="os"]{--t:var(--p-os)} .tag[data-tone="warn"]{--t:var(--warn)} .tag[data-tone="vm"]{--t:var(--p-page)} .tag[data-tone="ok"]{--t:var(--ok)}
+
+.banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 130px);font:700 18px/1.25 var(--font-display);letter-spacing:.03em;text-transform:uppercase;text-align:center;text-wrap:balance;padding:9px 18px;border-radius:10px;background:rgba(8,12,16,.92);border:2px solid var(--bt,#dfe8f1);color:#fff;pointer-events:none;box-shadow:0 8px 26px rgba(0,0,0,.4);z-index:6}
+.banner[data-tone="power"]{--bt:var(--accent)} .banner[data-tone="rom"]{--bt:var(--rom)} .banner[data-tone="ssd"]{--bt:var(--ssd)}
+.banner[data-tone="os"]{--bt:var(--p-os)} .banner[data-tone="cpu"]{--bt:var(--cpu)} .banner[data-tone="ok"]{--bt:var(--ok)}
+.banner[data-tone="warn"]{--bt:var(--warn);background:rgba(60,10,12,.94)} .banner[data-tone="vm"]{--bt:var(--p-page)} .banner[data-tone="display"]{--bt:var(--display)} .banner[data-tone="off"]{--bt:#55626f}
+
+.legend{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 80px);display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;background:rgba(10,15,20,.88);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13.5px;z-index:5}
+.legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend .how{color:var(--muted);font-size:12.5px}
+.sw{display:inline-block;flex:none}
+.sw.instr{width:13px;height:13px;border-radius:50%;background:var(--p-instr);box-shadow:0 0 8px var(--p-instr)}
+.sw.data{width:12px;height:12px;background:var(--p-data);box-shadow:0 0 7px var(--p-data)}
+.sw.os{width:22px;height:10px;border-radius:2px;background:var(--p-os);box-shadow:0 0 7px var(--p-os)}
+.sw.page{width:18px;height:12px;border-radius:2px;background:var(--p-page);outline:2px solid #fff;outline-offset:-2px}
+
+.zoom-tools{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.zoom-tools button{width:48px;height:40px;border:1px solid var(--line);border-radius:9px;background:rgba(10,15,20,.92);font:700 21px/1 var(--font-display);display:grid;place-items:center}
+.zoom-tools button.fit{font-size:12px;letter-spacing:.08em}
+.zoom-tools button:hover{border-color:var(--accent)}
+
+.ask{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);width:min(620px,calc(100% - 120px));z-index:20}
+.ask-card{background:rgba(18,26,34,.96);border:2px solid var(--accent);border-radius:14px;padding:14px 18px;display:grid;gap:10px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.ask-eyebrow{font:700 14px var(--font-display);letter-spacing:.16em;color:var(--accent)}
+.ask-q{font:600 clamp(19px,1.45vw,26px)/1.25 var(--font-display);margin:0;text-wrap:balance}
+.ask-a{margin:0;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:17px}
+.ask-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.load-error{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:18px}
+
+/* ---------- right column ---------- */
+.side{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.monitor{flex:none;display:flex;flex-direction:column;align-items:center}
+.monitor-bezel{width:min(100%,calc(clamp(170px,100vh - 560px,34vh) * 1.721 + 22px));box-sizing:border-box;background:#161d25;border:1px solid #34414e;border-radius:12px;padding:10px 10px 6px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:box-shadow .3s}
+.monitor-bezel.lit{box-shadow:0 0 0 3px var(--display),0 0 34px rgba(223,232,241,.3)}
+#monitor{display:block;width:100%;height:auto;aspect-ratio:1024/595;border-radius:3px;background:#020304}
+.monitor-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px 0;font:600 11px var(--font-display);letter-spacing:.12em;color:#7f8d9b}
+.led{width:8px;height:8px;border-radius:50%;background:#2a3440;transition:background .3s,box-shadow .3s}
+.led.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.stand{width:20%;height:9px;background:#1d252e;border-radius:0 0 6px 6px}
+
+.k{font:600 11.5px var(--font-display);letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+.apps{flex:none;display:grid;gap:6px}
+.apps-head{display:flex;align-items:center;gap:10px;min-width:0}
+.apps-head .hint{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghost{flex:none;padding:4px 10px;border-radius:7px;background:transparent;border:1px dashed var(--line);font:600 12px var(--font-display);color:var(--muted)}
+.apps-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.appbtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:7px 9px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--c);text-align:left;min-width:0}
+.appbtn b{font:700 13px/1.15 var(--font-display);letter-spacing:.03em}
+.appbtn small{font-size:12px;line-height:1.2;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbtn.running{box-shadow:inset 0 0 0 1px var(--c)}
+.appbtn.in-vm small{color:#ff9ad1;font-weight:700}
+.appbtn:hover:not(:disabled){background:#202c38}
+.appbtn:disabled,.ghost:disabled{opacity:.42}
+
+.meters{flex:none;display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;gap:6px}
+.mcell{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:6px 9px 7px;display:grid;gap:5px;min-width:0}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
+.mhead span{font:600 10.5px var(--font-display);letter-spacing:.08em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mhead b{font:700 13px var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:#1c2833;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ram);transition:width .35s}
+.bar.cpu i{background:var(--cpu)} .bar.disk i{background:var(--ssd)} .bar.vm i{background:var(--p-page)}
+.mcell.warn{border-color:var(--warn);background:rgba(255,93,93,.08)}
+.mcell.warn .bar i{background:var(--warn)}
+.mcell.warn .mhead span{color:#ffb3b3;animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.5}}
+.fde{display:flex;gap:2px;flex:none}
+.fde i{font:700 9.5px/1 var(--font-mono);font-style:normal;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#223345;color:#6f8195}
+.fde i.on{background:var(--p-instr);color:#0b1116;box-shadow:0 0 8px var(--p-instr)}
+
+.panel{flex:1 1 auto;min-height:0;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.panel section{display:grid;gap:3px}
+.eyebrow{font:600 11.5px var(--font-display);letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:0}
+.progress{display:flex;align-items:center;gap:10px}
+.progress-head{font:600 12px var(--font-display);color:var(--muted);letter-spacing:.06em;white-space:nowrap}
+.progress-head b{color:var(--fg)}
+.segs{flex:1;display:grid;grid-template-columns:repeat(12,1fr);gap:3px;min-width:0}
+.seg{height:10px;border-radius:3px;background:#223040;border:0;padding:0}
+.seg.past{background:#4c6178} .seg.current{background:var(--accent)}
+.seg:hover{outline:2px solid var(--muted)}
+.state-code{font:700 11.5px var(--font-mono);background:var(--surface-2);border:1px solid var(--line);padding:2px 7px;border-radius:6px;color:var(--accent);white-space:nowrap}
+.stage-name{font:700 clamp(19px,1.3vw,25px)/1.2 var(--font-display);margin:0;text-wrap:balance}
+.panel p{margin:0;font-size:clamp(15.5px,.95vw,18.5px);max-width:68ch}
+.term{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.term p b{color:var(--accent);font-family:var(--font-display)}
+.live ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;counter-reset:s}
+.live li{counter-increment:s;position:relative;padding:6px 10px 6px 40px;border-radius:8px;font-size:15.5px;color:var(--muted);border:2px solid transparent}
+.live li::before{content:counter(s);position:absolute;left:9px;top:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--font-mono);background:#223040;color:var(--muted)}
+.live li.active{color:var(--fg);border-color:var(--p-instr);background:rgba(63,240,255,.08);font-weight:700}
+.live li.active::before{background:var(--p-instr);color:#0b1116}
+.live li.done{color:var(--fg)}
+.live li.done::before{content:"✓";background:var(--ok);color:#0b1116}
+.live li.alert{color:#ffd0d0;border-color:var(--warn);background:rgba(255,93,93,.12);font-weight:700}
+.live li.alert::before{content:"!";background:var(--warn);color:#fff}
+.speedcmp{display:grid;gap:5px;margin-top:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.sc-row{display:flex;justify-content:space-between;font:600 12.5px var(--font-display);letter-spacing:.08em}
+.sc-row b.fast{color:var(--ok)} .sc-row b.slow{color:var(--p-page)}
+.sc-bar{height:10px;border-radius:5px;background:#0f161d;overflow:hidden}
+.sc-bar i{display:block;height:100%;width:0}
+#scRam{background:var(--ok)} #scVm{background:var(--p-page)}
+
+/* =============== transport deck =============== */
+.deck{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);background:var(--bg)}
+.transport{display:flex;gap:6px;flex-wrap:wrap}
+.tbtn{display:inline-flex;align-items:center;gap:7px;font:600 14.5px var(--font-display);letter-spacing:.03em;padding:10px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
+.tbtn svg{width:18px;height:18px;fill:currentColor;flex:none}
+.tbtn:hover:not(:disabled){border-color:var(--muted)}
+.tbtn:disabled{opacity:.38}
+.tbtn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.speed{display:flex;align-items:center;gap:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px}
+.speed .k{padding:0 7px}
+.speed button{border:0;background:transparent;padding:7px 10px;border-radius:7px;font:700 14px var(--font-mono)}
+.speed button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.status{margin-left:auto;min-width:0;font:600 14px var(--font-display);color:var(--muted);display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+.status span{overflow:hidden;text-overflow:ellipsis}
+.status::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--sdot,#55626f)}
+.status[data-s="play"]{--sdot:var(--ok)} .status[data-s="pause"],.status[data-s="ask"]{--sdot:var(--accent)}
+
+/* =============== CPU register lab =============== */
+.lab{display:grid;grid-template-columns:minmax(0,64fr) minmax(0,36fr);gap:12px;padding:10px 14px;min-height:0}
+.app.lab-mode .work{display:none}
+.lab-stage{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.lab-explain{display:grid;gap:5px;flex:none}
+.phasebar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ph{font:700 12.5px var(--font-display);letter-spacing:.1em;padding:4px 11px;border-radius:999px;background:#1d2a37;color:#7f91a4;border:1px solid var(--line)}
+.ph.on[data-ph="F"]{background:var(--p-instr);color:#04161a;border-color:var(--p-instr)}
+.ph.on[data-ph="D"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ph.on[data-ph="E"]{background:var(--ok);color:#03170d;border-color:var(--ok)}
+.step-name{font:700 17px var(--font-display);margin-left:6px}
+#labExplain{margin:0;font-size:clamp(17px,1.15vw,21px);line-height:1.4;min-height:2.8em;text-wrap:pretty}
+.next-hint{font-size:13.5px;color:var(--muted)}
+.lab-diagram{position:relative;flex:1 1 auto;min-height:330px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(76px,.4fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;row-gap:10px}
+.cpu-box{grid-column:1;grid-row:1;border:2px solid var(--cpu);border-radius:14px;padding:10px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto repeat(3,minmax(0,1fr));grid-template-areas:"t t" "cu alu" "pc mar" "acc mdr";gap:8px;background:rgba(94,168,255,.05);min-width:0}
+.cpu-title{grid-area:t;font:700 13px var(--font-display);letter-spacing:.16em;color:var(--cpu)}
+.unit,.reg{border:2px solid var(--line);border-radius:10px;background:var(--surface-2);padding:7px 10px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;transition:border-color .2s,background .2s,box-shadow .2s}
+.reg-k{font:700 15px var(--font-display);letter-spacing:.06em}
+.reg-k small{font:500 12px var(--font-body);color:var(--muted);letter-spacing:0;margin-left:5px}
+.reg-v{font:700 clamp(20px,1.6vw,30px)/1.15 var(--font-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.reg-d{font-size:12.5px;line-height:1.25;color:var(--muted)}
+#rPC{grid-area:pc} #rMAR{grid-area:mar} #rMDR{grid-area:mdr} #rACC{grid-area:acc}
+.unit.cu{grid-area:cu} .unit.alu{grid-area:alu}
+.unit b{font:700 13px var(--font-display);letter-spacing:.1em;color:#bcd4f0}
+.cu-decode{font-size:14px;line-height:1.3}
+.cir{display:inline-flex;gap:6px;align-items:center;font:600 11.5px var(--font-mono);color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:2px 7px;width:max-content;max-width:100%}
+.cir span{color:var(--fg)}
+.alu-calc{font:700 clamp(18px,1.4vw,24px)/1.2 var(--font-mono)}
+.changed{border-color:var(--accent)!important;background:rgba(255,207,90,.1)!important;box-shadow:0 0 0 3px rgba(255,207,90,.22)}
+.mem-box{grid-column:3;grid-row:1;border:2px solid var(--ram);border-radius:14px;display:flex;flex-direction:column;min-height:0;min-width:0;background:rgba(63,209,139,.04);overflow:hidden}
+.mem-head{padding:8px 12px;font:700 13px var(--font-display);letter-spacing:.14em;color:var(--ram);border-bottom:1px solid var(--line)}
+.mem-cols,.mrow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 12px}
+.mem-cols{font:600 10.5px var(--font-display);letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--line);padding-block:4px}
+.mem-list{overflow:auto;flex:1;min-height:0;position:relative}
+.mrow{border-bottom:1px solid rgba(42,56,70,.55);font:600 16px var(--font-mono);transition:background .2s}
+.mrow .a{color:var(--accent);display:flex;align-items:center;gap:5px}
+.mrow .lbl{font:500 12.5px var(--font-body);color:var(--muted)}
+.mrow.sel{background:rgba(63,209,139,.18);box-shadow:inset 4px 0 0 var(--ram)}
+.mrow.changed{box-shadow:inset 4px 0 0 var(--accent)}
+.mrow .pcf{display:none;font:700 9.5px var(--font-display);letter-spacing:.06em;background:var(--p-instr);color:#04161a;border-radius:4px;padding:1px 4px}
+.mrow.pcrow .pcf{display:inline-block}
+.msec{padding:5px 12px 3px;font:600 10.5px var(--font-display);letter-spacing:.1em;color:var(--muted);background:#0d141b;border-bottom:1px solid var(--line)}
+.outbox{grid-column:1;grid-row:2;display:flex;align-items:center;gap:12px;border:2px solid var(--display);border-radius:12px;padding:8px 12px;background:#0d141b;min-width:0}
+.outbox .reg-v{font-size:22px}
+.tokkey{grid-column:2/4;grid-row:2;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.tokkey span{display:inline-flex;align-items:center;gap:6px}
+.tokkey i{width:22px;height:13px;border-radius:4px}
+.lab-wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lab-wires .w-addr{stroke:var(--p-instr);stroke-width:4}
+.lab-wires .w-data{stroke:var(--p-data);stroke-width:4}
+.lab-wires text{font:700 10.5px var(--font-display);letter-spacing:.08em;fill:#c4d1de;text-anchor:middle}
+.tokens{position:absolute;inset:0;pointer-events:none;z-index:8}
+.token{position:absolute;left:0;top:0;font:700 18px var(--font-mono);padding:5px 11px;border-radius:8px;white-space:nowrap;border:2px solid rgba(255,255,255,.85)}
+.token.addr{background:var(--p-instr);color:#04161a;box-shadow:0 0 18px rgba(63,240,255,.75)}
+.token.instr{background:var(--p-os);color:#1b0d05;box-shadow:0 0 18px rgba(255,122,69,.75)}
+.token.data{background:var(--p-data);color:#1a1802;box-shadow:0 0 18px rgba(255,242,122,.75)}
+.lab-side{min-height:0;min-width:0;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.lab-side h2{margin:0;font:700 17px var(--font-display)}
+.lab-side label{font:600 11.5px var(--font-display);letter-spacing:.12em;color:var(--muted)}
+#pyCode{width:100%;box-sizing:border-box;height:8.6em;min-height:96px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#0b1117;color:#eaf2f9;padding:10px 12px;font:500 15px/1.5 var(--font-mono)}
+.lab-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lab-actions button{border:1px solid var(--line);border-radius:9px;background:var(--surface-2);padding:8px 12px;font:700 13px var(--font-display)}
+.lab-actions .primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.lab-actions .dirty{font-size:12.5px;color:var(--accent)}
+.lab-error{border:1px solid var(--warn);background:rgba(255,93,93,.1);border-radius:8px;padding:8px 11px;color:#ffd4d4;font-size:14.5px}
+.translate-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 13px var(--font-display);letter-spacing:.04em}
+.translate-head .py{color:#9fd3ff} .translate-head .mc{color:#ffb98f}
+.translation{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.tline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.1fr);gap:8px;align-items:center;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:#0d141b;font:500 13.5px/1.4 var(--font-mono)}
+.tline .py{color:#cfe6ff;overflow-wrap:anywhere}
+.tline .arrow{color:var(--muted)}
+.tline .mc{display:grid;gap:1px;color:#ffd2b5}
+.tline .mc i{font-style:normal;color:var(--accent);display:inline-block;min-width:1.6em}
+.tline .mc em{font-style:normal;font-size:11px;letter-spacing:.08em;color:var(--ram);margin-right:4px}
+.tline .mc small{font:400 12px var(--font-body);color:var(--muted)}
+.tline.cur{border-color:var(--accent);background:rgba(255,207,90,.09)}
+.lab-note{font-size:13.5px;color:var(--muted);border-left:3px solid var(--cpu);padding-left:10px;margin:0}
+.lab-note b{color:var(--fg)}
+
+/* =============== responsive behaviour =============== */
+@media (max-width:1500px){
+  .brand p{display:none}
+  .tbtn{padding:9px 12px;font-size:14px}
+  .speed button{padding:6px 8px}
+  .deck{gap:8px 12px}
+  .meters{grid-template-columns:1.35fr 1fr 1fr 1fr}
+  .mhead span{letter-spacing:.03em}
+}
+@media (max-height:720px) and (min-width:1001px){
+  .topbar{padding-block:5px}
+  .work,.lab{padding-block:8px}
+  .deck{padding-block:6px}
+  .tbtn{padding:8px 12px;font-size:14px}
+  .chip{padding:5px 10px}
+  .side{gap:8px}
+  .monitor-foot,.stand{display:none}
+  .monitor-bezel{padding-bottom:10px;width:min(100%,calc(clamp(170px,100vh - 470px,34vh) * 1.721 + 22px))}
+  .appbtn{padding:5px 9px}
+  .panel{padding:10px 14px;gap:8px}
+  .lab-diagram{min-height:300px}
+  .reg-d{display:none}
+}
+@media (max-width:1000px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100%}
+  .topbar{flex-wrap:wrap}
+  .views{order:3;flex-basis:100%}
+  .work,.lab{grid-template-columns:minmax(0,1fr)}
+  .viewport{height:min(60vh,560px);min-height:340px}
+  .monitor-bezel{width:min(100%,560px)}
+  .panel,.lab-stage,.lab-side{overflow:visible}
+  .deck{position:sticky;bottom:0;z-index:40}
+  .lab-diagram{grid-template-columns:minmax(0,1fr) 54px minmax(0,.8fr)}
+}
+@media (max-width:640px){
+  .tbtn span,.labbtn span{display:none}
+  .meters{grid-template-columns:1fr 1fr}
+  .apps-row{grid-template-columns:1fr 1fr}
+  .status{width:100%;margin-left:0}
+  .legend .how{display:none}
+  .lab-diagram{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 40px auto auto}
+  .cpu-box{grid-row:1} .mem-box{grid-column:1;grid-row:3;max-height:300px} .outbox{grid-row:4} .tokkey{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head><body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div><h1>Inside the Computer</h1><p>Boot, Memory &amp; Virtual Memory · GCSE Computer Science</p></div>
+    </div>
+    <nav class="views" aria-label="Camera views">
+      <span class="lbl">VIEW</span>
+      <button class="chip" data-cam="whole">Whole system</button>
+      <button class="chip" data-cam="cpu"><i style="background:#5ea8ff"></i>CPU</button>
+      <button class="chip" data-cam="ram"><i style="background:#3fd18b"></i>RAM</button>
+      <button class="chip" data-cam="rom"><i style="background:#f0b43c"></i>ROM</button>
+      <button class="chip" data-cam="storage"><i style="background:#a68bff"></i>Storage</button>
+      <button class="chip" data-cam="vm"><i style="background:#ff5fb2"></i>Virtual memory</button>
+    </nav>
+    <div class="top-actions">
+      <label class="switch follow" title="Let the camera follow each stage automatically"><input type="checkbox" id="followCam" checked><span class="track"></span>AUTO CAMERA</label>
+      <button class="labbtn" id="labToggle" aria-pressed="false" title="Open the CPU Register Lab (PC, MAR, MDR, ACC)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span id="labToggleText">CPU REGISTER LAB</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= BOOT / MEMORY SIMULATION ================= -->
+  <main class="work" id="work">
+    <section class="viewport" id="viewport" aria-label="3D motherboard. Drag to rotate, scroll or pinch to zoom.">
+      <canvas id="scene"></canvas>
+      <div class="labels" id="labels"></div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="legend" aria-label="Legend">
+        <span><i class="sw instr"></i>Instructions</span>
+        <span><i class="sw data"></i>Data</span>
+        <span><i class="sw os"></i>OS files</span>
+        <span><i class="sw page"></i>Memory pages</span>
+        <span class="how">Drag to rotate · scroll to zoom</span>
+      </div>
+      <div class="zoom-tools" aria-label="Zoom controls">
+        <button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+        <button class="fit" id="zoomFit" title="Return to the front-facing motherboard view">FIT</button>
+      </div>
+      <div class="ask" id="ask" hidden>
+        <div class="ask-card" role="dialog" aria-labelledby="askQ">
+          <div class="ask-eyebrow">ASK YOUR CLASS</div>
+          <p class="ask-q" id="askQ"></p>
+          <p class="ask-a" id="askA" hidden></p>
+          <div class="ask-actions">
+            <button class="tbtn" id="askReveal">Show answer</button>
+            <button class="tbtn primary" id="askContinue"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>CONTINUE</button>
+          </div>
+        </div>
+      </div>
+      <div class="load-error" id="loadError" hidden>The 3D engine could not load. Check the internet connection and reload the page.</div>
+    </section>
+
+    <aside class="side">
+      <div class="monitor">
+        <div class="monitor-bezel" id="monitorBezel">
+          <canvas id="monitor" width="1024" height="595" aria-label="Computer monitor output"></canvas>
+          <div class="monitor-foot"><span>MONITOR · OUTPUT DEVICE</span><i class="led" id="ledPower" title="Power"></i></div>
+        </div>
+        <div class="stand" aria-hidden="true"></div>
+      </div>
+
+      <section class="apps" aria-label="Applications">
+        <div class="apps-head"><span class="k">APPLICATIONS</span><span class="hint" id="dockHint">Available once the desktop has loaded</span><button class="ghost" id="closeAll">Close all</button></div>
+        <div class="apps-row">
+          <button class="appbtn" data-app="browser" style="--c:#5aa0ff"><b>BROWSER</b><small>Stored on the SSD</small></button>
+          <button class="appbtn" data-app="game" style="--c:#f25f5c"><b>GAME</b><small>Stored on the SSD</small></button>
+          <button class="appbtn" data-app="music" style="--c:#2ec4b6"><b>MUSIC</b><small>Stored on the SSD</small></button>
+          <button class="appbtn" data-app="editor" style="--c:#ffd23f"><b>IMAGE EDITOR</b><small>Stored on the SSD</small></button>
+        </div>
+      </section>
+
+      <section class="meters" aria-label="Live system activity">
+        <div class="mcell" id="ramCell"><div class="mhead"><span id="ramLabel">RAM USED</span><b id="ramUsed">0 / 8 GB</b></div><div class="bar"><i id="ramBar"></i></div></div>
+        <div class="mcell"><div class="mhead"><span>CPU</span><span class="fde" id="fde"><i title="Fetch">F</i><i title="Decode">D</i><i title="Execute">E</i></span></div><div class="bar cpu"><i id="cpuBar"></i></div></div>
+        <div class="mcell"><div class="mhead"><span>DISK</span><b id="diskPct">0%</b></div><div class="bar disk"><i id="diskBar"></i></div></div>
+        <div class="mcell"><div class="mhead"><span title="Virtual memory in use on the SSD">VIRTUAL</span><b id="vmUsed">0 GB</b></div><div class="bar vm"><i id="vmBar"></i></div></div>
+      </section>
+
+      <aside class="panel" aria-live="polite">
+        <div class="progress">
+          <span class="progress-head">STAGE <b id="stageNum">0</b>/11</span>
+          <div class="segs" id="segs"></div>
+          <code class="state-code" id="stateName">POWER_OFF</code>
+        </div>
+        <section><h2 class="eyebrow">Current stage</h2><p class="stage-name" id="pStage"></p></section>
+        <section><h2 class="eyebrow">What is happening?</h2><p id="pWhat"></p></section>
+        <section class="live" id="live" hidden>
+          <h2 class="eyebrow" id="liveTitle"></h2>
+          <ol id="liveSteps"></ol>
+          <div class="speedcmp" id="speedCmp" hidden>
+            <div class="sc-row"><span>RAM ACCESS</span><b class="fast">FAST</b></div>
+            <div class="sc-bar"><i id="scRam"></i></div>
+            <div class="sc-row"><span>VIRTUAL MEMORY ACCESS</span><b class="slow">SLOWER</b></div>
+            <div class="sc-bar"><i id="scVm"></i></div>
+          </div>
+        </section>
+        <section><h2 class="eyebrow">Why is this happening?</h2><p id="pWhy"></p></section>
+        <section class="term"><h2 class="eyebrow">Key GCSE term</h2><p><b id="pTerm"></b> — <span id="pDef"></span></p></section>
+      </aside>
+    </aside>
+  </main>
+
+  <!-- ================= CPU REGISTER LAB ================= -->
+  <main class="lab" id="lab" hidden>
+    <section class="lab-stage" aria-label="Inside the CPU">
+      <div class="lab-explain" aria-live="polite">
+        <div class="phasebar">
+          <span class="ph" data-ph="F">FETCH</span><span class="ph" data-ph="D">DECODE</span><span class="ph" data-ph="E">EXECUTE</span>
+          <span class="step-name" id="labStepName">Ready</span>
+        </div>
+        <p id="labExplain"></p>
+        <div class="next-hint" id="labNext"></div>
+      </div>
+      <div class="lab-diagram" id="labDiagram">
+        <div class="cpu-box" id="cpuBox">
+          <div class="cpu-title">CPU (PROCESSOR)</div>
+          <div class="unit cu" id="uCU"><b>CONTROL UNIT</b><div class="cu-decode" id="cuDecode">Waiting for an instruction</div><div class="cir" id="cirBox" title="Current Instruction Register">CIR <span id="vCIR">—</span></div></div>
+          <div class="unit alu" id="uALU"><b>ALU</b><div class="alu-calc" id="aluCalc">—</div><div class="reg-d">Arithmetic Logic Unit: does the calculations</div></div>
+          <div class="reg" id="rPC"><span class="reg-k">PC<small>Program Counter</small></span><span class="reg-v" id="vPC">0</span><span class="reg-d">Address of the next instruction to fetch</span></div>
+          <div class="reg" id="rMAR"><span class="reg-k">MAR<small>Memory Address Register</small></span><span class="reg-v" id="vMAR">—</span><span class="reg-d">Address in memory being accessed now</span></div>
+          <div class="reg" id="rACC"><span class="reg-k">ACC<small>Accumulator</small></span><span class="reg-v" id="vACC">0</span><span class="reg-d">Holds results of calculations</span></div>
+          <div class="reg" id="rMDR"><span class="reg-k">MDR<small>Memory Data Register</small></span><span class="reg-v" id="vMDR">—</span><span class="reg-d">Instruction or data moving to/from memory</span></div>
+        </div>
+        <div class="mem-box" id="memBox">
+          <div class="mem-head">MAIN MEMORY (RAM)</div>
+          <div class="mem-cols"><span>ADDRESS</span><span>CONTENTS</span><span></span></div>
+          <div class="mem-list" id="memList"></div>
+        </div>
+        <div class="outbox" id="outBox"><span class="k">OUTPUT</span><span class="reg-v" id="labOut">—</span></div>
+        <div class="tokkey"><span><i style="background:var(--p-instr)"></i>Address</span><span><i style="background:var(--p-os)"></i>Instruction</span><span><i style="background:var(--p-data)"></i>Data value</span></div>
+        <svg class="lab-wires" id="labWires" aria-hidden="true"></svg>
+        <div class="tokens" id="tokens"></div>
+      </div>
+    </section>
+
+    <aside class="lab-side" aria-label="Python program">
+      <h2>Python program</h2>
+      <label for="pyCode">PASTE OR TYPE A SHORT PROGRAM</label>
+      <textarea id="pyCode" spellcheck="false">x = 5
+y = 3
+total = x + y
+print(total)</textarea>
+      <div class="lab-actions">
+        <button class="primary" id="labTranslate">TRANSLATE &amp; LOAD</button>
+        <button id="labExample">Example</button>
+        <span class="dirty" id="labDirty" hidden>Edited: press Translate &amp; Load</span>
+      </div>
+      <div class="lab-error" id="labError" role="alert" hidden></div>
+      <div class="translate-head"><span class="py">Python source</span><span>→</span><span class="mc">translated simplified machine instructions</span></div>
+      <ol class="translation" id="translation"></ol>
+      <p class="lab-note"><b>The CPU never runs Python directly.</b> A translator (a compiler or interpreter) turns it into machine code first. These instructions are a simplified teaching version, not real Python bytecode.</p>
+      <p class="lab-note"><b>Supported:</b> whole-number variables (<code>x = 5</code>), + and − (<code>total = x + y</code>) and <code>print()</code>.</p>
+    </aside>
+  </main>
+
+  <footer class="deck">
+    <div class="transport" id="simDeck">
+      <button class="tbtn" id="bPrev" title="Previous step (←)"><svg viewBox="0 0 24 24"><path d="M5 5h2.6v14H5zM20 5v14L9 12z"/></svg><span>PREVIOUS STEP</span></button>
+      <button class="tbtn primary" id="bPlay" title="Play (Space)"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg><span>PLAY</span></button>
+      <button class="tbtn" id="bPause" title="Pause (Space)"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span>PAUSE</span></button>
+      <button class="tbtn" id="bNext" title="Next step (→)"><svg viewBox="0 0 24 24"><path d="M16.4 5H19v14h-2.6zM4 5v14l11-7z"/></svg><span>NEXT STEP</span></button>
+      <button class="tbtn" id="bRestart" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5h2.3A6 6 0 1 0 12 6v3L7 5l5-4z"/></svg><span>RESTART</span></button>
+    </div>
+    <div class="transport" id="labDeck" hidden>
+      <button class="tbtn" id="lPrev" title="Previous phase (←)"><svg viewBox="0 0 24 24"><path d="M5 5h2.6v14H5zM20 5v14L9 12z"/></svg><span>PREVIOUS PHASE</span></button>
+      <button class="tbtn primary" id="lNext" title="Next phase (→)"><svg viewBox="0 0 24 24"><path d="M16.4 5H19v14h-2.6zM4 5v14l11-7z"/></svg><span>NEXT PHASE</span></button>
+      <button class="tbtn" id="lInstr" title="Run the rest of this instruction"><svg viewBox="0 0 24 24"><path d="M3 5v14l8-7zM12 5v14l8-7z"/></svg><span>NEXT INSTRUCTION</span></button>
+      <button class="tbtn" id="lAuto" title="Run every phase automatically (Space)"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg><span id="lAutoText">AUTO RUN</span></button>
+      <button class="tbtn" id="lReset" title="Reset the CPU (R)"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5h2.3A6 6 0 1 0 12 6v3L7 5l5-4z"/></svg><span>RESET</span></button>
+    </div>
+    <div class="speed" role="group" aria-label="Animation speed">
+      <span class="k">SPEED</span>
+      <button data-speed="0.5" aria-pressed="false">0.5×</button>
+      <button data-speed="1" aria-pressed="true">1×</button>
+      <button data-speed="1.5" aria-pressed="false">1.5×</button>
+      <button data-speed="2" aria-pressed="false">2×</button>
+    </div>
+    <label class="switch" id="teacherWrap"><input type="checkbox" id="teacher"><span class="track"></span>TEACHER MODE</label>
+    <div class="status" id="status" data-s="idle"><span id="statusText">Ready</span></div>
+  </footer>
+</div>
+<script src="three/three.min.js"></script>
+<script src="three/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const noop=()=>{};
+const has3D=!!(window.THREE&&THREE.OrbitControls);
+if(!has3D){ $('#loadError').hidden=false; return; }
+
+const reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DISP="Lexend, 'Atkinson Hyperlegible', system-ui, sans-serif";
+const BODY="'Atkinson Hyperlegible', system-ui, sans-serif";
+const MONO="'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
+const font=(w,px,f=DISP)=>`${w} ${px}px ${f}`;
+const COL={cpu:'#5ea8ff',ram:'#3fd18b',rom:'#f0b43c',ssd:'#a68bff',display:'#dfe8f1',bus:'#9aa8b8',
+  instr:'#3ff0ff',data:'#fff27a',os:'#ff7a45',page:'#ff5fb2',warn:'#ff5d5d',power:'#ffe9a8'};
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const lin=t=>t;
+const pulse=(now,f=1.2)=>.5+.5*Math.sin(now/1000*Math.PI*2*f);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* =====================================================================
+   CONTENT — memory blocks, apps, questions
+   ===================================================================== */
+const RAM_SLOTS=16, VM_SLOTS=6, GB_PER_SLOT=0.5;
+const OS_BLOCKS=[
+  {id:'os-kernel',  name:'OS KERNEL',       lines:['OS','KERNEL']},
+  {id:'os-drivers', name:'DEVICE DRIVERS',  lines:['DEVICE','DRIVERS']},
+  {id:'os-files',   name:'FILE MANAGEMENT', lines:['FILE','MGMT']},
+  {id:'os-ui',      name:'USER INTERFACE',  lines:['USER','INTERFACE']},
+  {id:'os-services',name:'SYSTEM SERVICES', lines:['SYSTEM','SERVICES']},
+];
+const APPS={
+  browser:{name:'Browser',      slot:'BROWSER', label:'BROWSER',      short:'WEB',  pages:4, color:'#5aa0ff'},
+  game:   {name:'Game',         slot:'GAME',    label:'GAME',         short:'GAME', pages:4, color:'#f25f5c'},
+  music:  {name:'Music player', slot:'MUSIC',   label:'MUSIC',        short:'MUS',  pages:2, color:'#2ec4b6'},
+  editor: {name:'Image editor', slot:'EDITOR',  label:'IMAGE EDITOR', short:'EDIT', pages:3, color:'#ffd23f'},
+};
+const APP_ORDER=['browser','game','music','editor'];
+const PAGES={};
+OS_BLOCKS.forEach(b=>{PAGES[b.id]={owner:'os',lines:b.lines,label:b.name,color:COL.os,short:'OS'};});
+APP_ORDER.forEach(a=>{for(let p=1;p<=APPS[a].pages;p++)PAGES[`${a}-${p}`]={owner:a,n:p,lines:[APPS[a].slot,'page '+p],label:`${APPS[a].slot} · PAGE ${p}`,color:APPS[a].color,short:APPS[a].short};});
+
+const POST=['Firmware starting…','Checking processor ......... OK','Checking memory ............ OK','Looking for a boot device…','Boot device found: SSD  ✓','Loading operating system into RAM…'];
+
+const QUESTIONS={
+  firmware:{q:'Is ROM volatile or non-volatile? Why do the startup instructions have to be stored there?',a:'Non-volatile. RAM is empty when the computer is switched on, so the first instructions must come from memory that kept its contents while the power was off.'},
+  osLocated:{q:'Where was the operating system stored before the computer was switched on?',a:'On secondary storage (the SSD). Secondary storage is non-volatile, so the OS is kept when the power is off.'},
+  loadStart:{q:'Why is the operating system copied into RAM?',a:'The CPU fetches the instructions it is running from main memory (RAM). RAM is much faster to access than the SSD.'},
+  loadEnd:{q:'Is RAM volatile or non-volatile? What happens to this copy of the OS when the computer is turned off?',a:'Volatile. The copy in RAM is lost. The original is still on the SSD and is loaded again the next time the computer starts.'},
+  cpuStart:{q:'What three stages does the CPU repeat for every instruction?',a:'Fetch, decode, execute.'},
+  ui:{q:'Apart from providing a user interface, name two other jobs of the operating system.',a:'Memory management, file management, device management (using drivers), multitasking, and user management / security.'},
+  ramFull:{q:'What happens when there is not enough RAM?',a:'The operating system uses virtual memory: part of secondary storage is used as if it were RAM.'},
+  vmBegin:{q:'RAM is full. Which data should the operating system move out of RAM, and where should it go?',a:'A page that has not been used recently. It is moved to the virtual memory area on the SSD.'},
+  swap:{q:'Why is virtual memory slower than RAM? How could we make this computer faster?',a:'Secondary storage is much slower to access than RAM. Adding more RAM means less data has to be swapped in and out of virtual memory.'},
+};
+
+/* =====================================================================
+   SIMULATION CLOCK — pausable timeline of waits, tweens and gates
+   ===================================================================== */
+const Clock={t:0,speed:1,running:false};
+class AbortErr extends Error{constructor(){super('aborted');}}
+window.addEventListener('unhandledrejection',e=>{if(e.reason instanceof AbortErr)e.preventDefault();});
+let tasks=[];
+function wait(ms){return new Promise((res,rej)=>tasks.push({k:'wait',end:Clock.t+ms,res,rej}));}
+function tween(ms,fn,ease=easeIO){return new Promise((res,rej)=>{fn(ease(0));tasks.push({k:'tween',start:Clock.t,dur:Math.max(1,ms),fn,ease,res,rej});});}
+function gate(){let task;const p=new Promise((res,rej)=>{task={k:'gate',res,rej};tasks.push(task);});return{p,open(){if(!task.done){task.done=true;task.res();}}};}
+function bg(p){if(p&&p.catch)p.catch(noop);return p;}
+function tickTasks(){
+  const cur=tasks;tasks=[];
+  for(const t of cur){
+    if(t.done)continue;
+    if(t.k==='wait'){if(Clock.t>=t.end){t.done=true;t.res();continue;}}
+    else if(t.k==='tween'){const p=Math.min(1,(Clock.t-t.start)/t.dur);t.fn(t.ease(p));if(p>=1){t.done=true;t.res();continue;}}
+    tasks.push(t);
+  }
+}
+
+/* =====================================================================
+   WORLD STATE — everything the scene, monitor and meters draw from
+   ===================================================================== */
+const W={};
+function resetWorld(){
+  Object.assign(W,{
+    power:false,lit:new Set(),boardPower:0,cpu:'off',fde:-1,
+    rom:{active:-1},
+    ssd:{hl:new Set(),osFound:false,copying:-1},
+    ram:Array(RAM_SLOTS).fill(null),vm:Array(VM_SLOTS).fill(null),
+    slotMarks:{},vmMarks:{},
+    apps:Object.fromEntries(APP_ORDER.map(a=>[a,{open:false,last:0}])),tick:0,
+    services:{ui:false,files:false,memory:false,devices:false},
+    monitor:{mode:'off',post:[],progress:0,fade:1,app:null,opening:null,waiting:false},
+    highlights:new Set(),
+  });
+}
+resetWorld();
+
+/* =====================================================================
+   RAM MANAGEMENT + VIRTUAL MEMORY — plans moves, then applies them
+   ===================================================================== */
+const Mem={
+  clone(){return{ram:W.ram.slice(),vm:W.vm.slice(),last:Object.fromEntries(APP_ORDER.map(a=>[a,W.apps[a].last]))};},
+  victim(m,exclude){
+    let best=null;
+    for(const a of APP_ORDER){
+      if(a===exclude)continue;
+      const pages=[];m.ram.forEach((id,i)=>{if(id&&PAGES[id].owner===a)pages.push({id,i});});
+      if(!pages.length)continue;
+      pages.sort((x,y)=>PAGES[y.id].n-PAGES[x.id].n);
+      if(!best||m.last[a]<best.last)best={app:a,last:m.last[a],pid:pages[0].id,slot:pages[0].i};
+    }
+    return best;
+  },
+  bring(m,pid,exclude,ops){
+    if(m.ram.includes(pid))return;
+    if(!m.ram.includes(null)){
+      const v=this.victim(m,exclude);const to=m.vm.indexOf(null);
+      if(!v||to<0)return;
+      m.ram[v.slot]=null;m.vm[to]=v.pid;ops.push({t:'evict',pid:v.pid,from:v.slot,to});
+    }
+    const to=m.ram.indexOf(null);const vi=m.vm.indexOf(pid);
+    if(vi>=0){m.vm[vi]=null;m.ram[to]=pid;ops.push({t:'swapin',pid,from:vi,to});}
+    else{m.ram[to]=pid;ops.push({t:'load',pid,to});}
+  },
+  planOpen(app){const m=this.clone(),ops=[];for(let p=1;p<=APPS[app].pages;p++)this.bring(m,`${app}-${p}`,app,ops);return ops;},
+  planSwitch(app){
+    const m=this.clone(),ops=[];
+    for(let p=1;p<=APPS[app].pages;p++){const pid=`${app}-${p}`;if(!m.ram.includes(pid)){this.bring(m,pid,app,ops);break;}}
+    return ops;
+  },
+  apply(op){
+    if(op.t==='load')W.ram[op.to]=op.pid;
+    else if(op.t==='evict'){W.ram[op.from]=null;W.vm[op.to]=op.pid;}
+    else{W.vm[op.from]=null;W.ram[op.to]=op.pid;}
+  },
+  touch(app){W.tick++;W.apps[app].last=W.tick;W.apps[app].open=true;},
+  vmCount(app){return W.vm.filter(id=>id&&PAGES[id].owner===app).length;},
+  free(){return W.ram.filter(x=>!x).length;},
+  closeAll(){
+    W.ram=W.ram.map(id=>id&&PAGES[id].owner==='os'?id:null);
+    W.vm=Array(VM_SLOTS).fill(null);
+    APP_ORDER.forEach(a=>{W.apps[a].open=false;W.apps[a].last=0;});
+    W.monitor.app=null;
+  },
+};
+function instantOpen(app){Mem.planOpen(app).forEach(op=>Mem.apply(op));Mem.touch(app);W.monitor.app=app;W.monitor.opening=null;}
+function instantSwitch(app){Mem.planSwitch(app).forEach(op=>Mem.apply(op));Mem.touch(app);W.monitor.app=app;}
+
+/* =====================================================================
+   SCENE — an upright motherboard facing the class (x right, y up, z out)
+   ===================================================================== */
+const viewport=$('#viewport');
+const renderer=new THREE.WebGLRenderer({canvas:$('#scene'),antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#0b1015');
+const camera=new THREE.PerspectiveCamera(30,1.6,0.1,300);
+camera.position.set(1.6,2.2,19);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.08;
+controls.target.set(0,0,.3);
+controls.minDistance=3;controls.maxDistance=40;
+// Keep the board facing the class: no swinging round the back or underneath.
+controls.minAzimuthAngle=-0.75;controls.maxAzimuthAngle=0.75;
+controls.minPolarAngle=Math.PI/2-0.62;controls.maxPolarAngle=Math.PI/2+0.5;
+controls.screenSpacePanning=true;
+scene.add(new THREE.HemisphereLight(0xdbe8ff,0x0a0d12,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(6,10,14);scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9fc3ff,.28);fill.position.set(-9,-4,8);scene.add(fill);
+const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+
+function makeFace(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const tex=new THREE.CanvasTexture(c);tex.anisotropy=maxAniso;return{c,ctx:c.getContext('2d'),tex,w,h};}
+function std(color,o={}){return new THREE.MeshStandardMaterial(Object.assign({color,roughness:.62,metalness:.12,emissive:new THREE.Color(o.emissive||color),emissiveIntensity:0},o.extra||{}));}
+function rr(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+/** a slab whose FRONT face (+z, facing the class) shows a canvas */
+function frontBox(w,h,d,color,face){
+  const shell=std(color);const mats=[];
+  for(let i=0;i<6;i++)mats.push(i===4?new THREE.MeshBasicMaterial({map:face.tex}):shell);
+  return{mesh:new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats),shell};
+}
+function halo(w,h,d,color){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide}));}
+function addBox(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m);return m;}
+
+/* ---------- layout of the board (world units) ---------- */
+const BOARD={w:17,h:10.6};
+const PZ=.62, PZB=.4, BZ=.06;          // packet height at components, packet height over buses, bus trace depth
+const BUSY=-.35;                       // the main system bus runs left–right at this height
+const GEO={
+  ssd:{x:-4.9,y:2.35,w:5.4,h:3.4},
+  ram:{x:3.95,y:2.6,w:6.8,h:2.53},
+  cpu:{x:0,y:-2.3,w:2.4,h:2.4},
+  rom:{x:-5,y:-2.4,w:2.6,h:1.625},
+  port:{x:4.8,y:-2.3,w:1.7,h:1.06},
+  psu:{x:-7.2,y:-4.1,w:1.25,h:.9},
+};
+const inRect=(p,g,m=.25)=>Math.abs(p.x-g.x)<=g.w/2+m&&Math.abs(p.y-g.y)<=g.h/2+m;
+
+/* ---------- static faces (redrawn once web fonts arrive) ---------- */
+const boardFace=makeFace(1700,1060);
+const psuFace=makeFace(256,184);
+const portFace=makeFace(320,200);
+function drawBoard(){
+  const g=boardFace.ctx,w=1700,h=1060;
+  const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#10403a');gr.addColorStop(1,'#0b2f2a');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  g.lineCap='round';
+  for(let i=0;i<90;i++){
+    let x=rnd()*w,y=rnd()*h;g.beginPath();g.moveTo(x,y);
+    for(let k=0;k<3;k++){if(k%2===0)x+=(rnd()-.5)*480;else y+=(rnd()-.5)*340;g.lineTo(x,y);}
+    g.strokeStyle='rgba(120,220,190,.12)';g.lineWidth=3+rnd()*3;g.stroke();
+    g.fillStyle='rgba(170,240,210,.2)';g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();
+  }
+  [[40,40],[w-40,40],[40,h-40],[w-40,h-40]].forEach(([x,y])=>{g.strokeStyle='#c9a227';g.lineWidth=8;g.beginPath();g.arc(x,y,18,0,Math.PI*2);g.stroke();});
+  g.fillStyle='rgba(225,255,240,.55)';g.font=font(700,44);g.textAlign='center';g.textBaseline='middle';
+  g.fillText('MOTHERBOARD',(6.2+8.5)/17*w,(5.3+4.72)/10.6*h);
+  g.font=font(500,22,BODY);g.fillStyle='rgba(225,255,240,.4)';g.fillText('connects every component',(6.2+8.5)/17*w,(5.3+4.72)/10.6*h+38);
+  boardFace.tex.needsUpdate=true;
+}
+function drawPSU(){
+  const g=psuFace.ctx,w=256,h=184;
+  g.fillStyle='#343a42';g.fillRect(0,0,w,h);g.fillStyle='#ffcf5a';g.fillRect(0,0,w,26);
+  g.fillStyle='#ffcf5a';g.font=font(700,46);g.textAlign='center';g.textBaseline='middle';g.fillText('POWER',w/2,92);
+  g.fillStyle='#c9d3dc';g.font=font(500,22,BODY);g.fillText('from the power supply',w/2,140);
+  psuFace.tex.needsUpdate=true;
+}
+function drawPort(){
+  const g=portFace.ctx,w=320,h=200;
+  g.fillStyle='#222b35';g.fillRect(0,0,w,h);
+  g.fillStyle='#0b0f14';g.beginPath();g.moveTo(40,34);g.lineTo(140,34);g.lineTo(128,74);g.lineTo(52,74);g.closePath();g.fill();
+  g.strokeStyle='#dfe8f1';g.lineWidth=3;g.stroke();
+  g.fillStyle='#dfe8f1';g.font=font(700,30);g.textAlign='left';g.textBaseline='middle';g.fillText('DISPLAY',160,46);g.fillText('OUTPUT',160,80);
+  g.font=font(600,27);g.fillStyle='#ffcf5a';g.fillText('to the monitor  →',40,140);
+  portFace.tex.needsUpdate=true;
+}
+const STATIC_FACES=[drawBoard,drawPSU,drawPort];
+
+/* ---------- Computer components ---------- */
+const COMP3={};
+(function buildBoard(){
+  const side=std('#0c2f29');const front=new THREE.MeshStandardMaterial({map:boardFace.tex,roughness:.85,metalness:.05});
+  const m=new THREE.Mesh(new THREE.BoxGeometry(BOARD.w,BOARD.h,.3),[side,side,side,side,front,side]);m.position.set(0,0,-.15);scene.add(m);
+  // a dark wall behind the board so it reads as wall-mounted
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(80,50),new THREE.MeshStandardMaterial({color:'#0d1319',roughness:1}));wall.position.z=-.6;scene.add(wall);
+})();
+// CPU
+const CPUF=makeFace(512,512);
+(function(){
+  const G=GEO.cpu;
+  addBox(3.05,3.05,.2,std('#2b3644'),G.x,G.y,.1);
+  const {mesh,shell}=frontBox(G.w,G.h,.3,'#2a3a50',CPUF);mesh.position.set(G.x,G.y,.35);scene.add(mesh);
+  const h=halo(3.4,3.4,.9,COL.cpu);h.position.set(G.x,G.y,.3);scene.add(h);
+  COMP3.cpu={shell:[shell],halo:h};
+})();
+// RAM (a memory module lying flat on the board)
+const RAMF=makeFace(1024,380);
+(function(){
+  const G=GEO.ram;
+  addBox(G.w+.4,G.h+.35,.1,std('#1e2733'),G.x,G.y,.05);
+  const {mesh,shell}=frontBox(G.w,G.h,.18,'#14402e',RAMF);mesh.position.set(G.x,G.y,.19);scene.add(mesh);
+  addBox(G.w-.5,.16,.08,std('#c9a227',{extra:{metalness:.7,roughness:.3}}),G.x,G.y-G.h/2-.12,.14);
+  const h=halo(G.w+.6,G.h+.6,.8,COL.ram);h.position.set(G.x,G.y,.2);scene.add(h);
+  COMP3.ram={shell:[shell],halo:h};
+})();
+// ROM chip
+const ROMF=makeFace(512,320);
+(function(){
+  const G=GEO.rom;
+  const {mesh,shell}=frontBox(G.w,G.h,.3,'#3a2f16',ROMF);mesh.position.set(G.x,G.y,.15);scene.add(mesh);
+  const legMat=std('#9aa3ad',{extra:{metalness:.6}});
+  for(let i=0;i<8;i++){const x=G.x-1.05+i*.3;addBox(.12,.26,.1,legMat,x,G.y+G.h/2+.11,.06);addBox(.12,.26,.1,legMat,x,G.y-G.h/2-.11,.06);}
+  const h=halo(G.w+.5,G.h+.6,.8,COL.rom);h.position.set(G.x,G.y,.2);scene.add(h);
+  COMP3.rom={shell:[shell],halo:h};
+})();
+// SSD
+const SSDF=makeFace(1024,645);
+(function(){
+  const G=GEO.ssd;
+  addBox(G.w+.3,G.h+.3,.1,std('#1e2733'),G.x,G.y,.05);
+  const {mesh,shell}=frontBox(G.w,G.h,.25,'#241a3f',SSDF);mesh.position.set(G.x,G.y,.225);scene.add(mesh);
+  const h=halo(G.w+.6,G.h+.6,.8,COL.ssd);h.position.set(G.x,G.y,.2);scene.add(h);
+  COMP3.ssd={shell:[shell],halo:h};
+})();
+// Display output port + cable leaving towards the monitor on the right
+(function(){
+  const G=GEO.port;
+  const {mesh,shell}=frontBox(G.w,G.h,.4,'#222b35',portFace);mesh.position.set(G.x,G.y,.2);scene.add(mesh);
+  const cable=std('#1b232c');
+  addBox(9.6-(G.x+G.w/2),.24,.24,cable,(9.6+G.x+G.w/2)/2,G.y,.22);
+  const h=halo(G.w+.5,G.h+.5,.9,'#dfe8f1');h.position.set(G.x,G.y,.2);scene.add(h);
+  COMP3.display={shell:[shell],halo:h};
+})();
+// Power connector
+(function(){
+  const G=GEO.psu;
+  const {mesh}=frontBox(G.w,G.h,.5,'#3a3f46',psuFace);mesh.position.set(G.x,G.y,.25);scene.add(mesh);
+})();
+
+/* ---------- System buses ---------- */
+const NODES={
+  psu:{port:[GEO.psu.x,GEO.psu.y+GEO.psu.h/2],center:[GEO.psu.x,GEO.psu.y,PZ]},
+  ssd:{port:[GEO.ssd.x,GEO.ssd.y-GEO.ssd.h/2],center:[GEO.ssd.x,GEO.ssd.y-1.1,PZ]},
+  cpu:{port:[GEO.cpu.x,GEO.cpu.y+GEO.cpu.h/2],center:[GEO.cpu.x,GEO.cpu.y,PZ]},
+  rom:{port:[GEO.rom.x,GEO.rom.y+GEO.rom.h/2],center:[GEO.rom.x,GEO.rom.y,PZ]},
+  ram:{port:[GEO.ram.x,GEO.ram.y-GEO.ram.h/2],center:[GEO.ram.x,GEO.ram.y-.6,PZ]},
+  display:{port:[GEO.port.x,GEO.port.y+GEO.port.h/2],center:[GEO.port.x,GEO.port.y,PZ]},
+};
+const busMat=new THREE.MeshStandardMaterial({color:'#5d6b7c',roughness:.5,metalness:.3,emissive:new THREE.Color('#8fd0ff'),emissiveIntensity:0});
+function busSeg(a,b){
+  const A=new THREE.Vector3(a[0],a[1],BZ),B=new THREE.Vector3(b[0],b[1],BZ);const len=A.distanceTo(B);if(len<.01)return;
+  const t=.16;const geo=Math.abs(B.x-A.x)>=Math.abs(B.y-A.y)?new THREE.BoxGeometry(len+t,t,.1):new THREE.BoxGeometry(t,len+t,.1);
+  const m=new THREE.Mesh(geo,busMat);m.position.copy(A).add(B).multiplyScalar(.5);scene.add(m);
+}
+function outward(n){const N=NODES[n];return[[N.port[0],N.port[1],PZB],[N.port[0],BUSY,PZB]];}
+busSeg([GEO.psu.x,BUSY],[7.6,BUSY]);
+Object.keys(NODES).forEach(n=>{const N=NODES[n];busSeg(N.port,[N.port[0],BUSY]);});
+
+/** route between two endpoints along the buses. endpoint: 'cpu' or {n:'ram',pt:[x,y,z]} */
+function path(a,b){
+  const A=typeof a==='string'?{n:a}:a,B=typeof b==='string'?{n:b}:b;
+  const raw=[A.pt||NODES[A.n].center,...outward(A.n),...outward(B.n).reverse(),B.pt||NODES[B.n].center];
+  const pts=[];raw.forEach(p=>{const v=new THREE.Vector3(...p);if(!pts.length||pts[pts.length-1].distanceTo(v)>.001)pts.push(v);});
+  return pts;
+}
+
+/* ---------- face geometry (canvas px → world) ---------- */
+function slotRect(i){const w=(1024-32-70)/8,h=(380-84-16-10)/2,c=i%8,r=Math.floor(i/8);return{x:16+c*(w+10),y:84+r*(h+10),w,h};}
+function slotPt(i){const r=slotRect(i),G=GEO.ram;return[G.x+((r.x+r.w/2)/1024-.5)*G.w,G.y+(.5-(r.y+r.h/2)/380)*G.h,PZ];}
+const SSD_REG={os:{x:16,y:84,w:488,h:300},apps:{x:520,y:84,w:488,h:300},files:{x:16,y:398,w:488,h:231},vm:{x:520,y:398,w:488,h:231}};
+function ssdPt(px,py){const G=GEO.ssd;return[G.x+(px/1024-.5)*G.w,G.y+(.5-py/645)*G.h,PZ];}
+function osBlockRect(i){const R=SSD_REG.os;return{x:R.x+16,y:R.y+56+i*48,w:R.w-32,h:42};}
+function appRect(a){const R=SSD_REG.apps,i=APP_ORDER.indexOf(a),c=i%2,r=Math.floor(i/2);return{x:R.x+16+c*236,y:R.y+56+r*120,w:220,h:108};}
+function vmRect(j){const R=SSD_REG.vm,c=j%3,r=Math.floor(j/3);return{x:R.x+16+c*156,y:R.y+56+r*84,w:144,h:74};}
+const ctr=r=>[r.x+r.w/2,r.y+r.h/2];
+const ssdOsPt=i=>ssdPt(...ctr(osBlockRect(i)));
+const ssdAppPt=a=>ssdPt(...ctr(appRect(a)));
+const ssdVmPt=j=>ssdPt(...ctr(vmRect(j)));
+const ssdFilesPt=()=>ssdPt(...ctr(SSD_REG.files));
+function romRect(i){return{x:43+i*148,y:172,w:130,h:118};}
+function romPt(i){const r=romRect(i),G=GEO.rom;return[G.x+((r.x+r.w/2)/512-.5)*G.w,G.y+(.5-(r.y+r.h/2)/320)*G.h,PZ];}
+const above=(p,dy=.5)=>[p[0],p[1]+dy,p[2]];
+const slotOf=pid=>W.ram.indexOf(pid);
+
+/* =====================================================================
+   DATA PACKET ANIMATION
+   ===================================================================== */
+const Packets=new Set();
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+const PK_GEOM={instr:new THREE.SphereGeometry(.17,20,14),data:new THREE.BoxGeometry(.32,.32,.32),os:new THREE.BoxGeometry(.95,.42,.16),page:new THREE.BoxGeometry(.85,.55,.07),power:new THREE.SphereGeometry(.13,16,12)};
+const PK_EDGES=new THREE.EdgesGeometry(PK_GEOM.page);
+const PK_STYLE={instr:{c:COL.instr,g:1.1},data:{c:COL.data,g:1.0},os:{c:COL.os,g:1.6},page:{c:COL.page,g:1.5},power:{c:COL.power,g:.95}};
+function labelSprite(text,color){
+  const c=document.createElement('canvas');const g=c.getContext('2d');g.font=font(700,54);
+  c.width=Math.ceil(g.measureText(text).width)+64;c.height=96;
+  g.fillStyle='rgba(8,12,16,.92)';rr(g,4,4,c.width-8,88,18);g.fill();g.lineWidth=6;g.strokeStyle=color;g.stroke();
+  g.font=font(700,54);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,51);
+  const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
+  const h=.42;s.scale.set(h*c.width/96,h,1);s.renderOrder=20;return s;
+}
+function makePacket(kind,label){
+  const st=PK_STYLE[kind];const obj=new THREE.Group();
+  const mat=new THREE.MeshBasicMaterial({color:st.c});const mesh=new THREE.Mesh(PK_GEOM[kind],mat);obj.add(mesh);
+  let edge=null;if(kind==='page'){edge=new THREE.LineSegments(PK_EDGES,new THREE.LineBasicMaterial({color:0xffffff}));mesh.add(edge);}
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:st.c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.85}));glow.scale.setScalar(st.g);obj.add(glow);
+  let lab=null;if(label){lab=labelSprite(label,st.c);lab.position.y=.58;obj.add(lab);}
+  return{obj,spin(p){if(kind==='data')mesh.rotation.set(p*8,p*10,0);else if(kind==='os'||kind==='page')mesh.rotation.y=Math.sin(p*7)*.25;},
+    dispose(){mat.dispose();glow.material.dispose();if(edge)edge.material.dispose();if(lab){lab.material.map.dispose();lab.material.dispose();}}};
+}
+function removePacket(pk){scene.remove(pk.obj);pk.dispose();Packets.delete(pk);}
+function clearPackets(){[...Packets].forEach(removePacket);}
+function pathLen(pts){let L=0;for(let i=1;i<pts.length;i++)L+=pts[i].distanceTo(pts[i-1]);return L;}
+const BASE_SPEED=3; // world units per simulated second
+function packetDur(pts,speed=1){return pathLen(pts)/(BASE_SPEED*speed)*1000+200;}
+/** move a glowing packet along the buses; resolves when it arrives */
+function sendPacket(kind,pts,o={}){
+  const pk=makePacket(kind,o.label);scene.add(pk.obj);Packets.add(pk);
+  const ends=[pts[0],pts[pts.length-1]];
+  pk.touch={ssd:ends.some(p=>inRect(p,GEO.ssd)),cpu:ends.some(p=>inRect(p,GEO.cpu)),ram:ends.some(p=>inRect(p,GEO.ram))};
+  const lens=[0];for(let i=1;i<pts.length;i++)lens.push(lens[i-1]+pts[i].distanceTo(pts[i-1]));const L=lens[lens.length-1];
+  const posAt=d=>{let i=1;while(i<lens.length-1&&lens[i]<d)i++;const seg=(lens[i]-lens[i-1])||1;const t=Math.min(1,Math.max(0,(d-lens[i-1])/seg));pk.obj.position.lerpVectors(pts[i-1],pts[i],t);};
+  posAt(0);
+  return tween(packetDur(pts,o.speed||1),p=>{posAt(p*L);pk.spin(p);},easeIO).then(()=>{removePacket(pk);if(o.onArrive)o.onArrive();});
+}
+
+/* =====================================================================
+   COMPONENT FACES — redrawn from W a few times a second
+   ===================================================================== */
+const isOn=k=>W.power||W.lit.has(k);
+function chipText(g,text,x,y,color,align){g.font=font(700,22);const tw=g.measureText(text).width+28;const x0=align==='right'?x-tw:x;g.strokeStyle=color;g.lineWidth=3;rr(g,x0,y-18,tw,36,8);g.stroke();g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.fillText(text,x0+tw/2,y+1);}
+function strokeMark(g,r,color,lw,alpha){g.save();g.globalAlpha=alpha;g.strokeStyle=color;g.lineWidth=lw;rr(g,r.x+2,r.y+2,r.w-4,r.h-4,10);g.stroke();g.restore();}
+
+function drawRAM(now){
+  const g=RAMF.ctx,w=1024,h=380,pl=pulse(now),on=isOn('ram');
+  g.fillStyle='#0d2a1e';g.fillRect(0,0,w,h);
+  g.textBaseline='middle';g.textAlign='left';
+  g.fillStyle=on?COL.ram:'#5f8f78';g.font=font(700,48);g.fillText('RAM',22,44);
+  g.fillStyle=on?'#e9f6ef':'#8fae9f';g.font=font(500,26);g.fillText('MAIN MEMORY · 8 GB',136,46);
+  chipText(g,'VOLATILE',w-20,44,'#ff9b9b','right');
+  const empty=W.ram.every(x=>!x);
+  for(let i=0;i<RAM_SLOTS;i++){
+    const r=slotRect(i),id=W.ram[i],mk=W.slotMarks[i];
+    g.textAlign='center';
+    if(!id){
+      g.fillStyle='#143426';rr(g,r.x,r.y,r.w,r.h,10);g.fill();
+      g.setLineDash([8,6]);g.strokeStyle='#2c6a4d';g.lineWidth=2;g.stroke();g.setLineDash([]);
+      if(W.power){g.fillStyle=empty?'#5f9a7d':'#78b596';g.font=font(700,empty?20:22,MONO);g.fillText('FREE',r.x+r.w/2,r.y+r.h/2);}
+    }else{
+      const P=PAGES[id];g.globalAlpha=mk==='leaving'?.28:1;
+      g.fillStyle=P.color;rr(g,r.x,r.y,r.w,r.h,10);g.fill();
+      g.fillStyle='#0b1116';g.font=font(700,P.lines[0].length>7?19:22);g.fillText(P.lines[0],r.x+r.w/2,r.y+r.h/2-15);
+      g.font=P.owner==='os'?font(700,P.lines[1].length>7?19:21):font(500,19,BODY);g.fillText(P.lines[1],r.x+r.w/2,r.y+r.h/2+16);
+      g.globalAlpha=1;
+    }
+    if(mk==='incoming'){g.setLineDash([10,6]);strokeMark(g,r,'#ffffff',4,.45+.55*pl);g.setLineDash([]);}
+    else if(mk==='arrive'||mk==='active')strokeMark(g,r,'#ffffff',7,.5+.5*pl);
+    else if(mk==='scan')strokeMark(g,r,COL.instr,7,1);
+    else if(mk==='victim'){strokeMark(g,r,'#ff3b3b',9,.6+.4*pl);g.fillStyle='#ff3b3b';rr(g,r.x+6,r.y+6,r.w-12,24,6);g.fill();g.fillStyle='#fff';g.font=font(700,15);g.fillText('LEAST USED',r.x+r.w/2,r.y+19);}
+  }
+  if(empty){
+    const y0=84,y1=364;g.fillStyle='rgba(10,34,24,.6)';g.fillRect(16,y0,w-32,y1-y0);
+    g.textAlign='center';g.fillStyle='#e8f7ee';g.font=font(700,92);g.fillText('EMPTY',w/2,(y0+y1)/2-14);
+    g.font=font(400,24,BODY);g.fillStyle='#bfe0cd';g.fillText(W.power?'Nothing has been loaded yet':'RAM is volatile: its contents are lost when the power is off',w/2,(y0+y1)/2+56);
+  }
+  RAMF.tex.needsUpdate=true;
+}
+
+function region(g,R,title,color,hl,pl,dashed){
+  g.fillStyle='rgba(255,255,255,.035)';rr(g,R.x,R.y,R.w,R.h,14);g.fill();
+  if(dashed)g.setLineDash([14,8]);g.strokeStyle=color;g.lineWidth=hl?5+3*pl:2.5;g.globalAlpha=hl?1:.75;g.stroke();g.setLineDash([]);g.globalAlpha=1;
+  g.fillStyle=color;g.font=font(700,26);g.textAlign='left';g.textBaseline='middle';g.fillText(title,R.x+16,R.y+30);
+}
+function folder(g,x,y,c,s=1){g.fillStyle=c;rr(g,x,y+8*s,80*s,58*s,6*s);g.fill();rr(g,x,y,34*s,16*s,4*s);g.fill();g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x,y+20*s,80*s,3*s);}
+function drawSSD(now){
+  const g=SSDF.ctx,w=1024,h=645,pl=pulse(now),on=isOn('ssd'),H=W.ssd.hl;
+  g.fillStyle='#17122a';g.fillRect(0,0,w,h);
+  g.textBaseline='middle';g.textAlign='left';
+  g.fillStyle=COL.ssd;g.font=font(700,48);g.fillText('SSD',22,44);
+  g.fillStyle='#ece6ff';g.font=font(500,26);g.fillText('SECONDARY STORAGE',132,46);
+  chipText(g,'NON-VOLATILE',w-20,44,'#8fe0b5','right');
+  region(g,SSD_REG.os,'OPERATING SYSTEM',COL.os,H.has('os'),pl);
+  if(W.ssd.osFound){g.font=font(700,20);const t='FOUND ✓';const tw=g.measureText(t).width+24;g.fillStyle=COL.os;rr(g,SSD_REG.os.x+SSD_REG.os.w-tw-14,SSD_REG.os.y+15,tw,32,7);g.fill();g.fillStyle='#1b0d05';g.textAlign='center';g.fillText(t,SSD_REG.os.x+SSD_REG.os.w-14-tw/2,SSD_REG.os.y+32);}
+  OS_BLOCKS.forEach((b,i)=>{const r=osBlockRect(i);g.fillStyle=W.ssd.copying===i?'#ffb08a':COL.os;rr(g,r.x,r.y,r.w,r.h,8);g.fill();
+    if(W.ssd.copying===i)strokeMark(g,r,'#fff',5,.5+.5*pl);
+    g.fillStyle='#1b0d05';g.font=font(700,21);g.textAlign='left';g.fillText(b.name,r.x+16,r.y+r.h/2+1);
+    g.font=font(500,16,MONO);g.textAlign='right';g.fillStyle='rgba(27,13,5,.7)';g.fillText(['kernel.sys','drivers/','filesys.sys','shell.exe','services/'][i],r.x+r.w-14,r.y+r.h/2+1);});
+  region(g,SSD_REG.apps,'APPLICATIONS','#d3dce6',false,pl);
+  APP_ORDER.forEach(a=>{const r=appRect(a),A=APPS[a];g.fillStyle=A.color;g.globalAlpha=.92;rr(g,r.x,r.y,r.w,r.h,10);g.fill();g.globalAlpha=1;
+    if(H.has('app:'+a))strokeMark(g,r,'#fff',7,.5+.5*pl);
+    g.fillStyle='#0b1116';g.textAlign='center';g.font=font(700,24);g.fillText(A.slot,r.x+r.w/2,r.y+r.h/2-12);
+    g.font=font(500,18,BODY);g.fillText(`program · ${A.pages*GB_PER_SLOT} GB`,r.x+r.w/2,r.y+r.h/2+20);});
+  region(g,SSD_REG.files,'USER FILES','#9fb3c8',H.has('files'),pl);
+  ['Documents','Photos','Music'].forEach((n,i)=>{const x=SSD_REG.files.x+40+i*150,y=SSD_REG.files.y+76;folder(g,x,y,'#e9c46a',1.1);g.fillStyle='#dfe8f1';g.font=font(400,20,BODY);g.textAlign='center';g.fillText(n,x+44,y+100);});
+  region(g,SSD_REG.vm,'VIRTUAL MEMORY',COL.page,H.has('vm'),pl,true);
+  g.font=font(400,17,BODY);g.fillStyle='#ffb3dc';g.textAlign='right';g.fillText('used as extra RAM',SSD_REG.vm.x+SSD_REG.vm.w-16,SSD_REG.vm.y+31);
+  for(let j=0;j<VM_SLOTS;j++){const r=vmRect(j),id=W.vm[j],mk=W.vmMarks[j];g.textAlign='center';
+    if(!id){g.fillStyle='#2a1525';rr(g,r.x,r.y,r.w,r.h,8);g.fill();g.setLineDash([6,5]);g.strokeStyle='#6b2f57';g.lineWidth=2;g.stroke();g.setLineDash([]);g.fillStyle='#8a5574';g.font=font(500,17,MONO);g.fillText('empty',r.x+r.w/2,r.y+r.h/2);}
+    else{const P=PAGES[id];g.globalAlpha=mk==='leaving'?.3:1;g.fillStyle=P.color;rr(g,r.x,r.y,r.w,r.h,8);g.fill();g.strokeStyle=COL.page;g.lineWidth=4;g.stroke();
+      g.fillStyle='#0b1116';g.font=font(700,19);g.fillText(P.lines[0],r.x+r.w/2,r.y+r.h/2-12);g.font=font(500,16,BODY);g.fillText(P.lines[1],r.x+r.w/2,r.y+r.h/2+14);g.globalAlpha=1;}
+    if(mk==='incoming'){g.setLineDash([8,5]);strokeMark(g,r,'#fff',4,.45+.55*pl);g.setLineDash([]);}
+    else if(mk==='arrive'||mk==='active')strokeMark(g,r,'#fff',6,.5+.5*pl);
+  }
+  if(!on){g.fillStyle='rgba(10,8,18,.18)';g.fillRect(0,0,w,h);}
+  SSDF.tex.needsUpdate=true;
+}
+
+function drawROM(){
+  const g=ROMF.ctx,w=512,h=320,on=isOn('rom');
+  g.fillStyle='#231c0b';g.fillRect(0,0,w,h);g.strokeStyle=on?'#7a5e22':'#3a3020';g.lineWidth=8;rr(g,8,8,w-16,h-16,14);g.stroke();
+  g.textAlign='left';g.textBaseline='middle';
+  g.fillStyle=on?COL.rom:'#8a7a52';g.font=font(700,56);g.fillText('ROM',30,60);
+  g.fillStyle=on?'#f4e6c4':'#9a8d70';g.font=font(600,28);g.fillText('FIRMWARE',162,62);
+  g.font=font(400,21,BODY);g.fillStyle=on?'#d8c79c':'#7f735a';g.fillText('Non-volatile · kept when power is off',30,110);
+  g.textAlign='center';g.font=font(700,22);g.fillStyle=on?'#ffe2a3':'#8a7a52';g.fillText('STARTUP INSTRUCTIONS',w/2,150);
+  for(let i=0;i<3;i++){const r=romRect(i),act=W.rom.active===i;
+    g.fillStyle=act?COL.instr:(on?'#24505c':'#29333a');rr(g,r.x,r.y,r.w,r.h,10);g.fill();
+    g.fillStyle=act?'rgba(11,17,22,.45)':'rgba(191,233,242,.25)';for(let k=0;k<3;k++)g.fillRect(r.x+16,r.y+18+k*16,r.w-32-k*18,7);
+    g.fillStyle=act?'#0b1116':'#bfe9f2';g.font=font(700,22,MONO);g.fillText('INSTR '+(i+1),r.x+r.w/2,r.y+r.h-26);}
+  ROMF.tex.needsUpdate=true;
+}
+
+function fdeLit(now){if(!isOn('cpu'))return-1;if(W.fde>=0)return W.fde;if(W.cpu==='exec')return Math.floor(now/450)%3;return-1;}
+function drawCPU(now){
+  const g=CPUF.ctx,w=512,h=512,on=isOn('cpu');
+  g.fillStyle='#141e2a';g.fillRect(0,0,w,h);
+  g.strokeStyle=on?'#3c5a7d':'#26323f';g.lineWidth=10;rr(g,18,18,w-36,h-36,22);g.stroke();
+  g.fillStyle=on?'#1b2b3e':'#18212c';rr(g,60,60,w-120,h-120,18);g.fill();
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle=on?'#d6e8ff':'#5d6b7d';g.font=font(700,120);g.fillText('CPU',w/2,168);
+  const st=!on?'OFF':W.cpu==='exec'?'EXECUTING':'ACTIVE';
+  g.font=font(600,34);g.fillStyle=!on?'#5d6b7d':W.cpu==='exec'?COL.instr:'#8fd3ff';g.fillText(st,w/2,250);
+  const lit=fdeLit(now);
+  ['FETCH','DECODE','EXECUTE'].forEach((n,i)=>{const x=w/2+(i-1)*126,y=340,o=lit===i;
+    g.beginPath();g.arc(x,y,34,0,Math.PI*2);g.fillStyle=o?COL.instr:'#223345';g.fill();
+    if(o){g.lineWidth=6;g.strokeStyle='rgba(63,240,255,.45)';g.beginPath();g.arc(x,y,46,0,Math.PI*2);g.stroke();}
+    g.fillStyle=o?'#0b1116':'#7d8fa3';g.font=font(700,30);g.fillText(n[0],x,y+2);
+    g.fillStyle=on?'#c3d2e2':'#566373';g.font=font(600,21);g.fillText(n,x,y+64);});
+  if(on&&(W.cpu==='exec'||W.fde>=0)){const a=now/380;g.strokeStyle='rgba(63,240,255,.85)';g.lineWidth=8;g.beginPath();g.arc(w/2,h/2,214,a,a+1.3);g.stroke();g.beginPath();g.arc(w/2,h/2,214,a+Math.PI,a+Math.PI+1.3);g.stroke();}
+  CPUF.tex.needsUpdate=true;
+}
+
+/* ---------- the fixed monitor (an ordinary 2D canvas, outside the 3D scene) ---------- */
+const MONF={c:$('#monitor')};MONF.ctx=MONF.c.getContext('2d');
+function spinnerCard(g,text,now,color){
+  const w=1024,cw=600,ch=110,x=(w-cw)/2,y=200;
+  g.fillStyle='rgba(8,14,20,.94)';rr(g,x,y,cw,ch,16);g.fill();g.strokeStyle=color;g.lineWidth=3;g.stroke();
+  const a=now/220;g.strokeStyle=color;g.lineWidth=7;g.beginPath();g.arc(x+58,y+ch/2,24,a,a+4.2);g.stroke();
+  g.fillStyle='#fff';g.font=font(600,25);g.textAlign='left';g.textBaseline='middle';g.fillText(text,x+100,y+ch/2+1);
+}
+function drawLoading(g,w,h,now,p){
+  g.fillStyle='#0d1b2a';g.fillRect(0,0,w,h);
+  const cs=[COL.os,COL.cpu,COL.ram,COL.ssd];cs.forEach((c,i)=>{g.fillStyle=c;rr(g,w/2-62+(i%2)*66,150+Math.floor(i/2)*66,58,58,10);g.fill();});
+  g.fillStyle='#eef3f8';g.font=font(600,36);g.textAlign='center';g.textBaseline='middle';g.fillText('Starting the operating system',w/2,340);
+  g.fillStyle='#1d3247';rr(g,w/2-260,390,520,18,9);g.fill();g.fillStyle=COL.ram;rr(g,w/2-260,390,Math.max(18,520*p),18,9);g.fill();
+  const d=Math.floor(now/350)%4;g.fillStyle='#a9b7c5';g.font=font(400,22,BODY);g.fillText('Please wait'+'.'.repeat(d),w/2,450);
+}
+function drawWindow(g,app,now){
+  const x=170,y=48,ww=780,hh=440,A=APPS[app];
+  g.fillStyle='rgba(0,0,0,.35)';rr(g,x+8,y+10,ww,hh,14);g.fill();
+  g.fillStyle='#f4f7fa';rr(g,x,y,ww,hh,14);g.fill();
+  g.fillStyle=A.color;rr(g,x,y,ww,52,14);g.fill();g.fillRect(x,y+30,ww,22);
+  g.fillStyle='#0b1116';g.font=font(700,26);g.textAlign='left';g.textBaseline='middle';g.fillText(A.name,x+20,y+27);
+  ['#ff5f57','#febc2e','#28c840'].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.arc(x+ww-28-i*28,y+26,9,0,Math.PI*2);g.fill();});
+  const cx=x+20,cy=y+70,cw=ww-40,ch=hh-88;
+  if(app==='browser'){
+    g.fillStyle='#e1e7ee';rr(g,cx,cy,cw,40,20);g.fill();g.fillStyle='#4a5868';g.font=font(500,20,MONO);g.fillText('www.revision-site.org/memory',cx+20,cy+21);
+    g.fillStyle='#14212e';g.font=font(700,36);g.fillText('Memory and storage',cx,cy+90);
+    g.fillStyle='#c9d3dd';for(let i=0;i<5;i++)g.fillRect(cx,cy+130+i*30,cw*.55-(i%2)*60,14);
+    g.fillStyle='#bcd6f5';rr(g,cx+cw*.62,cy+120,cw*.38,190,12);g.fill();g.fillStyle='#5aa0ff';g.beginPath();g.arc(cx+cw*.81,cy+215,46,0,Math.PI*2);g.fill();
+  }else if(app==='game'){
+    const sky=g.createLinearGradient(0,cy,0,cy+ch);sky.addColorStop(0,'#7cc6ff');sky.addColorStop(1,'#d8f0ff');g.fillStyle=sky;g.fillRect(cx,cy,cw,ch);
+    g.fillStyle='#3fae5a';g.fillRect(cx,cy+ch-70,cw,70);
+    const bob=Math.abs(Math.sin(now/300))*40;g.fillStyle='#f25f5c';rr(g,cx+160,cy+ch-130-bob,56,60,8);g.fill();g.fillStyle='#fff';g.fillRect(cx+196,cy+ch-115-bob,10,10);
+    for(let i=0;i<4;i++){const xx=cx+320+((i*160-now/8)%(cw-300)+(cw-300))%(cw-300);g.fillStyle='#ffd23f';g.beginPath();g.arc(xx,cy+ch-150,16,0,Math.PI*2);g.fill();}
+    g.fillStyle='#0b1116';g.font=font(700,26,MONO);g.textAlign='right';g.fillText('SCORE 0420',cx+cw-16,cy+28);
+  }else if(app==='music'){
+    const gr=g.createLinearGradient(cx,cy,cx+240,cy+240);gr.addColorStop(0,'#2ec4b6');gr.addColorStop(1,'#1b4d6b');g.fillStyle=gr;rr(g,cx+10,cy+10,240,240,16);g.fill();
+    g.fillStyle='#14212e';g.font=font(700,34);g.fillText('Track 03',cx+290,cy+50);g.font=font(400,22,BODY);g.fillStyle='#4a5868';g.fillText('Study playlist',cx+290,cy+90);
+    for(let i=0;i<16;i++){const bh=20+Math.abs(Math.sin(now/240+i*.8))*90;g.fillStyle='#2ec4b6';g.fillRect(cx+290+i*24,cy+240-bh,16,bh);}
+    g.fillStyle='#d4dde6';rr(g,cx+10,cy+290,cw-20,10,5);g.fill();g.fillStyle='#2ec4b6';rr(g,cx+10,cy+290,(cw-20)*.4,10,5);g.fill();
+  }else if(app==='editor'){
+    g.fillStyle='#2b3440';rr(g,cx,cy,64,ch,10);g.fill();for(let i=0;i<5;i++){g.fillStyle=i===1?'#ffd23f':'#5b6878';rr(g,cx+12,cy+14+i*56,40,40,8);g.fill();}
+    g.fillStyle='#fffbe8';g.fillRect(cx+84,cy,cw-84,ch-50);
+    g.fillStyle='#ffd23f';g.beginPath();g.arc(cx+cw-140,cy+80,44,0,Math.PI*2);g.fill();
+    g.fillStyle='#4f8a6b';g.beginPath();g.moveTo(cx+84,cy+ch-50);g.lineTo(cx+280,cy+120);g.lineTo(cx+430,cy+ch-50);g.fill();
+    g.fillStyle='#3a6e55';g.beginPath();g.moveTo(cx+300,cy+ch-50);g.lineTo(cx+480,cy+160);g.lineTo(cx+cw,cy+ch-50);g.fill();
+    ['#f25f5c','#ffd23f','#2ec4b6','#5aa0ff','#14212e'].forEach((c,i)=>{g.fillStyle=c;rr(g,cx+84+i*46,cy+ch-38,36,30,6);g.fill();});
+  }
+}
+function drawDesktop(g,w,h,now){
+  const M=W.monitor;
+  const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1d5b78');gr.addColorStop(1,'#0f2b40');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(255,255,255,.06)';g.beginPath();g.ellipse(w*.72,h*.95,520,230,0,0,Math.PI*2);g.fill();
+  [['Documents','#e9c46a'],['Photos','#e9c46a'],['Recycle bin','#b8c7d6']].forEach(([n,c],i)=>{const x=36,y=36+i*126;folder(g,x,y,c);g.fillStyle='#fff';g.font=font(600,19,BODY);g.textAlign='center';g.textBaseline='middle';g.fillText(n,x+40,y+92);});
+  const tb=h-70;g.fillStyle='rgba(6,14,22,.94)';g.fillRect(0,tb,w,70);
+  g.fillStyle=COL.cpu;rr(g,16,tb+12,46,46,10);g.fill();g.fillStyle='#0b1116';g.font=font(700,18);g.textAlign='center';g.fillText('OS',39,tb+36);
+  APP_ORDER.forEach((a,i)=>{const x=86+i*62,o=W.apps[a].open;g.globalAlpha=o?1:.32;g.fillStyle=APPS[a].color;rr(g,x,tb+12,46,46,10);g.fill();g.globalAlpha=1;
+    g.fillStyle='#0b1116';g.font=font(700,20);g.fillText(APPS[a].slot[0],x+23,tb+36);if(M.app===a){g.fillStyle='#fff';g.fillRect(x+8,tb+62,30,4);}});
+  g.fillStyle='#e8f0f7';g.font=font(600,24,MONO);g.textAlign='right';g.fillText('09:41',w-24,tb+36);
+  if(M.app)drawWindow(g,M.app,now);
+  if(M.opening)spinnerCard(g,`Opening ${APPS[M.opening].name}…`,now,COL.cpu);
+  if(M.waiting){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,w,tb);spinnerCard(g,'Waiting for a page from virtual memory…',now,COL.page);}
+}
+function drawMonitor(now){
+  const g=MONF.ctx,w=1024,h=595,M=W.monitor;
+  g.fillStyle='#020304';g.fillRect(0,0,w,h);
+  if(M.mode==='post'){
+    g.textAlign='left';g.textBaseline='top';g.font=font(500,32,MONO);
+    M.post.forEach((l,i)=>{g.fillStyle=i===M.post.length-1?'#f2f6fa':'#98a8b8';g.fillText(l,48,48+i*56);});
+    if(Math.floor(now/500)%2){g.fillStyle='#f2f6fa';g.fillRect(48,52+M.post.length*56,18,32);}
+  }else if(M.mode==='loading'||(M.mode==='desktop'&&M.fade<1))drawLoading(g,w,h,now,M.progress);
+  if(M.mode==='desktop'){g.save();g.globalAlpha=M.fade;drawDesktop(g,w,h,now);g.restore();}
+}
+function drawFaces(now){drawRAM(now);drawSSD(now);drawROM(now);drawCPU(now);drawMonitor(now);}
+
+/* =====================================================================
+   LABELS + TAGS (HTML, projected from 3D). Components are named on
+   their own faces, so only the bus keeps a floating label.
+   ===================================================================== */
+const labelsLayer=$('#labels');
+const LABELS=[
+  {k:'bus',label:'SYSTEM BUS',c:COL.bus,at:[1.9,BUSY+.12,PZB]},
+].map(d=>{const el=document.createElement('div');el.className='clabel';el.style.setProperty('--c',d.c);el.textContent=d.label;labelsLayer.appendChild(el);return Object.assign(d,{el,v:new THREE.Vector3(...d.at)});});
+const Tags={map:new Map(),
+  add(id,text,tone,pt){this.remove(id);const el=document.createElement('div');el.className='tag';el.dataset.tone=tone;el.textContent=text;labelsLayer.appendChild(el);this.map.set(id,{el,v:new THREE.Vector3(...pt)});},
+  remove(id){const t=this.map.get(id);if(t){t.el.remove();this.map.delete(id);}},
+  clear(){[...this.map.keys()].forEach(k=>this.remove(k));}};
+const vtmp=new THREE.Vector3();let vw=1,vh=1;
+function place(v,el,dy){vtmp.copy(v).project(camera);
+  if(vtmp.z>1||vtmp.x<-1.2||vtmp.x>1.2||vtmp.y<-1.2||vtmp.y>1.2){el.style.visibility='hidden';return;}
+  el.style.visibility='';el.style.transform=`translate3d(${((vtmp.x+1)/2*vw).toFixed(1)}px,${((1-vtmp.y)/2*vh).toFixed(1)}px,0) translate(-50%,${dy})`;}
+function updateLabels(){
+  LABELS.forEach(L=>{L.el.classList.toggle('is-active',Packets.size>0);place(L.v,L.el,'-100%');});
+  Tags.map.forEach(t=>place(t.v,t.el,'calc(-100% - 6px)'));
+}
+
+/* =====================================================================
+   CAMERA MOVEMENT — presets are framed to fit the viewport's shape
+   ===================================================================== */
+const VMC=ssdPt(...ctr(SSD_REG.vm));
+const PRESETS={
+  whole:{c:[0,0],w:17.3,h:10.9},
+  cpu:{c:[GEO.cpu.x,GEO.cpu.y],w:4.6,h:3.9},
+  ram:{c:[GEO.ram.x,GEO.ram.y],w:7.8,h:3.5},
+  rom:{c:[GEO.rom.x,GEO.rom.y],w:4.4,h:2.9},
+  storage:{c:[GEO.ssd.x,GEO.ssd.y],w:6.3,h:4.2},
+  vm:{c:[VMC[0],VMC[1]],w:3.4,h:2.3},
+  cpuRom:{c:[-2.5,-2.1],w:9.8,h:5},
+  cpuRam:{c:[2.1,.1],w:10.6,h:7.2},
+  ssdRam:{c:[-.3,1.6],w:17,h:7},
+};
+PRESETS.bus=PRESETS.whole;PRESETS.display=PRESETS.whole;
+const CAM_DIR=new THREE.Vector3(.05,.08,1).normalize();
+function presetPose(name){
+  const P=PRESETS[name]||PRESETS.whole;
+  const t=new THREE.Vector3(P.c[0],P.c[1],.3);
+  const th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const d=Math.max(P.h/2/th,P.w/2/(th*camera.aspect))+.35;
+  return{t,p:t.clone().add(CAM_DIR.clone().multiplyScalar(d)),d};
+}
+const Cam={tw:null,last:'whole',userMoved:false,
+  to(name,ms){const P=presetPose(name);this.last=name;this.userMoved=false;
+    this.tw={fp:camera.position.clone(),ft:controls.target.clone(),tp:P.p,tt:P.t,t:0,d:reduceMotion?.01:ms/1000};},
+  jump(name){const P=presetPose(name);this.last=name;this.userMoved=false;this.tw=null;camera.position.copy(P.p);controls.target.copy(P.t);controls.update();},
+  update(dt){const T=this.tw;if(!T)return;T.t=Math.min(1,T.t+dt/T.d);const e=easeIO(T.t);camera.position.lerpVectors(T.fp,T.tp,e);controls.target.lerpVectors(T.ft,T.tt,e);if(T.t>=1)this.tw=null;}};
+controls.addEventListener('start',()=>{Cam.tw=null;Cam.userMoved=true;});
+let followCam=true;
+function stageCam(n){if(followCam)Cam.to(n,2200);}
+function zoomBy(factor){
+  Cam.tw=null;Cam.userMoved=true;
+  const v=camera.position.clone().sub(controls.target);
+  if(v.lengthSq()<.0001)v.set(0,0,1);
+  const d=clamp(v.length()*factor,controls.minDistance,controls.maxDistance);
+  camera.position.copy(controls.target).add(v.normalize().multiplyScalar(d));
+  controls.update();
+}
+function clampTarget(){const t=controls.target;t.x=clamp(t.x,-8.6,8.6);t.y=clamp(t.y,-5.4,5.4);t.z=clamp(t.z,-.2,1);}
+
+/* =====================================================================
+   UI: banner, explanation panel, live process list
+   ===================================================================== */
+const bannerEl=$('#banner');
+function banner(text,tone='info'){bannerEl.textContent=text||'';bannerEl.dataset.tone=tone;bannerEl.hidden=!text;}
+const Panel={
+  set(d){$('.panel').scrollTop=0;$('#pStage').textContent=d.name;$('#pWhat').textContent=d.what;$('#pWhy').textContent=d.why;$('#pTerm').textContent=d.term;$('#pDef').textContent=d.def;$('#stateName').textContent=d.state;},
+  stage(i){this.set(STAGES[i]);$('#stageNum').textContent=i;}};
+const scRam=$('#scRam'),scVm=$('#scVm');
+const Live={el:$('#live'),ol:$('#liveSteps'),
+  show(title,items){this.el.hidden=false;$('#liveTitle').textContent=title;this.ol.innerHTML='';items.forEach(t=>{const li=document.createElement('li');li.textContent=t;this.ol.appendChild(li);});$('#speedCmp').hidden=true;},
+  set(i,s){const li=this.ol.children[i];if(li){li.className=s||'';if(s==='active'||s==='alert')li.scrollIntoView({block:'nearest'});}},
+  hide(){this.el.hidden=true;},
+  speedShow(){$('#speedCmp').hidden=false;scRam.style.width='0%';scVm.style.width='0%';},
+  speedRam(ms){return tween(ms,p=>{scRam.style.width=(p*100)+'%';},lin);},
+  speedVm(ms){return tween(ms,p=>{scVm.style.width=(p*100)+'%';},lin);}};
+
+/* ---------- teacher mode: ASK YOUR CLASS ---------- */
+let teacherMode=false;
+const Ask={g:null,
+  async ask(key){if(!teacherMode)return;const Q=QUESTIONS[key];const g=gate();this.g=g;
+    $('#askQ').textContent=Q.q;$('#askA').textContent=Q.a;$('#askA').hidden=true;$('#askReveal').hidden=false;$('#ask').hidden=false;
+    Sim.waiting=true;updateUI();$('#askContinue').focus({preventScroll:true});
+    try{await g.p;}finally{this.close();}},
+  close(){$('#ask').hidden=true;Sim.waiting=false;this.g=null;updateUI();},
+  cont(){if(this.g)this.g.open();}};
+
+/* =====================================================================
+   ANIMATED OPERATIONS (shared by boot stages and app buttons)
+   ===================================================================== */
+function flashOff(map,i,ms=1100){bg(wait(ms).then(()=>{if(map[i]==='arrive')delete map[i];}));}
+async function animLoad(op){
+  const P=PAGES[op.pid];W.slotMarks[op.to]='incoming';
+  await sendPacket('data',path({n:'ssd',pt:ssdAppPt(P.owner)},{n:'ram',pt:slotPt(op.to)}),{label:APPS[P.owner].slot,speed:1.35,
+    onArrive:()=>{Mem.apply(op);W.slotMarks[op.to]='arrive';flashOff(W.slotMarks,op.to);}});
+}
+async function animEvict(op,ceremony){
+  const k=slotOf('os-kernel');
+  W.slotMarks[k]='active';Tags.add('mm','MEMORY MANAGER','os',above(slotPt(k)));W.highlights.add('ram');
+  if(ceremony){
+    await wait(1300);
+    const appSlots=[];W.ram.forEach((id,i)=>{if(id&&PAGES[id].owner!=='os')appSlots.push(i);});
+    for(const i of appSlots){W.slotMarks[i]='scan';await wait(230);delete W.slotMarks[i];}
+  }
+  const P=PAGES[op.pid];
+  W.slotMarks[op.from]='victim';Tags.add('lru','LEAST RECENTLY USED','warn',above(slotPt(op.from),.62));
+  await wait(ceremony?1700:1000);
+  Tags.remove('lru');W.slotMarks[op.from]='leaving';W.ssd.hl.add('vm');W.highlights.add('ssd');W.vmMarks[op.to]='incoming';
+  await sendPacket('page',path({n:'ram',pt:slotPt(op.from)},{n:'ssd',pt:ssdVmPt(op.to)}),{label:P.label,speed:.85});
+  Mem.apply(op);delete W.slotMarks[op.from];W.vmMarks[op.to]='arrive';flashOff(W.vmMarks,op.to,1400);
+  Tags.remove('mm');delete W.slotMarks[k];
+  await wait(400);
+}
+async function animSwapIn(op,onDur){
+  const P=PAGES[op.pid];W.vmMarks[op.from]='leaving';W.slotMarks[op.to]='incoming';W.ssd.hl.add('vm');W.highlights.add('ssd');
+  const pts=path({n:'ssd',pt:ssdVmPt(op.from)},{n:'ram',pt:slotPt(op.to)});const sp=.5;
+  if(onDur)onDur(packetDur(pts,sp));
+  await sendPacket('page',pts,{label:P.label,speed:sp});
+  Mem.apply(op);delete W.vmMarks[op.from];W.slotMarks[op.to]='arrive';flashOff(W.slotMarks,op.to);
+}
+async function cpuRun(app,n){
+  W.highlights.add('cpu');
+  for(let k=0;k<n;k++){
+    const slots=[];W.ram.forEach((id,i)=>{if(id&&PAGES[id].owner===app)slots.push(i);});
+    const s=slots[k%slots.length];W.slotMarks[s]='active';W.fde=0;
+    await sendPacket('instr',path({n:'ram',pt:slotPt(s)},'cpu'),{speed:1.8});delete W.slotMarks[s];
+    W.fde=1;await wait(450);W.fde=2;await wait(450);
+  }
+  W.fde=-1;
+}
+async function openAppAnimated(app){
+  const A=APPS[app],ops=Mem.planOpen(app),vm=ops.some(o=>o.t==='evict');
+  const S=vm?{found:0,load:1,full:2,move:3,load2:4,cpu:5,screen:6}:{found:0,load:1,ram:2,cpu:3,screen:4};
+  Live.show(`Opening the ${A.name.toLowerCase()}`,vm
+    ?['Program found on the SSD','Program starts loading into free RAM','RAM is full','Memory manager moves a less-used page to virtual memory','Program loads into the freed RAM','CPU runs the program','Program appears on screen']
+    :['Program found on the SSD','Program copied into RAM','RAM usage goes up','CPU runs the program','Program appears on screen']);
+  W.monitor.opening=app;W.highlights.add('ssd');W.ssd.hl.add('app:'+app);
+  Live.set(S.found,'active');await wait(1300);Live.set(S.found,'done');
+  let pending=[],evicted=false;
+  const flush=async()=>{await Promise.all(pending);pending=[];};
+  for(const op of ops){
+    if(op.t==='load'){Live.set(evicted?S.load2:S.load,'active');W.highlights.add('ram');pending.push(animLoad(op));await wait(1150);}
+    else if(op.t==='evict'){
+      await flush();Live.set(S.load,'done');Live.set(S.full,'alert');Live.set(S.move,'active');
+      banner(evicted?'MOVING ANOTHER PAGE TO VIRTUAL MEMORY':'RAM IS FULL — THE MEMORY MANAGER STEPS IN','warn');
+      await animEvict(op,!evicted);evicted=true;Live.set(S.move,'done');
+      banner('PART OF SECONDARY STORAGE IS BEING USED AS VIRTUAL MEMORY','vm');
+    }else{await flush();await animSwapIn(op);}
+  }
+  await flush();
+  if(vm)Live.set(S.load2,'done');else{Live.set(S.load,'done');Live.set(S.ram,'done');}
+  W.ssd.hl.delete('app:'+app);
+  Mem.touch(app);
+  Live.set(S.cpu,'active');await cpuRun(app,2);Live.set(S.cpu,'done');
+  Live.set(S.screen,'active');W.highlights.add('display');
+  await sendPacket('data',path('cpu','display'),{label:'SCREEN OUTPUT',speed:1.8});
+  W.monitor.opening=null;W.monitor.app=app;Live.set(S.screen,'done');
+  await wait(800);
+}
+async function switchAppAnimated(app){
+  const A=APPS[app],ops=Mem.planSwitch(app);
+  if(!ops.length){
+    Live.show(`Switching to the ${A.name.toLowerCase()}`,['CPU requests the program’s instructions','The page is already in RAM','CPU carries on straight away']);
+    Live.speedShow();
+    const s=W.ram.findIndex(id=>id&&PAGES[id].owner===app);
+    Live.set(0,'active');W.highlights.add('cpu');
+    await sendPacket('instr',path('cpu',{n:'ram',pt:slotPt(s)}),{label:'REQUEST',speed:2.2});
+    Live.set(0,'done');Live.set(1,'active');W.slotMarks[s]='active';bg(Live.speedRam(500));
+    await sendPacket('instr',path({n:'ram',pt:slotPt(s)},'cpu'),{speed:2.4});
+    delete W.slotMarks[s];Live.set(1,'done');Live.set(2,'done');
+    Mem.touch(app);W.monitor.app=app;banner('RAM ACCESS IS FAST','ok');await wait(1400);return;
+  }
+  const ev=ops.find(o=>o.t==='evict'),sw=ops.find(o=>o.t==='swapin');
+  const steps=['CPU requests page','OS checks RAM','PAGE NOT CURRENTLY IN RAM','OS locates page in virtual memory'];
+  if(ev)steps.push('RAM is full: a less-used page moves RAM → SSD');
+  steps.push('Requested page moves SSD → RAM','CPU carries on with the program');
+  Live.show(`Page swap: ${A.name.toLowerCase()}`,steps);Live.speedShow();
+  let s=0;
+  W.monitor.app=app;W.monitor.waiting=true;W.highlights.add('cpu');
+  Live.set(s,'active');banner('THE CPU REQUESTS A PAGE','cpu');
+  await sendPacket('instr',path('cpu','ram'),{label:'REQUEST PAGE',speed:1.5});Live.set(s++,'done');
+  Live.set(s,'active');banner('THE OS CHECKS RAM','os');
+  const k=slotOf('os-kernel');W.slotMarks[k]='active';Tags.add('mm','MEMORY MANAGER','os',above(slotPt(k)));
+  const own=[];W.ram.forEach((id,i)=>{if(id&&PAGES[id].owner===app)own.push(i);});
+  for(const i of own){W.slotMarks[i]='scan';await wait(420);delete W.slotMarks[i];}
+  Live.set(s++,'done');
+  Live.set(s++,'alert');banner('PAGE NOT CURRENTLY IN RAM','warn');await wait(2000);
+  Live.set(s,'active');W.ssd.hl.add('vm');W.highlights.add('ssd');W.vmMarks[sw.from]='active';
+  Tags.add('req','REQUESTED PAGE','vm',above(ssdVmPt(sw.from),.45));banner('THE OS LOCATES THE PAGE IN VIRTUAL MEMORY','vm');
+  await wait(2000);Tags.remove('req');Tags.remove('mm');delete W.slotMarks[k];Live.set(s++,'done');
+  if(ev){Live.set(s,'active');banner('RAM IS FULL — A LESS-USED PAGE MOVES OUT FIRST','warn');await animEvict(ev,false);Live.set(s++,'done');}
+  Live.set(s,'active');banner('THE PAGE MOVES FROM THE SSD BACK INTO RAM — THIS IS SLOWER','vm');
+  bg(Live.speedRam(500));
+  await animSwapIn(sw,d=>bg(Live.speedVm(d)));Live.set(s++,'done');
+  Live.set(s,'active');Mem.touch(app);
+  await sendPacket('instr',path({n:'ram',pt:slotPt(sw.to)},'cpu'),{speed:2.2});
+  W.monitor.waiting=false;Live.set(s,'done');await wait(600);
+}
+
+/* =====================================================================
+   BOOT STAGES — the state machine's states
+   ===================================================================== */
+const STAGES=[
+{state:'POWER_OFF',name:'The computer is off',
+ what:'There is no power. The screen is black, the CPU is doing nothing and RAM is empty. The operating system is stored on the SSD.',
+ why:'RAM is volatile. Its contents are lost when the computer is powered off. The SSD is non-volatile, so the operating system is still safely stored there.',
+ term:'Volatile',def:'memory that loses its contents when the power is turned off. RAM is volatile.',
+ run:async()=>{},settle(){}},
+{state:'POWER_ON',name:'Power on',
+ what:'Electricity flows from the power connector across the motherboard to every component. The CPU switches on.',
+ why:'The CPU now needs instructions to carry out, but RAM is still empty. Its first instructions must come from memory that kept them while the power was off.',
+ term:'Motherboard',def:'the main circuit board that connects the CPU, memory, storage and other components.',
+ async run(){
+   banner('POWER ON','power');stageCam('whole');await wait(800);
+   bg(tween(2600,p=>{W.boardPower=p;},lin));
+   await Promise.all(['rom','cpu','ram','ssd','display'].map((n,i)=>wait(i*240).then(()=>sendPacket('power',path('psu',n),{speed:1.8,onArrive:()=>W.lit.add(n)}))));
+   W.power=true;W.cpu='on';W.boardPower=1;W.highlights.add('cpu');
+   banner('POWER ON — THE CPU IS ACTIVE','power');stageCam('cpuRom');await wait(2600);
+ },
+ settle(){W.power=true;W.cpu='on';W.boardPower=1;}},
+{state:'FIRMWARE',name:'Startup instructions from ROM',
+ what:'The CPU fetches startup instructions from ROM and executes them. They check the hardware and then look for a storage device to start from.',
+ why:'ROM is non-volatile, so the startup instructions are there every time the computer is switched on. ROM holds only these startup instructions, not the operating system.',
+ term:'ROM (Read Only Memory)',def:'non-volatile memory that stores the startup instructions (firmware, often called the BIOS). Its contents are not normally changed.',
+ async run(){
+   banner('STARTUP INSTRUCTIONS FROM ROM','rom');stageCam('cpuRom');W.highlights.add('rom');
+   await Ask.ask('firmware');
+   W.monitor.mode='post';W.monitor.post=[];
+   for(let k=0;k<3;k++){
+     W.rom.active=k;W.fde=0;
+     await sendPacket('instr',path({n:'rom',pt:romPt(k)},'cpu'),{label:'STARTUP INSTRUCTION',speed:1.25});
+     W.highlights.add('cpu');W.fde=1;await wait(500);W.fde=2;W.monitor.post.push(POST[k]);await wait(600);
+   }
+   W.rom.active=-1;W.fde=-1;W.monitor.post.push(POST[3]);
+   banner('THE CPU IS EXECUTING THE FIRMWARE','rom');await wait(1600);
+ },
+ settle(){W.monitor.mode='post';W.monitor.post=POST.slice(0,4);}},
+{state:'BOOT_DEVICE',name:'Finding the operating system',
+ what:'Following the startup instructions, the computer checks the storage devices and finds the SSD that holds the operating system.',
+ why:'The operating system is far too big to fit in ROM, and it needs updating, so it is kept on secondary storage.',
+ term:'Secondary storage',def:'non-volatile storage, such as an SSD or hard disk drive, that keeps programs and files long term.',
+ async run(){
+   banner('LOCATING THE BOOT DEVICE','ssd');stageCam('storage');W.highlights.add('ssd');
+   W.fde=2;await sendPacket('instr',path('cpu',{n:'ssd',pt:ssdOsPt(2)}),{label:'FIND BOOT DEVICE',speed:1.25});W.fde=-1;
+   for(const r of ['apps','files']){W.ssd.hl.add(r);await wait(700);W.ssd.hl.delete(r);}
+   W.ssd.hl.add('os');W.ssd.osFound=true;W.monitor.post=POST.slice(0,5);
+   Tags.add('osf','OPERATING SYSTEM FOUND','os',ssdPt(SSD_REG.os.x+SSD_REG.os.w/2,SSD_REG.os.y-6));
+   banner('THE OPERATING SYSTEM IS ON THE SSD','ssd');await wait(2200);
+   await Ask.ask('osLocated');
+ },
+ settle(){W.ssd.osFound=true;W.monitor.post=POST.slice(0,5);}},
+{state:'LOAD_OS',name:'Loading the operating system',
+ what:'Operating system files are being copied from secondary storage (the SSD) into RAM, one part at a time, along the system bus. The original stays on the SSD.',
+ why:'The CPU needs quick access to the instructions and data currently being used. RAM is much faster to access than the SSD.',
+ term:'RAM',def:'volatile main memory used to store the programs and data currently in use.',
+ async run(){
+   stageCam('ssdRam');banner('LOADING OPERATING SYSTEM INTO RAM','os');W.highlights.add('ssd');W.highlights.add('ram');W.ssd.hl.add('os');
+   await Ask.ask('loadStart');
+   W.monitor.post=POST.slice(0,6);
+   Live.show('Copying the operating system into RAM',OS_BLOCKS.map(b=>b.name));
+   const jobs=[];
+   for(let i=0;i<OS_BLOCKS.length;i++){
+     Live.set(i,'active');W.ssd.copying=i;W.slotMarks[i]='incoming';
+     jobs.push(sendPacket('os',path({n:'ssd',pt:ssdOsPt(i)},{n:'ram',pt:slotPt(i)}),{label:OS_BLOCKS[i].name,speed:.95,
+       onArrive:()=>{W.ram[i]=OS_BLOCKS[i].id;W.slotMarks[i]='arrive';flashOff(W.slotMarks,i);Live.set(i,'done');}}));
+     await wait(2100);
+   }
+   await Promise.all(jobs);W.ssd.copying=-1;
+   banner('THE OPERATING SYSTEM IS NOW IN RAM','ok');await wait(1800);
+   await Ask.ask('loadEnd');
+ },
+ settle(){OS_BLOCKS.forEach((b,i)=>{W.ram[i]=b.id;});W.monitor.post=POST.slice(0,6);}},
+{state:'START_OS',name:'The CPU runs the operating system',
+ what:'The CPU fetches operating system instructions from RAM, decodes them and executes them. Results are sent back to RAM or to other components.',
+ why:'The CPU runs instructions held in main memory. It repeats the fetch–decode–execute cycle billions of times every second.',
+ term:'Fetch–decode–execute cycle',def:'the process the CPU repeats to carry out each instruction. Open the CPU Register Lab to see it step by step.',
+ async run(){
+   stageCam('cpuRam');banner('THE CPU FETCHES, DECODES AND EXECUTES OS INSTRUCTIONS','cpu');W.highlights.add('cpu');W.highlights.add('ram');
+   await Ask.ask('cpuStart');W.cpu='exec';
+   Live.show('Fetch – decode – execute',['FETCH: copy the next instruction from RAM to the CPU','DECODE: work out what the instruction means','EXECUTE: carry it out and send the result']);
+   const srcs=[0,1,0,3],dests=['ram','display','ram','ssd'];
+   for(let k=0;k<4;k++){
+     const s=srcs[k];W.slotMarks[s]='active';W.fde=0;Live.set(0,'active');Live.set(1,'');Live.set(2,'');
+     await sendPacket('instr',path({n:'ram',pt:slotPt(s)},'cpu'),{label:'OS INSTRUCTION',speed:1.45});delete W.slotMarks[s];
+     W.fde=1;Live.set(0,'done');Live.set(1,'active');await wait(750);
+     W.fde=2;Live.set(1,'done');Live.set(2,'active');
+     await sendPacket('data',path('cpu',dests[k]),{label:'RESULT',speed:1.6});Live.set(2,'done');await wait(350);
+   }
+   W.fde=-1;await wait(600);
+ },
+ settle(){W.cpu='exec';}},
+{state:'OS_SERVICES',name:'The operating system starts its services',
+ what:'The OS starts managing the computer: the user interface, the files on the SSD, the memory and the hardware devices.',
+ why:'These are the main jobs of an operating system. They let the user and the programs use the hardware safely and easily.',
+ term:'Operating system',def:'software that manages the computer’s hardware and software and provides a user interface.',
+ async run(){
+   stageCam('whole');banner('THE OPERATING SYSTEM STARTS ITS SERVICES','os');W.cpu='exec';
+   Live.show('Operating system services',['USER INTERFACE','FILE MANAGEMENT','MEMORY MANAGEMENT','DEVICE MANAGEMENT']);
+   W.monitor.mode='off';await wait(700);W.monitor.mode='loading';W.monitor.progress=0;
+   const svc=async(i,pid,tag)=>{Live.set(i,'active');const s=slotOf(pid);W.slotMarks[s]='active';Tags.add('svc',tag,'os',above(slotPt(s)));};
+   const end=i=>{Live.set(i,'done');Tags.remove('svc');W.slotMarks={};};
+   await svc(0,'os-ui','USER INTERFACE');W.highlights.add('display');
+   await sendPacket('instr',path({n:'ram',pt:slotPt(slotOf('os-ui'))},'cpu'),{speed:1.5});
+   await sendPacket('data',path('cpu','display'),{label:'SCREEN OUTPUT',speed:1.5});
+   bg(tween(800,p=>{W.monitor.progress=.25*p;}));W.services.ui=true;end(0);
+   await svc(1,'os-files','FILE MANAGEMENT');W.ssd.hl.add('files');W.highlights.add('ssd');
+   await sendPacket('instr',path('cpu',{n:'ssd',pt:ssdFilesPt()}),{label:'OPEN FOLDER',speed:1.5});
+   await sendPacket('data',path({n:'ssd',pt:ssdFilesPt()},'cpu'),{label:'FILE LIST',speed:1.5});
+   bg(tween(800,p=>{W.monitor.progress=.25+.25*p;}));W.services.files=true;W.ssd.hl.delete('files');end(1);
+   await svc(2,'os-kernel','MEMORY MANAGEMENT');W.highlights.add('ram');
+   for(let i=0;i<RAM_SLOTS;i++){if(W.ram[i]==='os-kernel')continue;W.slotMarks[i]='scan';await wait(110);delete W.slotMarks[i];}
+   await wait(500);bg(tween(800,p=>{W.monitor.progress=.5+.25*p;}));W.services.memory=true;end(2);
+   await svc(3,'os-drivers','DEVICE MANAGEMENT');
+   await Promise.all(['display','ssd','rom'].map((d,i)=>wait(i*280).then(()=>{W.highlights.add(d);return sendPacket('instr',path('cpu',d),{label:i===0?'DEVICE SIGNAL':null,speed:1.6});})));
+   bg(tween(800,p=>{W.monitor.progress=.75+.1*p;}));W.services.devices=true;end(3);
+   banner('ALL OPERATING SYSTEM SERVICES ARE RUNNING','ok');await wait(1600);
+ },
+ settle(){Object.keys(W.services).forEach(k=>{W.services[k]=true;});W.monitor.mode='loading';W.monitor.progress=.85;}},
+{state:'DESKTOP',name:'The user interface appears',
+ what:'The screen changes from black, to a loading screen, to the desktop.',
+ why:'The operating system provides an interface that allows the user to interact with the computer.',
+ term:'User interface (GUI)',def:'the part of the OS that lets the user interact with the computer using windows, icons, menus and a pointer.',
+ async run(){
+   stageCam('display');banner('STARTING THE USER INTERFACE','display');W.highlights.add('display');W.monitor.mode='loading';
+   await tween(2200,p=>{W.monitor.progress=.85+.15*p;});await wait(500);
+   W.monitor.mode='desktop';W.monitor.fade=0;await tween(1500,p=>{W.monitor.fade=p;});
+   banner('THE OPERATING SYSTEM IS READY','ok');await wait(2200);
+   await Ask.ask('ui');
+ },
+ settle(){W.monitor.mode='desktop';W.monitor.fade=1;W.monitor.progress=1;}},
+{state:'RUNNING',name:'Opening an application',
+ what:'The browser is opened. Its program instructions and data are copied from the SSD into free locations in RAM, then the CPU runs it.',
+ why:'Programs currently being used are loaded into RAM so that the CPU can access them quickly.',
+ term:'Main memory',def:'RAM: it holds the operating system and the programs and data in use right now.',
+ async run(){stageCam('ssdRam');banner('OPENING THE BROWSER','info');await openAppAnimated('browser');banner('PROGRAMS CURRENTLY BEING USED ARE LOADED INTO RAM','ok');await wait(2200);},
+ settle(){instantOpen('browser');}},
+{state:'RAM_FULL',name:'RAM is almost full',
+ what:'More applications are opened. Each one takes up more space in RAM, until only a small amount of RAM is free.',
+ why:'RAM has a fixed capacity. Every program that is open needs space in RAM.',
+ term:'Capacity',def:'how much data a memory or storage device can hold, measured in GB.',
+ async run(){
+   stageCam('ssdRam');banner('OPENING THE GAME','info');await openAppAnimated('game');
+   banner('OPENING THE MUSIC PLAYER','info');await openAppAnimated('music');
+   W.highlights.add('ram');stageCam('ram');banner('RAM IS ALMOST FULL','warn');await wait(2600);
+   await Ask.ask('ramFull');
+ },
+ settle(){instantOpen('game');instantOpen('music');}},
+{state:'VIRTUAL_MEMORY',name:'Virtual memory',
+ what:'There is not enough free RAM for the image editor. The memory manager picks pages that have not been used recently and moves them from RAM to the virtual memory area of the SSD. This frees space for the new program.',
+ why:'Part of secondary storage is being used as virtual memory, so more programs can be open than RAM alone could hold.',
+ term:'Virtual memory',def:'part of secondary storage that is used as if it were RAM when RAM is full.',
+ async run(){
+   stageCam('ssdRam');banner('OPENING THE IMAGE EDITOR — NOT ENOUGH FREE RAM','warn');
+   await Ask.ask('vmBegin');
+   await openAppAnimated('editor');
+   stageCam('vm');banner('PART OF SECONDARY STORAGE IS BEING USED AS VIRTUAL MEMORY','vm');await wait(3000);
+ },
+ settle(){instantOpen('editor');}},
+{state:'PAGE_SWAP',name:'Page swapping',
+ what:'The user switches back to the browser. The page it needs is in virtual memory, so it must be moved back into RAM. RAM is full, so a less-used page is moved out first.',
+ why:'Virtual memory is slower because secondary storage is slower than RAM. A lot of swapping makes a computer feel slow. Adding more RAM reduces the need for virtual memory.',
+ term:'Paging (swapping)',def:'moving pages of memory between RAM and virtual memory on secondary storage.',
+ async run(){
+   stageCam('ssdRam');banner('SWITCHING BACK TO THE BROWSER','info');
+   await Ask.ask('swap');
+   await switchAppAnimated('browser');
+   banner('VIRTUAL MEMORY IS SLOWER BECAUSE SECONDARY STORAGE IS SLOWER THAN RAM','vm');await wait(2600);
+ },
+ settle(){instantSwitch('browser');}},
+];
+const LAST=STAGES.length-1;
+
+const PANEL_X={
+  open:A=>({state:'RUNNING',name:`Opening the ${A.name.toLowerCase()}`,what:`The ${A.name.toLowerCase()} is copied from the SSD into free locations in RAM. The CPU then fetches and runs its instructions and the program appears on screen.`,why:'Programs currently being used are loaded into RAM so that the CPU can access them quickly.',term:'RAM',def:'volatile main memory used to store the programs and data currently in use.'}),
+  openVM:A=>({state:'VIRTUAL_MEMORY',name:`Opening the ${A.name.toLowerCase()} with RAM full`,what:'There is not enough free RAM. The memory manager moves pages that have not been used recently from RAM to virtual memory on the SSD, then loads the new program into the freed space.',why:'Part of secondary storage is being used as virtual memory, so another program can be opened even though RAM is full.',term:'Virtual memory',def:'part of secondary storage that is used as if it were RAM when RAM is full.'}),
+  swap:A=>({state:'PAGE_SWAP',name:`Switching to the ${A.name.toLowerCase()}`,what:`Part of the ${A.name.toLowerCase()} is in virtual memory. The page the CPU needs has to be moved back into RAM before the program can carry on.`,why:'Virtual memory is slower because secondary storage is slower than RAM, so the user may notice a delay.',term:'Paging (swapping)',def:'moving pages of memory between RAM and virtual memory on secondary storage.'}),
+  ram:A=>({state:'RUNNING',name:`Switching to the ${A.name.toLowerCase()}`,what:`All of the ${A.name.toLowerCase()} is already in RAM, so the CPU can fetch its instructions straight away.`,why:'RAM is fast to access, so switching between programs held in RAM feels instant.',term:'Main memory',def:'RAM: where the CPU fetches the instructions and data it is using right now.'}),
+  close:{state:'RUNNING',name:'Closing the applications',what:'The programs are closed, so their pages are removed from RAM and from virtual memory. Only the operating system stays in RAM.',why:'Closing programs frees up RAM so that other programs can use it.',term:'Main memory',def:'RAM: it holds the operating system and the programs and data in use right now.'},
+};
+
+/* =====================================================================
+   STATE MACHINE CONTROLLER — play / pause / step / restart
+   ===================================================================== */
+const Sim={stage:0,status:'done',autoplay:false,token:0,waiting:false};
+function clearTransient(){W.slotMarks={};W.vmMarks={};W.highlights.clear();W.ssd.hl.clear();W.ssd.copying=-1;W.rom.active=-1;W.fde=-1;W.monitor.waiting=false;Tags.clear();}
+function abortAll(){
+  Sim.token++;const cur=tasks;tasks=[];cur.forEach(t=>{if(!t.done){t.done=true;t.rej(new AbortErr());}});
+  clearPackets();Tags.clear();if(!$('#ask').hidden)Ask.close();
+}
+function startStage(i){
+  const token=++Sim.token;Sim.stage=i;Sim.status='running';Clock.running=true;
+  clearTransient();Panel.stage(i);Live.hide();updateUI();
+  STAGES[i].run().then(()=>{
+    if(token!==Sim.token)return;
+    clearTransient();Sim.status='done';
+    if(Sim.autoplay&&i<LAST){updateUI();bg(wait(900).then(()=>{if(token===Sim.token&&Sim.autoplay&&Sim.status==='done')startStage(i+1);}));}
+    else{if(i===LAST){Sim.autoplay=false;banner('YOUR TURN: OPEN OR SWITCH APPLICATIONS TO EXPLORE','info');}updateUI();}
+  }).catch(e=>{if(!(e instanceof AbortErr))console.error(e);});
+}
+function goTo(i){
+  abortAll();resetWorld();
+  if(i<=0){restart();return;}
+  for(let j=1;j<i;j++)STAGES[j].settle();
+  startStage(i);
+}
+function restart(){
+  abortAll();resetWorld();clearTransient();
+  Sim.stage=0;Sim.status='done';Sim.autoplay=false;Clock.running=false;
+  Panel.stage(0);Live.hide();banner('COMPUTER OFF','off');stageCam('whole');updateUI();
+}
+function runAction(fn){
+  const token=++Sim.token;Sim.status='action';Sim.autoplay=false;Clock.running=true;clearTransient();updateUI();
+  fn().then(()=>{if(token!==Sim.token)return;clearTransient();Sim.status='done';updateUI();})
+    .catch(e=>{if(!(e instanceof AbortErr))console.error(e);});
+}
+const busy=()=>Sim.status==='running'||Sim.status==='action';
+function play(){
+  if(Sim.waiting){Ask.cont();Clock.running=true;updateUI();return;}
+  Sim.autoplay=true;Clock.running=true;
+  if(busy()){updateUI();return;}
+  if(Sim.stage>=LAST)goTo(1);else startStage(Sim.stage+1);
+}
+function pause(){Clock.running=false;updateUI();}
+function next(){
+  Sim.autoplay=false;
+  if(Sim.stage>=LAST){if(busy()){abortAll();resetWorld();for(let j=1;j<=LAST;j++)STAGES[j].settle();clearTransient();Sim.status='done';Clock.running=true;updateUI();}return;}
+  if(Sim.status==='done'){Clock.running=true;startStage(Sim.stage+1);}else goTo(Sim.stage+1);
+}
+function prev(){Sim.autoplay=false;const t=Sim.stage-1;if(t<=0)restart();else goTo(t);}
+
+/* ---------- app buttons ---------- */
+const appsReady=()=>Sim.stage>=7&&Sim.status==='done';
+function onApp(app){
+  if(!appsReady())return;
+  runAction(async()=>{
+    const A=APPS[app];stageCam('ssdRam');
+    if(!W.apps[app].open){
+      const vm=Mem.planOpen(app).some(o=>o.t==='evict');
+      Panel.set(vm?PANEL_X.openVM(A):PANEL_X.open(A));
+      banner(`OPENING THE ${A.name.toUpperCase()}`,'info');
+      if(vm&&teacherMode)await Ask.ask('ramFull');
+      await openAppAnimated(app);
+      banner(vm?'PART OF SECONDARY STORAGE IS BEING USED AS VIRTUAL MEMORY':'PROGRAMS CURRENTLY BEING USED ARE LOADED INTO RAM',vm?'vm':'ok');
+    }else{
+      const sw=Mem.planSwitch(app).length>0;
+      Panel.set(sw?PANEL_X.swap(A):PANEL_X.ram(A));
+      if(sw&&teacherMode)await Ask.ask('swap');
+      await switchAppAnimated(app);
+      if(sw)banner('VIRTUAL MEMORY IS SLOWER BECAUSE SECONDARY STORAGE IS SLOWER THAN RAM','vm');
+    }
+    if(Mem.free()<=2)W.highlights.add('ram');
+    await wait(400);
+  });
+}
+function closeAll(){
+  if(!appsReady())return;
+  runAction(async()=>{
+    Panel.set(PANEL_X.close);Live.hide();
+    W.ram.forEach((id,i)=>{if(id&&PAGES[id].owner!=='os')W.slotMarks[i]='leaving';});
+    W.vm.forEach((id,j)=>{if(id)W.vmMarks[j]='leaving';});
+    W.highlights.add('ram');await wait(900);
+    Mem.closeAll();banner('CLOSING PROGRAMS FREES UP RAM','ok');await wait(1200);
+  });
+}
+
+/* =====================================================================
+   SYSTEM METRICS — one sampler for CPU / memory / disk / network.
+   The meter strip subscribes today; a future Task Manager panel can
+   subscribe with Metrics.onSample(fn) and draw history graphs.
+   ===================================================================== */
+const Metrics={cpu:0,disk:0,listeners:[],
+  onSample(fn){this.listeners.push(fn);},
+  sample(dt){
+    let cpuT=0,diskT=0;
+    if(W.power){cpuT=W.cpu==='exec'?16:5;if(W.fde>=0)cpuT+=30;}
+    Packets.forEach(p=>{if(p.touch.cpu)cpuT+=26;if(p.touch.ssd)diskT+=55;});
+    if(W.monitor.waiting)diskT=Math.max(diskT,70);
+    cpuT=Math.min(100,cpuT);diskT=Math.min(100,diskT);
+    const k=1-Math.exp(-dt*4);this.cpu+=(cpuT-this.cpu)*k;this.disk+=(diskT-this.disk)*k;
+    const used=W.ram.filter(Boolean).length,vu=W.vm.filter(Boolean).length;
+    const s={cpu:this.cpu,disk:this.disk,
+      memory:{usedGB:used*GB_PER_SLOT,totalGB:RAM_SLOTS*GB_PER_SLOT,freeSlots:RAM_SLOTS-used},
+      virtual:{usedGB:vu*GB_PER_SLOT,totalGB:VM_SLOTS*GB_PER_SLOT},
+      network:null /* not simulated yet */};
+    this.listeners.forEach(f=>f(s));return s;
+  }};
+Metrics.onSample(s=>{
+  $('#cpuBar').style.width=s.cpu.toFixed(1)+'%';
+  $('#diskBar').style.width=s.disk.toFixed(1)+'%';
+  $('#diskPct').textContent=Math.round(s.disk)+'%';
+});
+
+/* =====================================================================
+   UI CONTROLS
+   ===================================================================== */
+const appRoot=$("#app");
+const bPlay=$('#bPlay'),bPause=$('#bPause'),bPrev=$('#bPrev'),bNext=$('#bNext'),statusEl=$('#status'),statusText=$('#statusText');
+const segsEl=$('#segs');
+STAGES.forEach((s,i)=>{const b=document.createElement('button');b.className='seg';b.title=`${i}. ${s.name}`;b.setAttribute('aria-label',`Go to stage ${i}: ${s.name}`);b.addEventListener('click',()=>{Sim.autoplay=false;goTo(i);});segsEl.appendChild(b);});
+function setStatus(text,kind){statusText.textContent=text;statusEl.dataset.s=kind;}
+function updateUI(){
+  if(Lab.open){renderLabStatus();return;}
+  const b=busy();
+  bPlay.disabled=b&&Clock.running&&!Sim.waiting;
+  bPause.disabled=!(b&&Clock.running)||Sim.waiting;
+  bPrev.disabled=Sim.stage===0;
+  bNext.disabled=Sim.stage>=LAST&&!b;
+  let s,k='idle';
+  if(Sim.waiting){s='Paused for a class question';k='ask';}
+  else if(b){if(Clock.running){k='play';s=Sim.status==='action'?'Running the application':Sim.autoplay?'Playing':'Playing this step';}else{k='pause';s='Paused';}}
+  else s=Sim.stage===0?'Ready: press Play to switch on':Sim.stage>=LAST?'Finished: open or switch applications':'Step finished: press Play or Next';
+  setStatus(s,k);
+  [...segsEl.children].forEach((el,i)=>{el.className='seg'+(i<Sim.stage?' past':i===Sim.stage?' current':'');});
+  hudSig='';
+}
+bPlay.addEventListener('click',play);
+bPause.addEventListener('click',pause);
+bNext.addEventListener('click',next);
+bPrev.addEventListener('click',prev);
+$('#bRestart').addEventListener('click',restart);
+document.querySelectorAll('.speed button').forEach(b=>b.addEventListener('click',()=>{Clock.speed=parseFloat(b.dataset.speed);document.querySelectorAll('.speed button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}));
+$('#teacher').addEventListener('change',e=>{teacherMode=e.target.checked;});
+$('#followCam').addEventListener('change',e=>{followCam=e.target.checked;});
+document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>Cam.to(b.dataset.cam,1300)));
+$('#zoomIn').addEventListener('click',()=>zoomBy(.75));
+$('#zoomOut').addEventListener('click',()=>zoomBy(1.33));
+$('#zoomFit').addEventListener('click',()=>Cam.to('whole',700));
+$('#askContinue').addEventListener('click',()=>{Ask.cont();Clock.running=true;updateUI();});
+$('#askReveal').addEventListener('click',()=>{$('#askA').hidden=false;$('#askReveal').hidden=true;});
+document.querySelectorAll('.appbtn').forEach(b=>b.addEventListener('click',()=>onApp(b.dataset.app)));
+$('#closeAll').addEventListener('click',closeAll);
+
+/* ---------- HUD: apps + memory meters ---------- */
+const fdeEls=[...document.querySelectorAll('#fde i')];
+const appBtns=[...document.querySelectorAll('.appbtn')];
+const gb=n=>(n*GB_PER_SLOT).toFixed(1).replace(/\.0$/,'');
+let hudSig='';
+function updateHUD(now){
+  const lit=fdeLit(now);fdeEls.forEach((el,i)=>el.classList.toggle('on',lit===i));
+  const sig=W.ram.join()+'|'+W.vm.join()+'|'+W.power+W.cpu+'|'+APP_ORDER.map(a=>+W.apps[a].open).join('')+'|'+Sim.stage+Sim.status;
+  if(sig===hudSig)return;hudSig=sig;
+  $('#ledPower').classList.toggle('on',W.power);
+  const used=W.ram.filter(Boolean).length,free=RAM_SLOTS-used;
+  $('#ramUsed').textContent=`${gb(used)} / 8 GB`;
+  $('#ramBar').style.width=(used/RAM_SLOTS*100)+'%';
+  const warn=W.power&&used>5&&free<=2;$('#ramCell').classList.toggle('warn',warn);
+  $('#ramLabel').textContent=!warn?'RAM USED':free===0?'RAM FULL':'ALMOST FULL';
+  const vu=W.vm.filter(Boolean).length;$('#vmUsed').textContent=`${gb(vu)} GB`;$('#vmBar').style.width=(vu/VM_SLOTS*100)+'%';
+  const ready=appsReady();
+  appBtns.forEach(b=>{const a=b.dataset.app,A=APPS[a],o=W.apps[a].open,v=Mem.vmCount(a);b.disabled=!ready;
+    b.classList.toggle('running',o);b.classList.toggle('in-vm',v>0);
+    b.title=o?`Switch to the ${A.name.toLowerCase()}`:`Open the ${A.name.toLowerCase()}`;
+    b.querySelector('small').textContent=!o?'Click to open':v?`${v} page${v>1?'s':''} in virtual memory`:'Running · in RAM';});
+  $('#closeAll').disabled=!ready||!APP_ORDER.some(a=>W.apps[a].open);
+  $('#dockHint').textContent=Sim.stage<7?'Available once the desktop has loaded':ready?'Open apps to fill RAM':'Wait for the current step to finish';
+}
+
+/* =====================================================================
+   CPU REGISTER LAB
+   Python source → simplified machine instructions → fetch–decode–execute
+   with PC, MAR, MDR and ACC (CIR shown small inside the control unit)
+   ===================================================================== */
+const LAB_DATA_BASE=20,LAB_MAX_INSTR=20,LAB_MAX_DATA=12;
+const PY_KEYWORDS=new Set(['False','None','True','and','as','assert','async','await','break','class','continue','def','del','elif','else','except','finally','for','from','global','if','import','in','is','lambda','nonlocal','not','or','pass','raise','return','try','while','with','yield','print']);
+const SUPPORTED_MSG='This lab understands whole-number assignments (x = 5), + and − (total = x + y) and print(…).';
+const EXAMPLE_PY='x = 5\ny = 3\ntotal = x + y\nprint(total)';
+const OP_INFO={
+  LDA:a=>`LOAD the data stored at memory address ${a} into the ACC.`,
+  ADD:a=>`ADD the data stored at memory address ${a} to the value in the ACC.`,
+  SUB:a=>`SUBTRACT the data stored at memory address ${a} from the value in the ACC.`,
+  STA:a=>`STORE the value in the ACC into memory address ${a}.`,
+  OUT:()=>'OUTPUT the value in the ACC.',
+  HLT:()=>'STOP. The program has finished.',
+};
+const fmtI=I=>I.arg==null?I.op:`${I.op} ${I.arg}`;
+const pyErr=(line,msg)=>new Error(`Line ${line}: ${msg}`);
+
+/* ---------- translator: a deliberately tiny subset of Python ---------- */
+const Translator={
+  tokenize(src,line){
+    const toks=[];let i=0;
+    while(i<src.length){
+      const rest=src.slice(i),ch=src[i];let m;
+      if(/\s/.test(ch)){i++;continue;}
+      if((m=/^\d+(\.\d+)?/.exec(rest))){if(m[1])throw pyErr(line,'only whole numbers are supported (no decimals).');toks.push({t:'num',v:parseInt(m[0],10)});i+=m[0].length;continue;}
+      if((m=/^[A-Za-z_]\w*\s*\(/.exec(rest)))throw pyErr(line,`function calls such as ${m[0].replace(/\s/g,'')}…) aren’t supported. Only print() is.`);
+      if((m=/^[A-Za-z_]\w*/.exec(rest))){toks.push({t:'name',v:m[0]});i+=m[0].length;continue;}
+      if(ch==='+'||ch==='-'){toks.push({t:'op',v:ch});i++;continue;}
+      if(ch==='"'||ch==="'")throw pyErr(line,'text (strings) isn’t supported yet. Use whole numbers and variables.');
+      if('*/%'.includes(ch))throw pyErr(line,`the ${ch==='*'?'× (*)':ch==='/'?'÷ (/)':'%'} operator isn’t supported yet. Use + and − only.`);
+      if('()'.includes(ch))throw pyErr(line,'brackets inside calculations aren’t supported yet.');
+      throw pyErr(line,`“${ch}” isn’t supported. ${SUPPORTED_MSG}`);
+    }
+    return toks;
+  },
+  parseExpr(src,line){
+    const toks=this.tokenize(src,line);
+    if(!toks.length)throw pyErr(line,'a value is missing.');
+    let i=0;const terms=[];
+    const operand=op=>{
+      let neg=false;
+      if(toks[i]&&toks[i].t==='op'&&toks[i].v==='-'&&toks[i+1]&&toks[i+1].t==='num'){neg=true;i++;}
+      const t=toks[i];if(!t||t.t==='op')throw pyErr(line,'a number or variable is missing.');
+      i++;
+      if(t.t==='num')return{op,k:'num',v:neg?-t.v:t.v};
+      if(PY_KEYWORDS.has(t.v))throw pyErr(line,`“${t.v}” isn’t supported here. ${SUPPORTED_MSG}`);
+      return{op,k:'name',v:t.v};
+    };
+    terms.push(operand('+'));
+    while(i<toks.length){
+      const o=toks[i];
+      if(o.t!=='op')throw pyErr(line,'two values need a + or − between them.');
+      i++;terms.push(operand(o.v));
+    }
+    return terms;
+  },
+  compile(code){
+    const P={instr:[],data:[],vars:{},consts:{},src:[]};
+    const defined=new Set();
+    const newData=(value,label)=>{if(P.data.length>=LAB_MAX_DATA)throw new Error(`This program uses too many variables and numbers for the lab (max ${LAB_MAX_DATA}).`);const a=LAB_DATA_BASE+P.data.length;P.data.push({addr:a,value,label});return a;};
+    const varAddr=n=>(n in P.vars)?P.vars[n]:(P.vars[n]=newData(0,n));
+    const constAddr=v=>(v in P.consts)?P.consts[v]:(P.consts[v]=newData(v,'number '+v));
+    const emit=(op,arg,line)=>{if(P.instr.length>=LAB_MAX_INSTR-1)throw new Error(`This program needs too many instructions for the lab (max ${LAB_MAX_INSTR-1} plus HLT). Try a shorter program.`);P.instr.push({op,arg,line});};
+    const operandAddr=(t,line)=>{if(t.k==='num')return constAddr(t.v);if(!defined.has(t.v))throw pyErr(line,`“${t.v}” is used before it has been given a value.`);return P.vars[t.v];};
+    const loadExpr=(terms,line)=>terms.forEach((t,i)=>emit(i===0?'LDA':t.op==='+'?'ADD':'SUB',operandAddr(t,line),line));
+    let any=false;
+    code.replace(/\t/g,'    ').split(/\r?\n/).forEach((raw,idx)=>{
+      const line=idx+1,s=raw.replace(/#.*$/,'').trim();
+      if(!s)return;
+      if(/^\s/.test(raw))throw pyErr(line,'indented code (if / while / for blocks) isn’t supported yet.');
+      any=true;
+      const entry={line,text:s,kind:'code',addrs:[],note:''};
+      let m;
+      if((m=/^print\s*\((.*)\)$/.exec(s))){
+        const inner=m[1].trim();
+        if(!inner)throw pyErr(line,'print() needs a value inside the brackets.');
+        if(/^["']/.test(inner))throw pyErr(line,'printing text isn’t supported yet. Print a number or a variable, e.g. print(total).');
+        if(inner.includes(','))throw pyErr(line,'print() with more than one value isn’t supported yet.');
+        const terms=this.parseExpr(inner,line),start=P.instr.length,last=P.instr[start-1];
+        if(terms.length===1&&terms[0].k==='name'&&last&&last.op==='STA'&&defined.has(terms[0].v)&&last.arg===P.vars[terms[0].v])
+          entry.note=`ACC already holds ${terms[0].v}, so no LDA is needed`;
+        else loadExpr(terms,line);
+        emit('OUT',null,line);
+        entry.addrs=P.instr.slice(start).map((_,k)=>start+k);P.src.push(entry);return;
+      }
+      if((m=/^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(s))){
+        const name=m[1];
+        if(PY_KEYWORDS.has(name))throw pyErr(line,`“${name}” can’t be used as a variable name.`);
+        const terms=this.parseExpr(m[2],line);
+        if(terms.length===1&&terms[0].k==='num'&&!(name in P.vars)){
+          const a=newData(terms[0].v,name);P.vars[name]=a;defined.add(name);
+          entry.kind='data';entry.addrs=[a];P.src.push(entry);return;
+        }
+        const start=P.instr.length;loadExpr(terms,line);
+        const a=varAddr(name);emit('STA',a,line);defined.add(name);
+        entry.addrs=P.instr.slice(start).map((_,k)=>start+k);P.src.push(entry);return;
+      }
+      const kw=(s.match(/^([A-Za-z_]+)/)||[])[1];
+      if(['if','elif','else','while','for','def','class','import','from','return','try','with'].includes(kw))throw pyErr(line,`“${kw}” isn’t supported in this lab yet. ${SUPPORTED_MSG}`);
+      if(/^[A-Za-z_]\w*\s*[-+*/]=/.test(s))throw pyErr(line,'shortcuts like += aren’t supported yet. Write x = x + 1 instead.');
+      if(/^[A-Za-z_]\w*\s*\(/.test(s))throw pyErr(line,'only print() is supported as a function.');
+      throw pyErr(line,`“${s}” isn’t supported. ${SUPPORTED_MSG}`);
+    });
+    if(!any)throw new Error('Type at least one line of Python, for example: x = 5');
+    P.instr.push({op:'HLT',arg:null,line:null});
+    P.src.push({line:null,text:'(end of program)',kind:'code',addrs:[P.instr.length-1],note:''});
+    return P;
+  }
+};
+
+/* ---------- lab state ---------- */
+const Lab={open:false,P:null,S:null,hist:[],busy:false,auto:false,token:0,runTok:-1,rows:{}};
+const R={pc:$('#rPC'),mar:$('#rMAR'),mdr:$('#rMDR'),acc:$('#rACC'),cu:$('#uCU'),cir:$('#cirBox'),alu:$('#uALU'),out:$('#outBox')};
+const labDiagram=$('#labDiagram'),tokensEl=$('#tokens'),memList=$('#memList');
+function labFresh(P){
+  const mem={};P.instr.forEach((I,a)=>{mem[a]={op:I.op,arg:I.arg};});P.data.forEach(d=>{mem[d.addr]=d.value;});
+  return{mem,pc:0,mar:null,mdr:null,cir:null,acc:0,out:[],cur:null,curAddr:null,sub:0,halted:false,pending:false,
+    stage:null,stepName:'Ready to fetch',sel:null,changed:[],decode:'Waiting for an instruction',alu:'',res:null,
+    explain:`The program is loaded into memory. PC = 0, so the first instruction will be fetched from address 0. Press NEXT PHASE.`};
+}
+const labelOf=a=>{const d=Lab.P.data.find(d=>d.addr===a);return d?d.label:null;};
+const lbl=a=>{const l=labelOf(a);return l?` (${l})`:'';};
+
+/* ---------- token animation (moving values between parts of the CPU) ---------- */
+const labAnims=new Set();let labBoost=1;
+function cOf(el){const d=labDiagram.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:r.left-d.left+r.width/2,y:r.top-d.top+r.height/2};}
+function rowC(addr){
+  const r=Lab.rows[addr];if(!r)return{x:0,y:0};
+  const top=r.offsetTop,bot=top+r.offsetHeight;
+  if(top<memList.scrollTop)memList.scrollTop=top-30;
+  else if(bot>memList.scrollTop+memList.clientHeight)memList.scrollTop=bot-memList.clientHeight+30;
+  return cOf(r);
+}
+function busX(){const d=labDiagram.getBoundingClientRect();return{cpuR:$('#cpuBox').getBoundingClientRect().right-d.left,memL:$('#memBox').getBoundingClientRect().left-d.left+14};}
+function marToRow(a){const m=cOf(R.mar),r=rowC(a),b=busX();return[m,{x:b.cpuR,y:m.y},{x:b.memL,y:m.y},{x:b.memL,y:r.y},r];}
+function rowToMdr(a){const d=cOf(R.mdr),r=rowC(a),b=busX();return[r,{x:b.memL,y:r.y},{x:b.memL,y:d.y},{x:b.cpuR,y:d.y},d];}
+function fly(text,kind,pts){
+  if(Lab.runTok!==Lab.token||!pts.length)return Promise.resolve();
+  const t=document.createElement('div');t.className='token '+kind;t.textContent=String(text);tokensEl.appendChild(t);
+  let len=0;const at=[0];
+  for(let i=1;i<pts.length;i++){len+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);at.push(len);}
+  const frames=pts.map((p,i)=>({transform:`translate(${p.x}px,${p.y}px) translate(-50%,-50%)`,offset:len?at[i]/len:i/Math.max(1,pts.length-1)}));
+  if(frames.length===1)frames.push(Object.assign({},frames[0]));
+  frames[0].offset=0;frames[frames.length-1].offset=1;
+  const dur=reduceMotion?1:(700+len*2.2)/(Clock.speed*labBoost);
+  const a=t.animate(frames,{duration:dur,easing:'ease-in-out',fill:'forwards'});labAnims.add(a);
+  return a.finished.catch(noop).then(()=>{labAnims.delete(a);t.remove();});
+}
+const labSkip=()=>labAnims.forEach(a=>{try{a.finish();}catch(e){}});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- the phases of each instruction ---------- */
+const PH={
+  F1:{stage:'F',name:'FETCH · PC → MAR',async run(S){
+    S.curAddr=S.pc;
+    S.explain=`The PC holds ${S.pc}: the address of the next instruction to fetch. That address is copied into the MAR, so the CPU can access memory location ${S.pc}.`;renderLab();
+    await fly(S.pc,'addr',[cOf(R.pc),cOf(R.mar)]);
+    S.mar=S.pc;S.sel=null;S.changed=['mar'];}},
+  F2:{stage:'F',name:'FETCH · memory → MDR',async run(S){
+    const a=S.mar,I=S.mem[a];
+    S.explain=`The MAR selects address ${a}. The instruction stored there, ${fmtI(I)}, travels along the data bus into the MDR.`;renderLab();
+    await fly(a,'addr',marToRow(a));S.sel=a;renderLab();
+    await fly(fmtI(I),'instr',rowToMdr(a));
+    S.mdr=fmtI(I);S.cur=I;S.changed=['mdr'];}},
+  F3:{stage:'F',name:'FETCH · PC increments',async run(S){
+    const old=S.pc,nw=S.pc+1;
+    S.explain=S.cur.op==='HLT'
+      ?`The PC goes up from ${old} to ${nw}, as it does after every fetch. This instruction is HLT, so nothing more will be fetched.`
+      :`The PC goes up from ${old} to ${nw}. PC contains ${nw} because instruction address ${nw} will be fetched next. The current instruction is already safe in the MDR.`;renderLab();
+    const p=cOf(R.pc);await fly('+1','addr',[{x:p.x+70,y:p.y-40},p]);
+    S.pc=nw;S.changed=['pc'];}},
+  DEC:{stage:'D',name:'DECODE · control unit',async run(S){
+    const I=S.cur;
+    S.explain=`The control unit decodes the instruction. ${fmtI(I)} means: ${OP_INFO[I.op](I.arg)}`+(I.arg!=null?` ${I.op} is the operation and ${I.arg} is the memory address.`:'');renderLab();
+    await fly(S.mdr,'instr',[cOf(R.mdr),cOf(R.cir)]);
+    S.cir=fmtI(I);S.decode=`${fmtI(I)}: ${OP_INFO[I.op](I.arg)}`;S.changed=['cu'];}},
+  ADDR:{stage:'E',name:'EXECUTE · address → MAR',async run(S){
+    const a=S.cur.arg;
+    S.explain=`The address part of the instruction (${a}) is copied into the MAR. This time the CPU will ${S.cur.op==='STA'?'write data to':'read data from'} memory address ${a}${lbl(a)}, not fetch an instruction.`;renderLab();
+    await fly(a,'addr',[cOf(R.cir),cOf(R.mar)]);
+    S.mar=a;S.sel=null;S.changed=['mar'];}},
+  READ:{stage:'E',name:'EXECUTE · memory → MDR',async run(S){
+    const a=S.mar,v=S.mem[a];
+    S.explain=`Memory address ${a}${lbl(a)} contains ${v}. This data value travels along the data bus into the MDR.`;renderLab();
+    await fly(a,'addr',marToRow(a));S.sel=a;renderLab();
+    await fly(v,'data',rowToMdr(a));
+    S.mdr=v;S.changed=['mdr'];}},
+  TOACC:{stage:'E',name:'EXECUTE · MDR → ACC',async run(S){
+    S.explain=`The value in the MDR (${S.mdr}) is copied into the accumulator. ACC = ${S.mdr}.`;renderLab();
+    await fly(S.mdr,'data',[cOf(R.mdr),cOf(R.acc)]);
+    S.acc=S.mdr;S.changed=['acc'];}},
+  ALU:{stage:'E',name:'EXECUTE · ALU calculates',async run(S){
+    const add=S.cur.op==='ADD',r=add?S.acc+S.mdr:S.acc-S.mdr,calc=`${S.acc} ${add?'+':'−'} ${S.mdr} = ${r}`;
+    S.explain=`The ACC value (${S.acc}) and the MDR value (${S.mdr}) go into the ALU, which ${add?'adds':'subtracts'} them: ${calc}.`;renderLab();
+    await Promise.all([fly(S.acc,'data',[cOf(R.acc),cOf(R.alu)]),fly(S.mdr,'data',[cOf(R.mdr),cOf(R.alu)])]);
+    S.res=r;S.alu=calc;S.changed=['alu'];}},
+  RESULT:{stage:'E',name:'EXECUTE · result → ACC',async run(S){
+    S.explain=`The ALU puts its result into the accumulator. ACC = ${S.res}.`;renderLab();
+    await fly(S.res,'data',[cOf(R.alu),cOf(R.acc)]);
+    S.acc=S.res;S.changed=['acc'];}},
+  ACCMDR:{stage:'E',name:'EXECUTE · ACC → MDR',async run(S){
+    S.explain=`The value in the ACC (${S.acc}) is copied into the MDR, ready to be written to memory.`;renderLab();
+    await fly(S.acc,'data',[cOf(R.acc),cOf(R.mdr)]);
+    S.mdr=S.acc;S.changed=['mdr'];}},
+  WRITE:{stage:'E',name:'EXECUTE · MDR → memory',async run(S){
+    const a=S.mar,l=labelOf(a);
+    S.explain=`The MDR value ${S.mdr} is written into memory address ${a}.`+(l?` The variable ${l} now holds ${S.mdr}.`:'');renderLab();
+    await fly(a,'addr',marToRow(a));S.sel=a;renderLab();
+    await fly(S.mdr,'data',rowToMdr(a).reverse());
+    S.mem[a]=S.mdr;S.changed=['mem:'+a];}},
+  OUT:{stage:'E',name:'EXECUTE · ACC → output',async run(S){
+    S.explain=`The value in the ACC (${S.acc}) is sent to the output. This is the value that print() displays.`;renderLab();
+    await fly(S.acc,'data',[cOf(R.acc),cOf(R.out)]);
+    S.out.push(S.acc);S.changed=['out'];}},
+  HLT:{stage:'E',name:'EXECUTE · stop',async run(S){
+    S.halted=true;S.changed=['cu'];
+    S.explain='HLT tells the CPU to stop. The program has finished, so the fetch–decode–execute cycle ends here.';}},
+};
+const EXEC={LDA:['ADDR','READ','TOACC'],ADD:['ADDR','READ','ALU','RESULT'],SUB:['ADDR','READ','ALU','RESULT'],STA:['ADDR','ACCMDR','WRITE'],OUT:['OUT'],HLT:['HLT']};
+function labPhaseAt(S){
+  if(S.sub<3)return PH[['F1','F2','F3'][S.sub]];
+  if(S.sub===3)return PH.DEC;
+  return PH[EXEC[S.cur.op][S.sub-4]];
+}
+
+/* ---------- lab controller ---------- */
+async function labStep(boost=1){
+  if(!Lab.S||Lab.S.halted)return false;
+  if(Lab.busy){labSkip();return false;}
+  const S=Lab.S,ph=labPhaseAt(S),tok=Lab.token;
+  Lab.hist.push(JSON.parse(JSON.stringify(S)));if(Lab.hist.length>500)Lab.hist.shift();
+  Lab.busy=true;Lab.runTok=tok;labBoost=boost;
+  S.changed=[];S.stage=ph.stage;S.stepName=ph.name;S.pending=true;renderLab();
+  try{await ph.run(S);}catch(e){console.error(e);}
+  if(tok!==Lab.token)return false;
+  S.pending=false;S.sub++;
+  if(S.sub>=4&&S.sub-4>=EXEC[S.cur.op].length)S.sub=0;
+  Lab.busy=false;renderLab();return true;
+}
+function labCancelAnims(){Lab.token++;labAnims.forEach(a=>{try{a.cancel();}catch(e){}});labAnims.clear();tokensEl.innerHTML='';Lab.busy=false;}
+function labPrev(){
+  if(!Lab.hist.length)return;
+  Lab.auto=false;labCancelAnims();Lab.S=Lab.hist.pop();Lab.S.pending=false;renderLab();
+}
+function labReset(){if(!Lab.P)return;Lab.auto=false;labCancelAnims();Lab.S=labFresh(Lab.P);Lab.hist=[];renderLab();}
+async function labNextInstruction(){
+  if(Lab.busy){labSkip();return;}
+  Lab.auto=false;const tok=Lab.token;
+  do{const ok=await labStep(2.2);if(!ok||tok!==Lab.token)break;}while(Lab.S.sub!==0&&!Lab.S.halted);
+}
+async function labAutoRun(){
+  if(Lab.auto){Lab.auto=false;renderLab();return;}
+  if(!Lab.S||Lab.S.halted)return;
+  Lab.auto=true;renderLab();const tok=Lab.token;
+  while(Lab.auto&&tok===Lab.token&&!Lab.S.halted){
+    if(Lab.busy){await sleep(100);continue;}
+    const ok=await labStep(1);if(!ok)break;
+    await sleep(700/Clock.speed);
+  }
+  if(tok===Lab.token){Lab.auto=false;renderLab();}
+}
+function labLoad(code){
+  const err=$('#labError');
+  try{
+    const P=Translator.compile(code);
+    err.hidden=true;Lab.auto=false;labCancelAnims();
+    Lab.P=P;Lab.S=labFresh(P);Lab.hist=[];
+    buildMemList();renderTranslation();$('#labDirty').hidden=true;renderLab();
+    requestAnimationFrame(drawWires);
+    return true;
+  }catch(e){err.textContent=e.message;err.hidden=false;return false;}
+}
+
+/* ---------- lab rendering ---------- */
+function buildMemList(){
+  memList.innerHTML='';Lab.rows={};
+  const sec=t=>{const d=document.createElement('div');d.className='msec';d.textContent=t;memList.appendChild(d);};
+  const row=(addr,label)=>{
+    const r=document.createElement('div');r.className='mrow';
+    const a=document.createElement('span');a.className='a';a.textContent=addr;
+    const f=document.createElement('i');f.className='pcf';f.textContent='PC';a.appendChild(f);
+    const v=document.createElement('span');v.className='v';
+    const l=document.createElement('span');l.className='lbl';l.textContent=label||'';
+    r.append(a,v,l);memList.appendChild(r);Lab.rows[addr]=r;
+  };
+  sec('PROGRAM · instructions');Lab.P.instr.forEach((I,a)=>row(a,''));
+  sec(`DATA · from address ${LAB_DATA_BASE}`);Lab.P.data.forEach(d=>row(d.addr,d.label));
+}
+function renderTranslation(){
+  const ol=$('#translation');ol.innerHTML='';
+  Lab.P.src.forEach(e=>{
+    const li=document.createElement('li');li.className='tline';li._addrs=e.addrs;li._kind=e.kind;
+    const py=document.createElement('span');py.className='py';py.textContent=e.text;
+    const ar=document.createElement('span');ar.className='arrow';ar.textContent='→';
+    const mc=document.createElement('span');mc.className='mc';
+    if(e.kind==='data'){
+      const d=Lab.P.data.find(d=>d.addr===e.addrs[0]);
+      const s=document.createElement('span');s.innerHTML='<em>DATA</em>';s.append(`address ${d.addr} holds ${d.value}`);mc.appendChild(s);
+    }else{
+      e.addrs.forEach(a=>{const s=document.createElement('span');const i=document.createElement('i');i.textContent=a;s.append(i,' '+fmtI(Lab.P.instr[a]));mc.appendChild(s);});
+      if(e.note){const n=document.createElement('small');n.textContent=e.note;mc.appendChild(n);}
+    }
+    li.append(py,ar,mc);ol.appendChild(li);
+  });
+}
+const setV=(id,v)=>{$(id).textContent=v==null?'—':String(v);};
+function renderLab(){
+  const S=Lab.S;if(!S)return;
+  setV('#vPC',S.pc);setV('#vMAR',S.mar);setV('#vMDR',S.mdr);setV('#vACC',S.acc);setV('#vCIR',S.cir);
+  $('#cuDecode').textContent=S.decode;$('#aluCalc').textContent=S.alu||'—';
+  const ch=new Set(S.changed);
+  Object.entries(R).forEach(([k,el])=>el.classList.toggle('changed',ch.has(k)));
+  document.querySelectorAll('.ph').forEach(p=>p.classList.toggle('on',p.dataset.ph===S.stage));
+  $('#labStepName').textContent=S.stepName;
+  $('#labExplain').textContent=S.explain;
+  $('#labNext').textContent=S.halted?'Program finished. Press RESET to run it again, or edit the Python.':S.pending?'Watch the values move…':`Next: ${labPhaseAt(S).name}`;
+  Object.entries(Lab.rows).forEach(([a,r])=>{
+    a=+a;const v=S.mem[a];
+    r.children[1].textContent=v==null?'':typeof v==='object'?fmtI(v):v;
+    r.classList.toggle('sel',S.sel===a);
+    r.classList.toggle('changed',ch.has('mem:'+a));
+    r.classList.toggle('pcrow',!S.halted&&a===S.pc&&a<Lab.P.instr.length);
+  });
+  $('#labOut').textContent=S.out.length?S.out.join('   '):'—';
+  const hl=S.halted||S.sub!==0||S.pending?S.curAddr:S.pc;
+  document.querySelectorAll('#translation .tline').forEach(li=>li.classList.toggle('cur',li._kind==='code'&&li._addrs.includes(hl)));
+  const cur=document.querySelector('#translation .tline.cur');if(cur&&Lab.open)cur.scrollIntoView({block:'nearest'});
+  $('#lPrev').disabled=!Lab.hist.length;
+  $('#lNext').disabled=S.halted;
+  $('#lInstr').disabled=S.halted;
+  $('#lAuto').disabled=S.halted&&!Lab.auto;
+  $('#lAutoText').textContent=Lab.auto?'PAUSE':'AUTO RUN';
+  if(Lab.open)renderLabStatus();
+}
+function renderLabStatus(){
+  const S=Lab.S;if(!S)return;
+  setStatus(S.halted?'CPU Register Lab · program finished':Lab.auto?'CPU Register Lab · running automatically':S.pending?'CPU Register Lab · animating':'CPU Register Lab · press Next Phase',Lab.auto||S.pending?'play':'idle');
+}
+function drawWires(){
+  if(!Lab.open)return;
+  const svg=$('#labWires'),d=labDiagram.getBoundingClientRect();if(!d.width)return;
+  const cpu=$('#cpuBox').getBoundingClientRect(),mem=$('#memBox').getBoundingClientRect();
+  const m=cOf(R.mar),dd=cOf(R.mdr);
+  const x1=cpu.right-d.left,x2=mem.left-d.left;
+  svg.setAttribute('viewBox',`0 0 ${d.width} ${d.height}`);
+  if(x2-x1<20){svg.innerHTML='';return;}
+  const mid=(x1+x2)/2;
+  svg.innerHTML=`<defs>
+    <marker id="ahA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3ff0ff"/></marker>
+    <marker id="ahD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff27a"/></marker></defs>
+    <line class="w-addr" x1="${x1}" y1="${m.y}" x2="${x2-4}" y2="${m.y}" marker-end="url(#ahA)"/>
+    <text x="${mid}" y="${m.y-10}">ADDRESS BUS</text>
+    <line class="w-data" x1="${x1+4}" y1="${dd.y}" x2="${x2-4}" y2="${dd.y}" marker-start="url(#ahD)" marker-end="url(#ahD)"/>
+    <text x="${mid}" y="${dd.y-10}">DATA BUS</text>`;
+}
+new ResizeObserver(()=>{if(Lab.open)drawWires();}).observe(labDiagram);
+
+/* ---------- switching between the boot simulator and the lab ---------- */
+function setLabMode(on){
+  Lab.open=!!on;
+  appRoot.classList.toggle('lab-mode',Lab.open);
+  $('#lab').hidden=!Lab.open;
+  $('#simDeck').hidden=Lab.open;$('#labDeck').hidden=!Lab.open;$('#teacherWrap').hidden=Lab.open;
+  $('#labToggle').setAttribute('aria-pressed',String(Lab.open));
+  $('#labToggleText').textContent=Lab.open?'BACK TO SIMULATOR':'CPU REGISTER LAB';
+  if(Lab.open){
+    if(busy()&&Clock.running)Clock.running=false;   // pause the boot simulation while teaching registers
+    requestAnimationFrame(()=>{drawWires();renderLab();});
+  }else{
+    Lab.auto=false;labCancelAnims();if(Lab.S)Lab.S.pending=false;
+    updateUI();
+  }
+}
+$('#labToggle').addEventListener('click',()=>setLabMode(!Lab.open));
+$('#lNext').addEventListener('click',()=>{Lab.auto=false;labStep();});
+$('#lPrev').addEventListener('click',labPrev);
+$('#lInstr').addEventListener('click',labNextInstruction);
+$('#lAuto').addEventListener('click',labAutoRun);
+$('#lReset').addEventListener('click',labReset);
+$('#labTranslate').addEventListener('click',()=>labLoad($('#pyCode').value));
+$('#labExample').addEventListener('click',()=>{$('#pyCode').value=EXAMPLE_PY;labLoad(EXAMPLE_PY);});
+$('#pyCode').addEventListener('input',()=>{$('#labDirty').hidden=false;});
+labLoad(EXAMPLE_PY);
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  const onButton=e.target.closest&&e.target.closest('button');
+  if(Lab.open){
+    if(e.key==='ArrowRight'){e.preventDefault();Lab.auto=false;labStep();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();labPrev();}
+    else if(e.key===' '&&!onButton){e.preventDefault();labAutoRun();}
+    else if(e.key==='r'||e.key==='R')labReset();
+    else if(e.key==='Escape')setLabMode(false);
+    return;
+  }
+  if(e.key===' '){if(onButton)return;e.preventDefault();if(Sim.waiting){$('#askContinue').click();return;}(busy()&&Clock.running)?pause():play();}
+  else if(e.key==='ArrowRight'){e.preventDefault();next();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();prev();}
+  else if(e.key==='r'||e.key==='R')restart();
+  else if(e.key==='Enter'&&Sim.waiting){e.preventDefault();$('#askContinue').click();}
+});
+
+/* =====================================================================
+   RENDER LOOP
+   ===================================================================== */
+function resize(){
+  const r=viewport.getBoundingClientRect();if(r.width<2||r.height<2)return;
+  vw=r.width;vh=r.height;renderer.setSize(vw,vh,false);camera.aspect=vw/vh;camera.updateProjectionMatrix();
+  controls.maxDistance=presetPose('whole').d*1.8;
+  if(!Cam.userMoved&&!Cam.tw)Cam.jump(Cam.last);
+}
+new ResizeObserver(resize).observe(viewport);resize();
+const monitorBezel=$('#monitorBezel');
+const COMP_KEYS=['cpu','ram','rom','ssd','display'];
+let last=performance.now(),faceT=0,metT=0;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(Clock.running)Clock.t+=dt*1000*Clock.speed;
+  tickTasks();
+  if(!Lab.open){
+    Cam.update(dt);controls.update();clampTarget();
+    const pl=.5+.5*Math.sin(now/1000*4);
+    COMP_KEYS.forEach(k=>{const C=COMP3[k],hl=W.highlights.has(k),on=isOn(k);
+      C.shell.forEach(m=>{m.emissiveIntensity=hl?.22+.18*pl:on?.06:0;});
+      C.halo.material.opacity=hl?.1+.14*pl:0;});
+    busMat.emissiveIntensity=W.boardPower*.22+(Packets.size?.3+.2*Math.sin(now/170):0);
+    if(now-faceT>66||faceT===0){faceT=now;drawFaces(now);}
+    monitorBezel.classList.toggle('lit',W.highlights.has('display'));
+    updateLabels();updateHUD(now);
+    metT+=dt;if(metT>.1){Metrics.sample(metT);metT=0;}
+    renderer.render(scene,camera);
+  }
+  requestAnimationFrame(frame);
+}
+STATIC_FACES.forEach(f=>f());
+if(document.fonts&&document.fonts.load){Promise.all(['700 40px Lexend','600 30px Lexend','400 20px "Atkinson Hyperlegible"','500 20px "JetBrains Mono"'].map(f=>document.fonts.load(f))).then(()=>{faceT=0;STATIC_FACES.forEach(f=>f());if(Lab.open)drawWires();}).catch(noop);}
+Cam.jump('whole');
+restart();
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

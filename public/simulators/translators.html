@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compiler and Interpreter Simulator | ITCraft Lab</title>
+<meta name="description" content="Run the same program through a compiler and an interpreter, side by side. See what happens when it has errors. For GCSE Computer Science.">
+<link rel="canonical" href="https://itcraftlab.uk/simulators/translators.html">
+<link rel="stylesheet" href="sim.css">
+<style>
+.lines{list-style:none;margin:0;padding:0;font:600 16px/1.35 ui-monospace,Menlo,Consolas,monospace}
+.lines li{display:grid;grid-template-columns:26px minmax(0,1.25fr) minmax(0,1fr);gap:8px;align-items:center;padding:7px 8px;border-radius:8px;border:2px solid transparent;min-height:42px}
+.lines li>:first-child{color:var(--muted)}
+.lines li code{font:inherit;overflow-wrap:anywhere}
+.lines li .mc{font-size:14px;color:var(--t);overflow-wrap:anywhere}
+.lines li.tr{border-color:var(--o)}.lines li.run{border-color:var(--g);background:var(--gl)}.lines li.bad{border-color:var(--r);background:var(--rl)}
+.state{display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600;font-size:15px;background:var(--tl);margin-bottom:8px}
+.state.tr{background:var(--o);color:#fff}.state.run{background:var(--g);color:light-dark(#fff,#0b1626)}.state.bad{background:var(--r);color:light-dark(#fff,#0b1626)}.state.tr{color:light-dark(#fff,#0b1626)}
+.out{margin-top:10px;background:#0b1626;color:#d7f5df;border-radius:10px;padding:10px 12px;min-height:112px;font:600 15px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.out em{font-style:normal;color:#ffb4ab}.out small{display:block;color:#9fb3c8;font:600 13px Lexend,Arial,sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--muted);margin-bottom:12px}
+.key i{display:inline-block;width:16px;height:16px;border-radius:5px;border:3px solid;margin-right:6px;vertical-align:-3px}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Compiler and interpreter, side by side</h1>
+  <p class="sub">J277 2.5.1 · The CPU only understands machine code. Watch two translators work on the same program.</p>
+</header>
+<main class="wrap">
+  <div class="controls">
+    <button class="btn main" id="next">Next step</button><button class="btn" id="play">▶ Play</button>
+    <button class="btn" id="again" disabled>Run the program again</button><button class="btn" id="reset">Start again</button>
+    <label><input type="checkbox" id="err"> Put two mistakes in the program</label>
+  </div>
+  <div class="key"><span><i style="border-color:var(--o)"></i>Being translated</span><span><i style="border-color:var(--g)"></i>Running on the CPU</span><span><i style="border-color:var(--r)"></i>Mistake found</span></div>
+  <div class="two">
+    <section class="box" aria-label="Compiler"><h2>Compiler</h2><span class="state" id="c-st"></span><ol class="lines" id="c-l"></ol><div class="out" id="c-o"></div>
+      <div class="row"><span>Lines translated</span><b id="c-t"></b></div><div class="row"><span>Steps in this run</span><b id="c-k"></b></div></section>
+    <section class="box" aria-label="Interpreter"><h2>Interpreter</h2><span class="state" id="i-st"></span><ol class="lines" id="i-l"></ol><div class="out" id="i-o"></div>
+      <div class="row"><span>Lines translated</span><b id="i-t"></b></div><div class="row"><span>Steps in this run</span><b id="i-k"></b></div></section>
+  </div>
+  <p class="cap" id="cap" aria-live="polite"></p>
+</main>
+<div class="defs">
+  <section><h2>Key words</h2><h3>Compiler</h3><p>Translates the whole program into machine code before it runs. It makes a file, called an executable, that runs without the compiler.</p>
+    <h3>Interpreter</h3><p>Translates and runs one line at a time. The interpreter is needed every time the program runs.</p></section>
+  <section><h2>Benefits and drawbacks</h2><h3>Compiler</h3><p>The finished program runs faster, and users do not see the source code. Every mistake must be fixed before it will run.</p>
+    <h3>Interpreter</h3><p>It stops at the first mistake, which makes testing easier. The program runs more slowly.</p></section>
+  <section><h2>Try this</h2><ol><li>Press <b>Next step</b> until both finish. Which one shows output first?</li><li>Press <b>Run the program again</b>. Which one takes fewer steps now? Why?</li><li>Put two mistakes in the program. What does each translator tell you?</li><li>A company sells a game. Which translator should it use, and why?</li></ol>
+    <p class="small">A simplified model for teaching: translating a line takes one step, and running a line takes one step. The machine code shown is made up.</p></section>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const GOOD = [['price = 4', '0001 0100'], ['tickets = 3', '0001 0011'], ['print("Price:", price)', '0110 0001'], ['total = price * tickets', '0011 0010'], ['print("Total:", total)', '0110 0011'], ['print("Thank you")', '0110 0111']];
+const SAYS = { 2: 'Price: 4', 4: 'Total: 12', 5: 'Thank you' };
+const WRONG = { 3: ['total = price * ', 'something is missing after *'], 4: ['print("Total:", total', 'the closing bracket is missing'] };
+let bad = false, run = 1, k = 0, C, N, timer;
+const text = (i) => (bad && WRONG[i] ? WRONG[i][0] : GOOD[i][0]);
+/* One frame for every step. */
+function plan() {
+  const base = { at: -1, st: '', cls: '', out: '', done: [], marks: [], n: 0 };
+  const c = [], n = []; let out = '';
+  const all = [0, 1, 2, 3, 4, 5];
+  if (run === 1) all.forEach((i) => c.push({ ...base, at: i, cls: 'tr', st: 'Translating', done: all.slice(0, i + 1).filter((x) => !bad || !WRONG[x]), marks: bad ? all.slice(0, i + 1).filter((x) => WRONG[x]) : [], n: all.slice(0, i + 1).filter((x) => !bad || !WRONG[x]).length }));
+  if (bad) { const e = Object.keys(WRONG).map((x) => `Line ${+x + 1}: ${WRONG[x][1]}`).join('\n'); c[5] = { ...c[5], at: -1, n: 4, st: 'Stopped: 2 mistakes', cls: 'bad', out: `<em>${e}\nNo program was made.</em>` }; }
+  else all.forEach((i) => { if (SAYS[i]) out += SAYS[i] + '\n'; c.push({ ...base, at: i, cls: 'run', st: 'Running', out, done: all, n: run === 1 ? 6 : 0 }); });
+  out = '';
+  for (const i of all) {
+    if (bad && WRONG[i]) { n.push({ ...base, at: i, cls: 'bad', st: 'Stopped at the first mistake', out: out + `<em>Line ${i + 1}: ${WRONG[i][1]}</em>`, marks: [i], n: i }); break; }
+    n.push({ ...base, at: i, cls: 'tr', st: 'Translating', out, done: [i], n: i + 1 });
+    if (SAYS[i]) out += SAYS[i] + '\n';
+    n.push({ ...base, at: i, cls: 'run', st: 'Running', out, done: [i], n: i + 1 });
+  }
+  const start = { ...base, st: 'Ready' };
+  C = [run === 1 ? start : { ...start, done: all, st: 'Machine code is ready' }, ...c]; N = [start, ...n];
+}
+const end = () => Math.max(C.length, N.length) - 1;
+function side(p, F) {
+  const last = k >= F.length - 1, f = F[Math.min(k, F.length - 1)], over = k > F.length - 1 || (last && k > 0 && f.cls !== 'bad');
+  const fin = over && f.cls === 'run' && k >= F.length;
+  $(p + '-st').textContent = fin ? 'Finished' : f.st; $(p + '-st').className = 'state ' + (fin ? '' : f.cls);
+  $(p + '-l').innerHTML = GOOD.map(([, m], i) => `<li class="${f.marks.includes(i) ? 'bad' : !fin && f.at === i ? f.cls : ''}"><span>${i + 1}</span><code>${esc(text(i))}</code><span class="mc">${f.done.includes(i) ? m : ''}</span></li>`).join('');
+  $(p + '-o').innerHTML = '<small>Output</small>' + f.out; $(p + '-t').textContent = f.n; $(p + '-k').textContent = Math.min(k, F.length - 1);
+}
+function show() {
+  side('c', C); side('i', N); const over = k >= end();
+  $('next').disabled = over; $('again').disabled = !over || bad; if (over) stop();
+  const a = C.length - 1, b = N.length - 1;
+  $('cap').innerHTML = k === 0 ? (run === 1 ? 'Both translators have the same program. Press <b>Next step</b>.' : '<b>Second run.</b> The compiler already made machine code, so it does not translate again. The interpreter starts from the beginning.')
+    : over ? (bad ? 'The <b>compiler</b> checked every line, listed <b>both mistakes</b> and made no program. The <b>interpreter</b> ran the first three lines and stopped at the <b>first mistake</b>.'
+      : run === 1 ? `Both took ${a} steps the first time. Now press <b>Run the program again</b>.` : `This time the compiled program took <b>${a} steps</b>. The interpreter took <b>${b} steps</b>, because it translated every line again.`)
+    : bad && k >= 4 ? 'The compiler keeps checking the rest of the program. The interpreter has already run some lines.'
+    : k > a ? 'The compiled program has <b>finished</b>. The interpreter is still translating and running, one line at a time.'
+    : k <= 6 && run === 1 ? 'The <b>compiler</b> is translating the whole program, so there is no output yet. The <b>interpreter</b> translates a line, runs it, then moves on.'
+    : run === 1 ? 'The compiler has finished translating. Its machine code now runs <b>without the compiler</b>.' : 'The machine code runs straight away. The interpreter must translate each line again.';
+}
+const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = '▶ Play'; };
+const start = () => { stop(); k = 0; plan(); show(); };
+$('next').onclick = () => { stop(); k = Math.min(end(), k + 1); show(); };
+$('play').onclick = () => { if (timer) return stop(); if (k >= end()) { k = 0; } $('play').textContent = 'Pause'; timer = setInterval(() => { k++; show(); }, 1300); show(); };
+$('again').onclick = () => { run++; start(); };
+$('reset').onclick = () => { run = 1; start(); };
+$('err').onchange = () => { bad = $('err').checked; run = 1; start(); };
+start();
+}
+</script>
+</body>
+</html>

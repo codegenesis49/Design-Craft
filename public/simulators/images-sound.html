@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Images and Sound Simulator | ITCraft Lab</title>
+<meta name="description" content="Change resolution, colour depth, sample rate and bit depth. See the binary and the file size change. For GCSE Computer Science.">
+<link rel="canonical" href="https://itcraftlab.uk/simulators/images-sound.html">
+<link rel="stylesheet" href="sim.css">
+<style>
+#px{cursor:crosshair;image-rendering:pixelated}
+.cells{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cells span{padding:3px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px}
+.sw{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid var(--line);vertical-align:-5px;margin-right:6px}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Images and sound in binary</h1>
+  <p class="sub">J277 1.2.4 · A computer stores only 0s and 1s. See how a picture and a sound are turned into binary.</p>
+</header>
+<main class="wrap">
+  <div class="controls"><div class="seg" role="group" aria-label="What to store"><button id="t-image" aria-pressed="true">Image</button><button id="t-sound" aria-pressed="false">Sound</button></div></div>
+
+  <section id="image">
+    <div class="controls">
+      <span>Resolution <span class="seg" id="res" role="group" aria-label="Resolution"></span></span>
+      <span>Colour depth <span class="seg" id="depth" role="group" aria-label="Colour depth"></span></span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="two keep">
+          <div class="box"><h2>Real scene</h2><canvas id="real" width="512" height="512" role="img" aria-label="A house on a green hill under a blue sky with a sun"></canvas></div>
+          <div class="box"><h2>Stored image</h2><canvas id="px" width="512" height="512" tabindex="0" role="img" aria-label="The same scene stored as pixels. Choose a pixel with the mouse or the arrow keys."></canvas></div>
+        </div>
+        <p class="cap" id="icap" aria-live="polite"></p>
+      </div>
+      <div class="side">
+        <div class="box"><h2>Image file</h2>
+          <div class="row"><span>Pixels</span><b id="i-n"></b></div>
+          <div class="row"><span>Colours possible</span><b id="i-c"></b></div>
+          <div class="row"><span>File size</span><b id="i-s"></b></div>
+          <p class="sum" id="i-sum"></p></div>
+        <div class="box"><h2>Chosen pixel</h2><p id="i-p"></p><p class="soft" style="margin-top:6px">Click a pixel in the stored image to see its binary code.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sound" hidden>
+    <div class="controls">
+      <span>Sample rate <span class="seg" id="rate" role="group" aria-label="Sample rate"></span></span>
+      <span>Bit depth <span class="seg" id="bits" role="group" aria-label="Bit depth"></span></span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="box"><div class="controls"><button class="btn" id="p-real">▶ Real sound</button><button class="btn main" id="p-kept">▶ Stored sound</button></div><h2>A close look at 5 thousandths of a second</h2><canvas id="wave" width="1000" height="420" role="img" aria-label="Graph of the real sound wave with the stored samples on top"></canvas>
+          <p class="soft" style="margin-top:8px"><b style="color:#0e7490">Smooth line:</b> real sound. <b style="color:#c2410c">Dots and steps:</b> stored samples.</p></div>
+        <p class="cap" id="scap" aria-live="polite"></p>
+      </div>
+      <div class="side">
+        <div class="box"><h2>Sound file</h2>
+          <div class="row"><span>Samples each second</span><b id="s-r"></b></div>
+          <div class="row"><span>Levels possible</span><b id="s-l"></b></div>
+          <div class="row"><span>Length</span><b>2 seconds</b></div>
+          <div class="row"><span>File size</span><b id="s-s"></b></div>
+          <p class="sum" id="s-sum"></p></div>
+        <div class="box"><h2>First samples in binary</h2><div class="cells code" id="s-c"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="defs">
+  <section><h2>Key words</h2>
+    <div id="k-image"><h3>Pixel</h3><p>The smallest part of an image. Each pixel has one colour.</p><h3>Resolution</h3><p>The number of pixels in an image: width × height.</p><h3>Colour depth</h3><p>The number of bits used to store the colour of each pixel.</p></div>
+    <div id="k-sound" hidden><h3>Sample</h3><p>One measurement of the height (amplitude) of a sound wave.</p><h3>Sample rate</h3><p>The number of samples taken each second, measured in hertz (Hz).</p><h3>Bit depth</h3><p>The number of bits used to store each sample.</p></div>
+  </section>
+  <section><h2>Try this</h2>
+    <ol id="y-image"><li>Start at 8 × 8. Can you tell what the picture is?</li><li>Raise the resolution one step at a time. What happens to the quality and the file size?</li><li>Set the colour depth to 1 bit. Why are there only two colours?</li><li>Work out the file size for 32 × 32 pixels at 4 bits. Then check it.</li></ol>
+    <ol id="y-sound" hidden><li>Play the real sound. Then play the stored sound at 1,000 Hz.</li><li>Raise the sample rate. What happens to the steps on the graph?</li><li>Set the bit depth to 2. Why does it sound rough?</li><li>Work out the file size for 8,000 Hz at 8 bits. Then check it.</li></ol>
+    <p class="small">A simplified model for teaching. Real files also hold metadata, such as the width and height, so they are slightly larger. 1 kB is 1,000 bytes here.</p></section>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id), num = (n) => n.toLocaleString('en-GB');
+const size = (bits) => { const b = bits / 8; return b < 1000 ? `${num(b)} byte${b === 1 ? '' : 's'}` : b < 1e6 ? `${num(+(b / 1000).toFixed(2))} kB` : `${num(+(b / 1e6).toFixed(2))} MB`; };
+const bin = (n, w) => n.toString(2).padStart(w, '0');
+function choices(id, list, value, change) {
+  $(id).innerHTML = list.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
+  const show = () => [...$(id).children].forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === value));
+  $(id).onclick = (e) => { const b = e.target.closest('button'); if (b) { value = +b.dataset.v; show(); change(value); } };
+  show();
+}
+
+/* ---------- image ---------- */
+const I = { res: 16, depth: 4, x: 11, y: 4 };
+const real = $('real').getContext('2d', { willReadFrequently: true });
+{
+  const c = real, sky = c.createLinearGradient(0, 0, 0, 360);
+  sky.addColorStop(0, '#2f8fe0'); sky.addColorStop(1, '#bfe4fb'); c.fillStyle = sky; c.fillRect(0, 0, 512, 512);
+  c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(400, 100, 52, 0, 7); c.fill();
+  c.fillStyle = '#fff'; for (const [x, y, r] of [[90, 100, 30], [128, 84, 38], [170, 102, 28]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  c.fillStyle = '#5fb65a'; c.beginPath(); c.ellipse(120, 470, 330, 160, 0, 0, 7); c.fill();
+  c.fillStyle = '#2f8a3f'; c.beginPath(); c.ellipse(420, 500, 300, 140, 0, 0, 7); c.fill();
+  c.fillStyle = '#f3e3c3'; c.fillRect(150, 250, 170, 140); c.fillStyle = '#b63a2b'; c.beginPath(); c.moveTo(125, 252); c.lineTo(235, 160); c.lineTo(345, 252); c.fill();
+  c.fillStyle = '#6b3f22'; c.fillRect(212, 310, 46, 80); c.fillStyle = '#3b82c4'; c.fillRect(168, 276, 34, 34); c.fillRect(270, 276, 34, 34);
+  c.fillStyle = '#6b3f22'; c.fillRect(424, 330, 20, 70); c.fillStyle = '#1e6b30'; c.beginPath(); c.arc(434, 300, 48, 0, 7); c.fill();
+}
+const scene = real.getImageData(0, 0, 512, 512).data;
+let cells = [];
+/* The colours that suit this picture best: split the widest group until there are enough. */
+function palette(list, n) {
+  let boxes = [list];
+  while (boxes.length < n) {
+    let best = -1, wide = 0, axis = 0;
+    boxes.forEach((b, i) => { for (let a = 0; a < 3; a++) { let lo = 255, hi = 0; for (const p of b) { lo = Math.min(lo, p[a]); hi = Math.max(hi, p[a]); } if (hi - lo > wide) { wide = hi - lo; best = i; axis = a; } } });
+    if (best < 0) break;
+    const b = [...boxes[best]].sort((p, q) => p[axis] - q[axis]);
+    let cut = b.length >> 1; while (cut < b.length - 1 && b[cut][axis] === b[cut - 1][axis]) cut++;
+    if (b[cut][axis] === b[cut - 1][axis]) { cut = b.length >> 1; while (cut > 1 && b[cut][axis] === b[cut - 1][axis]) cut--; }
+    boxes.splice(best, 1, b.slice(0, cut), b.slice(cut));
+  }
+  return boxes.map((b) => [0, 1, 2].map((a) => Math.round(b.reduce((s, p) => s + p[a], 0) / b.length))).sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]);
+}
+function store() {
+  const n = I.res, d = scene, list = [];
+  /* The colour at the middle of each square is measured, as a sensor would. */
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (Math.floor((y + .5) * 512 / n) * 512 + Math.floor((x + .5) * 512 / n)) * 4; list.push([d[i], d[i + 1], d[i + 2]]); }
+  const pal = I.depth === 24 ? null : I.depth === 1 ? [[0, 0, 0], [255, 255, 255]] : palette(list, 2 ** I.depth);
+  const light = (p) => p[0] * .3 + p[1] * .59 + p[2] * .11;
+  cells = list.map((p) => {
+    if (!pal) return { rgb: p, code: p.map((v) => bin(v, 8)).join(' ') };
+    let k = 0;
+    if (I.depth === 1) k = light(p) > 135 ? 1 : 0;
+    else { let near = 1e9; pal.forEach((q, i) => { const e = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (e < near) { near = e; k = i; } }); }
+    return { rgb: pal[k], code: bin(k, I.depth) };
+  });
+}
+function drawImage() {
+  const n = I.res, w = 512 / n, c = $('px').getContext('2d');
+  cells.forEach((p, i) => { c.fillStyle = `rgb(${p.rgb})`; c.fillRect((i % n) * w, Math.floor(i / n) * w, w, w); });
+  if (n <= 16) { c.strokeStyle = '#0003'; c.lineWidth = 1; for (let i = 1; i < n; i++) { c.beginPath(); c.moveTo(i * w, 0); c.lineTo(i * w, 512); c.moveTo(0, i * w); c.lineTo(512, i * w); c.stroke(); } }
+  c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeRect(I.x * w, I.y * w, w, w); c.lineWidth = 3; c.strokeStyle = '#b42318'; c.strokeRect(I.x * w, I.y * w, w, w);
+  const p = cells[I.y * n + I.x];
+  $('i-p').innerHTML = `Column ${I.x + 1}, row ${I.y + 1}<br><span class="sw" style="background:rgb(${p.rgb})"></span><span class="code">${p.code}</span>`;
+}
+function image() {
+  I.x = Math.min(I.x, I.res - 1); I.y = Math.min(I.y, I.res - 1); store(); drawImage();
+  const n = I.res * I.res, bits = n * I.depth;
+  $('i-n').textContent = `${I.res} × ${I.res} = ${num(n)}`; $('i-c').textContent = I.depth === 24 ? '16.7 million' : num(2 ** I.depth); $('i-s').textContent = size(bits);
+  $('i-sum').innerHTML = `width × height × colour depth<br>${I.res} × ${I.res} × ${I.depth} = <b>${num(bits)} bits</b><br>${num(bits)} ÷ 8 = <b>${num(bits / 8)} bytes</b>`;
+  $('icap').innerHTML = (I.res <= 8 ? '<b>Very few pixels.</b> Each one covers a large part of the scene, so the detail is lost. ' : I.res >= 64 ? '<b>Many pixels.</b> Small details show, but every pixel needs storing. ' : `<b>${num(n)} pixels.</b> More pixels would show more detail and make the file larger. `)
+    + (I.depth === 1 ? 'With <b>1 bit</b> a pixel can only be 0 (black) or 1 (white).' : I.depth === 24 ? 'With <b>24 bits</b> each pixel can be almost any colour that people can see.' : `With <b>${I.depth} bits</b> there are 2<sup>${I.depth}</sup> = ${2 ** I.depth} codes, so ${2 ** I.depth} colours.`);
+}
+choices('res', [[8, '8 × 8'], [16, '16 × 16'], [32, '32 × 32'], [64, '64 × 64']], I.res, (v) => { I.x = Math.floor(I.x * v / I.res); I.y = Math.floor(I.y * v / I.res); I.res = v; image(); });
+choices('depth', [[1, '1 bit'], [2, '2 bits'], [4, '4 bits'], [8, '8 bits'], [24, '24 bits']], I.depth, (v) => { I.depth = v; image(); });
+$('px').onclick = (e) => { const r = $('px').getBoundingClientRect(); I.x = Math.min(I.res - 1, Math.floor((e.clientX - r.left) / r.width * I.res)); I.y = Math.min(I.res - 1, Math.floor((e.clientY - r.top) / r.height * I.res)); drawImage(); };
+$('px').onkeydown = (e) => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!m) return; e.preventDefault(); I.x = Math.max(0, Math.min(I.res - 1, I.x + m[0])); I.y = Math.max(0, Math.min(I.res - 1, I.y + m[1])); drawImage(); };
+
+/* ---------- sound ---------- */
+const S = { rate: 4000, bits: 4 }, LONG = 2, VIEW = 0.005;
+/* Four notes, each with two quieter overtones. Between -1 and 1. */
+const NOTES = [440, 554, 659, 880];
+const wave = (t) => { const i = Math.min(3, Math.floor(t / .5)), u = t - i * .5, f = NOTES[i], fade = Math.min(1, u * 60, (.5 - u) * 12); return fade * (.6 * Math.sin(2 * Math.PI * f * u) + .27 * Math.sin(4 * Math.PI * f * u + .5) + .12 * Math.sin(6 * Math.PI * f * u)); };
+const level = (v) => Math.max(0, Math.min(2 ** S.bits - 1, Math.round((v + 1) / 2 * (2 ** S.bits - 1))));
+const height = (k) => k / (2 ** S.bits - 1) * 2 - 1;
+const from = .1;
+function sound() {
+  const c = $('wave').getContext('2d'), W = 1000, H = 420, X = (t) => 20 + t / VIEW * (W - 40), Y = (v) => H / 2 - v * (H / 2 - 24);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  if (S.bits <= 4) { c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.5; for (let k = 0; k < 2 ** S.bits; k++) { c.beginPath(); c.moveTo(20, Y(height(k))); c.lineTo(W - 20, Y(height(k))); c.stroke(); } }
+  const kept = []; for (let i = 0; i / S.rate <= VIEW + 1e-9; i++) kept.push(level(wave(from + i / S.rate)));
+  c.strokeStyle = '#c2410c'; c.lineWidth = 4; c.beginPath();
+  kept.forEach((k, i) => { const a = X(i / S.rate), b = X(Math.min(VIEW, (i + 1) / S.rate)), y = Y(height(k)); i ? c.lineTo(a, y) : c.moveTo(a, y); c.lineTo(b, y); }); c.stroke();
+  c.strokeStyle = '#0e7490'; c.lineWidth = 4; c.beginPath(); for (let i = 0; i <= 500; i++) { const t = i / 500 * VIEW; c[i ? 'lineTo' : 'moveTo'](X(t), Y(wave(from + t))); } c.stroke();
+  if (S.rate < 20000) { c.fillStyle = '#c2410c'; kept.forEach((k, i) => { c.beginPath(); c.arc(X(i / S.rate), Y(height(k)), 8, 0, 7); c.fill(); }); }
+  const bits = S.rate * LONG * S.bits;
+  $('s-r').textContent = num(S.rate); $('s-l').textContent = num(2 ** S.bits); $('s-s').textContent = size(bits);
+  $('s-sum').innerHTML = `sample rate × duration × bit depth<br>${num(S.rate)} × ${LONG} × ${S.bits} = <b>${num(bits)} bits</b><br>${num(bits)} ÷ 8 = <b>${num(bits / 8)} bytes</b>`;
+  $('s-c').innerHTML = kept.slice(0, 6).map((k) => `<span>${bin(k, S.bits)}</span>`).join('');
+  $('scap').innerHTML = (S.rate <= 1000 ? '<b>Few samples.</b> The computer misses most of the wave, so the stored sound is wrong. ' : S.rate >= 44100 ? '<b>44,100 samples a second</b>, the same as a music CD. The steps are too small to see. ' : `<b>${num(S.rate)} samples a second.</b> More samples would follow the wave more closely. `)
+    + (S.bits <= 4 ? `With <b>${S.bits} bits</b> each sample must move to the nearest of ${2 ** S.bits} levels, which adds noise.` : `With <b>${S.bits} bits</b> there are ${num(2 ** S.bits)} levels, so each sample is close to the real height.`);
+}
+let ac, playing;
+function play(real) {
+  ac ??= new (window.AudioContext || window.webkitAudioContext)(); void ac.resume();
+  const r = ac.sampleRate, b = ac.createBuffer(1, r * LONG, r), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) { const t = i / r; d[i] = .45 * (real ? wave(t) : height(level(wave(Math.floor(t * S.rate) / S.rate)))); }
+  playing?.stop(); playing = ac.createBufferSource(); playing.buffer = b; playing.connect(ac.destination); playing.start();
+}
+$('p-real').onclick = () => play(true); $('p-kept').onclick = () => play(false);
+choices('rate', [[1000, '1,000 Hz'], [4000, '4,000 Hz'], [8000, '8,000 Hz'], [44100, '44,100 Hz']], S.rate, (v) => { S.rate = v; sound(); });
+choices('bits', [[2, '2 bits'], [4, '4 bits'], [8, '8 bits'], [16, '16 bits']], S.bits, (v) => { S.bits = v; sound(); });
+
+for (const t of ['image', 'sound']) $('t-' + t).onclick = () => { for (const x of ['image', 'sound']) { $('t-' + x).setAttribute('aria-pressed', x === t); for (const id of [x, 'k-' + x, 'y-' + x]) $(id).hidden = x !== t; } if (t === 'image') playing?.stop(); };
+image(); sound();
+}
+</script>
+</body>
+</html>

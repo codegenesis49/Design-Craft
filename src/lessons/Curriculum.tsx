@@ -17,6 +17,8 @@ import { isAnswered } from './marking';
 import { StartButton } from './StartButton';
 import { TaskView } from './TaskView';
 import { TeachDesign } from './TeachDesign';
+import { Simulations } from './Simulations';
+import { simulationsFor } from './simulationList';
 import { slug } from './TopicBody';
 import { TopicLinks, WholeLesson, type Topic } from './WholeLesson';
 import { Note } from './ui';
@@ -202,6 +204,7 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
   const practice = t.practice.length > 0 && !t.body?.continuous ? <Practice ids={t.practice} /> : undefined;
   const teacher = t.guidance && <TeacherPart t={t} group={group} root={root} />;
   const teach = t.guidance && group && <TeachDesign name={group} />;
+  const sims = simulationsFor(t.unit, t.code);
   if (t.body) return <WholeLesson t={t} group={group} root={root} back={back} teach={teach} teacher={teacher} practice={practice} />;
   return (
     <>
@@ -209,6 +212,7 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
       <TopicLinks t={t} />
       {teacher}
       <section className="panel"><h2>What you need to know</h2>{t.elements.length ? <ul className="ls-points">{t.elements.map((e) => <li key={e}>{e}</li>)}</ul> : <p>The reading for this topic is not ready yet. You can still practise it below.</p>}</section>
+      {sims.length > 0 && <section className="panel"><Simulations list={sims} level={2} /></section>}
       {practice}
     </>
   );
