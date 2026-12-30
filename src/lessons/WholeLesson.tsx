@@ -181,7 +181,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
   const show = (s: Step, n: number) => (
     <div className="ls-step" key={s.key} id={'read-' + slug(`${t.code} ${s.key}`)}>
       {n === 0 && body.intro && !now && <p className="ls-lead">{body.intro}</p>}
-      {s.section ? <><TopicSection section={s.section} level={3} id={'at-' + s.key} />{!(steps[n + 1]?.section && keyOf(steps[n + 1].section!) === keyOf(s.section)) && <Simulations list={simulationsFor(t.unit, t.code, keyOf(s.section))} />}</> : <><h3 className="sr-only" tabIndex={-1}>{s.title}</h3><KeyWords words={words} />{!whole && practice}</>}
+      {s.section ? <><TopicSection section={s.section} level={3} id={'at-' + s.key} />{!(steps[n + 1]?.section && keyOf(steps[n + 1].section!) === keyOf(s.section)) && <Simulations list={simulationsFor(t.unit, t.code, keyOf(s.section), body.sections.map(keyOf))} />}</> : <><h3 className="sr-only" tabIndex={-1}>{s.title}</h3><KeyWords words={words} />{!whole && practice}</>}
     </div>
   );
 
@@ -275,7 +275,7 @@ function ShowToClass({ t, sections, title, at, onMove, onClose }: { t: Topic; se
           <button type="button" className="hw-btn primary" disabled={at === sections.length - 1} onClick={() => onMove(at + 1)}>Next <ArrowRight size={18} aria-hidden="true" /></button>
         </span>
       </header>
-      <div className="ls-read" ref={body} tabIndex={0} role="region" aria-label={s.heading}><TopicSection key={s.heading} section={s} level={2} /><Simulations key={'sims-' + keyOf(s)} list={simulationsFor(t.unit, t.code, keyOf(s))} /></div>
+      <div className="ls-read" ref={body} tabIndex={0} role="region" aria-label={s.heading}><TopicSection key={s.heading} section={s} level={2} /><Simulations key={'sims-' + keyOf(s)} list={simulationsFor(t.unit, t.code, keyOf(s), sections.map(keyOf))} /></div>
     </dialog>
   );
 }

@@ -92,4 +92,6 @@ TA1 and TA6 migrations are live, so it checks those units but never writes them.
 - A simulation opens over the lesson, also from Show to class. A lab opens as its own page.
   Teachers can add any of them to a lesson under Open a Craft.
 - Nothing a pupil does in a simulation is saved.
+- Lessons are edited on the site, so a step can be renamed or removed. A simulation whose step has gone
+  shows in the lesson's last step. J277 lessons live only in the database: test against their live steps.
 - Checks: `src/tests/simulations.test.ts`, `scripts/review/simulations.cjs`.
