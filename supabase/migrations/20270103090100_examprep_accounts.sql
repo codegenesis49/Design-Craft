@@ -1,11 +1,10 @@
 -- ExamPrep needs an account again, and students open 150 different questions a day.
 --
 -- Without an account (a visitor, or a guest with only a nickname) the database
--- hands over two things and nothing else:
---   * a small fixed set of questions for Cache Dash, the same for everybody;
---   * the questions inside a published Read and Learn page, while
---     qbank.settings.lesson_questions is on.
--- These never count towards a student's 150, so neither can stop part way.
+-- hands over one thing: a small fixed set of questions for Cache Dash, the same
+-- for everybody. It never counts towards a student's 150, so the game always
+-- plays. Curriculum lessons stay open to read; the questions inside them need
+-- an account like the rest.
 --
 -- Assessments, homework, live lessons, live quizzes and protected papers hand
 -- out their own copies through other functions, so no limit applies to them.
@@ -15,7 +14,6 @@
 -- To undo:  update qbank.settings set open_access = true;
 
 alter table qbank.settings alter column open_access set default false;
-alter table qbank.settings add column if not exists lesson_questions boolean not null default true;
 
 -- Cache Dash without an account: four short questions a topic. Sorting and
 -- linking questions come first, because one of them fills several gates.
@@ -36,27 +34,14 @@ language sql stable set search_path = '' as $$
    where n <= 4;
 $$;
 
-create or replace function qbank.free_questions() returns setof text
-language sql stable set search_path = '' as $$
-  select qbank.sample()
-  union
-  select unnest(lessons.page_questions(g.body)) from lessons.topic_pages g
-   where g.status = 'published' and (select s.lesson_questions from qbank.settings s)
-  union
-  select unnest(lessons.page_questions(o.body)) from lessons.topic_overviews o
-   where o.status = 'published' and (select s.lesson_questions from qbank.settings s);
-$$;
-revoke all on function qbank.free_questions() from public, anon, authenticated;
-
 do $$
 declare c record; def text;
 begin
   for c in select * from (values
-    ('public.examprep_questions(text[],boolean)', 'q.id in (select qbank.sample())', 'q.id in (select qbank.free_questions())'),
     ('public.examprep_questions(text[],boolean)', 'and o.question_id = x);', 'and o.question_id = x)
-       and x not in (select qbank.free_questions());'),
+       and x not in (select qbank.sample());'),
     ('public.examprep_quick(text,jsonb)', 'and o.question_id = w));', 'and o.question_id = w)
-                        and w not in (select qbank.free_questions()));')
+                        and w not in (select qbank.sample()));')
   ) x(fn, old, new) loop
     def := pg_get_functiondef(c.fn::regprocedure);
     if strpos(def, c.new) > 0 then continue; end if;

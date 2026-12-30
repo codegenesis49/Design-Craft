@@ -35,9 +35,9 @@ const sql = async (q) => (await fetch(API + '/sql', { method: 'POST', body: q })
     }
     return p;
   }
-  const learn = async (p) => {
+  const learn = async (p, says = '.ls-check-ask') => {
     for (let i = 0; i < 12 && !(await p.locator('details.ls-check').count()); i++) { await p.locator('.ls-turn a[rel=next]').click(); await p.waitForTimeout(300); }
-    await p.locator('details.ls-check summary').first().click(); await p.locator('.ls-check-ask').first().waitFor();
+    await p.locator('details.ls-check summary').first().click(); await p.locator(says).first().waitFor();
   };
   const go = async (p, path) => { await p.goto(BASE + path); await p.waitForTimeout(500); };
   const LOCKED = ['/examprep/practice?topic=r050-ta4', '/examprep/practice?course=j277&topic=1.1', '/examprep/practical', '/examprep/quick', '/examprep/mocks', '/examprep/mocks/gep1', '/examprep/flashcards',
@@ -75,10 +75,10 @@ const sql = async (q) => (await fetch(API + '/sql', { method: 'POST', body: q })
     assert.ok([...p.got].every((id) => fixed.has(id)));
     ok(`${who}: Cache Dash plays every topic, from ${p.got.size} questions`);
     await go(p, (role ? '/guest' : '') + '/curriculum/j836-r050/1.1/wireframes?at=wireframe'); await p.locator('.ls-read').first().waitFor();
-    await learn(p);
+    await learn(p, 'text=You can read the whole lesson without an account.'); assert.equal(await p.locator('.ls-check-ask').count(), 0);
     const more = p.getByRole('button', { name: 'Try some questions' });
     if (await more.count()) { await more.click(); await p.getByText('Practice questions need a student account').waitFor(); }
-    ok(`${who}: lesson pages and the questions inside them open; extra practice asks for an account`);
+    ok(`${who}: lesson pages open; the questions inside them and extra practice ask for an account`);
     for (const path of ['/join-game', '/whiteboard/join', '/labs', '/games', '/systemscraft', '/codecraft', '/sqlcraft']) { await go(p, path); assert.equal(await p.getByRole('heading', { name: 'Sign in to carry on' }).count(), 0, path); assert.ok(!p.url().includes('/login'), path); }
     ok(`${who}: live quiz, whiteboard and labs open`);
     await p.context().close();
@@ -88,20 +88,22 @@ const sql = async (q) => (await fetch(API + '/sql', { method: 'POST', body: q })
   await go(s, '/examprep/practice?topic=r050-ta4'); await s.locator('.ep-q-prompt').waitFor();
   await go(s, '/examprep/flashcards'); await s.locator('button.primary').first().waitFor(); assert.ok(s.cards > 100);
   await go(s, '/examprep/mocks/gep1'); await s.getByRole('button', { name: /Start the paper/ }).click(); await s.waitForURL(/gep1\/sit/);
-  ok('student: practice, flashcards and papers open');
+  await go(s, '/curriculum/j836-r050/1.1/wireframes?at=wireframe'); await learn(s);
+  ok('student: practice, flashcards, papers and lesson questions open');
   // The day runs out in the middle of that paper.
   await sql(`insert into qbank.opened (user_id, day, question_id) select u.id, current_date, q.id from auth.users u, (select id from qbank.questions where topic_id = 'r050-ta5' or status = 'draft' or topic_id like '2.%' order by id limit 150) q where u.email in ('pupil@example.test', 'p1@example.test') on conflict do nothing`);
-  await s.reload(); await s.locator('.ep-q-prompt').waitFor();
+  await go(s, '/examprep/mocks/gep1/sit'); await s.locator('.ep-q-prompt').waitFor();
   ok('student: a paper already started carries on after the limit');
   await go(s, '/examprep/practice?topic=r050-ta3'); await s.getByText(/today’s limit of 150/).waitFor();
   await race(s);
   await go(s, '/curriculum/j836-r050/1.1/wireframes?at=wireframe'); await learn(s);
-  ok('student past the limit: practice says so; Cache Dash and lesson questions still work');
+  ok('student past the limit: practice says so; a lesson question opened earlier today still works; Cache Dash still plays');
 
   const t = await person('teacher');
   await go(t, '/examprep/practice?topic=r050-ta4'); await t.locator('.ep-q-prompt').waitFor();
   await go(t, '/examprep/flashcards'); await t.locator('button.primary').first().waitFor();
   await go(t, '/teacher/papers/cards?course=j836-r050&topic=r050-ta4'); await t.waitForTimeout(2500); assert.ok(t.cards > 200);
+  await go(t, '/teacher/curriculum/j836-r050/1.1/wireframes?at=wireframe'); await learn(t);
   ok('teacher: everything opens, and flashcards still print');
   assert.deepEqual(errors, []);
   await b.close();

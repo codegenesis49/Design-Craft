@@ -1,6 +1,6 @@
 // Fetches full questions, only the ones a learner is about to see. The database
 // decides what it hands over: nothing to
-// visitors except the questions in a lesson or Cache Dash, and a daily limit for
+// visitors except the Cache Dash questions, and a daily limit for
 // signed-in pupils (public.examprep_questions).
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';

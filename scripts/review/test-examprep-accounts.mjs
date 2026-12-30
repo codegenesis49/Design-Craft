@@ -28,13 +28,10 @@ const dash = new Set(catalogue.questions.filter((q) => q.sample).map((q) => q.id
 assert.ok(dash.size >= 40 && dash.size <= 17 * 4, 'Cache Dash set: ' + dash.size);
 assert.ok(catalogue.questions.filter((q) => q.sample).every((q) => ['choice', 'match', 'categorise'].includes(q.kind) && !q.scenario));
 
-const free = [...new Set([...dash, ...all.filter((id) => inLessons.has(id))])].sort();
+const free = [...dash].sort();
+assert.ok(inLessons.size > 100);
 for (const uid of [null, guest, unverified]) assert.deepEqual([...(await everything(uid))].sort(), free);
-ok(`without an account: ${dash.size} Cache Dash questions and ${all.filter((id) => inLessons.has(id)).length} inside lessons, out of ${all.length}; the same for everyone, however often they ask`);
-await db.exec('update qbank.settings set lesson_questions = false');
-assert.deepEqual([...(await everything(guest))].sort(), [...dash].sort());
-await db.exec('update qbank.settings set lesson_questions = true');
-ok('the lesson questions close with one setting');
+ok(`without an account: the ${dash.size} Cache Dash questions out of ${all.length}, none of the others inside lessons, however often they ask`);
 
 const cards = (uid) => as(db, uid, () => one('select count(*)::int from public.examprep_flashcards'));
 for (const uid of [null, guest, unverified]) assert.equal(await cards(uid), 0);
@@ -55,7 +52,7 @@ let r = await get(pupil, locked.slice(-80));
 assert.equal(r.limited, true);
 assert.equal((await get(pupil, locked.slice(0, 80))).questions.length, 80, 'opened today, so still open');
 for (let i = 0; i < free.length; i += 80) { r = await get(pupil, free.slice(i, i + 80)); assert.equal(r.questions.length, Math.min(80, free.length - i)); assert.equal(r.limited, false); }
-ok('a student opens 150 different questions a day; lesson and Cache Dash questions never count or stop');
+ok('a student opens 150 different questions a day; the Cache Dash questions never count or stop');
 await assert.rejects(call(pupil, 'examprep_quick', 'versions', { questions: [{ id: locked.at(-1), v: 1 }] }), /limit/);
 await call(pupil, 'examprep_quick', 'versions', { questions: [{ id: locked[0], v: 1 }] });
 assert.equal((await get(other, locked.slice(0, 80))).questions.length, 80);
