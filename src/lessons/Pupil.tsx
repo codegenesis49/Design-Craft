@@ -3,7 +3,7 @@
 // keep up. Everything shown here is what the server released to this pupil.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Check, Lock, MessageSquareText, PauseCircle, MonitorUp, Printer, Send, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Check, Lock, MessageSquareText, PauseCircle, MonitorUp, Send, Wifi, WifiOff } from 'lucide-react';
 import { remember } from '../auth/pending';
 import { lazyPart } from '../shared/updates';
 import { Suspense } from 'react';
@@ -16,10 +16,11 @@ import { lessonLive, message, type PupilBlock, type PupilItem, type PupilState }
 import type { Design } from './canvas/doc';
 import { duration } from './model';
 import { isAnswered } from './marking';
-import { TaskView } from './TaskView';
+import { folder, TaskView } from './TaskView';
+import { AssessmentPaper } from './AssessmentPaper';
 import { BlockContent, Clock, Screen, ThemeControls, useOffset, useStage } from './ui';
 import './present.css';
-import { useAnswers, type Answers } from './useAnswers';
+import { useAnswers, useUid, type Answers } from './useAnswers';
 import { BeforeStart, TimeLeft, TryAgain } from './Attempt';
 import { Seed } from '../examprep/ui/order';
 
@@ -175,6 +176,9 @@ function Lesson({ id, onAgain }: { id: string; onAgain: () => void }) {
   }, [ends, flush, refresh, offset]);
 
   if (!data) return <Screen title="Lesson"><main className="ls-join"><p role="status">{error || 'Opening your lesson…'}</p></main></Screen>;
+  // An assessment is answered as a paper, one question at a time.
+  if (data.mode === 'set' && data.kind === 'assessment' && data.workbooks.length)
+    return <Screen title={data.title}><AssessmentPaper key={data.try?.n} data={data} answers={answers} session={id} online={online} offset={offset} refresh={force} onAgain={onAgain} /></Screen>;
   const open = book ? [...data.workbooks, ...(block?.type === 'workbook' ? [block] : [])].find((b) => b.id === book) : undefined;
   const ended = data.status === 'ended';
   const saved = answers.state === 'offline' ? 'Not saved yet. Trying again…' : answers.state === 'saving' ? 'Saving…' : 'Saved';
@@ -260,7 +264,6 @@ const Paused = () => <p className="hw-notice" role="status"><PauseCircle size={1
 
 const ORDINAL = ['', '', 'Second try', 'Third try', 'Fourth try'];
 const support = (b: PupilBlock) => b.support ?? 'none';
-const folder = (session: string, i: PupilItem, uid?: string) => `work/${session}/${i.id}/${uid ?? ''}`;
 
 /** One question at a time, for Do Now starters, checks and exit tickets. */
 function Questions({ data, block, answers, session }: { data: PupilState; block: PupilBlock; answers: Answers; session: string }) {
@@ -321,15 +324,6 @@ function Questions({ data, block, answers, session }: { data: PupilState; block:
     </section>
   );
 }
-function useUid() {
-  const { client, user } = useLearning();
-  const [uid, setUid] = useState(user?.id);
-  useEffect(() => {
-    if (!user) void client?.auth.getSession().then(({ data }) => setUid(data.session?.user.id));
-  }, [client, user]);
-  return user?.id ?? uid;
-}
-
 export function Returned({ answer, marks }: { answer?: PupilItem['answers'][number]; marks: number }) {
   if (!answer) return null;
   return (
@@ -416,7 +410,6 @@ function Tasks({ block, answers, session, fixed }: { /** Handed in means finishe
       <header className="ls-book-head">
         <div className="ls-meter" role="img" aria-label={`${done} of ${items.length} tasks handed in`}><i style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }} /></div>
         <span>{done} of {items.length} handed in</span>
-        <button type="button" className="hw-btn" onClick={() => { setOpened(Object.fromEntries(items.map((i) => [i.id, true]))); window.setTimeout(() => window.print(), 400); }}><Printer size={16} /> Print</button>
       </header>
       {items.map((i, n) => {
         const a = answers.get(i);

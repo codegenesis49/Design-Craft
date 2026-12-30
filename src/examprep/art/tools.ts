@@ -1,5 +1,5 @@
 // Mind maps, flowcharts and wireframes for the diagram library.
-import { INK, arrow, badge, lines, sheet, text, wrap, type Drawing } from './kit';
+import { INK, arrow, badge, lines, pointer, sheet, text, wrap, type Drawing } from './kit';
 
 // ------------------------------------------------------------- mind maps
 
@@ -104,7 +104,14 @@ export function ideaMap(o: { centre: string; branches: Branch[]; title: string; 
   const put = (t: string, x: number, y: number, w: number, h: number, style: Parameters<typeof node>[5]) => {
     const gap = o.blank?.[t];
     nodes += gap ? `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${style.round ?? 8}" fill="#fff" stroke="${style.line}" stroke-width="2" stroke-dasharray="6 5"/>${badge(x, y, gap, 13)}` : node(x, y, w, h, t, style);
-    if (o.letters?.[t]) marks += badge(x + (t === o.centre ? -1 : o.branches.some((b) => b.name === t) ? (x < cx ? 1 : -1) : x < cx ? -1 : 1) * (w / 2 - 6), y - h / 2 - 2, o.letters[t], 14);
+    const letter = o.letters?.[t];
+    if (!letter) return;
+    const dx = x < cx ? -1 : 1, dy = y < cy ? -1 : 1;
+    if (t === o.centre) marks += pointer(x - w / 2 - 66, y, letter, x - w / 2, y);
+    else if (o.branches.some((b) => b.name === t)) marks += pointer(x + dx * 40, y - dy * 62, letter, x + dx * 40, y - (dy * h) / 2);
+    // The outer detail has room above or below it, the inner one beside it.
+    else if (Math.abs(x - cx) > 200) marks += pointer(x + dx * 36, y + dy * 54, letter, x + dx * 36, y + (dy * h) / 2);
+    else marks += pointer(x + dx * (w / 2 + 52), y, letter, x + (dx * w) / 2, y);
   };
   o.branches.forEach((b, i) => {
     const [x, y, dx, dy] = spots[i];
@@ -117,7 +124,7 @@ export function ideaMap(o: { centre: string; branches: Branch[]; title: string; 
     });
     put(b.name, x, y, 124, 40, { fill: soft, line: dark, size: 14, bold: true });
   });
-  if (o.letters?.line) marks += badge((cx + spots[1][0]) / 2 - 8, (cy + spots[1][1]) / 2 - 2, o.letters.line, 13);
+  if (o.letters?.line) marks += pointer(592, 196, o.letters.line, 466, 148.5, 'M431 173.5L501 123.5');
   put(o.centre, cx, cy, 176, 66, { fill: INK, line: INK, ink: '#fff', size: 16, bold: true, round: 33 });
   const lettered = Object.entries(o.letters ?? {}).map(([t, l]) => (t === 'line' ? `${l} marks a line from the centre` : `${l} marks ${t}`));
   return {
@@ -145,7 +152,7 @@ export function flowchart(o: { title: string; w: number; h: number; steps: Step[
       : s.shape === 'io' ? `<path d="M${x - w / 2 + 14} ${y - h / 2}H${x + w / 2 + 6}L${x + w / 2 - 14} ${y + h / 2}H${x - w / 2 - 6}z" ${st}/>`
       : `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" ${st}/>`;
     const rows = wrap(s.words, s.shape === 'decision' ? 104 : w - 20, 12.5);
-    return form + lines(x, y + 4.5 - ((rows.length - 1) * 15) / 2, rows, { size: 12.5, gap: 15 }) + (s.letter ? badge(x - w / 2 - (s.shape === 'decision' ? 4 : 10), y - (s.shape === 'decision' ? 24 : h / 2), s.letter, 13) : '');
+    return form + lines(x, y + 4.5 - ((rows.length - 1) * 15) / 2, rows, { size: 12.5, gap: 15 }) + (s.letter ? pointer(x - w / 2 - 52, y, s.letter, x - w / 2 + (s.shape === 'io' ? 4 : 0), y) : '');
   }).join('');
   const paths = o.links.map((l) => {
     const a = by.get(l.from)!, b = by.get(l.to)!;

@@ -1,11 +1,9 @@
 // Original illustrations for ExamPrep. Each is a small, purposeful scene
 // drawn with the topic colour; all are decorative (aria-hidden).
-import { onBackdrop } from '../../shared/backdrop';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { X, ZoomIn } from 'lucide-react';
+import { useMemo, type ReactNode } from 'react';
 import { useLearning } from '../../learning/session';
 import type { Drawing } from '../art/kit';
-import './picture.css';
+import { Enlarge, Shown } from './Viewer';
 import { visualisation } from '../art/posters';
 import { drawingUrl, useDiagram, useLibrary } from '../content/learning';
 import type { IllustrationName, FigureName } from '../types';
@@ -244,29 +242,12 @@ function Kept({ name, fallback = null }: { name: string; fallback?: ReactNode })
 
 /** Any drawing kept as SVG text. It is shown as a picture, never as page code. */
 export function Picture({ drawing, caption, wide }: { drawing: Pick<Drawing, 'alt' | 'svg'>; caption?: string; wide?: boolean }) {
-  const [large, setLarge] = useState(false);
   const src = useMemo(() => drawingUrl(drawing.svg), [drawing.svg]);
-  const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (large) box.current?.showModal?.();
-  }, [large]);
+  const img = <img src={src} alt={drawing.alt} draggable={false} />;
   return (
     <figure className={'ep-pic' + (wide ? ' wide' : '')}>
-      <img src={src} alt={drawing.alt} draggable={false} />
-      <figcaption>
-        {caption}{' '}
-        <button type="button" className="ep-zoom" onClick={() => setLarge(true)}>
-          <ZoomIn size={16} aria-hidden="true" /> Larger<span className="ep-sr"> picture</span>
-        </button>
-      </figcaption>
-      {large && (
-        <dialog ref={box} className="ep-pic-large" aria-label="Larger picture" onClose={() => setLarge(false)} onClick={(e) => onBackdrop(e) && setLarge(false)}>
-          <button type="button" className="ep-btn small" autoFocus onClick={() => setLarge(false)}>
-            <X size={16} aria-hidden="true" /> Close
-          </button>
-          <div className="ep-pic-scroll"><img src={src} alt={drawing.alt} /></div>
-        </dialog>
-      )}
+      {img}
+      <figcaption>{caption} <Enlarge name={caption ?? 'picture'}>{img}</Enlarge></figcaption>
     </figure>
   );
 }
@@ -279,7 +260,7 @@ export function BuiltIn({ name }: { name: FigureName }) {
     case 'riverside-wireframe':
       return (
         <div className="ep-figures">
-          <figure>
+          <Shown caption="Figure A" className="tall wide">
             <svg
               viewBox="0 0 180 250"
               role="img"
@@ -344,30 +325,29 @@ export function BuiltIn({ name }: { name: FigureName }) {
                 Book class
               </text>
             </svg>
-            <figcaption>Figure A</figcaption>
-          </figure>
-<Picture drawing={spinPoster()} caption="Figure B" wide />
+          </Shown>
+          <Picture drawing={spinPoster()} caption="Figure B" wide />
           <Figure name="riverside-mindmap" />
           <Figure name="riverside-flowchart" />
         </div>
       );
     case 'riverside-mindmap':
       return (
-        <figure>
+        <Shown caption="Figure C" className="wide map">
           <svg
-            viewBox="0 0 320 220"
+            viewBox="-1 8 326 248"
             role="img"
             aria-label="Figure C: mind map. Centre: Class booking screen, labelled C. Branches: Content (Class times, Logo), Colour scheme (Navy blue, White text), Navigation (Home button, Back button), Accessibility (Large text, Voice). Label A marks the line from the centre to Navigation. Label B marks the Voice node."
           >
             <g stroke={ink} strokeWidth="1.6" fill="none">
               <path d="M160 110L80 60M160 110L240 60M160 110L80 160M160 110L240 160" />
-              <path d="M80 60L40 24M80 60L120 24M240 60L200 24M240 60L284 24M80 160L40 200M80 160L124 200M240 160L196 200M240 160L284 200" />
+              <path d="M80 60L40 24M80 60L120 24M240 60L202 24M240 60L284 24M80 160L40 200M80 160L120 200M240 160L202 200M240 160L284 200" />
             </g>
-            <g fontSize="10" textAnchor="middle" fill={ink}>
+            <g fontSize="12" textAnchor="middle" fill={ink}>
               <rect
-                x="98"
+                x="84"
                 y="94"
-                width="124"
+                width="152"
                 height="32"
                 rx="16"
                 fill="var(--ep-card)"
@@ -385,9 +365,9 @@ export function BuiltIn({ name }: { name: FigureName }) {
               ].map(([x, y, t]) => (
                 <g key={t as string}>
                   <rect
-                    x={(x as number) - 38}
+                    x={(x as number) - 46}
                     y={(y as number) - 11}
-                    width="76"
+                    width="92"
                     height="22"
                     rx="6"
                     fill="var(--ep-card)"
@@ -401,42 +381,41 @@ export function BuiltIn({ name }: { name: FigureName }) {
               {[
                 [40, 24, 'Class times'],
                 [120, 24, 'Logo'],
-                [200, 24, 'Navy blue'],
+                [202, 24, 'Navy blue'],
                 [284, 24, 'White text'],
                 [40, 200, 'Home button'],
-                [124, 200, 'Back button'],
-                [196, 200, 'Large text'],
+                [120, 200, 'Back button'],
+                [202, 200, 'Large text'],
                 [284, 200, 'Voice'],
               ].map(([x, y, t]) => (
                 <g key={t as string}>
-                  <rect x={(x as number) - 31} y={(y as number) - 9} width="62" height="18" rx="9" fill="var(--ep-card)" stroke={ink} />
-                  <text x={x as number} y={(y as number) + 3} fontSize="9">
+                  <rect x={(x as number) - 38} y={(y as number) - 10} width="76" height="20" rx="9" fill="var(--ep-card)" stroke={ink} />
+                  <text x={x as number} y={(y as number) + 4} fontSize="10.5">
                     {t}
                   </text>
                 </g>
               ))}
             </g>
-            <Badge x={118} y={136} id="A" />
-            <Badge x={306} y={180} id="B" />
-            <Badge x={236} y={104} id="C" />
+            <Pointer x={14} y={110} id="A" to={[119, 135.5]} along="M134 126L97 149" />
+            <Pointer x={284} y={242} id="B" to={[284, 210]} />
+            <Pointer x={286} y={110} id="C" to={[236, 110]} />
           </svg>
-          <figcaption>Figure C</figcaption>
-        </figure>
+        </Shown>
       );
     case 'riverside-flowchart':
       return (
-        <figure>
+        <Shown caption="Figure D" className="wide flow">
           <svg
-            viewBox="0 0 300 300"
+            viewBox="14 4 332 288"
             role="img"
             aria-label="Figure D: flowchart. B: rounded Start. Then Load class timetable. Then A: diamond Is the class full? Yes leads to Add member to waiting list. No leads to C: Confirm booking. Both lead to End."
           >
             <g stroke={ink} strokeWidth="1.6" fill="var(--ep-card)">
               <rect x="110" y="10" width="80" height="28" rx="14" />
-              <rect x="100" y="60" width="100" height="32" />
-              <path d="M150 112l46 30-46 30-46-30z" />
-              <rect x="96" y="194" width="108" height="32" />
-              <rect x="214" y="126" width="80" height="32" />
+              <rect x="82" y="60" width="136" height="32" />
+              <path d="M150 110l64 34-64 34-64-34z" />
+              <rect x="92" y="198" width="116" height="32" />
+              <rect x="246" y="123" width="96" height="42" />
               <rect x="110" y="256" width="80" height="28" rx="14" />
             </g>
             <g
@@ -445,7 +424,7 @@ export function BuiltIn({ name }: { name: FigureName }) {
               fill="none"
               markerEnd="url(#ep-arrow)"
             >
-              <path d="M150 38v20M150 92v18M150 172v20M150 226v28M196 142h16M254 158v112h-62" />
+              {['M150 38v20', 'M150 92v16', 'M150 178v18', 'M150 230v24', 'M214 144h30', 'M294 165v105h-102'].map((d) => <path key={d} d={d} />)}
             </g>
             <defs>
               <marker
@@ -460,48 +439,47 @@ export function BuiltIn({ name }: { name: FigureName }) {
                 <path d="M0 0L10 5L0 10z" fill={ink} />
               </marker>
             </defs>
-            <g fontSize="10" textAnchor="middle" fill={ink}>
+            <g fontSize="12" textAnchor="middle" fill={ink}>
               <text x="150" y="28">
                 Start
               </text>
               <text x="150" y="80">
                 Load class timetable
               </text>
-              <text x="150" y="140">
+              <text x="150" y="142">
                 Is the class
               </text>
-              <text x="150" y="152">
+              <text x="150" y="156">
                 full?
               </text>
-              <text x="150" y="214">
+              <text x="150" y="218">
                 Confirm booking
               </text>
-              <text x="254" y="140">
+              <text x="294" y="141" fontSize="11">
                 Add member to
               </text>
-              <text x="254" y="151">
+              <text x="294" y="156" fontSize="11">
                 waiting list
               </text>
               <text x="150" y="274">
                 End
               </text>
-              <text x="204" y="136" fontSize="9">
+              <text x="228" y="138" fontSize="11.5">
                 Yes
               </text>
-              <text x="140" y="186" fontSize="9">
+              <text x="132" y="191" fontSize="11.5">
                 No
               </text>
             </g>
-            <Badge x={86} y={142} id="A" />
-            <Badge x={210} y={24} id="B" />
-            <Badge x={84} y={210} id="C" />
+            <Pointer x={30} y={144} id="A" to={[86, 144]} />
+            <Pointer x={30} y={24} id="B" to={[110, 24]} />
+            <Pointer x={30} y={214} id="C" to={[92, 214]} />
           </svg>
-          <figcaption>Figure D</figcaption>
-        </figure>
+        </Shown>
       );
     case 'flowchart-symbols':
       return (
-        <figure>
+        <Shown name="the flowchart shapes">
           <svg
             viewBox="0 4 330 74"
             role="img"
@@ -528,7 +506,7 @@ export function BuiltIn({ name }: { name: FigureName }) {
               </text>
             </g>
           </svg>
-        </figure>
+        </Shown>
       );
     case 'wireframe-symbols': {
       const cell = (n: number) => ({
@@ -554,7 +532,7 @@ export function BuiltIn({ name }: { name: FigureName }) {
         );
       };
       return (
-        <figure>
+        <Shown caption="Wireframe symbols 1 to 8">
           <svg
             viewBox="0 0 392 176"
             style={{ width: '100%', maxWidth: 560 }}
@@ -643,15 +621,14 @@ export function BuiltIn({ name }: { name: FigureName }) {
               </Box>
             </g>
           </svg>
-          <figcaption>Wireframe symbols 1 to 8</figcaption>
-        </figure>
+        </Shown>
       );
     }
     case 'library-poster':
       return <Picture drawing={libraryPage()} caption="Fig. 5" />;
     case 'kiosk-flowchart':
       return (
-        <figure>
+        <Shown caption="Fig. 6">
           <svg
             viewBox="0 0 360 400"
             role="img"
@@ -672,7 +649,7 @@ export function BuiltIn({ name }: { name: FigureName }) {
             </defs>
             <g stroke={ink} strokeWidth="1.6" fill="var(--ep-card)">
               <rect x="70" y="8" width="90" height="28" rx="14" />
-              <path d="M78 56h92l-14 30H64z" />
+              <path d="M70 56h108l-14 30H56z" />
               <path d="M115 104l55 26-55 26-55-26z" />
               <path d="M115 176l62 28-62 28-62-28z" />
               <path d="M78 252h92l-14 30H64z" />
@@ -761,12 +738,11 @@ export function BuiltIn({ name }: { name: FigureName }) {
                 Yes
               </text>
             </g>
-            <Badge x={40} y={130} id="P" />
-            <Badge x={40} y={70} id="Q" />
-            <Badge x={40} y={22} id="R" />
+            <Pointer x={16} y={130} id="P" to={[60, 130]} />
+            <Pointer x={16} y={71} id="Q" to={[63, 71]} />
+            <Pointer x={16} y={22} id="R" to={[70, 22]} />
           </svg>
-          <figcaption>Fig. 6</figcaption>
-        </figure>
+        </Shown>
       );
     case 'starlight-tools':
       return <StarlightTools />;
@@ -779,21 +755,17 @@ export function BuiltIn({ name }: { name: FigureName }) {
   }
 }
 
-export function Badge({ x, y, id }: { x: number; y: number; id: string }) {
+/** A letter in clear space, with a dashed line to a dot on the exact part it
+    names. `along` marks a length of line, for when the part is a line. */
+export function Pointer({ x, y, id, to: [tx, ty], along }: { x: number; y: number; id: string; to: [number, number]; along?: string }) {
   return (
-    <g className="ep-fig-badge">
+    <g className="ep-fig-badge" fill="none">
+      {along && <path d={along} stroke="var(--ep-point)" strokeWidth="10" strokeLinecap="round" opacity="0.3" />}
+      <path d={`M${x} ${y}L${tx} ${ty}`} stroke="var(--ep-card)" strokeWidth="4.5" />
+      <path d={`M${x} ${y}L${tx} ${ty}`} stroke="var(--ep-point)" strokeWidth="1.8" strokeDasharray="5 3.5" />
+      <circle cx={tx} cy={ty} r="3.6" fill="var(--ep-point)" stroke="var(--ep-card)" strokeWidth="1.2" />
       <circle cx={x} cy={y} r="11" fill="var(--ep-ink)" stroke="none" />
-      <text
-        x={x}
-        y={y + 4}
-        textAnchor="middle"
-        fontSize="12"
-        fontWeight="800"
-        fill="var(--ep-card)"
-        stroke="none"
-      >
-        {id}
-      </text>
+      <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--ep-card)" stroke="none">{id}</text>
     </g>
   );
 }

@@ -105,7 +105,7 @@ type ItemBase = {
   visibility?: 'protected'; // exam use only; never in topic practice
   /** Only the catalogue entry: no wording or answers yet (content/load.ts). */
   stub?: boolean;
-  /** Catalogue: visitors can use it without an account. */
+  /** Catalogue: Cache Dash may use it without an account. */
   sample?: boolean;
   /** Catalogue: the question marks itself. */
   auto?: boolean;

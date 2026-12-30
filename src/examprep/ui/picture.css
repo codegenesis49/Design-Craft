@@ -1,14 +1,49 @@
-/* Drawings from the diagram library. Also used outside ExamPrep, so colours
-   fall back to the page's own. */
-.ep-pic { margin: 0; text-align: center; }
+/* Figures and the viewer that enlarges them. Also used outside ExamPrep, so
+   colours fall back to the page's own. */
+.ep-pic, .ep-shown { margin: 0; text-align: center; }
 .ep-pic > img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; border-radius: 10px; }
-.ep-figures .ep-pic.wide { grid-column: 1 / -1; }
-.ep-pic figcaption { display: flex; gap: 0.8em; justify-content: center; align-items: center; margin-top: 0.4em; font-weight: 700; }
-.ep-zoom { display: inline-flex; align-items: center; gap: 0.35em; min-height: 36px; padding: 0.2em 0.7em; border: 1.5px solid currentColor; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 0.9em; font-weight: 600; cursor: pointer; opacity: 0.85; }
+.ep-shown > svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+.ep-shown > img { display: block; max-width: 100%; margin: 0 auto; }
+:is(.ep-pic, .ep-shown) figcaption { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; justify-content: center; align-items: center; margin-top: 0.5em; font-weight: 700; }
+.ep-zoom { display: inline-flex; align-items: center; gap: 0.35em; min-height: 40px; padding: 0.2em 0.8em; border: 1.5px solid currentColor; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 0.9em; font-weight: 600; cursor: pointer; opacity: 0.85; }
 .ep-zoom:hover { opacity: 1; }
-.ep-pic-large { width: min(1240px, 96vw); max-width: none; max-height: 96vh; padding: 12px; border: 0; border-radius: 16px; background: #fffefa; color: #1d2440; }
-.ep-pic-large::backdrop { background: rgb(10 12 30 / 60%); }
-.ep-pic-large > button { display: flex; margin: 0 0 8px auto; }
-.ep-pic-scroll { overflow: auto; max-height: calc(96vh - 90px); }
-.ep-pic-scroll img { display: block; width: 100%; min-width: 700px; height: auto; margin: 0 auto; }
+.ep-zoom .ep-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ep-view { --ep-card: #fff; --ep-ink: #1d2440; --ep-line-2: #7a8094; width: min(1240px, 96vw); height: 94vh; height: 94dvh; max-width: none; max-height: none; padding: 10px; border: 0; border-radius: 16px; background: #fffefa; color: #1d2440; text-align: left; font-weight: 400; }
+.ep-view[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+.ep-view::backdrop { background: rgb(10 12 30 / 60%); }
+.ep-view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ep-view-bar strong { flex: 1 1 5em; font-size: 1.05rem; }
+.ep-view-bar output { min-width: 3.4em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ep-view-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; min-width: 44px; min-height: 44px; padding: 0 0.7em; border: 1.5px solid #c3c8d6; border-radius: 10px; background: #fff; color: #1d2440; font: inherit; font-weight: 700; cursor: pointer; }
+.ep-view-bar button:hover:not(:disabled) { border-color: #1d2440; }
+.ep-view-bar button:disabled { opacity: 0.45; cursor: default; }
+.ep-view-bar button:focus-visible, .ep-view-stage:focus-visible { outline: 3px solid #4054d8; outline-offset: 1px; }
+.ep-view-stage { display: grid; overflow: auto; padding: 12px; border: 1px solid #dfe2ea; border-radius: 12px; background: #fff; overscroll-behavior: contain; }
+.ep-view-stage.pan { cursor: grab; user-select: none; }
+.ep-view-stage.pan:active { cursor: grabbing; }
+.ep-view-art { margin: auto; }
+.ep-view-art :is(svg, img) { display: block; width: 100% !important; max-width: none !important; max-height: none !important; height: auto; color: #1d2440; -webkit-user-drag: none; }
+.ep-view-tip { max-width: none; margin: 0; color: #4d546b; font-size: 0.9rem; text-align: center; }
+@media (max-width: 480px) {
+  .ep-view { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; }
+  .ep-view-bar button span { display: none; }
+  .ep-view-bar strong { flex-basis: 100%; }
+}
+@media print { .ep-enlarge { display: none; } }
+
+/* Several figures in one question: two beside each other at most, one to a
+   row where there is no room for both to be read. */
+.ep-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr)); gap: 1.4em 1.2em; align-items: end; }
+.ep-figures > figure { min-width: 0; margin: 0; }
+.ep-figures > .wide { grid-column: 1 / -1; }
+.ep-figures > .tall > svg { max-width: 15em; }
+.ep-shown.map > svg { max-width: 36em; }
+.ep-shown.flow > svg { max-width: 27em; }
+
 .learn-poster { max-width: 780px; margin: 14px 0; }
+/* The dashed line from a letter to its part. */
+.ep-shown, .ep-view { --ep-point: #c2183a; }
+[data-theme='dark'] .ep-shown { --ep-point: #ff8fa3; }
+/* Wider letter spacing would push words out of the shapes they belong to. */
+:is(.ep-shown, .ep-view) svg text { letter-spacing: 0; word-spacing: 0; }

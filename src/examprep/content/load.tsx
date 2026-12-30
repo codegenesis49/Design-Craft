@@ -1,5 +1,6 @@
 // Fetches full questions, only the ones a learner is about to see. The database
-// decides what it hands over: a fixed sample to visitors, and a daily limit for
+// decides what it hands over: nothing to
+// visitors except the Cache Dash questions, and a daily limit for
 // signed-in pupils (public.examprep_questions).
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -83,6 +84,9 @@ export function useQuestions(ids: string[]): { state: LoadState; retry: () => vo
   return { state, retry: () => setProblem({}), version };
 }
 
+/** Pages that show questions, papers or flashcards. The database refuses them too. */
+export const NEEDS_ACCOUNT = /^\/examprep\/(practice|practical|quick|mocks|secure|flashcards|spec\/j277\/(paper1\/)?flashcards)(\/|$)/;
+
 /** Signed in with an account of their own (a guest session is not one). */
 export function useMember() {
   const { user } = useLearning();
@@ -94,8 +98,12 @@ export function SignInPrompt({ children }: { children?: ReactNode }) {
   return (
     <div className="ep-empty">
       <h2>Sign in to carry on</h2>
-      <p>{children ?? 'These questions need a free ITCraft Lab account. You can try the free sample in each topic without one.'}</p>
-      <Link className="ep-btn primary" to="/login" state={{ destination: location }}>Sign in or create an account</Link>
+      <p>{children ?? 'ExamPrep questions, papers and flashcards need a student account. It is free, and it keeps your marks.'}</p>
+      <div className="ep-row">
+        <Link className="ep-btn primary" to="/login" state={{ destination: location }}>Sign in</Link>
+        <Link className="ep-btn" to="/join">Join with a class code</Link>
+        <Link className="ep-btn" to="/register">Create an account</Link>
+      </div>
     </div>
   );
 }

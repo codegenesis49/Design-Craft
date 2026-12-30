@@ -50,7 +50,7 @@ let byId = new Map([...bundledCsItems, ...allItems].map((i) => [i.id, i]));
 let csIds = bundledCsItems.map((i) => i.id);
 
 /** `extra` holds items reachable by id only, such as J277 paper questions. */
-/** Practice papers open without an account (a switch in the database). */
+/** Everything in ExamPrep opens without an account (a switch in the database). */
 export let openAccess = false;
 export const setOpen = (open: boolean) => { openAccess = open; };
 export function setBank(data: BankData, extra: Item[] = []) {

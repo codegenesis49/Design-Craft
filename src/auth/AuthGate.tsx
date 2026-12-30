@@ -35,6 +35,7 @@ import {
   noteAccount,
 } from './leave';
 import { useUsage } from '../shared/usage';
+import { useTeacherPrint } from '../shared/teacherPrint';
 import { ForgotPassword } from './ForgotPassword';
 import { emailProblem, ResendEmail } from './ResendEmail';
 import { PasswordField, AuthShell } from './AuthShell';
@@ -76,6 +77,7 @@ export function AuthGate({
   const verified = session?.user.email_confirmed_at ? session.user : null;
   const profileReady = true;
   const user = verified && !verified.is_anonymous ? verified : null;
+  useTeacherPrint(user, location.pathname);
   const [guest, setGuest] = useState<Visitor | null>(() => {
     try {
       return JSON.parse(sessionStorage.getItem('itcraft.visitor') || 'null');

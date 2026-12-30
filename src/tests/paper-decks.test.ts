@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { parseCatalogue } from '../examprep/catalogue';
-import { bundledFlashcards } from '../examprep/bank/flashcards';
-import { paperOneCards } from '../examprep/bank/paperOne';
-import { paperTwoCards } from '../examprep/bank/paperTwo';
+import { bundledFlashcards } from '../../scripts/content/flashcards/r050';
+import { paperOneCards } from '../../scripts/content/flashcards/paper-one';
+import { paperTwoCards } from '../../scripts/content/flashcards/paper-two';
 import { units } from '../examprep/j277';
 
 it('keeps J277 and R050 distinct even when specification numbers overlap', () => {

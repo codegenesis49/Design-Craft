@@ -276,6 +276,17 @@ assert.ok((await les(teacher, 'pick', { mode: 'mixed', class_id: c.id, count: 4 
 const g = await live(teacher, 'start', { lesson: l.id });
 assert.equal((await live(guest, 'join', { code: g.code, name: 'Zed' })).id, g.id);
 assert.match((await live(cat, 'join', { code: g.code })).id, /./);
+// ExamPrep needs an account, but a guest in the lesson still gets its questions.
+await db.exec('update qbank.settings set open_access = false');
+let fromBank = 0;
+for (const b of (await live(teacher, 'live', { id: g.id })).blocks) {
+  await live(teacher, 'go', { id: g.id, block: b.id });
+  const seen = await live(guest, 'state', { id: g.id });
+  const text = JSON.stringify(seen);
+  for (const r of (await db.query(`select body ->> 'prompt' p from lessons.items where block_id = $1 and source_id is not null and role = 'main'`, [b.id])).rows)
+    if (text.includes(JSON.stringify(r.p).slice(1, -1))) fromBank += 1;
+}
+assert.ok(fromBank > 0, 'a guest sees the questions the teacher shows');
 await live(teacher, 'settings', { id: g.id, join_locked: true });
 assert.match((await live(ben, 'join', { code: g.code })).join_error, /locked/);
 await live(teacher, 'remove', { id: g.id, user: guest });

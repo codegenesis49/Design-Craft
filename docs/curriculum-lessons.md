@@ -32,11 +32,10 @@ later edits are kept. The TA6 pictures ship with the site;
 `upload-pictures.mjs` copies them to Storage.
 
 ## ExamPrep without an account
-`qbank.settings.open_access`, also a tick box at the top of Content management,
-Questions. Off: visitors have three questions a topic, pupils 150 a day.
+Changed on 30 December 2026: ExamPrep needs an account. See `examprep-accounts.md`.
 
 ## Checks
-`src/tests/curriculum-lessons.test.tsx`, `scripts/review/test-open-access.mjs`,
+`src/tests/curriculum-lessons.test.tsx`, `scripts/review/test-examprep-accounts.mjs`,
 `scripts/review/curriculum.cjs` (run `admin` first on a fresh server).
 
 ## Topics 2 to 5 (26 December 2026)

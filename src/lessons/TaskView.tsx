@@ -41,12 +41,16 @@ export type TaskProps = {
   /** Where a pupil's uploaded file goes. */
   folder?: string;
   terms?: string[];
+  /** The page around it already shows the number, the heading and the marks. */
+  bare?: boolean;
   children?: ReactNode;
 };
+/** Where the files a pupil uploads for one task are kept. */
+export const folder = (session: string, i: { id: string }, uid?: string) => `work/${session}/${i.id}/${uid ?? ''}`;
 const none = () => {};
 
 /** Hints open one at a time. How many were opened is saved with the answer, for the teacher. */
-function Hints({ list, used, onUse }: { list: string[]; used: number; onUse?: (n: number) => void }) {
+export function Hints({ list, used, onUse }: { list: string[]; used: number; onUse?: (n: number) => void }) {
   const [open, setOpen] = useState(0);
   const n = Math.min(list.length, Math.max(open, used));
   if (!list.length || (!onUse && !n)) return null;
@@ -59,6 +63,10 @@ function Hints({ list, used, onUse }: { list: string[]; used: number; onUse?: (n
   );
 }
 
+export const heading = (t: Pick<ViewTask, 'kind' | 'body'>): string => (t.kind === 'design' ? t.body.title || t.body.prompt : t.body.prompt || t.body.title) ?? '';
+/** Hints the teacher wrote, and the question bank's where they are allowed. */
+export const hintsOf = (extra: Extra = {}) => [...(extra.help ? [extra.help] : []), ...(extra.hints ?? [])];
+
 export function TaskView(props: TaskProps) {
   const { task: t, number, response: had, onChange } = props;
   const p: TaskProps = onChange && had?.hints ? { ...props, onChange: (r) => onChange({ hints: had.hints, ...r }) } : props;
@@ -70,7 +78,7 @@ export function TaskView(props: TaskProps) {
       {t.kind === 'question' ? <QuestionTask {...p} /> : (
         <>
           {/* A design task has a scenario to read, so its title is the heading. */}
-          <Heading number={number} text={t.kind === 'design' ? t.body.title || t.body.prompt : t.body.prompt || t.body.title} marks={t.marks} terms={p.terms} />
+          {!p.bare && <Heading number={number} text={heading(t)} marks={t.marks} terms={p.terms} />}
           {t.body.prompt && t.body.title && t.body.prompt !== t.body.title && (t.kind === 'design' ? <div className="ls-text">{String(t.body.prompt).split(/\n+/).map((x) => <p key={x}><Marked text={x} terms={p.terms} /></p>)}</div> : <p className="ls-soft">{t.body.title}</p>)}
           <Suspense fallback={<p role="status">Loading the activity…</p>}>
             {t.kind === 'sql' && <SqlView id={t.body.id} response={p.response} onChange={p.onChange ?? none} locked={!!p.locked || !p.onChange} starter={extra.starter as string | undefined} />}
@@ -81,7 +89,7 @@ export function TaskView(props: TaskProps) {
           </Suspense>
         </>
       )}
-      <Hints list={[...(extra.help ? [extra.help] : []), ...(extra.hints ?? [])]} used={Number(p.response?.hints) || 0} onUse={p.onChange && !p.locked ? (n) => p.onChange!({ ...p.response, hints: n }) : undefined} />
+      <Hints list={hintsOf(extra)} used={Number(p.response?.hints) || 0} onUse={p.onChange && !p.locked ? (n) => p.onChange!({ ...p.response, hints: n }) : undefined} />
       {p.children}
     </article>
   );

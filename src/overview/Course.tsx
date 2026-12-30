@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, GraduationCap } from 'lucide-react';
 import { getItem } from '../examprep/bank';
-import { useQuestions } from '../examprep/content/load';
+import { LIMITED, useQuestions } from '../examprep/content/load';
 import { csPath, csStats, papers, toCsItem, units, type CSHistory } from '../examprep/j277';
 import { useExamState } from '../examprep/store';
 
@@ -27,7 +27,6 @@ export function CSTopics({history,teacher=false,library}:{history:CSHistory;teac
   const [code,select]=useState('1.1');
   const [show,reveal]=useState(false);
   const unit=units.find(u=>u.code===code)!;
-  // The first question of each topic, which is part of the free sample.
   const {state}=useQuestions([code+'-0']);
   const item=getItem(code+'-0');
   const check=item&&!item.stub?toCsItem(item)?.check:undefined;
@@ -45,7 +44,7 @@ export function CSTopics({history,teacher=false,library}:{history:CSHistory;teac
       <ol type="A">{check[1].map(a=><li key={a}>{a}</li>)}</ol>
       <button className="hub-toggle" aria-expanded={show} onClick={()=>reveal(!show)}>{show?'Hide answer':'Reveal answer'}</button>
       {show && <div className="hub-answer"><b>{check[1][check[2]]}</b><p>{check[3]}</p></div>}</>
-        :<p role="status">{state==='loading'?'Loading the question…':'The question could not be loaded. Practice still opens below.'}</p>}
+        :<p role="status">{state==='loading'?'Loading the question…':state==='sign-in'?'Sign in with a student account to see a quick check question.':state==='limit'?LIMITED:'The question could not be loaded. Practice still opens below.'}</p>}
       <div className="hub-links"><Link className="hub-primary" to={csPath+'?set='+code}>Practise {code} · {stats.total} questions <ArrowRight size={15}/></Link>
       {library && <Link to={library+'?course=j277-p'+paper+'&topic='+code}>Read the topic</Link>}
       <Link to={csPath+'/flashcards?topic='+code}>Flashcards for {code}</Link>

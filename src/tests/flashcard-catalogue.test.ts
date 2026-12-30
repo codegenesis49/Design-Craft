@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseCatalogue, fetchFlashcardCatalogue } from '../examprep/catalogue';
-import { bundledFlashcards, cardKey, flashcards, setFlashcardCatalogue } from '../examprep/bank/flashcards';
+import { cardKey, flashcards, setFlashcardCatalogue } from '../examprep/bank/flashcards';
+import { bundledFlashcards } from '../../scripts/content/flashcards/r050';
 
 describe('database flashcard catalogue', () => {
   it('preserves the exact id and version and removes database nulls', () => {

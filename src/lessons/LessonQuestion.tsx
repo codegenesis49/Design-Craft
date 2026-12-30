@@ -66,7 +66,7 @@ function Opened({ id, store, exam, staff }: { id: string; store: Store; exam: bo
   if (!item)
     return staff ? <p>This question is a draft. Publish it in Content management and it will open here.</p>
       : got.limited ? <p role="status">{LIMITED}</p>
-        : !got.member ? <p>You can read the whole lesson without an account. To answer this question and keep your marks, <Link to="/login" state={{ destination: at }}>sign in or create a free account</Link>.</p>
+        : !got.member ? <p>You can read the whole lesson without an account. To answer this question and keep your marks, <Link to="/login" state={{ destination: at }}>sign in</Link> or <Link to="/join">join with a class code</Link>.</p>
           : <p role="status">This question is not available just now. Carry on reading and come back to it later.</p>;
   return <Answer item={item} context={item.context ? got.contexts[item.context] : undefined} store={store} exam={exam} />;
 }

@@ -57,6 +57,24 @@ async function answerAll(p, which) {
     if (await next.count() && await next.isEnabled()) await next.click();
   }
 }
+/** A set assessment uses the ExamPrep paper: answer each question, then hand in. */
+async function sitPaper(p, which) {
+  await p.locator('.ep-player').waitFor();
+  for (let i = 0; i < 14; i++) {
+    const options = p.locator('.ep-question [role=radio], .ep-question input[type=radio]');
+    const box = p.locator('.ep-question textarea:visible').first();
+    await options.first().or(box).first().waitFor({ timeout: 4000 }).catch(() => undefined);
+    if (await options.count()) await options.nth(which % (await options.count())).click();
+    if (await box.count()) await box.fill('A mind map shows how ideas are connected around a central idea.');
+    await p.waitForTimeout(400);
+    const next = p.getByRole('button', { name: 'Next', exact: true });
+    if (!(await next.count()) || !(await next.isEnabled())) break;
+    await next.click();
+  }
+  await p.getByRole('button', { name: 'Review and hand in' }).first().click();
+  await p.getByRole('dialog').getByRole('button', { name: /^(Hand in|Submit assessment)/ }).click();
+  await p.getByRole('dialog').waitFor({ state: 'detached' });
+}
 /** Ticks the first few questions of the list on the page. */
 async function tick(p, n) {
   const boxes = p.locator('.bk-list input[type=checkbox]');
@@ -306,7 +324,7 @@ async function run() {
     if (!i) await shot(p, '11-student-test');
     await button(p, 'Start').click();
     await p.waitForTimeout(700);
-    await answerAll(p, i);
+    await sitPaper(p, i);
   }
   await t.goto(BASE + '/teacher/assessments/marking');
   await t.getByRole('link', { name: /to mark/ }).first().waitFor();

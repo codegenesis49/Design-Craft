@@ -216,7 +216,10 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
 
 /** Five questions at a time. Nothing here is sent to a teacher. */
 function Practice({ ids }: { ids: string[] }) {
-  const { client, user } = useLearning();
+  const { client } = useLearning();
+  const [locked, setLocked] = useState(false);
+  useEffect(() => setLocked(false), [client]);
+  const here = useLocation();
   const [round, setRound] = useState(0);
   const [rows, setRows] = useState<Body[]>();
   const [at, setAt] = useState(0);
@@ -233,9 +236,10 @@ function Practice({ ids }: { ids: string[] }) {
       const pick = order.slice((n * size) % order.length, ((n * size) % order.length) + size);
       const { data, error: failed } = (await client?.rpc('examprep_questions', { ids: pick })) ?? { data: null, error: true };
       if (failed || !data) throw new Error('The questions could not be loaded. Check your connection and try again.');
+      if (!data.member && data.questions.length < pick.length) return setLocked(true);
       const contexts = new Map((data.scenarios as (ScenarioRow & { id: string })[]).map((s) => [s.id, s]));
       const list = (data.questions as Body[]).map((q) => ({ ...q, context: q.scenario ? contexts.get(q.scenario) : undefined }));
-      if (!list.length) throw new Error(data.limited ? 'You have opened today’s limit of questions. Come back tomorrow.' : user ? 'These questions are not available just now.' : 'Sign in to practise this topic.');
+      if (!list.length) throw new Error(data.limited ? 'You have opened today’s limit of questions. Come back tomorrow.' : 'These questions are not available just now.');
       setRows(list);
       setRound(n);
       setAt(0);
@@ -251,7 +255,8 @@ function Practice({ ids }: { ids: string[] }) {
   return (
     <section className="panel ls-practice no-print" aria-label="Practice"><header className="hw-head"><h2>Check what you know</h2>{row && <span className="ls-soft">{at + 1} of {rows!.length}</span>}</header>
       {error && <p className="hw-alert" role="alert">{error}</p>}
-      {!row ? <p className="hw-chips"><button type="button" className="action primary" disabled={busy} onClick={() => void begin(round)}><BookOpen size={16} /> {busy ? 'Loading…' : 'Try some questions'}</button><span className="ls-soft">Just for you. Your teacher does not see this.</span></p> : (
+      {locked ? <p>Practice questions need a student account. <Link to="/login" state={{ destination: here }}>Sign in</Link> or <Link to="/join">join with a class code</Link>.</p>
+      : !row ? <p className="hw-chips"><button type="button" className="action primary" disabled={busy} onClick={() => void begin(round)}><BookOpen size={16} /> {busy ? 'Loading…' : 'Try some questions'}</button><span className="ls-soft">Just for you. Your teacher does not see this.</span></p> : (
         <>
           <TaskView key={row.id} task={{ id: row.id ?? '', kind: 'question', body: row, marks: row.marks }} response={given} shown={shown} explained={shown} onChange={setGiven} />
           <p className="hw-chips">{!shown ? <button type="button" className="action primary" disabled={!isAnswered({ kind: 'question', body: row }, given)} onClick={() => setShown(true)}>Check my answer</button>

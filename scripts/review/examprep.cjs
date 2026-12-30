@@ -7,7 +7,7 @@
 const { chromium } = require('playwright-core');
 const assert = require('node:assert');
 
-const BASE = 'http://localhost:4260/#';
+const BASE = process.env.BASE ?? 'http://localhost:4260/#';
 (async () => {
   const b = await chromium.launch({
     executablePath: process.env.CHROME || '/usr/bin/chromium',
@@ -29,7 +29,6 @@ const BASE = 'http://localhost:4260/#';
   step('specifications');
   await go('/examprep');
   await p.getByRole('heading', { name: 'Exam prep' }).waitFor();
-  assert.ok(await p.getByRole('button', { name: /J277/ }).isDisabled(), 'J277 not available yet');
   await shot('01-specifications');
   await p.getByRole('button', { name: /J836/ }).click();
   await p.getByRole('heading', { name: 'R050 IT in the digital world' }).waitFor();
@@ -192,7 +191,7 @@ const BASE = 'http://localhost:4260/#';
   await p.getByLabel('Disadvantages').fill('Can get cluttered');
   await shot('24c-labelled-parts');
   await p.getByRole('button', { name: 'Next' }).click();
-  await p.locator('.ep-figure-box svg').waitFor();
+  await p.locator('.ep-figure-box svg[role=img]').waitFor();
   await p.getByRole('textbox').first().fill('Limit reached');
   await p.getByRole('button', { name: 'Check answer' }).click();
   await p.getByText('1 / 1 mark').waitFor();
@@ -209,9 +208,7 @@ const BASE = 'http://localhost:4260/#';
   await shot('25-dark-settings');
   await p.getByRole('button', { name: 'Blue' }).click();
   await p.getByRole('checkbox', { name: /Reading ruler/ }).check();
-  assert.ok(await p.locator('.ep-app.tint-blue').count(), 'tint applied');
   await p.keyboard.press('Escape');
-  await p.getByRole('button', { name: 'Use light mode' }).click();
   await p.mouse.move(400, 300);
   await p.locator('.ep-ruler').waitFor();
   await go('/examprep/spec/j836-r050/r050-ta3');

@@ -25,6 +25,13 @@ export const lines = (x: number, y: number, list: string[], o: TextOptions & { g
 export const badge = (x: number, y: number, id: string, r = 14) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}" stroke="#fff" stroke-width="2"/>${text(x, y + r * 0.38, id, { size: r * 1.1, bold: true, fill: '#fff' })}`;
 
+/** A letter in clear space, with a dashed line to a dot on the exact part it
+    names. `along` marks a length of line, for when the part is a line. */
+export const pointer = (x: number, y: number, id: string, tx: number, ty: number, along = '') =>
+  (along ? `<path d="${along}" stroke="#c2183a" stroke-width="13" stroke-linecap="round" opacity="0.28"/>` : '') +
+  `<path d="M${x} ${y}L${tx} ${ty}" stroke="#fffefa" stroke-width="6"/><path d="M${x} ${y}L${tx} ${ty}" stroke="#c2183a" stroke-width="2.4" stroke-dasharray="7 5"/>` +
+  `<circle cx="${tx}" cy="${ty}" r="5" fill="#c2183a" stroke="#fff" stroke-width="1.5"/>${badge(x, y, id)}`;
+
 const TIP = '<defs><marker id="tip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker><marker id="tip-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d2440"/></marker></defs>';
 export const arrow = (d: string, o: { width?: number; dash?: string; both?: boolean; colour?: string } = {}) =>
   `<path d="${d}" fill="none" stroke="${o.colour ?? INK}" stroke-width="${o.width ?? 1.8}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''} marker-end="url(#tip-ink)"/>`;

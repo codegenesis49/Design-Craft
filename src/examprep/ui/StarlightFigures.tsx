@@ -2,7 +2,8 @@
 // design tools side by side, and the flowchart on its own with labels.
 import type { ReactNode } from 'react';
 import { visualisation } from '../art/posters';
-import { Badge, Picture } from './Art';
+import { Pointer, Picture } from './Art';
+import { Shown } from './Viewer';
 
 const ink = 'currentColor';
 const card = 'var(--ep-card)';
@@ -18,12 +19,11 @@ function Text({ x, y, size = 10, bold, fill = ink, children }: {
 }
 
 const Fig = ({ id, box, label, children }: { id: string; box: string; label: string; children: ReactNode }) => (
-  <figure>
+  <Shown caption={`Figure ${id}`}>
     <svg viewBox={box} role="img" aria-label={`Figure ${id}: ${label}`}>
       {children}
     </svg>
-    <figcaption>Figure {id}</figcaption>
-  </figure>
+  </Shown>
 );
 
 function MindMap() {
@@ -93,9 +93,9 @@ export function StarlightFlowchart({ labels = true }: { labels?: boolean }) {
       <Text x={208} y={146} size={9}>No</Text>
       {labels && (
         <>
-          <Badge x={44} y={77} id="A" />
-          <Badge x={44} y={152} id="B" />
-          <Badge x={56} y={234} id="C" />
+          <Pointer x={14} y={77} id="A" to={[70, 77]} />
+          <Pointer x={14} y={152} id="B" to={[64, 152]} />
+          <Pointer x={14} y={234} id="C" to={[76, 234]} />
         </>
       )}
     </Fig>

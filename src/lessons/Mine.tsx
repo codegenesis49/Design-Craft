@@ -3,7 +3,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, MessageSquareText, Printer, Radio } from 'lucide-react';
-import { useLearning } from '../learning/session';
+import { teacher, useLearning } from '../learning/session';
 import { lessonLive, useLoad, type Mine as MineRow, type PupilBlock } from './api';
 import type { Design } from './canvas/doc';
 import { Returned } from './Pupil';
@@ -103,7 +103,7 @@ export default function MyLessons() {
 type Past = { on_paper?: boolean; id: string; title: string; at: string; class: string | null; status: string; design?: Design; blocks: PupilBlock[] };
 export function PastLesson() {
   const { id = '' } = useParams();
-  const { client } = useLearning();
+  const { client, user } = useLearning();
   const { data, error } = useLoad<Past>(() => lessonLive<Past>(client, 'review', { id }), id);
   useEffect(() => { if (data) document.title = `${data.title} · ITCraft Lab`; }, [data]);
   const blocks = useMemo(() => data?.blocks.filter((b) => b.items?.length || Object.keys(b.content).length) ?? [], [data]);
@@ -113,7 +113,7 @@ export function PastLesson() {
   return (
     <div className="hw ls-past">
       <header className="hw-head"><div>{back}<h1>{data.title}</h1><p className="ls-soft">{[data.class, day(data.at)].filter(Boolean).join(' · ')}</p></div>
-        <button type="button" className="hw-btn no-print" onClick={() => window.print()}><Printer size={16} /> Print</button></header>
+        {teacher(user) && <button type="button" className="hw-btn no-print" onClick={() => window.print()}><Printer size={16} /> Print</button>}</header>
       {!blocks.length && <p>There is nothing to look back at in this lesson.</p>}
       {blocks.map((b) => (
         <section className="panel" key={b.id}><h2>{b.title}</h2>

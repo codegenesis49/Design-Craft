@@ -43,19 +43,32 @@ export function BeforeStart({ data, onStart }: { data: PupilState; onStart: () =
   );
 }
 
-/** The time left. What is typed is sent just before the end. */
-export function TimeLeft({ ends, offset, flush, refresh }: { ends: string; offset: { current: number }; flush: () => Promise<unknown>; refresh: () => Promise<unknown> }) {
-  const now = useNow(offset);
-  const left = Math.max(0, (Date.parse(ends) - now) / 1000);
+/** Sends what is typed just before the end, then asks for what the server made of it. True once the time is up. */
+export function useDeadline(ends: string | null, offset: { current: number }, flush: () => Promise<unknown>, refresh: () => Promise<unknown>) {
+  const [up, setUp] = useState(false);
   const go = useRef({ flush, refresh });
   go.current = { flush, refresh };
   useEffect(() => {
+    setUp(false);
+    if (!ends) return;
     const ms = Date.parse(ends) - Date.now() - offset.current;
     if (ms < 0) return;
-    const a = window.setTimeout(() => void go.current.flush(), Math.max(0, ms - 300));
-    const b = window.setTimeout(() => void go.current.refresh(), ms + 1500);
-    return () => { window.clearTimeout(a); window.clearTimeout(b); };
+    const waits = [
+      window.setTimeout(() => void go.current.flush(), Math.max(0, ms - 300)),
+      window.setTimeout(() => setUp(true), ms),
+      window.setTimeout(() => void go.current.refresh(), ms + 1500),
+      // Marks that wait for the end are out once late saves have closed too.
+      window.setTimeout(() => void go.current.refresh(), ms + 17000),
+    ];
+    return () => waits.forEach((w) => window.clearTimeout(w));
   }, [ends, offset]);
+  return up;
+}
+/** The time left. */
+export function TimeLeft({ ends, offset, flush, refresh }: { ends: string; offset: { current: number }; flush: () => Promise<unknown>; refresh: () => Promise<unknown> }) {
+  const now = useNow(offset);
+  const left = Math.max(0, (Date.parse(ends) - now) / 1000);
+  useDeadline(ends, offset, flush, refresh);
   return <span className={'ls-timeleft' + (left < 60 ? ' low' : '')} role="timer"><Clock3 size={16} aria-hidden="true" /> {clock(left)} left</span>;
 }
 

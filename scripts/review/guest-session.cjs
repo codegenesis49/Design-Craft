@@ -58,11 +58,12 @@ const SHOTS = process.env.SHOTS;
     for (const part of ['Topics', 'Quick Marks', 'Flashcards', 'Full papers', 'My progress']) {
       await p.locator('nav.hub-parts a').filter({ hasText: part }).click();
       await p.waitForURL(/#\/examprep\//);
-      await p.locator('.ep-app h1').first().waitFor();
+      if (/Topics|My progress/.test(part)) await p.locator('.ep-app h1').first().waitFor();
+      else await p.getByRole('heading', { name: 'Sign in to carry on' }).waitFor();
       await p.getByRole('link', { name: 'Dashboard' }).first().waitFor();
       await p.goto(BASE + '/guest/exam-prep');
     }
-    ok(who + ' can open every part of ExamPrep from the dashboard');
+    ok(who + ' finds ExamPrep on the dashboard and is asked for an account');
     p.on('dialog', (d) => d.accept());
     await p.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
     await p.getByRole('link', { name: 'Sign in' }).waitFor();

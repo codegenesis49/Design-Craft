@@ -24,13 +24,13 @@ export function Access() {
     if (error) return say('That was not saved. Try again.', true);
     setOpen((data as { open: boolean }).open);
     expireBank();
-    say(next ? 'ExamPrep is open to everyone.' : 'Visitors now get the free sample only.');
+    say(next ? 'ExamPrep is open to everyone.' : 'ExamPrep now needs an account.');
   };
   return (
     <label className="ca-access">
       <input type="checkbox" checked={open} disabled={busy} onChange={(e) => void change(e.target.checked)} />
       <span><b>Open ExamPrep to everyone, without an account</b>
-        <small>{open ? 'Visitors can use every published question and practice paper.' : 'Visitors get three questions a topic. Pupils who sign in get 150 different questions a day.'}</small></span>
+        <small>{open ? 'Visitors can use every published question, practice paper and flashcard, with no daily limit.' : 'Questions, papers and flashcards need an account. Pupils can open 150 different questions a day. Work you set has no limit.'}</small></span>
     </label>
   );
 }

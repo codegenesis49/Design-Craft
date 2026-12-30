@@ -46,22 +46,13 @@ const admin = async (action, payload) => {
   await admin('set_status', { entity: 'paper', ids: papers.map((p) => p.id), status: 'published' });
   console.log(`  published ${papers.map((p) => p.id).join(', ')}; ${quick.length} Quick Marks questions`);
 
-  // A visitor gets the free sample and is asked to sign in for the rest.
+  // A visitor is asked to sign in, and the database sends nothing.
   const w = await person(null);
-  const seenByVisitor = [];
-  w.on('response', async (r) => { if (r.url().includes('/rpc/examprep_questions')) seenByVisitor.push(...JSON.parse(await r.text()).questions.map((q) => q.id)); });
-  await go(w, '/examprep/practice?topic=r050-ta4');
-  await w.locator('.ep-q-prompt').waitFor();
-  assert.match(await w.locator('.ep-player-title').textContent(), /free sample.*of 3/);
-  await shot(w, 'visitor-sample');
-  await go(w, '/examprep/mocks/gep1');
-  await w.getByRole('link', { name: /Sign in or create/ }).waitFor();
-  assert.equal(await w.getByRole('button', { name: /Start the paper/ }).count(), 0);
-  await shot(w, 'visitor-paper');
-  await go(w, '/examprep/spec/j277?set=1.1');
-  await w.getByText('Question 1 of 3').waitFor();
-  assert.ok(new Set(seenByVisitor).size <= 6, 'a visitor received ' + seenByVisitor);
-  ok('a visitor gets three questions per topic and a sign-in prompt for full papers');
+  for (const path of ['/examprep/practice?topic=r050-ta4', '/examprep/mocks/gep1', '/examprep/spec/j277?set=1.1']) {
+    await go(w, path);
+    await w.getByRole('heading', { name: 'Sign in to carry on' }).waitFor();
+  }
+  ok('a visitor is asked to sign in for practice and full papers');
 
   // Topic practice fetches questions as they are reached, not the whole topic.
   const t = await person('pupil');
