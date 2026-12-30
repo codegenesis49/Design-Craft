@@ -58,7 +58,7 @@ export function SlotTable({ slots, dates = true, classes = true, onChange }: { s
                 {state === 'live' ? <Link className="hw-btn primary" to={run!}>Resume</Link> : state === 'done' ? (run ? <Link className="hw-btn" to={run}>Review</Link> : <span className="ls-soft">Marked as taught</span>)
                   : state === 'next' ? <StartButton lesson={s.lesson_id!} classId={s.class_id} {...(s.source === 'plan' ? { planItem: s.id } : { slot: s.id })} />
                   : state === 'ready' ? <button type="button" className="hw-btn" onClick={() => setLook(s.lesson_id!)}>Preview</button> : <Link className="hw-btn" to={planLink(s)}>Continue planning</Link>}
-                {state !== 'live' && <Menu name={`More for ${s.title || 'this lesson'}, ${s.class}`} className="icon-btn" side="right" label={<MoreHorizontal size={18} />}>{(close) => <>
+                {state !== 'live' && <Menu name={`More for ${s.title || 'this lesson'}, ${s.class}`} float className="icon-btn" side="right" label={<MoreHorizontal size={18} />}>{(close) => <>
                   {(state === 'ready' || state === 'draft') && s.lesson_id && <StartButton lesson={s.lesson_id} classId={s.class_id} {...(s.source === 'plan' ? { planItem: s.id } : { slot: s.id })} label="Start now" />}
                   {s.lesson_id && item(Pencil, 'Edit lesson', () => navigate('/teacher/lessons/edit/' + s.lesson_id), close)}
                   {s.source === 'timetable' ? <>{state !== 'done' && item(CalendarDays, 'Change date or period', () => setEdit({ s, copy: false }), close)}

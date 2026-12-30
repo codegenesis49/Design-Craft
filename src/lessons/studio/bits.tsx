@@ -27,7 +27,11 @@ export function Menu({ label, name, children, className = '', side = 'left', dis
         // Its contents may arrive after it opens.
         const grown = new ResizeObserver(place);
         grown.observe(pop);
-        return () => { grown.disconnect(); document.removeEventListener('pointerdown', away, true); };
+        // It stays with its button when the page or the table moves.
+        const moved = (e: Event) => { if (!pop.contains(e.target as Node)) place(); };
+        window.addEventListener('scroll', moved, true);
+        window.addEventListener('resize', place);
+        return () => { grown.disconnect(); window.removeEventListener('scroll', moved, true); window.removeEventListener('resize', place); document.removeEventListener('pointerdown', away, true); };
       }
       // Kept on the screen, whichever edge it opens near.
       const r = pop.getBoundingClientRect();

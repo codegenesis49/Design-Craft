@@ -2,10 +2,11 @@
 // mark. One assessment set for three classes is three rows here.
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Archive, BarChart3, CalendarClock, CalendarPlus, Copy, Download, Eye, MoreHorizontal, Pencil, PencilLine, Plus, RotateCcw } from 'lucide-react';
+import { Archive, BarChart3, CalendarClock, CalendarPlus, Copy, Download, Eye, MoreHorizontal, Pencil, PencilLine, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useLearning } from '../../learning/session';
 import { saveTable } from '../../shared/tables';
-import { lessons, useLessons, workPage, type Assigned, type LessonRow, type Marksheet } from '../api';
+import { lessonLive, lessons, useLessons, workPage, type Assigned, type LessonRow, type Marksheet } from '../api';
+import { homework } from '../../homework/api';
 import { ASSESS, ASSESS_TYPES } from '../assess';
 import { useCatchUp } from '../autoMark';
 import type { Delivery } from '../model';
@@ -39,8 +40,8 @@ export function AssignedWork() {
   useCatchUp(client, data?.reduce((n, w) => n + (w.source === 'lesson' ? w.to_mark : 0), 0), load);
   const { data: classes } = useClasses();
   const { bank } = useBank();
-  const { busy, note, run } = useAction();
-  const [pop, setPop] = useState<{ kind: 'dates' | 'again'; w: Assigned }>();
+  const { busy, note, setNote, run } = useAction();
+  const [pop, setPop] = useState<{ kind: 'dates' | 'again' | 'delete'; w: Assigned }>();
   const by = Object.fromEntries(FILTERS.map((k) => [k, params.get(k) ?? ''])) as Record<(typeof FILTERS)[number], string>;
   const put = (k: string, v: string) => setParams((p) => { if (v) p.set(k, v); else p.delete(k); if (k === 'course') p.delete('topic'); return p; }, { replace: true });
   const units = useMemo(() => new Set(bank?.units.filter((u) => u.course === by.course).map((u) => u.id)), [bank, by.course]);
@@ -71,20 +72,42 @@ export function AssignedWork() {
                 <td>{w.mode === 'set' && w.due_at ? <>{day(w.due_at)}{state === 'scheduled' && <small> opens {day(w.opens_at!)}</small>}</> : <>{day(w.started_at)} <small>{w.delivery?.on_paper ? 'on paper' : 'in class'}</small></>}</td>
                 <td>{w.expected ? `${w.finished} of ${w.expected}` : w.finished}{w.late > 0 && <small> {w.late} late</small>}</td><td><span className={'as-state ' + state}>{STATES[state]}{state === 'marking' && ` (${w.to_mark})`}</span></td>
                 <td><span className="as-acts">{w.delivery?.on_paper ? <Link className="hw-btn" to={pageOf(w)}>Enter marks</Link> : state === 'marking' ? <Link className="hw-btn" to={pageOf(w)}>Mark</Link> : state === 'live' ? <Link className="hw-btn" to={pageOf(w)}>Resume</Link> : w.finished > 0 ? <Link className="hw-btn" to={w.source === 'homework' ? pageOf(w) : '/teacher/assessments/results/' + w.id}>Results</Link> : <Link className="hw-btn" to={pageOf(w)}>View</Link>}
-                  <Menu name={`More for ${w.title}, ${w.class ?? 'no class'}`} className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => { const go = (f: () => void) => () => { close(); f(); }; return <>
+                  <Menu name={`More for ${w.title}, ${w.class ?? 'no class'}`} float className="icon-btn" side="right" label={<MoreHorizontal size={19} />}>{(close) => { const go = (f: () => void) => () => { close(); f(); }; return <>
                     {item(Eye, 'View', go(() => navigate(pageOf(w))))}{w.source === 'lesson' && <>
                       {w.mode === 'set' && !w.delivery?.on_paper && item(PencilLine, 'Change dates and settings', go(() => setPop({ kind: 'dates', w })))}
                       {w.exists && w.lesson_id && item(Pencil, 'Edit the original', go(() => navigate('/teacher/assessments/new?edit=' + w.lesson_id)))}{w.exists && w.lesson_id && item(Copy, 'Duplicate', go(() => void copy(w)))}{w.exists && w.lesson_id && item(CalendarPlus, 'Assign again', go(() => setPop({ kind: 'again', w })))}
                       {w.to_mark > 0 && item(CalendarClock, 'Mark', go(() => navigate(pageOf(w))))}{item(BarChart3, 'View results', go(() => navigate('/teacher/assessments/results/' + w.id)))}{item(Download, 'Export to Excel', go(() => void save(w)))}
-                      {state !== 'live' && item(old ? RotateCcw : Archive, old ? 'Restore' : 'Archive', go(() => void run('archive', () => lessons(client, 'archive_work', { id: w.id, on: !old }), old ? 'Restored.' : 'Archived. Marks and reports are kept.').then(load)))}</>}</>; }}</Menu></span></td></tr>
+                      {state !== 'live' && item(old ? RotateCcw : Archive, old ? 'Restore' : 'Archive', go(() => void run('archive', () => lessons(client, 'archive_work', { id: w.id, on: !old }), old ? 'Restored.' : 'Archived. Marks and reports are kept.').then(load)))}</>}
+                      {state !== 'live' && item(Trash2, 'Delete', go(() => setPop({ kind: 'delete', w })))}</>; }}</Menu></span></td></tr>
             );
           })}</tbody></table></div>
       ) : <section className="panel ls-centre"><h2>{filtered ? 'Nothing matches' : old ? 'Nothing is archived' : 'No work has been set yet'}</h2><p>{filtered ? 'Change or clear the filters.' : old ? '' : 'Create an assessment, then assign it to one class or several. Each class appears here with its due date and who has handed in.'}</p>
         {filtered ? <button type="button" className="hw-btn" onClick={() => setParams(old ? { show: 'archived' } : {}, { replace: true })}>Clear filters</button> : !old && <p className="hw-chips"><Link className="action primary" to="/teacher/assessments/new"><Plus size={17} /> Create assessment</Link><Link className="hw-btn" to="/teacher/assessments/library">Open the library</Link></p>}</section>}
       <p className="hw-chips"><button type="button" className="hw-quiet" aria-pressed={old} disabled={!!busy} onClick={() => setParams(old ? {} : { show: 'archived' }, { replace: true })}>{old ? 'Back to current work' : 'Show archived'}</button><Link to="/teacher/assignments">Homework links for pupils without an account</Link></p>
       {pop?.kind === 'dates' && <ChangeDates w={pop.w} onClose={() => setPop(undefined)} onSaved={() => { setPop(undefined); void load(); }} />}
+      {pop?.kind === 'delete' && <DeleteWork w={pop.w} onClose={() => setPop(undefined)} onDone={(text) => { setPop(undefined); setNote({ text }); void load(); }} />}
       {pop?.kind === 'again' && <SetWork lesson={pop.w.lesson_id!} title={pop.w.title} assess={pop.w.assess ?? 'classwork'} delivery={pop.w.delivery && Object.keys(pop.w.delivery).length ? pop.w.delivery : undefined} onClose={() => { setPop(undefined); void load(); }} />}
     </>
+  );
+}
+
+/** Says exactly what goes and what stays before anything is deleted. */
+function DeleteWork({ w, onClose, onDone }: { w: Assigned; onClose: () => void; onDone: (text: string) => void }) {
+  const { client } = useLearning();
+  const { busy, note, run } = useAction();
+  const n = Math.max(w.started, w.finished), lesson = w.source === 'lesson', paper = !!w.delivery?.on_paper;
+  const remove = async () => { if (await run('delete', () => (lesson ? lessonLive(client, 'delete_session', { id: w.id }) : homework(client, 'delete', { id: w.id })))) onDone(`“${w.title}” was deleted.`); };
+  const archive = async () => { if (await run('archive', () => lessons(client, 'archive_work', { id: w.id, on: true }))) onDone('Archived. Marks and reports are kept.'); };
+  return (
+    <Dialog title="Delete this assessment?" onClose={onClose}>
+      <Note note={note} />
+      <p><b>{w.title}</b>, {w.class ? `set for ${w.class}` : lesson ? 'no class' : 'for anyone with the link'}</p>
+      <p className="hw-alert">{n > 0 ? <><b>{n === 1 ? '1 student has' : `${n} students have`} {paper ? 'marks for' : 'answers in'} this work.</b> Their {paper ? 'marks' : 'answers and marks'} will be deleted and will no longer count in your reports.</> : <b>No student has {paper ? 'marks for' : 'answered'} this work yet.</b>} This cannot be undone.</p>
+      <ul><li>Students will no longer see this work{lesson ? '' : ', and its link will stop working'}.</li>{w.class && <li>Other classes with the same assessment are not affected.</li>}{lesson && w.exists && w.lesson_id && <li>The original stays in your Assessment library, so you can assign it again.</li>}</ul>
+      {lesson && !w.archived && n > 0 && <p className="ls-soft">To hide it from this list but keep the marks, archive it instead.</p>}
+      <p className="hw-chips"><button type="button" className="hw-btn danger" disabled={!!busy} onClick={() => void remove()}><Trash2 size={16} /> {n > 0 ? `Delete work and ${paper ? 'marks' : 'answers'}` : 'Delete'}</button>
+        {lesson && !w.archived && n > 0 && <button type="button" className="hw-btn" disabled={!!busy} onClick={() => void archive()}><Archive size={16} /> Archive instead</button>}<button type="button" className="hw-btn" onClick={onClose}>Cancel</button></p>
+    </Dialog>
   );
 }
 
