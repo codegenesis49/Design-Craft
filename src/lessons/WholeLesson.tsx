@@ -15,6 +15,8 @@ import { useWorkspace } from '../data/workspace';
 import { teacher as isTeacher, useLearning } from '../learning/session';
 import { practical, reading, remember, studyLinks } from './learningPath';
 import { Note } from './ui';
+import { Simulations } from './Simulations';
+import { simulationsFor } from './simulationList';
 
 export type Topic = {
   unit: string; code: string; title: string; topic: string; course: string; elements: string[];
@@ -179,7 +181,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
   const show = (s: Step, n: number) => (
     <div className="ls-step" key={s.key} id={'read-' + slug(`${t.code} ${s.key}`)}>
       {n === 0 && body.intro && !now && <p className="ls-lead">{body.intro}</p>}
-      {s.section ? <TopicSection section={s.section} level={3} id={'at-' + s.key} /> : <><h3 className="sr-only" tabIndex={-1}>{s.title}</h3><KeyWords words={words} />{!whole && practice}</>}
+      {s.section ? <><TopicSection section={s.section} level={3} id={'at-' + s.key} />{!(steps[n + 1]?.section && keyOf(steps[n + 1].section!) === keyOf(s.section)) && <Simulations list={simulationsFor(t.unit, t.code, keyOf(s.section))} />}</> : <><h3 className="sr-only" tabIndex={-1}>{s.title}</h3><KeyWords words={words} />{!whole && practice}</>}
     </div>
   );
 
@@ -214,7 +216,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
           {teacher}
         </div>
       </div>
-      {showing !== undefined && <ShowToClass sections={sections} title={title} at={showing} onMove={setShowing} onClose={() => setShowing(undefined)} />}
+      {showing !== undefined && <ShowToClass t={t} sections={sections} title={title} at={showing} onMove={setShowing} onClose={() => setShowing(undefined)} />}
     </LessonQuestions.Provider></LessonTerms.Provider>
   );
 }
@@ -241,7 +243,7 @@ function Contents({ parts, part, steps, step, link }: { parts: Part[]; part: num
 }
 
 /** One section at a time in large type, for a projector. */
-function ShowToClass({ sections, title, at, onMove, onClose }: { sections: Section[]; title: string; at: number; onMove: (n: number) => void; onClose: () => void }) {
+function ShowToClass({ t, sections, title, at, onMove, onClose }: { t: Topic; sections: Section[]; title: string; at: number; onMove: (n: number) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const s = sections[at];
@@ -273,7 +275,7 @@ function ShowToClass({ sections, title, at, onMove, onClose }: { sections: Secti
           <button type="button" className="hw-btn primary" disabled={at === sections.length - 1} onClick={() => onMove(at + 1)}>Next <ArrowRight size={18} aria-hidden="true" /></button>
         </span>
       </header>
-      <div className="ls-read" ref={body} tabIndex={0} role="region" aria-label={s.heading}><TopicSection key={s.heading} section={s} level={2} /></div>
+      <div className="ls-read" ref={body} tabIndex={0} role="region" aria-label={s.heading}><TopicSection key={s.heading} section={s} level={2} /><Simulations key={'sims-' + keyOf(s)} list={simulationsFor(t.unit, t.code, keyOf(s))} /></div>
     </dialog>
   );
 }

@@ -7,6 +7,7 @@ import '@fontsource/lexend/600.css';
 import '../examprep/examprep.css';
 import type { Context, Item } from '../examprep/types';
 import { Figure } from '../examprep/ui/Art';
+import { Images } from '../examprep/ui/Viewer';
 import { Feedback, ModelAnswer } from '../examprep/ui/Feedback';
 import { ResponseFor } from '../examprep/ui/Responses';
 import { useTheme } from '../examprep/ui/Shell';
@@ -70,9 +71,7 @@ export function AnswerReview({
       {item.figure && item.kind !== 'label' && (
         <div className="ep-figure-box"><Figure name={item.figure} /></div>
       )}
-      {item.images?.map((i) => (
-        <div className="ep-figure-box" key={i.src}><img className="ep-q-image" src={i.src} alt={i.alt} /></div>
-      ))}
+      <Images list={item.images} />
       {!saved?.response && <p className="hw-none">No answer given.</p>}
       <ResponseFor item={item} value={value} onChange={() => {}} locked reveal={explain} />
       {saved?.comment && (

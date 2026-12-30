@@ -78,3 +78,18 @@ TA1 and TA6 migrations are live, so it checks those units but never writes them.
   `quick-marks/diagrams.ts` keep the earlier versions, because their
   migrations are applied. DesignCraft uses the same pictures, and tidies a
   presentation mind map into the same menu shape.
+
+## Simulations (30 December 2026)
+
+- `src/lessons/simulationList.ts` names every simulation and its place: a topic, and for a
+  Read and Learn page the sections it follows. No database change. A page that is added
+  goes in `public/simulators` (or `public/cybercraft`), which may use inline scripts but
+  cannot contact any server (`netlify.toml`).
+- `cpu`, `computer`, `ram` and `tcpip` are Akpan's own classroom simulators, as taught. Only
+  the fonts and the 3D library now come from this site. Do not redesign them.
+- `images-sound`, `translators` and `connectivity` were made for the lessons and share
+  `sim.css`.
+- A simulation opens over the lesson, also from Show to class. A lab opens as its own page.
+  Teachers can add any of them to a lesson under Open a Craft.
+- Nothing a pupil does in a simulation is saved.
+- Checks: `src/tests/simulations.test.ts`, `scripts/review/simulations.cjs`.

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAM Memory Simulator | ITCraft Lab</title>
+<meta name="description" content="See programs move into RAM, memory being allocated and freed, and virtual memory when RAM is full. For GCSE Computer Science.">
+<link rel="canonical" href="https://itcraftlab.uk/simulators/ram.html">
+<style>
+/* Fonts and 3D library are kept on this site, so no other site is contacted. */
+@font-face{font-family:'Inter';font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:100 900;font-display:swap;src:url(fonts/inter-tight-latin-wght-normal.woff2) format('woff2')}
+</style>
+<style>
+/* VOICE: clear classroom control panel, readable from the back row.
+   IDEA: a hardware test bench – SSD, RAM stick and CPU wired together, with a live readout.
+   PICTURE: the RAM module of 8 blocks is the hero; chips fly between SSD, RAM and CPU.
+   COLOUR/TYPE: steel panel, black ink, white, alarm red accent; app colours for ownership. Inter Tight + Inter.
+   LAYOUT: launcher strip on top, bench (SSD | RAM | CPU) in the middle, narration + log below. */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#22272b);--ink:light-dark(#111,#f1f3f4);--mut:light-dark(#4d5860,#9aa6ae);--line:light-dark(#aab4bb,#3a4248);--red:#e8251a;--os:light-dark(#2c3238,#59636b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+.band{padding:clamp(16px,2.5vw,32px) max(3vw,14px);max-width:1320px;margin:auto}
+button{font:600 16px Inter,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;padding:6px 14px}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,44px)}.top p{margin:4px 0 0;color:var(--mut)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctrl label{font-weight:600;color:var(--mut)}
+select{font:16px Inter;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:0 8px}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.app{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;text-align:left;border-left:10px solid var(--c)}
+.app b{font-size:18px}.app small{color:var(--mut);font-weight:600}
+.app.on{background:color-mix(in srgb,var(--c) 18%,var(--panel));border-color:var(--c)}
+.app .st{font-size:13px;color:var(--ink)}
+</style>
+<header class="band">
+ <div class="top"><div><h1>What happens in memory?</h1><p>Click an application to open it. Close it with the × on its window. Watch the operating system manage RAM.</p></div>
+ <div class="ctrl"><label for="spd">Speed</label><select id="spd"><option value="1.6">Slow (teaching)</option><option value="1" selected>Normal</option><option value="0.4">Fast</option></select>
+ <button id="prot">Try memory protection</button><button id="sched">CPU scheduling: off</button><button id="reset">Reset</button></div></div>
+ <div class="apps" id="apps"></div>
+</header>
+
+<style>
+.bench{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.unit{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;position:relative}
+.unit h2{font-size:20px;margin-bottom:8px}.unit .sub{font-size:13px;color:var(--mut);margin:-4px 0 10px}
+.files{display:grid;gap:6px}.file{font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;background:light-dark(#fff,#2d3338);border-left:6px solid var(--c)}
+.swap{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.slot{aspect-ratio:1.4;border:2px dashed var(--line);border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700;text-align:center;line-height:1.1;color:#fff;padding:2px}
+.ram{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:12px;border-radius:10px;background:light-dark(#1d6b3a,#14502b);position:relative}
+.ram::after{content:"";position:absolute;left:8%;right:8%;bottom:-10px;height:10px;background:repeating-linear-gradient(90deg,#c9a227 0 6px,transparent 6px 10px)}
+.blk{height:clamp(70px,11vw,120px);border-radius:7px;background:light-dark(#e9edf0,#2d3338);border:2px solid transparent;display:flex;flex-direction:column;justify-content:space-between;padding:4px;font-size:12px;font-weight:700;color:#fff;transition:background .4s,border-color .3s;text-align:center;line-height:1.15}
+.blk .n{color:var(--mut);font-size:11px}.blk.f .n{color:#fffc}
+.blk.alloc{border:3px dashed var(--c);background:transparent}
+.blk.f{background:var(--c)}.blk.prot{border:3px solid var(--red);box-shadow:0 0 0 3px #e8251a55}
+.meter{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.bar{height:20px;border-radius:10px;background:light-dark(#fff,#2d3338);border:2px solid var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--red);transition:width .5s}
+.big{font:700 clamp(26px,4vw,40px)/1 "Inter Tight",sans-serif;text-align:right}.big small{display:block;font:600 13px Inter;color:var(--mut)}
+.cpu{display:grid;place-items:center;aspect-ratio:1;max-width:170px;margin:6px auto;border-radius:14px;background:#111;color:#fff;font:700 28px "Inter Tight";border:6px double #888;transition:box-shadow .2s}
+.cpu.busy{box-shadow:0 0 0 6px var(--red)}
+.run{text-align:center;font-weight:600;min-height:3em}
+.tl{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px;min-height:22px}.tl i{width:18px;height:18px;border-radius:4px;background:var(--c)}
+.chip{position:absolute;z-index:5;padding:4px 9px;border-radius:20px;font:700 13px Inter;color:#fff;background:var(--c);box-shadow:0 3px 8px #0005;pointer-events:none;transition:left var(--t) ease-in-out,top var(--t) ease-in-out}
+@media(max-width:760px){.bench{grid-template-columns:1fr}.cpu{max-width:120px}}
+</style>
+<style>
+.mon{background:#111;border-radius:16px;padding:12px 12px 8px;box-shadow:0 10px 0 -4px #555}
+.desk{position:relative;min-height:150px;border-radius:8px;background:linear-gradient(135deg,#0d3b66,#1f6fd1);display:flex;flex-wrap:wrap;gap:10px;padding:12px;align-content:flex-start}
+.desk .empty{color:#fffb;font-weight:600;margin:auto}
+.win{width:200px;background:#fff;color:#111;border-radius:8px;overflow:hidden;box-shadow:0 6px 14px #0006;animation:pop .35s ease-out;border:2px solid transparent}
+.win.front{border-color:#ffd43b}.win.paused{opacity:.55;filter:grayscale(.7)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.wt{display:flex;align-items:center;justify-content:space-between;background:var(--c);color:#fff;font:700 13px Inter;padding:2px 2px 2px 8px}
+.wt button{min-height:30px;min-width:34px;padding:0;border:0;border-radius:6px;background:transparent;color:#fff;font-size:18px}
+.wt button:hover,.wt button:focus-visible{background:#e8251a}
+.wb{height:92px;padding:8px;font-size:12px;position:relative;cursor:pointer}
+.ln{height:6px;border-radius:3px;background:#d7dde2;margin:5px 0}
+.bar2{height:16px;border-radius:8px;background:#eef1f3;border:1px solid #ccd;margin-bottom:6px;font-size:10px;padding:0 6px;line-height:15px;color:#555}
+.taskbar{height:14px;margin-top:6px;border-radius:4px;background:#333}
+.mon h2{color:#fff;font-size:15px;margin:0 0 6px}
+</style>
+<section class="band" style="padding-top:0;padding-bottom:12px"><div class="mon"><h2>Screen – what the user sees (click a window to switch to it, × to close)</h2><div class="desk" id="desk"></div><div class="taskbar"></div></div></section>
+<main class="band" style="padding-top:0">
+ <div class="bench" id="bench">
+  <section class="unit" id="ssdU"><h2>SSD</h2><p class="sub">Secondary storage – programs are stored here permanently</p><div class="files" id="files"></div>
+   <h3 style="font-size:15px;margin-top:14px">Virtual memory area</h3><div class="swap" id="swap"></div></section>
+  <section class="unit"><h2>RAM – 8 GB</h2><p class="sub">Each block = 1 GB (illustrative). Volatile: holds the instructions and data of running programs.</p>
+   <div class="ram" id="ram"></div>
+   <div class="meter"><div><div style="font-size:13px;font-weight:600;color:var(--mut)">Memory in use (Task Manager style)</div><div class="bar"><i id="use"></i></div><div id="usetx" style="font-size:14px;font-weight:600"></div></div>
+   <div class="big" id="avail">6 GB<small>Available RAM</small></div></div></section>
+  <section class="unit" id="cpuU"><h2>CPU</h2><p class="sub">Fetches and executes instructions from RAM</p><div class="cpu" id="cpu">CPU</div><div class="run" id="run">Idle</div>
+   <div style="font-size:13px;color:var(--mut);font-weight:600">Processor time</div><div class="tl" id="tl"></div></section>
+ </div>
+</main>
+
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.say{background:#111;color:#fff;border-radius:14px;padding:16px 20px;font-size:clamp(18px,2vw,23px);min-height:96px}
+.say b{color:#ffb4ad}
+.log{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px 16px;max-height:220px;overflow:auto;font-size:14px}
+.log ol{margin:0;padding-left:22px}.log li{margin:2px 0}
+.vocab{margin-top:10px;font-size:14px;color:var(--mut)}.vocab b{color:var(--ink)}
+@media(max-width:760px){.below{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-top:4px">
+ <div class="below"><div><div class="say" id="say">Click <b>&nbsp;Word&nbsp;</b> to start. The OS already uses 2 GB of RAM.</div>
+  <p class="vocab"><b>Vocabulary:</b> allocation · deallocation · instructions · data · memory protection · virtual memory · CPU scheduling. Sizes are illustrative; real allocation is more complex.</p></div>
+ <div class="log"><h3 style="font-size:16px;margin-bottom:6px">Event log</h3><ol id="log"></ol></div></div>
+</section>
+
+<script>
+{
+const APPS=[{id:'word',n:'Word',gb:2,c:'#1f6fd1'},{id:'chrome',n:'Chrome',gb:3,c:'#2f9e44'},{id:'music',n:'Music player',gb:1,c:'#8e44c9'},{id:'game',n:'Game',gb:3,c:'#d9480f'},{id:'photo',n:'Photo editor',gb:2,c:'#0b8a8a'}];
+const A=Object.fromEntries(APPS.map(a=>[a.id,a]));
+let ram,swap,state,busy=false,last={},sched=null,tick=0;
+const WB={"word": "<b>Coursework.docx</b><div class=ln></div><div class=ln style=\"width:85%\"></div><div class=ln></div><div class=ln style=\"width:60%\"></div>", "chrome": "<div class=bar2>https://www.bbc.co.uk/bitesize</div><div class=ln style=\"width:70%\"></div><div class=ln></div><div class=ln style=\"width:50%\"></div>", "music": "<b>Now playing ♪</b><div class=ln style=\"margin-top:14px;background:linear-gradient(90deg,#8e44c9 40%,#d7dde2 40%)\"></div><div style=\"text-align:center;font-size:18px\">⏮ ⏯ ⏭</div>", "game": "<b>Score: 4 820</b><div style=\"margin-top:8px;height:46px;border-radius:6px;background:linear-gradient(#7ec8ff,#7ec8ff 60%,#3a9d4a 60%)\"></div>", "photo": "<b>Holiday.jpg</b><div style=\"margin-top:6px;height:52px;border-radius:6px;background:linear-gradient(135deg,#ffb347,#ff5f6d,#6a82fb)\"></div>"};
+let front=null;
+
+const $=id=>document.getElementById(id);
+const sp=()=>+$('spd').value, wait=ms=>new Promise(r=>setTimeout(r,ms*sp()));
+function init(){ram=Array(8).fill(null);ram[0]=ram[1]={os:1};ram[1]={os:1};ram[0]={os:1};swap=Array(8).fill(null);state={};APPS.forEach(a=>state[a.id]='closed');$('log').innerHTML='';$('tl').innerHTML='';stopSched();say('Click <b>&nbsp;Word&nbsp;</b> to start. The OS already uses 2 GB of RAM.');draw()}
+function say(h){$('say').innerHTML=h}
+function log(t){const li=document.createElement('li');li.textContent=t;$('log').appendChild(li);li.scrollIntoView({block:'nearest'})}
+function draw(){
+ $('apps').innerHTML=APPS.map(a=>{const s=state[a.id];const st={closed:'Closed – click to open',running:'Running – close it with × on its window',swapped:'Pages in virtual memory – click to switch to it'}[s];
+  return `<button class="app ${s!=='closed'?'on':''}" style="--c:${a.c}" data-id="${a.id}" ${busy?'disabled':''}><b>${a.n}</b><small>Needs ${a.gb} GB</small><span class="st">${st}</span></button>`}).join('');
+ $('files').innerHTML=APPS.map(a=>`<div class="file" id="f-${a.id}" style="--c:${a.c}">📄 ${a.n} program</div>`).join('');
+ $('ram').innerHTML=ram.map((b,i)=>{if(!b)return `<div class="blk" id="b${i}"><span></span><span class="n">${i+1}</span></div>`;
+  if(b.os)return `<div class="blk f" id="b${i}" style="--c:var(--os)"><span>OS</span><span class="n">${i+1}</span></div>`;
+  const a=A[b.app];return `<div class="blk ${b.f?'f':'alloc'}" id="b${i}" style="--c:${a.c}"><span>${b.f?a.n+'<br>'+(b.k||''):'Allocated<br>'+a.n}</span><span class="n">${i+1}</span></div>`}).join('');
+ $('swap').innerHTML=swap.map(s=>s?`<div class="slot" style="background:${A[s].c};border-color:${A[s].c}">${A[s].n} page</div>`:'<div class="slot"></div>').join('');
+ const used=ram.filter(Boolean).length;$('use').style.width=used/8*100+'%';$('usetx').textContent=`In use: ${used} GB of 8 GB (${Math.round(used/8*100)}%)`;
+ $('avail').innerHTML=`${8-used} GB<small>Available RAM</small>`;
+ const open_=APPS.filter(a=>state[a.id]!=='closed');
+ $('desk').innerHTML=open_.length?open_.map(a=>{const p=state[a.id]==='swapped';return `<div class="win ${front===a.id?'front':''} ${p?'paused':''}" style="--c:${a.c}"><div class="wt"><span>${a.n}${p?' (paused)':''}</span><button class="x" data-close="${a.id}" aria-label="Close ${a.n}" ${busy?'disabled':''}>×</button></div><div class="wb" data-focus="${a.id}">${p?'<b>Pages in virtual memory.</b><br>Click to switch back.':WB[a.id]}</div></div>`}).join(''):'<span class="empty">No programs open – click an app above</span>';
+}
+function pos(el){const b=$('bench').getBoundingClientRect(),r=el.getBoundingClientRect();return [r.left-b.left+r.width/2,r.top-b.top+r.height/2]}
+async function fly(fromEl,toEl,label,c){const ch=document.createElement('div');ch.className='chip';ch.textContent=label;ch.style.setProperty('--c',c);ch.style.setProperty('--t',(0.9*sp())+'s');
+ const [x1,y1]=pos(fromEl),[x2,y2]=pos(toEl);$('bench').appendChild(ch);ch.style.left=x1-ch.offsetWidth/2+'px';ch.style.top=y1-12+'px';
+ await wait(50);ch.style.left=x2-ch.offsetWidth/2+'px';ch.style.top=y2-12+'px';await wait(950);ch.remove()}
+const free=()=>ram.map((b,i)=>b?-1:i).filter(i=>i>=0);
+async function swapOut(need,keep){
+ while(free().length<need){const cands=Object.keys(state).filter(k=>state[k]==='running'&&k!==keep).sort((a,b)=>(last[a]||0)-(last[b]||0));if(!cands.length)return false;
+  const v=cands[0];say(`RAM is full. The OS chooses the <b>least recently used</b> program (${A[v].n}) and moves its <b>inactive pages</b> to the SSD – this is <b>virtual memory</b>.`);log(`RAM insufficient → ${A[v].n}'s pages moved to virtual memory on the SSD`);
+  const idx=ram.map((b,i)=>b&&b.app===v?i:-1).filter(i=>i>=0);
+  for(const i of idx){const s=swap.indexOf(null);await fly($('b'+i),$('swap').children[s],A[v].n+' page',A[v].c);ram[i]=null;swap[s]=v;draw()}
+  state[v]='swapped';draw();await wait(1200)}
+ return true}
+async function open(id,back){const a=A[id];busy=true;draw();
+ if(free().length<a.gb){const ok=await swapOut(a.gb,id);if(!ok){say('Not enough memory, even using virtual memory. Close a program.');busy=false;draw();return}}
+ const sl=free().slice(0,a.gb);
+ if(back){say(`You switched back to <b>${a.n}</b>. Its pages must be <b>transferred back</b> from the SSD into RAM. <b>This takes time</b> – the SSD is much slower than RAM.`);log(`${a.n}'s pages transferred back from virtual memory into RAM (slow)`);
+  for(const i of sl){const s=swap.indexOf(id);await fly($('swap').children[s],$('b'+i),a.n+' page',a.c);swap[s]=null;ram[i]={app:id,f:1,k:'pages'};draw()}
+ }else{
+ say(`You opened <b>${a.n}</b>. The OS <b>allocates</b> ${a.gb} GB of RAM to it.`);log(`OS allocates ${a.gb} GB of RAM to ${a.n} (blocks ${sl.map(i=>i+1).join(', ')})`);
+ sl.forEach(i=>ram[i]={app:id});draw();await wait(1500);
+ say(`${a.n}'s <b>instructions</b> and <b>data</b> are loaded from <b>secondary storage</b> (SSD) into RAM.`);log(`${a.n}'s instructions and data copied from SSD into RAM`);
+ for(const[j,i]of sl.entries()){const k=j===0?'instructions':'data';await fly($('f-'+id),$('b'+i),k,a.c);ram[i]={app:id,f:1,k};draw()}}
+ state[id]='running';last[id]=Date.now();front=id;draw();await wait(500);
+ say(`The <b>CPU</b> fetches ${a.n}'s instructions <b>from RAM</b> and executes them.`);log(`CPU fetches and executes ${a.n}'s instructions from RAM`);
+ const ii=ram.findIndex(b=>b&&b.app===id);await fly($('b'+ii),$('cpu'),'instruction',a.c);$('cpu').classList.add('busy');$('run').innerHTML=`Executing <b style="color:${a.c}">${a.n}</b>`;await wait(900);$('cpu').classList.remove('busy');
+ say(`<b>${a.n}</b> is running. Available RAM: <b>${free().length} GB</b>. Open another program, or click <b>×</b> on its window to close it.`);busy=false;draw()}
+async function close(id){const a=A[id];busy=true;draw();
+ say(`You closed <b>${a.n}</b>. The OS <b>deallocates</b> (releases) its memory so other programs can use it.`);log(`${a.n} closed → OS deallocates its RAM`);
+ ram.forEach((b,i)=>{if(b&&b.app===id){const e=$('b'+i);e.style.background='transparent';e.style.borderColor='var(--red)'}});await wait(1200);
+ ram=ram.map(b=>b&&b.app===id?null:b);swap=swap.map(s=>s===id?null:s);state[id]='closed';if(front===id)front=null;if($('run').textContent.includes(a.n))$('run').textContent='Idle';
+ say(`Memory released. Available RAM is now <b>${free().length} GB</b>. Closing a program does not add RAM – it frees RAM that was allocated.`);busy=false;draw()}
+$('apps').addEventListener('click',e=>{const b=e.target.closest('.app');if(!b||busy)return;const id=b.dataset.id;
+ act(id)});
+function act(id){if(busy)return;if(state[id]==='closed')open(id);else if(state[id]==='running')focus(id);else open(id,true)}
+function focus(id){front=id;last[id]=Date.now();say(`<b>${A[id].n}</b> is now the active window. Its memory stays allocated while it is open. Click × on its window to close it.`);draw()}
+$('desk').addEventListener('click',e=>{if(busy)return;const x=e.target.closest('[data-close]');if(x){close(x.dataset.close);return}const w=e.target.closest('[data-focus]');if(w)act(w.dataset.focus)});
+$('prot').addEventListener('click',async()=>{if(busy)return;const run=Object.keys(state).filter(k=>state[k]==='running');
+ if(run.length<2){say('Open <b>two</b> programs first, then try memory protection.');return}
+ const [v,t]=run;busy=true;draw();say(`<b>${A[t].n}</b> tries to write into memory allocated to <b>${A[v].n}</b>…`);
+ const from=ram.findIndex(b=>b&&b.app===t),to=ram.findIndex(b=>b&&b.app===v);await fly($('b'+from),$('b'+to),'write?',A[t].c);
+ ram.forEach((b,i)=>{if(b&&b.app===v)$('b'+i).classList.add('prot')});
+ say(`<b>Blocked!</b> <b>Memory protection</b>: the OS stops one program accessing or overwriting another program's memory. This prevents crashes and data corruption.`);log(`Memory protection: ${A[t].n} blocked from ${A[v].n}'s memory`);
+ await wait(2600);busy=false;draw()});
+function stopSched(){clearInterval(sched);sched=null;$('sched').textContent='CPU scheduling: off';$('cpu').classList.remove('busy')}
+$('sched').addEventListener('click',()=>{if(sched){stopSched();return}
+ $('sched').textContent='CPU scheduling: on';say('<b>CPU scheduling</b>: one core gives each running program a short slice of <b>processor time</b> and switches rapidly. Memory management allocates RAM; scheduling allocates processor time.');log('CPU scheduling started (single-core model)');
+ sched=setInterval(()=>{if(busy)return;const run=Object.keys(state).filter(k=>state[k]==='running');if(!run.length){$('run').textContent='Idle';return}
+  const id=run[tick++%run.length];$('run').innerHTML=`Time slice: <b style="color:${A[id].c}">${A[id].n}</b>`;$('cpu').classList.add('busy');
+  const i=document.createElement('i');i.style.setProperty('--c',A[id].c);$('tl').appendChild(i);if($('tl').children.length>24)$('tl').firstChild.remove()},700)});
+$('reset').addEventListener('click',()=>{if(!busy)init()});
+init();
+}
+</script>
+</body></html>

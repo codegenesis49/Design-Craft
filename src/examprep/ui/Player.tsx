@@ -28,7 +28,7 @@ import { Figure } from './Art';
 import { HelpArea, useTerms } from './Help';
 import { Seed } from './order';
 import { Asked } from './Asked';
-import { Shown } from './Viewer';
+import { Images } from './Viewer';
 import { TermInfo, TermsCtx } from './Terms';
 
 export type Slot = {
@@ -447,11 +447,7 @@ export function Player(p: PlayerProps) {
                 <Figure name={item.figure} />
               </div>
             )}
-            {item.images?.map((img) => (
-              <div className="ep-figure-box" key={img.src}>
-                <Shown name={img.alt || 'picture'}><img className="ep-q-image" src={img.src} alt={img.alt} /></Shown>
-              </div>
-            ))}
+            <Images list={item.images} />
             {(helping || p.support === 'full') && (
               <HelpArea
                 key={item.id}

@@ -52,11 +52,14 @@ export function craftPicks(craft: string, designs: DesignActivity[] = []): Craft
     case 'sqlcraft':
       return pathway.map((c) => ({ craft, ref: String(c.id), title: c.title, route: `/sqlcraft/challenges/${c.id}`, group: c.level, marks: 1 }));
     case 'systemscraft':
-      return page(craft, 'Labs', [
+      return [...page(craft, 'Simulators', [
+        ['simulators/cpu.html', 'Fetch, decode, execute: Inside the CPU'], ['simulators/computer.html', 'Inside the Computer'], ['simulators/ram.html', 'RAM memory simulator'],
+        ['simulators/images-sound.html', 'Images and sound in binary'], ['simulators/translators.html', 'Compiler and interpreter'],
+      ]), ...page(craft, 'Labs', [
         ['/systemscraft/cpu', 'CPU lab'], ['/systemscraft/fde', 'Fetch, decode, execute'], ['/systemscraft/memory', 'Memory lab'], ['/systemscraft/storage', 'Storage lab'],
         ['/systemscraft/os', 'Operating system lab'], ['/systemscraft/utility', 'Utility software'], ['/systemscraft/challenges', 'All challenges'],
-      ]);
-    case 'networkcraft': return page(craft, 'Activities', [['/networkcraft', 'NetworkCraft']]);
+      ])];
+    case 'networkcraft': return page(craft, 'Activities', [['/networkcraft', 'NetworkCraft'], ['simulators/tcpip.html', 'TCP/IP model simulator'], ['simulators/connectivity.html', 'Which connection still works?']]);
     case 'formcraft': return page(craft, 'Activities', [['/formcraft', 'FormCraft']]);
     case 'designcraft':
       return [
@@ -67,6 +70,7 @@ export function craftPicks(craft: string, designs: DesignActivity[] = []): Craft
     case 'cybercraft': return page(craft, 'Missions', [
       ['cybercraft/ransomware.html', 'Ransomware investigation'], ['cybercraft/virus.html', 'Operation Copycat (virus)'], ['cybercraft/worm.html', 'Operation Outbreak (worm)'],
       ['cybercraft/firewall.html', 'Operation Gatekeeper (firewall)'], ['cybercraft/spyware.html', 'Operation Shadow Watch (spyware)'],
+      ['cybercraft/dos.html', 'DoS and DDoS attack simulator'], ['cybercraft/malware.html', 'Malware simulator'],
     ]);
     case 'iotcraft': return page(craft, 'Labs', [['/emerging/iot', 'IoTCraft']]);
     case 'examprep': return page(craft, 'Revision', [['/examprep', 'ExamPrep home'], ['/examprep/spec/j277', 'GCSE Computer Science topics'], ['/examprep/flashcards', 'Flashcards']]);

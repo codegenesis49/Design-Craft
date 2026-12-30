@@ -247,6 +247,8 @@ export type Options = {
   /** Different words for a note, or a different drawing for a part. */
   notes?: Record<string, string>;
   parts?: Record<string, string>;
+  /** Larger words in narrower notes, for a place beside another figure. */
+  big?: boolean;
   /** No notes at all: the finished design on its own. */
   plain?: boolean;
 };
@@ -257,13 +259,14 @@ const drawn = (p: Poster, o: Options) =>
 export function visualisation(name: PosterName, o: Options = {}): Drawing {
   const p = POSTERS[name];
   if (o.plain) return { title: p.name, alt: `${p.name}: ${p.what}.`, svg: sheet(320, 460, `<svg x="10" y="10" width="300" height="440" viewBox="0 0 300 440">${drawn(p, o)}</svg><rect x="10" y="10" width="300" height="440" fill="none" stroke="${INK}" stroke-width="2"/>`) };
-  const X = 230, Y = 24, W = 196;
+  const [W, F, G] = o.big ? [172, 17, 21] : [196, 13, 17];
+  const X = W + 34, Y = 24, R = X + 300, wide = R + X;
   const notes = p.notes.filter((n) => (!o.only || o.only.includes(n.key)) && !(o.without?.includes(n.key) && !o.letters?.[n.key]));
   const side = (s: 'l' | 'r') => {
     const list = notes.filter((n) => n.side === s).map((n) => {
       const letter = o.letters?.[n.key];
-      const rows = letter ? [] : wrap(o.notes?.[n.key] ?? n.text, W - 16, 13);
-      return { n, letter, rows, h: letter ? 34 : rows.length * 17 + 14 };
+      const rows = letter ? [] : wrap(o.notes?.[n.key] ?? n.text, W - 16, F);
+      return { n, letter, rows, h: letter ? 34 : rows.length * G + 14 };
     });
     // Level with the part it describes where there is room, never overlapping.
     let y = 14;
@@ -271,21 +274,21 @@ export function visualisation(name: PosterName, o: Options = {}): Drawing {
     let end = 474;
     for (let i = list.length - 1; i >= 0; i--) { top[i] = Math.min(top[i], end - list[i].h); end = top[i] - 12; }
     return list.map((b, i) => {
-      const x = s === 'l' ? 12 : 552;
+      const x = s === 'l' ? 12 : R + 22;
       const mid = top[i] + b.h / 2;
-      const from = b.letter ? (s === 'l' ? 196 : 564) : s === 'l' ? x + W : x;
+      const from = b.letter ? (s === 'l' ? X - 34 : R + 34) : s === 'l' ? x + W : x;
       const [tx, ty] = [X + b.n.at[0], Y + b.n.at[1]];
       const elbow = s === 'l' ? X - 11 : X + 311;
       const line = `<path d="M${elbow} ${ty}H${tx}" stroke="#fff" stroke-width="5"/><path d="M${from} ${mid.toFixed(1)}L${elbow} ${ty}L${tx} ${ty}" fill="none" stroke="#b3203a" stroke-width="2" marker-end="url(#tip)"/>`;
-      return line + (b.letter ? badge(s === 'l' ? 182 : 578, mid, b.letter, 16)
-        : `<rect x="${x}" y="${top[i].toFixed(1)}" width="${W}" height="${b.h}" rx="7" fill="#fff6d6" stroke="#d9bf73"/>${lines(x + 9, top[i] + 20, b.rows, { size: 13, anchor: 'start', gap: 17 })}${o.tags?.[b.n.key] ? badge(s === 'l' ? 196 : 738, top[i], o.tags[b.n.key], 13) : ''}`);
+      return line + (b.letter ? badge(s === 'l' ? X - 48 : R + 48, mid, b.letter, 16)
+        : `<rect x="${x}" y="${top[i].toFixed(1)}" width="${W}" height="${b.h}" rx="7" fill="#fff6d6" stroke="#d9bf73"/>${lines(x + 9, top[i] + F + 7, b.rows, { size: F, anchor: 'start', gap: G })}${o.tags?.[b.n.key] ? badge(s === 'l' ? X - 34 : wide - 22, top[i], o.tags[b.n.key], 13) : ''}`);
     }).join('');
   };
   const said = notes.map((n) => (o.letters?.[n.key] ? `${o.letters[n.key]} points to the ${NAMES[n.key] ?? n.key}` : (o.tags?.[n.key] ? `${o.tags[n.key]} marks the note ` : '') + (o.notes?.[n.key] ?? n.text))).join('; ');
   return {
     title: p.name,
     alt: `Visualisation diagram: ${p.name}. The design shows ${p.what}.${said ? ` Notes around it: ${said}.` : ''}`,
-    svg: sheet(760, 488, `<svg x="${X}" y="${Y}" width="300" height="440" viewBox="0 0 300 440">${drawn(p, o)}</svg><rect x="${X}" y="${Y}" width="300" height="440" fill="none" stroke="${INK}" stroke-width="2"/>${side('l')}${side('r')}`),
+    svg: sheet(wide, 488, `<svg x="${X}" y="${Y}" width="300" height="440" viewBox="0 0 300 440">${drawn(p, o)}</svg><rect x="${X}" y="${Y}" width="300" height="440" fill="none" stroke="${INK}" stroke-width="2"/>${side('l')}${side('r')}`),
   };
 }
 /** Used in descriptions, so a letter never names its part's design role. */

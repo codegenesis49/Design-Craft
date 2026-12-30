@@ -260,7 +260,7 @@ export function SecurePaper({ store }: { store: Store }) {
         set={save}
         flags={flags}
         onFlag={(id) => setFlags((f) => toggle(f, id))}
-        timer={<Countdown startedAt={sitting.started_at} minutes={snap.paper.minutes} />}
+        timer={<Countdown key={sitting.attempt} id={'attempt ' + sitting.attempt} minutes={snap.paper.minutes} />}
         onExit={() => {
           flush()
             .then(() => navigate('/examprep/mocks'))

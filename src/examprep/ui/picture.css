@@ -2,6 +2,8 @@
    colours fall back to the page's own. */
 .ep-pic, .ep-shown { margin: 0; text-align: center; }
 .ep-pic > img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; border-radius: 10px; }
+/* A visualisation diagram on its own need not fill the card. */
+.ep-pic.vis > img { max-width: 620px; }
 .ep-shown > svg { display: block; width: 100%; height: auto; margin: 0 auto; }
 .ep-shown > img { display: block; max-width: 100%; margin: 0 auto; }
 :is(.ep-pic, .ep-shown) figcaption { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; justify-content: center; align-items: center; margin-top: 0.5em; font-weight: 700; }
@@ -32,12 +34,15 @@
 }
 @media print { .ep-enlarge { display: none; } }
 
-/* Several figures in one question: two beside each other at most, one to a
-   row where there is no room for both to be read. */
-.ep-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr)); gap: 1.4em 1.2em; align-items: end; }
+/* Several figures in one question: two by two, and one to a row where there is
+   no room for both to be read (phones). */
+.ep-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20em, 40%)), 1fr)); gap: 1.4em 1.2em; align-items: end; }
 .ep-figures > figure { min-width: 0; margin: 0; }
-.ep-figures > .wide { grid-column: 1 / -1; }
+/* The odd one out sits in the middle of its own row, the same size as the rest. */
+@media (min-width: 720px) { :is(.ep-figures, .ep-gallery) > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: max(20em, 50%); } }
 .ep-figures > .tall > svg { max-width: 15em; }
+/* Side by side they need a wider card to stay readable. */
+@media (min-width: 1100px) { .ep-player-main > .ep-question:has(.ep-figures, .ep-gallery) { max-width: 1120px; } }
 .ep-shown.map > svg { max-width: 36em; }
 .ep-shown.flow > svg { max-width: 27em; }
 

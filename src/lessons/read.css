@@ -35,6 +35,18 @@
 [data-theme='dark'] .ls-notes dt { color: #10142a; }
 .ls-notes dd { line-height: 1.55; padding-top: 1px; }
 .ls-golink { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-width: none !important; }
+.ls-sims { display: grid; gap: 12px; }
+.ls-step > .ls-sims { margin-top: 26px; }
+.ls-sims > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+.platform .ls-sims > :is(ul) { max-width: none; }
+.ls-sims li { display: flex; flex-wrap: wrap; align-items: center; align-content: space-between; gap: 8px 12px; margin: 0; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.ls-sims li > :is(b, p) { flex: 0 0 100%; margin: 0; }
+.ls-sims li > p { line-height: 1.5; }
+.ls-sims small { color: var(--ink-soft); }
+.ls-stage iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.ls-stage > header { flex: none; padding: 8px 14px; font-size: 16px; }
+.ls-stage > header .hw-btn { font-size: 16px; }
+@media (max-width: 640px) { .ls-stage > header { flex-wrap: nowrap; } .ls-stage > header > a { display: none; } .ls-stage > header > b { font-size: 14px; line-height: 1.25; } .ls-stage > header > button { flex: none; } }
 .ls-golink span { color: var(--l-soft); font-size: 0.95em; }
 
 :is(.ls-read, .ep-reading) .hw-scroll { overflow-x: auto; }

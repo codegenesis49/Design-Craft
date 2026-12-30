@@ -3,19 +3,17 @@
 // long is left, what is handed in, and when marks and answers can be seen.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CalendarClock, Check, CheckCircle2, Eye, EyeOff, Flag, LoaderCircle, PauseCircle, Pencil, Send, Timer, WifiOff } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, CheckCircle2, Flag, LoaderCircle, PauseCircle, Pencil, Send, WifiOff } from 'lucide-react';
 import { useLearning } from '../learning/session';
 import { MarkCard } from '../examprep/ui/MarkCard';
 import { Player, type PaperStatus } from '../examprep/ui/Player';
 import { strip } from '../homework/marks';
 import { QuestionArea } from '../homework/Review';
 import type { PupilState } from './api';
-import { TryAgain, useDeadline } from './Attempt';
-import { clock } from './model';
+import { TimeLeft, TryAgain, useDeadline } from './Attempt';
 import { has, lastPlace, marksFor, paperOf, recorded, type Kept, type Question } from './paper';
 import { PracticeAgain, type PracticeKind } from './PracticeAgain';
 import { folder, Hints, hintsOf, TaskView } from './TaskView';
-import { useNow } from './ui';
 import { useUid, type Answers } from './useAnswers';
 import './paper.css';
 
@@ -116,7 +114,7 @@ export function AssessmentPaper({ data, answers, session, online, offset, refres
         set={(id, slot) => write(byId.get(id)!, { value: slot.value })}
         flags={questions.filter((q) => !sent(q) && kept(q)?.flag).map((q) => q.id)}
         onFlag={(id) => { const q = byId.get(id)!; write(q, { ...kept(q), flag: !kept(q)?.flag }); }}
-        timer={t?.ends && !over ? <TimeLeft ends={t.ends} offset={offset} /> : t && !done ? <span className="ep-due"><CalendarClock size={16} aria-hidden="true" /> Due {day(t.due)}</span> : undefined}
+        timer={t?.ends && !over ? <TimeLeft ends={t.ends} offset={offset} id={`${session} ${t.n}`} /> : t && !done ? <span className="ep-due"><CalendarClock size={16} aria-hidden="true" /> Due {day(t.due)}</span> : undefined}
         exitLabel={done ? 'Results' : 'Save and exit'}
         onExit={() => (done ? setView('end') : setAsking('leave'))}
         finish={finish}
@@ -177,21 +175,6 @@ function After({ q, response, locked, onHint }: { q: Question; response?: Kept |
       {a?.returned && <p className="ep-note">Your teacher has asked you to improve this. Change it and hand it in again.</p>}
       {a?.comment && <p className="ep-note"><strong>Teacher:</strong> {a.comment}</p>}
     </>
-  );
-}
-
-function TimeLeft({ ends, offset }: { ends: string; offset: { current: number } }) {
-  const now = useNow(offset);
-  const [hidden, setHidden] = useState(false);
-  const left = Math.max(0, (Date.parse(ends) - now) / 1000), mins = Math.ceil(left / 60);
-  const say = [30, 10, 5, 1].includes(mins) ? `${count(mins, 'minute')} left` : '';
-  return (
-    <div className={'ep-timer' + (left <= 300 ? ' low' : '')} role="timer" aria-label="Time left">
-      <Timer size={16} aria-hidden="true" />
-      <span className="ep-timer-time">{hidden && left > 60 ? 'Hidden' : clock(left)}</span>
-      <button type="button" className="ep-icon" onClick={() => setHidden(!hidden)} aria-label={hidden ? 'Show time left' : 'Hide time left'}>{hidden ? <Eye size={14} /> : <EyeOff size={14} />}</button>
-      <span className="ep-sr" aria-live="polite">{say}</span>
-    </div>
   );
 }
 

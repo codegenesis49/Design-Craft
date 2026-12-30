@@ -32,7 +32,7 @@ import {
   SUPPORT_LABEL,
   paperName,
 } from '../support';
-import { Countdown } from './Timer';
+import { Countdown, keepTimer } from './Timer';
 
 const paperIds = (p: Paper) => p.sections.flatMap((s) => s.items);
 
@@ -139,7 +139,7 @@ export function MockStart({ store }: { store: Store }) {
   const [problem, setProblem] = useState('');
   const [mode, setMode] = useState<'exam' | 'practice'>('exam');
   const time = p?.minutes ?? 90;
-  const [minutes, setMinutes] = useState<number | null>(time);
+  const [minutes, setMinutes] = useState<number | null>(null);
   if (!p) return <p>Paper not found.</p>;
   if (p.visibility === 'protected')
     return <Navigate replace to={`/examprep/secure/${p.id}`} />;
@@ -171,6 +171,7 @@ export function MockStart({ store }: { store: Store }) {
       responses: {},
       flags: [],
     };
+    if (minutes) keepTimer(p.id + ' ' + session.startedAt, true);
     store.update((s) => ({ ...s, mocks: { ...s.mocks, [p.id]: session } }));
     navigate(`/examprep/mocks/${p.id}/sit`);
   };
@@ -243,10 +244,10 @@ export function MockStart({ store }: { store: Store }) {
         <legend>Timer</legend>
         <div className="ep-seg wide">
           {[
+            [null, 'No timer'],
             [time, `Standard · ${time} min`],
             [Math.ceil(time * 1.25), `25% extra · ${Math.ceil(time * 1.25)} min`],
             [Math.ceil(time * 1.5), `50% extra · ${Math.ceil(time * 1.5)} min`],
-            [null, 'No timer'],
           ].map(([m, l]) => (
             <button
               key={String(m)}
@@ -258,8 +259,8 @@ export function MockStart({ store }: { store: Store }) {
           ))}
         </div>
         <p className="ep-muted small">
-          The timer never ends your paper. When time is up it shows how long you
-          have gone over, so you can finish your answer.
+          You can show or hide the timer at any point in the paper. It stops
+          while you are away, and it never ends your paper.
         </p>
       </fieldset>
       {problem && <p className="ep-empty" role="alert">{problem}</p>}
@@ -376,10 +377,11 @@ export function MockSit({ store }: { store: Store }) {
           setSession((m) => ({ ...m, flags: toggle(m.flags, id) }))
         }
         timer={
-          session.minutes && !submitted ? (
+          !submitted ? (
             <Countdown
-              startedAt={session.startedAt}
-              minutes={session.minutes}
+              key={session.startedAt}
+              id={p.id + ' ' + session.startedAt}
+              minutes={session.minutes ?? p.minutes ?? 90}
             />
           ) : undefined
         }

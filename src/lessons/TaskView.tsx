@@ -22,6 +22,7 @@ import { QuestionArea } from '../homework/Review';
 import { craftName, craftProgress } from './crafts';
 import { BUCKET, message, type Extra, type ItemKind } from './api';
 import { contextOf, isAnswered, toItem, type Support } from './marking';
+import { Images } from '../examprep/ui/Viewer';
 import { Marked, openFile, Picture } from './ui';
 
 const LabView = lazyPart(() => import('./LabView'));
@@ -125,7 +126,7 @@ function QuestionTask({ task: t, response, onChange, locked, shown, explained, s
       <QuestionArea>
         {onChange && !locked && <ReadAloud text={speakable([item.prompt, 'options' in item && Array.isArray(item.options) ? item.options.join('. ') : undefined])} />}
         {item.figure && item.kind !== 'label' && <div className="ep-figure-box"><Figure name={item.figure} /></div>}
-        {item.images?.map((i) => <div className="ep-figure-box" key={i.src}><Picture className="ep-q-image" src={i.src} alt={i.alt} /></div>)}
+        <Images list={item.images} draw={(i) => <Picture className="ep-q-image" src={i.src} alt={i.alt} />} />
         <ResponseFor item={item} value={value} onChange={(v) => onChange?.({ value: v })} locked={!onChange || !!locked || !!shown} reveal={!!outcome && !outcome.pending} />
         {outcome && explained && (done || item.kind === 'written') && (
           outcome.pending ? null : <Feedback item={item} outcome={outcome} value={value} onChange={none} />

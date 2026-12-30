@@ -1,0 +1,3214 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Inside the CPU | ITCraft Lab</title>
+<meta name="description" content="Watch addresses, instructions and data travel through the CPU during the fetch, decode, execute cycle. A 3D simulation for GCSE Computer Science.">
+<link rel="canonical" href="https://itcraftlab.uk/simulators/cpu.html">
+<style>
+/* Fonts and 3D library are kept on this site, so no other site is contacted. */
+@font-face{font-family:'Chakra Petch';font-weight:500;font-display:swap;src:url(fonts/chakra-petch-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:100 800;font-display:swap;src:url(fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2')}
+</style>
+<style>
+/* Layout: full-bleed 3D stage; glass control panels float around its edges (top bar, left program panel, right explanation panel, bottom transport). Dark-only by design for projectors. */
+:root {
+  --bg: #04070d;
+  --panel: rgba(8, 13, 23, 0.84);
+  --panel-solid: #0a111c;
+  --raise: rgba(255, 255, 255, 0.045);
+  --line: rgba(130, 170, 220, 0.18);
+  --line-strong: rgba(130, 170, 220, 0.34);
+  --text: #e6eefa;
+  --dim: #8b9bb4;
+  --faint: #5d6f89;
+  --ui: #8fd0ff;
+  --address: #3aa0ff;
+  --data: #2ee38f;
+  --control: #ffae3b;
+  --internal: #b67cff;
+  --hit: #2ee38f;
+  --miss: #ff5d6c;
+  --font-display: "Chakra Petch", "Bahnschrift", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --top-h: 62px;
+  --bottom-h: 66px;
+  --left-w: 300px;
+  --right-w: 330px;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font-body); overflow: hidden; }
+* { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ui); outline-offset: 2px; }
+
+#app { position: fixed; inset: 0; }
+#stage { position: absolute; inset: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+#stage canvas:active { cursor: grabbing; }
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0; height: var(--top-h);
+  display: flex; align-items: center; gap: 18px; padding: 0 16px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: linear-gradient(180deg, rgba(4, 7, 13, 0.96), rgba(4, 7, 13, 0.7));
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+  z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.brand-mark { width: 28px; height: 28px; border: 2px solid var(--ui); border-radius: 5px; position: relative; flex: none;
+  box-shadow: 0 0 12px rgba(143, 208, 255, 0.45), inset 0 0 8px rgba(143, 208, 255, 0.35); }
+.brand-mark::before { content: ""; position: absolute; inset: 6px; background: var(--ui); border-radius: 2px; opacity: 0.85; }
+.brand-mark::after { content: ""; position: absolute; inset: -7px; background:
+  linear-gradient(var(--ui), var(--ui)) 50% 0 / 2px 5px no-repeat, linear-gradient(var(--ui), var(--ui)) 50% 100% / 2px 5px no-repeat,
+  linear-gradient(var(--ui), var(--ui)) 0 50% / 5px 2px no-repeat, linear-gradient(var(--ui), var(--ui)) 100% 50% / 5px 2px no-repeat; opacity: 0.8; }
+.brand-mark.big { width: 46px; height: 46px; }
+.brand-name { font: 700 19px/1.1 var(--font-display); letter-spacing: 0.04em; white-space: nowrap; }
+.brand-sub { font-size: 11.5px; color: var(--dim); letter-spacing: 0.03em; white-space: nowrap; }
+
+.seg { display: inline-flex; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 13px; border-radius: 6px; cursor: pointer; color: var(--dim);
+  font: 600 13.5px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; }
+.seg button:hover { color: var(--text); background: var(--raise); }
+.seg button.on { color: #06101c; background: var(--ui); }
+.seg.small button { padding: 4px 10px; font-size: 12px; }
+.seg.wrap { flex-wrap: wrap; }
+
+.fde { display: flex; align-items: center; gap: 6px; margin: 0 auto; }
+.fde-step { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line);
+  font: 700 16px var(--font-display); letter-spacing: 0.12em; color: var(--faint); transition: all 0.3s; }
+.fde-step span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; letter-spacing: 0; }
+.fde-arrow { width: 16px; height: 2px; background: var(--line-strong); position: relative; }
+.fde-arrow::after { content: ""; position: absolute; right: -1px; top: -3px; border: 4px solid transparent; border-left-color: var(--line-strong); border-right: 0; }
+.fde-step.on[data-stage="FETCH"] { color: #fff; border-color: var(--address); background: rgba(58, 160, 255, 0.18); box-shadow: 0 0 18px rgba(58, 160, 255, 0.45); }
+.fde-step.on[data-stage="DECODE"] { color: #fff; border-color: var(--control); background: rgba(255, 174, 59, 0.16); box-shadow: 0 0 18px rgba(255, 174, 59, 0.45); }
+.fde-step.on[data-stage="EXECUTE"] { color: #fff; border-color: var(--data); background: rgba(46, 227, 143, 0.14); box-shadow: 0 0 18px rgba(46, 227, 143, 0.4); }
+
+.cycle-box { text-align: center; padding: 3px 12px; border: 1px solid rgba(255, 227, 122, 0.35); border-radius: 8px; min-width: 96px; }
+.cycle-label { font: 600 10.5px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: #e8cf6c; }
+.cycle-num { font: 700 20px/1.1 var(--font-mono); color: #ffe37a; font-variant-numeric: tabular-nums; }
+.cycle-box.pulse { animation: clk 0.45s ease-out; }
+@keyframes clk { 0% { box-shadow: 0 0 0 rgba(255, 227, 122, 0); } 30% { box-shadow: 0 0 22px rgba(255, 227, 122, 0.7); background: rgba(255, 227, 122, 0.12); } 100% { box-shadow: 0 0 0 rgba(255, 227, 122, 0); } }
+
+.toggles { display: flex; align-items: center; gap: 12px; }
+.tog { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--dim); white-space: nowrap; user-select: none; }
+.tog input { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line-strong); position: relative; cursor: pointer; margin: 0; transition: background 0.2s; }
+.tog input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--dim); transition: all 0.2s; }
+.tog input:checked { background: rgba(143, 208, 255, 0.3); border-color: var(--ui); }
+.tog input:checked::after { left: 16px; background: var(--ui); }
+.tog input:checked + span { color: var(--text); }
+
+/* ---------- panels ---------- */
+.panel { position: absolute; top: calc(var(--top-h) + 10px); bottom: calc(var(--bottom-h) + 10px); z-index: 4;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.panel.left { left: 10px; width: var(--left-w); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.panel.right { right: 10px; width: var(--right-w); padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+#app.panels-hidden .panel, #app.panels-hidden .legend { display: none; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -2px -2px 2px; }
+.tabs button { border: 0; background: none; padding: 7px 10px 9px; color: var(--dim); cursor: pointer; font: 600 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--ui); }
+.tab-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row .lbl { flex: none; width: 76px; }
+.lbl { font: 600 11px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+select { flex: 1; min-width: 0; background: var(--panel-solid); border: 1px solid var(--line-strong); border-radius: 7px; padding: 6px 8px; }
+textarea { width: 100%; min-height: 210px; resize: vertical; background: #050910; border: 1px solid var(--line-strong); border-radius: 8px;
+  padding: 10px 12px; font: 500 15px/1.55 var(--font-mono); color: #f4d58d; tab-size: 4; }
+textarea:focus { border-color: var(--ui); outline: none; }
+.errors { background: rgba(255, 93, 108, 0.1); border: 1px solid rgba(255, 93, 108, 0.45); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #ffc3ca; }
+.errors div + div { margin-top: 4px; }
+.lead { margin: 0; font-size: 13.5px; color: var(--text); }
+.note { margin: 0; font-size: 12px; color: var(--dim); }
+.note em { color: var(--ui); font-style: normal; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px; padding: 8px 14px; cursor: pointer; font: 600 13.5px var(--font-display); letter-spacing: 0.05em; color: var(--text); white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
+.btn:hover { background: rgba(143, 208, 255, 0.12); border-color: var(--ui); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.primary { background: var(--ui); color: #04101d; border-color: var(--ui); }
+.btn.primary:hover { background: #b5e1ff; }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 5px 10px; font-size: 12px; }
+.btn.wide { width: 100%; padding: 10px; font-size: 15px; letter-spacing: 0.1em; }
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn { flex: 1; }
+
+details.ref summary { cursor: pointer; font: 600 12px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); padding: 4px 0; }
+.reftable { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0; }
+.reftable td { padding: 4px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.reftable td:first-child { font: 600 12.5px var(--font-mono); color: #f4d58d; white-space: nowrap; }
+.reftable td.bits { font-family: var(--font-mono); color: var(--faint); }
+
+.lab-title { margin: 0; font: 700 16px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui); }
+.lab-grid { display: grid; grid-template-columns: 90px 1fr; gap: 8px 10px; align-items: center; }
+.lab-results { display: flex; flex-direction: column; gap: 6px; }
+.lab-results .empty { margin: 0; color: var(--faint); font-size: 12.5px; }
+.lab-row { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--raise); }
+.lab-row.best { border-color: var(--data); }
+.lab-row .cfg { font: 600 12px var(--font-mono); color: var(--dim); display: flex; justify-content: space-between; gap: 6px; }
+.lab-row .bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); margin: 6px 0 4px; overflow: hidden; }
+.lab-row .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--address), var(--ui)); border-radius: 4px; }
+.lab-row.best .bar i { background: linear-gradient(90deg, #1fbf73, var(--data)); }
+.lab-row .res { font: 500 11.5px var(--font-mono); white-space: nowrap; display: flex; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+.lab-row .res b { color: var(--text); font-size: 13px; }
+.lab-notes { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--dim); }
+.lab-notes p { margin: 0; }
+.lab-notes b { color: var(--text); }
+
+/* right panel */
+.now { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: rgba(255, 255, 255, 0.03); }
+.now-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.chip { font: 700 11px var(--font-display); letter-spacing: 0.14em; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--line-strong); color: var(--dim); }
+.chip[data-stage="FETCH"] { color: var(--address); border-color: var(--address); }
+.chip[data-stage="DECODE"] { color: var(--control); border-color: var(--control); }
+.chip[data-stage="EXECUTE"] { color: var(--data); border-color: var(--data); }
+.now-core { font: 600 11px var(--font-display); letter-spacing: 0.1em; color: var(--dim); }
+.now-title { font: 700 21px/1.25 var(--font-mono); color: #fff; margin-bottom: 6px; text-wrap: balance; }
+.now-text { margin: 0; font-size: 14.5px; line-height: 1.5; color: #cfdaea; }
+.now.flash { animation: nowflash 0.6s ease-out; }
+@keyframes nowflash { 0% { border-color: var(--ui); background: rgba(143, 208, 255, 0.1); } 100% { border-color: var(--line); background: rgba(255, 255, 255, 0.03); } }
+
+.info { border: 1px solid var(--ui); border-radius: 10px; padding: 12px; background: rgba(143, 208, 255, 0.06); }
+.info-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.info-kicker { font: 600 10.5px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui); }
+.info h2 { margin: 2px 0 6px; font: 700 19px/1.2 var(--font-display); }
+.info-body { font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
+.info-body .k { font: 600 10.5px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin-bottom: 1px; }
+.info-body .v { margin: 0; }
+.info-body .cur { font: 700 18px var(--font-mono); color: #fff; }
+.info-body blockquote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--ui); background: rgba(255, 255, 255, 0.04); border-radius: 0 6px 6px 0; font-style: italic; }
+.info-body .simp { font-size: 12px; color: var(--dim); }
+.info-body .simp b { color: var(--ui); font-weight: 600; }
+.icon-btn { border: 1px solid var(--line-strong); background: none; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 18px; line-height: 1; color: var(--dim); }
+.icon-btn:hover { color: var(--text); border-color: var(--ui); }
+
+.block h3 { margin: 0 0 6px; font: 600 12px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); display: flex; justify-content: space-between; gap: 8px; }
+.h-note { font: 500 11.5px var(--font-mono); letter-spacing: 0; text-transform: none; color: var(--faint); }
+.regs { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.reg-row { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: center; background: var(--panel-solid); padding: 5px 9px; cursor: pointer; }
+.reg-row:hover { background: #0f1827; }
+.reg-row .n { font: 700 12.5px var(--font-display); letter-spacing: 0.08em; color: var(--internal); }
+.reg-row .val { font: 600 15px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.reg-row.changed .val { animation: regflash 0.9s ease-out; }
+@keyframes regflash { 0% { color: #fff; text-shadow: 0 0 12px var(--internal); } 100% { text-shadow: none; } }
+.regs.multi .reg-row { grid-template-columns: 44px repeat(var(--n), 1fr); }
+.regs.multi .reg-row .val { font-size: 12.5px; }
+.regs .reg-head { background: var(--panel-solid); display: grid; grid-template-columns: 44px repeat(var(--n), 1fr); gap: 8px; padding: 4px 9px; font: 600 10.5px var(--font-display); letter-spacing: 0.1em; color: var(--dim); text-align: right; }
+
+.cache-list { display: flex; flex-direction: column; gap: 3px; font: 500 13px var(--font-mono); }
+.cache-list .line { display: flex; justify-content: space-between; padding: 3px 9px; border-radius: 6px; background: var(--raise); border: 1px solid transparent; }
+.cache-list .line.hot { border-color: var(--hit); background: rgba(46, 227, 143, 0.1); }
+.cache-list .line .a { color: var(--dim); }
+.cache-list .empty { color: var(--faint); font-family: var(--font-body); font-size: 12.5px; }
+.cache-meter { display: flex; gap: 10px; font: 600 12px var(--font-mono); margin-top: 6px; }
+.cache-meter .hit { color: var(--hit); }
+.cache-meter .miss { color: var(--miss); }
+
+.history { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font: 500 12px var(--font-mono); max-height: 180px; overflow-y: auto; }
+.history li { display: grid; grid-template-columns: 34px 1fr; gap: 6px; padding: 2px 4px; color: var(--dim); border-radius: 4px; }
+.history li:first-child { color: var(--text); background: var(--raise); }
+.history li .c { color: #c9b35b; text-align: right; font-variant-numeric: tabular-nums; }
+.history li[data-stage="FETCH"] .s { color: var(--address); }
+
+/* legend */
+.legend { position: absolute; left: calc(var(--left-w) + 24px); bottom: calc(var(--bottom-h) + 12px); z-index: 3; display: flex; flex-wrap: wrap; gap: 6px 14px;
+  font: 600 12px var(--font-display); letter-spacing: 0.06em; color: var(--dim); background: rgba(4, 7, 13, 0.7); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; max-width: calc(100% - var(--left-w) - var(--right-w) - 60px); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 20px; height: 4px; border-radius: 2px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+
+/* transport */
+.transport { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bottom-h); z-index: 5; display: flex; align-items: center; gap: 18px; padding: 0 16px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: linear-gradient(0deg, rgba(4, 7, 13, 0.97), rgba(4, 7, 13, 0.75)); border-top: 1px solid var(--line); backdrop-filter: blur(6px); }
+.transport-main { display: flex; gap: 8px; }
+.transport .btn { padding: 10px 15px; font-size: 14px; }
+.btn.play { min-width: 110px; background: var(--data); border-color: var(--data); color: #03170d; }
+.btn.play:hover { background: #6ff0b3; }
+.btn.play.pause { background: var(--control); border-color: var(--control); }
+.transport-side { display: flex; gap: 8px; margin-left: auto; }
+.speed { display: flex; align-items: center; gap: 8px; font: 600 12px var(--font-display); letter-spacing: 0.08em; color: var(--dim); text-transform: uppercase; }
+.speed-end { font-size: 10.5px; color: var(--faint); }
+input[type="range"] { width: 150px; accent-color: var(--ui); }
+.ico { width: 12px; height: 12px; display: inline-block; position: relative; flex: none; }
+.ico-play { border-left: 11px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; width: 0; height: 0; }
+.pause .ico-play { border: 0; width: 11px; height: 12px; background: linear-gradient(90deg, currentColor 0 35%, transparent 35% 65%, currentColor 65%); }
+.ico-step { border-left: 8px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; width: 0; }
+.ico-step::after { content: ""; position: absolute; left: 1px; top: -6px; width: 2px; height: 12px; background: currentColor; }
+.ico-skip::before, .ico-skip::after { content: ""; position: absolute; top: 0; border-left: 7px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.ico-skip::after { left: 6px; }
+.ico-reset { border: 2px solid currentColor; border-radius: 50%; border-top-color: transparent; }
+
+/* teacher question */
+.question { position: absolute; bottom: calc(var(--bottom-h) + 16px); left: 50%; transform: translateX(-50%); z-index: 8; width: min(640px, calc(100% - 32px));
+  background: rgba(10, 14, 24, 0.96); border: 2px solid var(--control); border-radius: 14px; padding: 18px 22px; box-shadow: 0 0 40px rgba(255, 174, 59, 0.25), 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: qin 0.35s ease-out; }
+@keyframes qin { from { opacity: 0; transform: translate(-50%, 10px); } }
+.q-kicker { font: 700 12px var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--control); }
+.q-text { font: 600 25px/1.3 var(--font-display); margin: 6px 0 12px; text-wrap: balance; }
+.q-answer { font-size: 18px; line-height: 1.45; padding: 10px 14px; border-radius: 8px; background: rgba(46, 227, 143, 0.1); border-left: 4px solid var(--data); margin-bottom: 12px; }
+.q-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.q-btns .btn { padding: 10px 18px; font-size: 15px; }
+
+.loading { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); font: 600 16px var(--font-display); letter-spacing: 0.1em; color: var(--dim); transition: opacity 0.6s; }
+.loading-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.loading.gone { opacity: 0; pointer-events: none; }
+.toast { position: absolute; left: 50%; bottom: calc(var(--bottom-h) + 60px); transform: translateX(-50%); z-index: 9; background: rgba(10, 14, 24, 0.95); border: 1px solid var(--ui); border-radius: 8px; padding: 8px 16px; font-weight: 600; }
+
+/* mode visibility */
+#app[data-mode="beginner"] .gcse-only { display: none !important; }
+#app:not([data-mode="explore"]) .explore-only { display: none !important; }
+
+/* smaller laptops / projectors */
+@media (max-width: 1480px) {
+  :root { --left-w: 280px; --right-w: 310px; }
+  .brand-sub { display: none; }
+  .brand-name { font-size: 17px; }
+  .fde-step { padding: 6px 10px; font-size: 14px; letter-spacing: 0.08em; }
+  .fde-step span { display: none; }
+  .topbar { gap: 12px; }
+  .seg button { padding: 6px 10px; }
+  .cycle-box { min-width: 80px; padding: 3px 8px; }
+  .toggles { gap: 10px; }
+  .tog { font-size: 12.5px; }
+}
+@media (max-width: 1300px) {
+  .brand-name { display: none; }
+  .fde-arrow { width: 10px; }
+  .transport .btn { padding: 9px 11px; font-size: 13px; }
+  input[type="range"] { width: 110px; }
+  .speed-end { display: none; }
+}
+
+/* phones and narrow windows: stack everything and let the page scroll */
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  #app { position: static; display: flex; flex-direction: column; padding: 0 12px 16px; gap: 10px; }
+  .topbar { position: static; height: auto; flex-wrap: wrap; padding: 10px 0; justify-content: center; background: none; border: 0; backdrop-filter: none; }
+  .fde { margin: 0; order: 3; width: 100%; justify-content: center; }
+  .toggles { flex-wrap: wrap; justify-content: center; }
+  #stage { position: relative; height: 58vh; min-height: 320px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); order: 1; }
+  .topbar { order: 0; }
+  .transport { position: static; height: auto; flex-wrap: wrap; justify-content: center; padding: 10px 0; order: 2; background: none; border: 0; }
+  .transport-main { flex-wrap: wrap; justify-content: center; }
+  .transport-side { margin: 0; }
+  .panel { position: static; width: auto !important; max-height: none; order: 4; }
+  .panel.right { order: 3; }
+  .legend { position: static; max-width: none; order: 2; }
+  .question { position: fixed; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+</style>
+
+</head><body>
+<div id="app" data-mode="gcse">
+  <div id="stage" aria-label="3D CPU simulation. Drag to rotate, scroll to zoom, click a component for details."></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">Inside the CPU</div>
+        <div class="brand-sub">Fetch–Decode–Execute · GCSE model</div>
+      </div>
+    </div>
+
+    <div class="seg" role="tablist" aria-label="Difficulty mode" id="modeTabs">
+      <button type="button" data-mode="beginner" role="tab">Beginner</button>
+      <button type="button" data-mode="gcse" role="tab" class="on">GCSE</button>
+      <button type="button" data-mode="explore" role="tab">Explore</button>
+    </div>
+
+    <div class="fde" aria-live="polite">
+      <div class="fde-step" data-stage="FETCH"><span>1</span>FETCH</div>
+      <div class="fde-arrow" aria-hidden="true"></div>
+      <div class="fde-step" data-stage="DECODE"><span>2</span>DECODE</div>
+      <div class="fde-arrow" aria-hidden="true"></div>
+      <div class="fde-step" data-stage="EXECUTE"><span>3</span>EXECUTE</div>
+    </div>
+
+    <div class="cycle-box" id="cycleBox" title="Each clock pulse lets one step happen">
+      <div class="cycle-label">Clock cycle</div>
+      <div class="cycle-num" id="cycleNum">0</div>
+    </div>
+
+    <div class="toggles">
+      <label class="tog"><input type="checkbox" id="togTeacher"><span>Teacher mode</span></label>
+      <label class="tog"><input type="checkbox" id="togCamera" checked><span>Auto camera</span></label>
+      <div class="seg small" id="numTabs" aria-label="Number format">
+        <button type="button" data-num="dec" class="on">Denary</button>
+        <button type="button" data-num="bin">Binary</button>
+      </div>
+    </div>
+  </header>
+
+  <aside class="panel left" id="leftPanel">
+    <div class="tabs" id="leftTabs">
+      <button type="button" data-tab="program" class="on">Program</button>
+      <button type="button" data-tab="cores" class="explore-only">Cores</button>
+      <button type="button" data-tab="lab" class="explore-only" title="CPU Performance Lab">Perf. Lab</button>
+    </div>
+
+    <section class="tab-body" data-tab="program">
+      <div class="row">
+        <label class="lbl" for="exampleSel">Example</label>
+        <select id="exampleSel"></select>
+      </div>
+      <textarea id="progText" spellcheck="false" aria-label="Program"></textarea>
+      <div class="errors" id="progErrors" hidden></div>
+      <button type="button" class="btn primary wide" id="btnLoad">LOAD PROGRAM</button>
+      <div class="row gcse-only" id="cacheRow">
+        <label class="lbl" for="cacheSel">Cache size</label>
+        <select id="cacheSel">
+          <option value="0">Off</option>
+          <option value="4">4 lines</option>
+          <option value="8" selected>8 lines</option>
+          <option value="16">16 lines</option>
+        </select>
+      </div>
+      <details class="ref">
+        <summary>Instruction set</summary>
+        <table class="reftable" id="refTable"></table>
+        <p class="note">Every memory location holds 8 bits. An instruction is a 3-bit opcode plus a 5-bit address, so RAM has 32 locations (0–31). <em>GCSE simplified model.</em></p>
+      </details>
+    </section>
+
+    <section class="tab-body" data-tab="cores" hidden>
+      <p class="lead">Each core is a complete processor with its own Control Unit, ALU and registers. <strong>Each core can process its own instructions.</strong></p>
+      <div class="row">
+        <span class="lbl">Cores</span>
+        <div class="seg small" id="coreTabs">
+          <button type="button" data-cores="1" class="on">1</button>
+          <button type="button" data-cores="2">2</button>
+          <button type="button" data-cores="4">4</button>
+        </div>
+      </div>
+      <div class="seg small wrap" id="coreProgTabs"></div>
+      <textarea id="coreText" spellcheck="false" aria-label="Program for the selected core"></textarea>
+      <div class="errors" id="coreErrors" hidden></div>
+      <button type="button" class="btn primary wide" id="btnLoadCores">LOAD PROGRAMS</button>
+      <p class="note">Two cores run two separate programs at the same time. This is parallel processing. It does <em>not</em> make one program run twice as fast. The cores share the cache, RAM and the system buses. <em>GCSE simplified model: real cores sometimes have to wait for each other to use the bus.</em></p>
+    </section>
+
+    <section class="tab-body" data-tab="lab" hidden>
+      <h2 class="lab-title">CPU Performance Lab</h2>
+      <p class="lead">Run the same workload (4 small countdown tasks) with different CPU settings and compare.</p>
+      <div class="lab-grid">
+        <label class="lbl" for="labClock">Clock speed</label>
+        <select id="labClock"><option value="1">1 GHz</option><option value="2" selected>2 GHz</option><option value="4">4 GHz</option></select>
+        <label class="lbl" for="labCores">Cores</label>
+        <select id="labCores"><option value="1" selected>1</option><option value="2">2</option><option value="4">4</option></select>
+        <label class="lbl" for="labCache">Cache size</label>
+        <select id="labCache"><option value="0">Off</option><option value="4">4 lines</option><option value="8" selected>8 lines</option><option value="16">16 lines</option><option value="32">32 lines</option></select>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="btnLabRun">Calculate</button>
+        <button type="button" class="btn" id="btnLabWatch">Watch it run</button>
+      </div>
+      <div class="lab-results" id="labResults"><p class="empty">Results appear here. Try changing one setting at a time.</p></div>
+      <button type="button" class="btn ghost small" id="btnLabClear">Clear results</button>
+      <div class="lab-notes">
+        <p><b>Higher clock speed</b>: clock pulses happen more often, so each step finishes sooner.</p>
+        <p><b>Larger cache</b>: more copies are kept close to the CPU, so fewer slow trips to RAM. A cache that is too small keeps throwing away things it needs again.</p>
+        <p><b>More cores</b>: independent tasks run at the same time. One task on its own is not made faster.</p>
+        <p class="note">Performance also depends on other things, such as the software, how well tasks can be split between cores, the speed of RAM and heat. <em>GCSE simplified model.</em></p>
+      </div>
+    </section>
+  </aside>
+
+  <aside class="panel right" id="rightPanel">
+    <section class="now" id="nowCard">
+      <div class="now-top">
+        <span class="chip" id="nowStage">READY</span>
+        <span class="now-core" id="nowCore"></span>
+      </div>
+      <div class="now-title" id="nowTitle">Load a program, then press Play</div>
+      <p class="now-text" id="nowText">Watch the addresses, instructions and data travel through the CPU. Drag to rotate, scroll to zoom, click any component to learn what it does.</p>
+    </section>
+
+    <section class="info" id="infoCard" hidden>
+      <div class="info-head">
+        <div>
+          <div class="info-kicker" id="infoKicker">Component</div>
+          <h2 id="infoTitle">MAR</h2>
+        </div>
+        <button type="button" class="icon-btn" id="infoClose" aria-label="Close">×</button>
+      </div>
+      <div class="info-body" id="infoBody"></div>
+    </section>
+
+    <section class="block">
+      <h3>Registers <span class="h-note" id="regNote"></span></h3>
+      <div id="regTable" class="regs"></div>
+    </section>
+
+    <section class="block gcse-only" id="cacheBlock">
+      <h3>Cache contents <span class="h-note" id="cacheStats"></span></h3>
+      <div id="cacheList" class="cache-list"></div>
+    </section>
+
+    <section class="block">
+      <h3>Step history</h3>
+      <ol id="history" class="history"></ol>
+    </section>
+  </aside>
+
+  <div class="legend" id="legend">
+    <span><i style="--c:var(--address)"></i>Address bus</span>
+    <span><i style="--c:var(--data)"></i>Data bus</span>
+    <span><i style="--c:var(--control)"></i>Control bus</span>
+    <span><i style="--c:var(--internal)"></i>Internal CPU transfer</span>
+  </div>
+
+  <footer class="transport">
+    <div class="transport-main">
+      <button type="button" class="btn play" id="btnPlay" aria-label="Play"><span class="ico ico-play" aria-hidden="true"></span><span class="t">Play</span></button>
+      <button type="button" class="btn" id="btnCycle"><span class="ico ico-step" aria-hidden="true"></span>Next clock cycle</button>
+      <button type="button" class="btn" id="btnInstr"><span class="ico ico-skip" aria-hidden="true"></span>Next instruction</button>
+      <button type="button" class="btn" id="btnReset"><span class="ico ico-reset" aria-hidden="true"></span>Reset</button>
+    </div>
+    <div class="speed">
+      <label for="speed">Speed</label>
+      <span class="speed-end">Slow</span>
+      <input type="range" id="speed" min="0" max="100" value="45">
+      <span class="speed-end">Fast</span>
+    </div>
+    <div class="transport-side">
+      <button type="button" class="btn ghost" id="btnView" title="Reset camera view">Overview</button>
+      <button type="button" class="btn ghost" id="btnPanels" title="Hide side panels (H)">Hide panels</button>
+    </div>
+  </footer>
+
+  <div class="question" id="question" hidden role="dialog" aria-labelledby="qText">
+    <div class="q-kicker">Teacher question</div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-answer" id="qAnswer" hidden></div>
+    <div class="q-btns">
+      <button type="button" class="btn" id="qReveal">Reveal answer</button>
+      <button type="button" class="btn primary" id="qContinue">Continue</button>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="loading-inner">
+      <div class="brand-mark big" aria-hidden="true"></div>
+      <div>Powering up the CPU…</div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="three/three.min.js"></script>
+<script src="three/OrbitControls.js"></script>
+<script src="three/CopyShader.js"></script>
+<script src="three/LuminosityHighPassShader.js"></script>
+<script src="three/EffectComposer.js"></script>
+<script src="three/RenderPass.js"></script>
+<script src="three/ShaderPass.js"></script>
+<script src="three/UnrealBloomPass.js"></script>
+<script>
+/* ===== instructionSet.js ===== */
+/* instructionSet.js
+ * GCSE simplified instruction set, word formatting and the assembler.
+ * Every memory location holds one 8-bit word.
+ * An instruction word = 3-bit opcode + 5-bit address operand (so RAM has 32 locations).
+ */
+(function (root) {
+  'use strict';
+
+  const RAM_SIZE = 32;
+
+  const OPCODES = {
+    HALT:  { code: 0, operand: false, summary: 'Stop fetching instructions. The program has finished.' },
+    LOAD:  { code: 1, operand: true,  summary: 'Copy the value stored at address n into the Accumulator.' },
+    STORE: { code: 2, operand: true,  summary: 'Copy the value in the Accumulator into RAM address n.' },
+    ADD:   { code: 3, operand: true,  summary: 'Add the value at address n to the Accumulator.' },
+    SUB:   { code: 4, operand: true,  summary: 'Subtract the value at address n from the Accumulator.' },
+    CMP:   { code: 5, operand: true,  summary: 'Compare the Accumulator with the value at address n. Sets the Zero flag if they are equal.' },
+    JMP:   { code: 6, operand: true,  summary: 'Jump: put n into the Program Counter so the next instruction comes from address n.' },
+    BRZ:   { code: 7, operand: true,  summary: 'Branch if zero: jump to address n only if the last ALU result was zero (Zero flag = 1).' }
+  };
+  const BY_CODE = {};
+  Object.keys(OPCODES).forEach(function (k) { BY_CODE[OPCODES[k].code] = k; });
+
+  function bits(n, width) {
+    n = n & ((1 << width) - 1);
+    let s = n.toString(2);
+    while (s.length < width) s = '0' + s;
+    return s;
+  }
+  function toSigned(v) { v = v & 255; return v > 127 ? v - 256 : v; }
+
+  function encode(name, operand) { return ((OPCODES[name].code << 5) | ((operand || 0) & 31)) & 255; }
+  function decode(v) {
+    v = v & 255;
+    const code = v >> 5, operand = v & 31;
+    const name = BY_CODE[code];
+    return { name: name, operand: operand, hasOperand: OPCODES[name].operand, opBits: bits(code, 3), operandBits: bits(operand, 5) };
+  }
+
+  /* A word travelling round the CPU: {v: 0..255, hint: 'addr' | 'data' | 'instr' | 'signal', text?} */
+  function formatWord(w, binary) {
+    if (!w) return '';
+    if (w.hint === 'signal') return w.text;
+    if (w.hint === 'instr') {
+      const d = decode(w.v);
+      if (binary) return d.opBits + ' ' + d.operandBits;
+      return d.hasOperand ? d.name + ' ' + d.operand : d.name;
+    }
+    if (w.hint === 'addr') return binary ? bits(w.v, 8) : String(w.v & 255);
+    return binary ? bits(w.v, 8) : String(toSigned(w.v));
+  }
+
+  /* Assembler ---------------------------------------------------------- */
+  function assemble(text) {
+    const ram = new Array(RAM_SIZE).fill(0);
+    const hints = new Array(RAM_SIZE).fill('data');
+    const used = new Array(RAM_SIZE).fill(false);
+    const errors = [];
+    let pointer = 0, entry = null, instrCount = 0;
+
+    const lines = String(text || '').split(/\r?\n/);
+    lines.forEach(function (raw, i) {
+      const lineNo = i + 1;
+      const line = raw.replace(/(;|\/\/|#).*$/, '').trim();
+      if (!line) return;
+      const parts = line.toUpperCase().split(/[\s,]+/).filter(Boolean);
+      const op = parts[0];
+      const num = function (s) { return /^-?\d+$/.test(s || '') ? parseInt(s, 10) : NaN; };
+      const place = function (addr, v, hint) {
+        if (!(addr >= 0 && addr < RAM_SIZE)) { errors.push({ line: lineNo, msg: 'Address ' + addr + ' is outside RAM (0–' + (RAM_SIZE - 1) + ').' }); return; }
+        if (used[addr]) errors.push({ line: lineNo, msg: 'Address ' + addr + ' is used twice.' });
+        ram[addr] = v & 255; hints[addr] = hint; used[addr] = true;
+      };
+
+      if (op === 'ORG') {
+        const n = num(parts[1]);
+        if (isNaN(n) || n < 0 || n >= RAM_SIZE) errors.push({ line: lineNo, msg: 'ORG needs an address from 0 to ' + (RAM_SIZE - 1) + '.' });
+        else pointer = n;
+        return;
+      }
+      if (op === 'DATA') {
+        const a = num(parts[1]), v = num(parts[2]);
+        if (isNaN(a) || isNaN(v)) { errors.push({ line: lineNo, msg: 'Write DATA as: DATA address value, e.g. DATA 20 7' }); return; }
+        if (v < -128 || v > 255) { errors.push({ line: lineNo, msg: 'Value ' + v + ' does not fit in 8 bits (use −128 to 127).' }); return; }
+        place(a, v, 'data');
+        return;
+      }
+      if (!OPCODES[op]) { errors.push({ line: lineNo, msg: '"' + parts[0] + '" is not an instruction. Use LOAD, STORE, ADD, SUB, CMP, JMP, BRZ, HALT, DATA or ORG.' }); return; }
+      let operand = 0;
+      if (OPCODES[op].operand) {
+        operand = num(parts[1]);
+        if (isNaN(operand)) { errors.push({ line: lineNo, msg: op + ' needs an address, e.g. ' + op + ' 20' }); return; }
+        if (operand < 0 || operand >= RAM_SIZE) { errors.push({ line: lineNo, msg: 'Address ' + operand + ' is outside RAM (0–' + (RAM_SIZE - 1) + ').' }); return; }
+      } else if (parts.length > 1) {
+        errors.push({ line: lineNo, msg: op + ' does not take an address.' }); return;
+      }
+      if (entry === null) entry = pointer;
+      place(pointer, encode(op, operand), 'instr');
+      pointer++; instrCount++;
+    });
+
+    if (!instrCount && !errors.length) errors.push({ line: 0, msg: 'The program has no instructions.' });
+    return { ok: errors.length === 0, errors: errors, ram: ram, hints: hints, used: used, entry: entry === null ? 0 : entry, instrCount: instrCount };
+  }
+
+  /* Merge several assembled programs (one per core) into one RAM image. */
+  function mergeImages(images) {
+    const ram = new Array(RAM_SIZE).fill(0), hints = new Array(RAM_SIZE).fill('data'), used = new Array(RAM_SIZE).fill(false);
+    const errors = [];
+    images.forEach(function (img, idx) {
+      for (let a = 0; a < RAM_SIZE; a++) {
+        if (!img.used[a]) continue;
+        if (used[a]) errors.push({ core: idx, line: 0, msg: 'Core ' + (idx + 1) + "'s program uses address " + a + ', which another core already uses.' });
+        ram[a] = img.ram[a]; hints[a] = img.hints[a]; used[a] = true;
+      }
+    });
+    return { ok: !errors.length, errors: errors, ram: ram, hints: hints, used: used };
+  }
+
+  const EXAMPLES = {
+    add: {
+      name: 'Add two numbers (required example)',
+      text: 'LOAD 20\nADD 21\nSTORE 22\nHALT\n\nDATA 20 7\nDATA 21 5'
+    },
+    subtract: {
+      name: 'Subtract',
+      text: 'LOAD 20\nSUB 21\nSTORE 22\nHALT\n\nDATA 20 9\nDATA 21 4'
+    },
+    loop: {
+      name: 'Countdown loop (shows cache hits)',
+      text: '; Count down from 3 to 0.\n; The loop re-fetches the same instructions,\n; so later fetches become CACHE HITS.\nLOAD 20     ; 0\nSUB 21      ; 1  <- loop starts here\nSTORE 20    ; 2\nBRZ 5       ; 3  finished when result is 0\nJMP 1       ; 4\nHALT        ; 5\n\nDATA 20 3\nDATA 21 1'
+    },
+    compare: {
+      name: 'Compare and branch',
+      text: '; If the two numbers are equal store 1, otherwise store 0\nLOAD 20\nCMP 21\nBRZ 6\nLOAD 23   ; not equal\nSTORE 22\nHALT\nLOAD 24   ; 6: equal\nSTORE 22\nHALT\n\nDATA 20 7\nDATA 21 7\nDATA 23 0\nDATA 24 1'
+    }
+  };
+
+  const CORE_PROGRAMS = [
+    'ORG 0\nLOAD 20\nADD 21\nSTORE 22\nHALT\n\nDATA 20 7\nDATA 21 5',
+    'ORG 4\nLOAD 23\nSUB 24\nSTORE 25\nHALT\n\nDATA 23 9\nDATA 24 4',
+    'ORG 8\nLOAD 26\nADD 27\nSTORE 28\nHALT\n\nDATA 26 3\nDATA 27 8',
+    'ORG 12\nLOAD 29\nSUB 30\nSTORE 31\nHALT\n\nDATA 29 6\nDATA 30 2'
+  ];
+
+  /* Performance-lab workload: four independent countdown tasks. */
+  function labTask(k) {
+    const base = k * 6, d = 24 + k * 2;
+    return 'ORG ' + base + '\nLOAD ' + d + '\nSUB ' + (d + 1) + '\nSTORE ' + d + '\nBRZ ' + (base + 5) + '\nJMP ' + (base + 1) + '\nHALT\nDATA ' + d + ' 4\nDATA ' + (d + 1) + ' 1';
+  }
+
+  const api = { RAM_SIZE: RAM_SIZE, OPCODES: OPCODES, bits: bits, toSigned: toSigned, encode: encode, decode: decode,
+    formatWord: formatWord, assemble: assemble, mergeImages: mergeImages, EXAMPLES: EXAMPLES, CORE_PROGRAMS: CORE_PROGRAMS, labTask: labTask };
+  root.InstructionSet = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== simulationEngine.js ===== */
+/* simulationEngine.js
+ * The CPU logic. It knows nothing about graphics.
+ * It turns each instruction into a queue of micro-operation events (one per clock cycle).
+ * The 3D director plays those events; the performance lab runs them without animation.
+ */
+(function (root) {
+  'use strict';
+  const IS = root.InstructionSet || require('./instructionSet.js');
+  const fw = function (w) { return IS.formatWord(w, false); };
+
+  const W = {
+    addr: function (n) { return { v: n & 255, hint: 'addr' }; },
+    data: function (n) { return { v: n & 255, hint: 'data' }; },
+    instr: function (n) { return { v: n & 255, hint: 'instr' }; },
+    sig: function (s) { return { v: 0, hint: 'signal', text: s }; },
+    copy: function (w) { return { v: w.v, hint: w.hint }; }
+  };
+
+  /* Cache: small, fully-associative, least-recently-used replacement, write-through. */
+  class Cache {
+    constructor(size) { this.size = size; this.lines = []; this.tick = 0; this.hits = 0; this.misses = 0; }
+    lookup(addr) {
+      const l = this.lines.find(function (x) { return x.addr === addr; });
+      if (l) l.used = ++this.tick;
+      return l || null;
+    }
+    insert(addr, w) {
+      if (!this.size) return null;
+      const existing = this.lines.find(function (x) { return x.addr === addr; });
+      if (existing) { existing.w = W.copy(w); existing.used = ++this.tick; return null; }
+      let evicted = null;
+      if (this.lines.length >= this.size) {
+        let lru = this.lines[0];
+        this.lines.forEach(function (l) { if (l.used < lru.used) lru = l; });
+        evicted = lru.addr;
+        this.lines.splice(this.lines.indexOf(lru), 1);
+      }
+      this.lines.push({ addr: addr, w: W.copy(w), used: ++this.tick });
+      return evicted;
+    }
+    update(addr, w) {
+      const l = this.lines.find(function (x) { return x.addr === addr; });
+      if (l) { l.w = W.copy(w); return true; }
+      return false;
+    }
+    snapshot() {
+      return this.lines.map(function (l) { return { addr: l.addr, w: W.copy(l.w) }; }).sort(function (a, b) { return a.addr - b.addr; });
+    }
+  }
+
+  const MAX_INSTRUCTIONS = 300;
+
+  class CPUModel {
+    /* opts: {cores, cacheSize, image:{ram,hints}, tasks:[[entry,...] per core]} */
+    constructor(opts) {
+      this.opts = Object.assign({ cores: 1, cacheSize: 4, ramLatency: 2 }, opts || {});
+      this.reset();
+    }
+    reset() {
+      const o = this.opts;
+      const img = o.image || { ram: new Array(IS.RAM_SIZE).fill(0), hints: new Array(IS.RAM_SIZE).fill('data') };
+      this.ram = img.ram.slice();
+      this.hints = img.hints.slice();
+      this.cache = new Cache(o.cacheSize || 0);
+      this.cores = [];
+      for (let i = 0; i < o.cores; i++) {
+        const tasks = (o.tasks && o.tasks[i]) ? o.tasks[i].slice() : [];
+        const idle = tasks.length === 0;
+        const first = idle ? 0 : tasks.shift();
+        this.cores.push({ id: i, pc: first, mar: 0, mdr: W.data(0), cir: W.data(0), acc: 0, z: false,
+          halted: idle, idle: idle, tasks: tasks, instrs: 0, cycles: 0 });
+      }
+    }
+    stats() { return { hits: this.cache.hits, misses: this.cache.misses }; }
+
+    /* Build the events for one memory read. Leaves the value in the core's MDR. */
+    readMemory(ci, a, purpose, push, stage) {
+      const c = this.cores[ci];
+      const cacheOn = this.cache.size > 0;
+      const isInstr = purpose === 'instruction';
+      const noun = isInstr ? 'instruction' : 'data value';
+      if (cacheOn) {
+        push(stage, { kind: 'bus', bus: 'address', title: 'MAR → Cache', rtl: 'Check cache for address ' + a,
+          text: 'The address ' + a + ' leaves the MAR on the address bus. The cache is checked first because it is much faster than RAM. Checking cache…',
+          moves: [{ path: 'MAR>CACHE', w: W.addr(a), bus: 'address' }], hl: ['MAR', 'CACHE'], cache: { state: 'check', addr: a }, focus: 'cache', q: 'cache-check' });
+        const line = this.cache.lookup(a);
+        if (line) {
+          this.cache.hits++;
+          c.mdr = W.copy(line.w);
+          if (isInstr && c.mdr.hint !== 'instr') c.mdr.hint = 'instr';
+          push(stage, { kind: 'bus', bus: 'data', title: 'CACHE HIT: Cache → MDR', rtl: 'MDR ← Cache[' + a + ']',
+            text: 'CACHE HIT. A copy of address ' + a + ' (' + fw(c.mdr) + ') is already in the cache, so it goes straight to the MDR. No slow trip to RAM is needed.',
+            moves: [{ path: 'CACHE>MDR', w: W.copy(c.mdr), bus: 'data' }], cache: { state: 'hit', addr: a },
+            set: [{ reg: 'MDR', w: W.copy(c.mdr) }, { hit: 1 }, { cache: this.cache.snapshot() }], hl: ['CACHE', 'MDR'], focus: 'cache', q: 'cache-hit' });
+          return;
+        }
+        this.cache.misses++;
+        push(stage, { kind: 'bus', bus: 'address', title: 'CACHE MISS: Cache → RAM', rtl: 'Address ' + a + ' → RAM',
+          text: 'CACHE MISS. Address ' + a + ' is not in the cache, so the request continues along the address bus to RAM.',
+          moves: [{ path: 'CACHE>RAM', addr: a, w: W.addr(a), bus: 'address' }], cache: { state: 'miss', addr: a }, ramSelect: a,
+          set: [{ miss: 1 }], hl: ['CACHE', 'RAM'], focus: 'ram', q: 'addr-bus' });
+      } else {
+        push(stage, { kind: 'bus', bus: 'address', title: 'MAR → RAM', rtl: 'Address ' + a + ' → RAM',
+          text: 'The address ' + a + ' in the MAR travels along the address bus to RAM.',
+          moves: [{ path: 'MAR>RAM', addr: a, w: W.addr(a), bus: 'address' }], ramSelect: a, hl: ['MAR', 'RAM'], focus: 'ram', q: 'addr-bus' });
+      }
+      push(stage, { kind: 'control', bus: 'control', title: 'CU → RAM : READ', rtl: 'Control bus: READ',
+        text: 'The Control Unit sends a READ signal along the control bus. RAM finds location ' + a + '.',
+        moves: [{ path: 'CU>RAM', w: W.sig('READ'), bus: 'control' }], ramSelect: a, hl: ['CU', 'RAM'], focus: 'ram', q: 'control-read' });
+
+      for (let k = 0; k < this.opts.ramLatency; k++) {
+        push(stage, { kind: 'wait', title: 'Waiting for RAM (' + (k + 1) + '/' + this.opts.ramLatency + ')', rtl: 'RAM busy',
+          text: k === 0 ? 'RAM is much slower than the CPU. Finding location ' + a + ' takes extra clock cycles, so the CPU has to wait.' : 'Still waiting for RAM… every wasted clock cycle is time the CPU could have spent working.',
+          ramSelect: a, hl: ['RAM'], focus: 'ram', q: k === 0 ? 'ram-wait' : null });
+      }
+      const w = { v: this.ram[a], hint: isInstr ? 'instr' : (this.hints[a] === 'instr' ? 'instr' : 'data') };
+      const qData = isInstr ? 'bus-instr' : 'bus-data';
+      if (cacheOn) {
+        const evicted = this.cache.insert(a, w);
+        push(stage, { kind: 'bus', bus: 'data', title: 'RAM → Cache', rtl: 'Cache ← RAM[' + a + ']',
+          text: 'The ' + noun + ' ' + fw(w) + ' travels back along the data bus. A copy is kept in the cache in case it is needed again.' +
+            (evicted !== null ? ' The cache was full, so the copy of address ' + evicted + ' was removed to make space.' : ''),
+          moves: [{ path: 'RAM>CACHE', addr: a, w: W.copy(w), bus: 'data' }], ramSelect: a, cache: { state: 'fill', addr: a },
+          set: [{ cache: this.cache.snapshot() }], hl: ['RAM', 'CACHE'], focus: 'ram', q: qData });
+        c.mdr = W.copy(w);
+        push(stage, { kind: 'bus', bus: 'data', title: 'Cache → MDR', rtl: 'MDR ← ' + fw(w),
+          text: 'The ' + noun + ' ' + fw(w) + ' arrives in the Memory Data Register.' + (isInstr ? ' The MDR can hold instructions as well as data.' : ''),
+          moves: [{ path: 'CACHE>MDR', w: W.copy(w), bus: 'data' }], set: [{ reg: 'MDR', w: W.copy(w) }], hl: ['CACHE', 'MDR'], focus: 'registers',
+          q: isInstr ? 'mdr-instr' : 'mdr-data' });
+      } else {
+        c.mdr = W.copy(w);
+        push(stage, { kind: 'bus', bus: 'data', title: 'RAM → MDR', rtl: 'MDR ← RAM[' + a + ']',
+          text: 'The ' + noun + ' ' + fw(w) + ' travels from RAM along the data bus into the MDR. The data bus carries instructions and data.',
+          moves: [{ path: 'RAM>MDR', addr: a, w: W.copy(w), bus: 'data' }], ramSelect: a, set: [{ reg: 'MDR', w: W.copy(w) }], hl: ['RAM', 'MDR'], focus: 'registers',
+          q: isInstr ? 'bus-instr' : 'bus-data' });
+      }
+    }
+
+    writeMemory(ci, a, push, stage) {
+      const c = this.cores[ci];
+      const w = W.data(c.acc);
+      push(stage, { kind: 'bus', bus: 'address', title: 'MAR → RAM', rtl: 'Address ' + a + ' → RAM',
+        text: 'The address ' + a + ' travels along the address bus to RAM' + (this.cache.size ? ', passing the cache' : '') + '.',
+        moves: [{ path: 'MAR>RAM', addr: a, w: W.addr(a), bus: 'address' }], ramSelect: a, hl: ['MAR', 'RAM'], focus: 'ram', q: 'addr-bus' });
+      push(stage, { kind: 'control', bus: 'control', title: 'CU → RAM : WRITE', rtl: 'Control bus: WRITE',
+        text: 'The Control Unit sends a WRITE signal along the control bus, so RAM will store what arrives on the data bus.',
+        moves: [{ path: 'CU>RAM', w: W.sig('WRITE'), bus: 'control' }], ramSelect: a, hl: ['CU', 'RAM'], focus: 'ram', q: 'control-write' });
+      this.ram[a] = w.v; this.hints[a] = 'data';
+      const inCache = this.cache.update(a, w);
+      push(stage, { kind: 'bus', bus: 'data', title: 'MDR → RAM', rtl: 'RAM[' + a + '] ← ' + fw(w),
+        text: 'The value ' + fw(w) + ' travels from the MDR along the data bus and is written into RAM location ' + a + '.' +
+          (inCache ? ' The copy in the cache is updated too.' : ''),
+        moves: [{ path: 'MDR>RAM', addr: a, w: W.copy(w), bus: 'data' }], ramSelect: a, ramWrite: a,
+        set: [{ ram: a, w: W.copy(w) }, { cache: this.cache.snapshot() }], hl: ['MDR', 'RAM'], focus: 'ram' });
+    }
+
+    /* Generate the whole Fetch–Decode–Execute cycle for one instruction on one core. */
+    genInstruction(ci) {
+      const c = this.cores[ci];
+      const E = [];
+      const self = this;
+      const push = function (stage, o) {
+        E.push(Object.assign({ core: ci, stage: stage, moves: [], set: [], hl: [] }, o));
+      };
+
+      if (c.instrs >= MAX_INSTRUCTIONS) {
+        c.halted = true;
+        push('EXECUTE', { kind: 'halt', title: 'Stopped', text: 'Stopped after ' + MAX_INSTRUCTIONS + ' instructions. The program may be stuck in an endless loop.', set: [{ halted: true }], focus: 'overview', endInstr: true });
+        return E;
+      }
+
+      /* FETCH */
+      const pc = c.pc;
+      c.mar = pc;
+      push('FETCH', { kind: 'transfer', title: 'PC → MAR', rtl: 'MAR ← PC',
+        text: 'The Program Counter holds ' + pc + ', the address of the next instruction. This address is copied into the Memory Address Register.',
+        moves: [{ path: 'PC>MAR', w: W.addr(pc), bus: 'internal' }], set: [{ reg: 'MAR', w: W.addr(pc) }], hl: ['PC', 'MAR'], focus: 'registers', q: 'pc-mar', fetchStart: true });
+      this.readMemory(ci, pc, 'instruction', push, 'FETCH');
+      c.cir = W.instr(c.mdr.v);
+      push('FETCH', { kind: 'transfer', title: 'MDR → CIR', rtl: 'CIR ← MDR',
+        text: 'The instruction ' + fw(c.cir) + ' is copied from the MDR into the Current Instruction Register, ready to be decoded.',
+        moves: [{ path: 'MDR>CIR', w: W.copy(c.cir), bus: 'internal' }], set: [{ reg: 'CIR', w: W.copy(c.cir) }], hl: ['MDR', 'CIR'], focus: 'registers', q: 'cir' });
+      const nextPc = (pc + 1) % IS.RAM_SIZE;
+      c.pc = nextPc;
+      push('FETCH', { kind: 'pcinc', title: 'PC ← PC + 1', rtl: 'PC ← ' + pc + ' + 1',
+        text: 'The Program Counter is incremented from ' + pc + ' to ' + nextPc + ', so it points to the next instruction in memory.',
+        set: [{ reg: 'PC', w: W.addr(nextPc) }], hl: ['PC'], focus: 'registers', q: 'pc-inc', from: pc, to: nextPc });
+
+      /* DECODE */
+      const d = IS.decode(c.cir.v);
+      push('DECODE', { kind: 'decode', title: 'CU decodes ' + fw(c.cir), rtl: 'Decode ' + fw(c.cir),
+        text: 'Control Unit decoding instruction… Opcode ' + d.name + (d.hasOperand ? ', operand ' + d.operand : ' (no operand)') +
+          '. The Control Unit determines which operation needs to be carried out.',
+        moves: [{ path: 'CIR>CU', w: W.copy(c.cir), bus: 'internal' }], decode: { opcode: d.name, operand: d.hasOperand ? d.operand : null, opBits: d.opBits, operandBits: d.operandBits, summary: IS.OPCODES[d.name].summary },
+        hl: ['CIR', 'CU'], focus: 'cu', q: 'decode' });
+
+      /* EXECUTE */
+      const a = d.operand;
+      const operandToMar = function () {
+        c.mar = a;
+        push('EXECUTE', { kind: 'transfer', title: 'CIR → MAR', rtl: 'MAR ← ' + a,
+          text: 'The operand ' + a + ' is an address. It is copied from the CIR into the MAR so that memory location ' + a + ' can be accessed.',
+          moves: [{ path: 'CIR>MAR', w: W.addr(a), bus: 'internal' }], set: [{ reg: 'MAR', w: W.addr(a) }], hl: ['CIR', 'MAR'], focus: 'registers', q: 'mar' });
+      };
+
+      switch (d.name) {
+        case 'LOAD': {
+          operandToMar();
+          this.readMemory(ci, a, 'data', push, 'EXECUTE');
+          c.acc = c.mdr.v;
+          push('EXECUTE', { kind: 'transfer', title: 'MDR → ACC', rtl: 'ACC ← MDR',
+            text: 'The value ' + IS.toSigned(c.acc) + ' is copied from the MDR into the Accumulator. LOAD is complete.',
+            moves: [{ path: 'MDR>ACC', w: W.data(c.acc), bus: 'internal' }], ctrl: { to: 'ACC', signal: 'LOAD' },
+            set: [{ reg: 'ACC', w: W.data(c.acc) }], hl: ['MDR', 'ACC'], focus: 'registers', q: 'acc' });
+          break;
+        }
+        case 'ADD': case 'SUB': case 'CMP': {
+          operandToMar();
+          this.readMemory(ci, a, 'data', push, 'EXECUTE');
+          const A = IS.toSigned(c.acc), B = IS.toSigned(c.mdr.v);
+          const sym = d.name === 'ADD' ? '+' : d.name === 'SUB' ? '−' : 'vs';
+          push('EXECUTE', { kind: 'alu-in', title: 'ACC → ALU, MDR → ALU', rtl: 'ALU inputs: ' + A + ', ' + B,
+            text: 'The Control Unit sends a ' + d.name + ' signal to the ALU. The value in the ACC (' + A + ') and the value in the MDR (' + B + ') are sent into the ALU.',
+            moves: [{ path: 'ACC>ALU', w: W.data(A), bus: 'internal' }, { path: 'MDR>ALU', w: W.data(B), bus: 'internal' }],
+            ctrl: { to: 'ALU', signal: d.name }, alu: { phase: 'in', a: A, b: B, op: d.name, sym: sym }, hl: ['ACC', 'MDR', 'ALU', 'CU'], focus: 'alu', q: 'alu' });
+          if (d.name === 'CMP') {
+            c.z = A === B;
+            push('EXECUTE', { kind: 'alu', title: 'ALU compares ' + A + ' with ' + B, rtl: 'Z ← (' + A + ' = ' + B + ')',
+              text: 'The ALU compares ' + A + ' with ' + B + '. ' + (c.z ? 'They are equal, so the Zero flag is set to 1.' : 'They are not equal, so the Zero flag is set to 0.') + ' The Accumulator does not change.',
+              alu: { phase: 'calc', a: A, b: B, op: 'CMP', sym: 'vs', resultText: A === B ? 'EQUAL' : (A > B ? A + ' > ' + B : A + ' < ' + B), z: c.z },
+              set: [{ z: c.z }], hl: ['ALU'], focus: 'alu' });
+          } else {
+            const raw = d.name === 'ADD' ? A + B : A - B;
+            const res = IS.toSigned(raw & 255);
+            const overflow = raw !== res;
+            c.acc = res & 255; c.z = res === 0;
+            push('EXECUTE', { kind: 'alu', title: 'ALU: ' + A + ' ' + sym + ' ' + B + ' = ' + res, rtl: A + ' ' + sym + ' ' + B + ' = ' + res,
+              text: 'The ALU performs the calculation: ' + A + ' ' + sym + ' ' + B + ' = ' + res + '.' + (overflow ? ' The true answer (' + raw + ') does not fit in 8 bits, so an overflow has happened.' : '') +
+                (c.z ? ' The result is zero, so the Zero flag is set.' : ''),
+              alu: { phase: 'calc', a: A, b: B, op: d.name, sym: sym, result: res, z: c.z, overflow: overflow }, set: [{ z: c.z }], hl: ['ALU'], focus: 'alu' });
+            push('EXECUTE', { kind: 'transfer', title: 'ALU → ACC', rtl: 'ACC ← ' + res,
+              text: 'The result ' + res + ' travels from the ALU back into the Accumulator.',
+              moves: [{ path: 'ALU>ACC', w: W.data(res), bus: 'internal' }], alu: { phase: 'out', result: res },
+              set: [{ reg: 'ACC', w: W.data(res) }], hl: ['ALU', 'ACC'], focus: 'alu' });
+          }
+          break;
+        }
+        case 'STORE': {
+          operandToMar();
+          c.mdr = W.data(c.acc);
+          push('EXECUTE', { kind: 'transfer', title: 'ACC → MDR', rtl: 'MDR ← ACC',
+            text: 'The value ' + IS.toSigned(c.acc) + ' is copied from the Accumulator into the MDR. The MDR holds data on its way to memory.',
+            moves: [{ path: 'MDR>ACC', reverse: true, w: W.data(c.acc), bus: 'internal' }], set: [{ reg: 'MDR', w: W.data(c.acc) }], hl: ['ACC', 'MDR'], focus: 'registers', q: 'store-mdr' });
+          this.writeMemory(ci, a, push, 'EXECUTE');
+          break;
+        }
+        case 'JMP': {
+          c.pc = a;
+          push('EXECUTE', { kind: 'transfer', title: 'CIR → PC', rtl: 'PC ← ' + a,
+            text: 'JMP puts ' + a + ' into the Program Counter, so the next instruction will be fetched from address ' + a + '.',
+            moves: [{ path: 'CIR>PC', w: W.addr(a), bus: 'internal' }], set: [{ reg: 'PC', w: W.addr(a) }], hl: ['CIR', 'PC'], focus: 'registers', q: 'jmp' });
+          break;
+        }
+        case 'BRZ': {
+          push('EXECUTE', { kind: 'control', title: 'CU checks the Zero flag', rtl: 'Z = ' + (c.z ? 1 : 0),
+            text: 'The Control Unit checks the Zero flag from the last ALU result. Zero flag = ' + (c.z ? 1 : 0) + (c.z ? ', so the branch is taken.' : ', so the branch is not taken and the program carries on in order.'),
+            ctrl: { to: 'ALU', signal: 'Z?' }, hl: ['CU', 'ALU'], focus: 'cu' });
+          if (c.z) {
+            c.pc = a;
+            push('EXECUTE', { kind: 'transfer', title: 'CIR → PC', rtl: 'PC ← ' + a,
+              text: 'The address ' + a + ' is copied into the Program Counter, so the next instruction comes from address ' + a + '.',
+              moves: [{ path: 'CIR>PC', w: W.addr(a), bus: 'internal' }], set: [{ reg: 'PC', w: W.addr(a) }], hl: ['CIR', 'PC'], focus: 'registers', q: 'jmp' });
+          }
+          break;
+        }
+        case 'HALT':
+        default: {
+          if (c.tasks.length) {
+            const next = c.tasks.shift();
+            c.pc = next;
+            push('EXECUTE', { kind: 'halt', title: 'Task finished → next task', rtl: 'PC ← ' + next,
+              text: 'HALT ends this task. The operating system gives this core its next task, which starts at address ' + next + '. One core can only work on one task at a time.',
+              set: [{ reg: 'PC', w: W.addr(next) }], hl: ['CU', 'PC'], focus: 'cu' });
+          } else {
+            c.halted = true;
+            push('EXECUTE', { kind: 'halt', title: 'HALT', rtl: 'Stop',
+              text: 'HALT tells the Control Unit to stop fetching instructions. The program has finished.',
+              set: [{ halted: true }], hl: ['CU'], focus: 'overview', q: 'halt' });
+          }
+        }
+      }
+      E[E.length - 1].endInstr = true;
+      E[E.length - 1].instr = fw(c.cir);
+      c.instrs++;
+      return E;
+    }
+  }
+
+  /* One clock pulse = every running core performs its next micro-operation. */
+  class Scheduler {
+    constructor(model) { this.model = model; this.queues = model.cores.map(function () { return []; }); this.cycle = 0; }
+    ensure(ci) {
+      const c = this.model.cores[ci];
+      if (!this.queues[ci].length && !c.halted) this.queues[ci] = this.model.genInstruction(ci);
+      return this.queues[ci].length > 0;
+    }
+    tick() {
+      const out = [];
+      for (let ci = 0; ci < this.model.cores.length; ci++) {
+        if (this.ensure(ci)) {
+          const ev = this.queues[ci].shift();
+          this.model.cores[ci].cycles++;
+          out.push(ev);
+        }
+      }
+      if (out.length) { this.cycle++; out.forEach(function (e) { e.cycle = this.cycle; }, this); }
+      return out;
+    }
+    peek(ci) { this.ensure(ci); return this.queues[ci][0] || null; }
+    get done() {
+      const q = this.queues;
+      return this.model.cores.every(function (c, i) { return c.halted && !q[i].length; });
+    }
+  }
+
+  /* Run a whole configuration instantly (used by the Performance Lab). */
+  function runHeadless(opts) {
+    const m = new CPUModel(opts);
+    const s = new Scheduler(m);
+    let guard = 0;
+    while (!s.done && guard++ < 20000) s.tick();
+    return { cycles: s.cycle, hits: m.cache.hits, misses: m.cache.misses, perCore: m.cores.map(function (c) { return { cycles: c.cycles, instrs: c.instrs }; }), ram: m.ram.slice() };
+  }
+
+  const api = { W: W, Cache: Cache, CPUModel: CPUModel, Scheduler: Scheduler, runHeadless: runHeadless };
+  root.SimEngine = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== anim.js ===== */
+/* anim.js — tiny tween manager driven by the Three.js render loop. */
+(function (root) {
+  'use strict';
+  const list = [];
+  const ease = {
+    linear: function (t) { return t; },
+    inOut: function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    out: function (t) { return 1 - Math.pow(1 - t, 3); },
+    inOutSine: function (t) { return -(Math.cos(Math.PI * t) - 1) / 2; }
+  };
+  /* tween({duration(ms), delay, ease, update(k), done}) */
+  function tween(o) {
+    const t = { start: performance.now() + (o.delay || 0), duration: Math.max(1, o.duration || 300), ease: o.ease || ease.inOut,
+      update: o.update, done: o.done, tag: o.tag, killed: false };
+    list.push(t);
+    return t;
+  }
+  function wait(ms, tag) {
+    return new Promise(function (res) { tween({ duration: ms, tag: tag, update: function () {}, done: res }); });
+  }
+  function step(now) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const t = list[i];
+      if (t.killed) { list.splice(i, 1); continue; }
+      if (now < t.start) continue;
+      const k = Math.min(1, (now - t.start) / t.duration);
+      if (t.update) t.update(t.ease(k), k);
+      if (k >= 1) { list.splice(i, 1); if (t.done) t.done(); }
+    }
+  }
+  /* Finish (jump to end) or cancel every tween with a tag. */
+  function kill(tag, finish) {
+    list.slice().forEach(function (t) {
+      if (tag && t.tag !== tag) return;
+      t.killed = true;
+      if (finish) { if (t.update) t.update(1, 1); if (t.done) t.done(); }
+    });
+  }
+  root.Anim = { tween: tween, wait: wait, step: step, kill: kill, ease: ease };
+})(window);
+
+/* ===== labels.js ===== */
+/* labels.js — crisp canvas-drawn text that lives inside the 3D scene (sprites and planes). */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE;
+
+  const FONTS = {
+    display: '"Chakra Petch", "Bahnschrift", "Segoe UI", sans-serif',
+    mono: '"JetBrains Mono", "Cascadia Mono", Consolas, monospace',
+    body: '"IBM Plex Sans", "Segoe UI", Arial, sans-serif'
+  };
+  const COLORS = {
+    address: '#3aa0ff', data: '#2ee38f', control: '#ffae3b', internal: '#b67cff',
+    text: '#e6eefa', dim: '#8b9bb4', panel: 'rgba(7,12,22,0.88)', hit: '#2ee38f', miss: '#ff5d6c', alu: '#35d6e8', cu: '#ffae3b', clock: '#ffe37a'
+  };
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  /* A sprite whose picture is re-drawn by a draw(ctx, data, w, h) function. */
+  class TextCard {
+    constructor(opts) {
+      this.w = opts.width; this.h = opts.height; this.drawFn = opts.draw;
+      this.scaleRes = 2;
+      this.canvas = document.createElement('canvas');
+      this.canvas.width = this.w * this.scaleRes; this.canvas.height = this.h * this.scaleRes;
+      this.ctx = this.canvas.getContext('2d');
+      this.texture = new THREE.CanvasTexture(this.canvas);
+      this.texture.anisotropy = 4;
+      this.texture.minFilter = THREE.LinearFilter;
+      const matOpts = { map: this.texture, transparent: true, depthTest: opts.depthTest !== false, depthWrite: false, toneMapped: false };
+      if (opts.plane) {
+        this.material = new THREE.MeshBasicMaterial(Object.assign({ side: THREE.DoubleSide }, matOpts));
+        this.object = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.material);
+      } else {
+        this.material = new THREE.SpriteMaterial(matOpts);
+        this.object = new THREE.Sprite(this.material);
+      }
+      if (opts.renderOrder) this.object.renderOrder = opts.renderOrder;
+      this.worldWidth = opts.worldWidth || 2;
+      this.object.scale.set(this.worldWidth, this.worldWidth * this.h / this.w, 1);
+      this.data = opts.data || {};
+      this.redraw();
+    }
+    update(data) { Object.assign(this.data, data); this.redraw(); }
+    redraw() {
+      const ctx = this.ctx;
+      ctx.setTransform(this.scaleRes, 0, 0, this.scaleRes, 0, 0);
+      ctx.clearRect(0, 0, this.w, this.h);
+      this.drawFn(ctx, this.data, this.w, this.h);
+      this.texture.needsUpdate = true;
+    }
+    setWorldWidth(ww) { this.worldWidth = ww; this.object.scale.set(ww, ww * this.h / this.w, 1); }
+    dispose() { this.texture.dispose(); this.material.dispose(); if (this.object.geometry) this.object.geometry.dispose(); }
+  }
+
+  /* Panel-style card: name on top, big value underneath. Used by registers and units. */
+  function drawComponentCard(ctx, d, w, h) {
+    const accent = d.accent || COLORS.internal;
+    const glow = d.flash || 0;
+    ctx.save();
+    roundRect(ctx, 4, 4, w - 8, h - 8, 12);
+    ctx.fillStyle = d.bg || COLORS.panel; ctx.fill();
+    ctx.lineWidth = 2 + glow * 2;
+    ctx.strokeStyle = accent;
+    ctx.shadowColor = accent; ctx.shadowBlur = 6 + glow * 18;
+    ctx.globalAlpha = 0.55 + glow * 0.45;
+    ctx.stroke();
+    ctx.restore();
+    // accent tab
+    ctx.fillStyle = accent; ctx.globalAlpha = 0.9;
+    ctx.fillRect(16, 16, 5, 26); ctx.globalAlpha = 1;
+    ctx.font = '600 24px ' + FONTS.display;
+    ctx.fillStyle = COLORS.text; ctx.textBaseline = 'middle';
+    ctx.fillText(d.name || '', 30, 30);
+    if (d.sub) {
+      ctx.font = '500 17px ' + FONTS.body; ctx.fillStyle = COLORS.dim; ctx.textAlign = 'right';
+      ctx.fillText(d.sub, w - 18, 30); ctx.textAlign = 'left';
+    }
+    if (d.value !== undefined && d.value !== null) {
+      let size = d.valueSize || 40;
+      ctx.font = '600 ' + size + 'px ' + FONTS.mono;
+      while (ctx.measureText(d.value).width > w - 40 && size > 16) { size -= 2; ctx.font = '600 ' + size + 'px ' + FONTS.mono; }
+      ctx.fillStyle = glow > 0.05 ? mix(COLORS.text, accent, Math.min(1, glow * 1.3)) : (d.valueColor || COLORS.text);
+      ctx.fillText(d.value, 22, h - 36);
+    }
+  }
+
+  function mix(a, b, t) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const r = Math.round(((pa >> 16) & 255) * (1 - t) + ((pb >> 16) & 255) * t);
+    const g = Math.round(((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t);
+    const bl = Math.round((pa & 255) * (1 - t) + (pb & 255) * t);
+    return 'rgb(' + r + ',' + g + ',' + bl + ')';
+  }
+
+  /* Small pill label for packets and signals. Width fits the text. */
+  function makePill(text, color, opts) {
+    opts = opts || {};
+    const size = opts.size || 30;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.font = '700 ' + size + 'px ' + FONTS.mono;
+    const tw = probe.measureText(text).width;
+    const w = Math.ceil(tw + 44), h = size + 26;
+    const card = new TextCard({
+      width: w, height: h, worldWidth: (opts.worldHeight || 0.42) * w / h, depthTest: false, renderOrder: 20,
+      draw: function (ctx) {
+        roundRect(ctx, 3, 3, w - 6, h - 6, (h - 6) / 2);
+        ctx.fillStyle = 'rgba(5,9,18,0.92)'; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+        ctx.font = '700 ' + size + 'px ' + FONTS.mono; ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, 22, h / 2 + 1);
+      }
+    });
+    return card;
+  }
+
+  let glowTex = null;
+  function glowTexture() {
+    if (glowTex) return glowTex;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.6, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    glowTex = new THREE.CanvasTexture(c);
+    return glowTex;
+  }
+
+  root.Labels = { FONTS: FONTS, COLORS: COLORS, TextCard: TextCard, drawComponentCard: drawComponentCard, makePill: makePill, glowTexture: glowTexture, roundRect: roundRect, mix: mix };
+})(window);
+
+/* ===== bus.js ===== */
+/* bus.js — Track (a glowing wire / bus), Polyline paths and DataPacket (a glowing value travelling along a path). */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, L = root.Labels, Anim = root.Anim;
+
+  const BUS_COLORS = { address: 0x3aa0ff, data: 0x2ee38f, control: 0xffae3b, internal: 0xb67cff };
+  const allTracks = new Set();
+
+  /* A path made of straight segments; position looked up by distance travelled. */
+  class Polyline {
+    constructor(points) {
+      this.points = points.map(function (p) { return p.clone(); });
+      this.lengths = [0];
+      for (let i = 1; i < this.points.length; i++) this.lengths.push(this.lengths[i - 1] + this.points[i].distanceTo(this.points[i - 1]));
+      this.total = this.lengths[this.lengths.length - 1] || 0.0001;
+    }
+    at(t, out) {
+      out = out || new THREE.Vector3();
+      const d = Math.max(0, Math.min(1, t)) * this.total;
+      let i = 1;
+      while (i < this.lengths.length - 1 && this.lengths[i] < d) i++;
+      const seg = this.lengths[i] - this.lengths[i - 1] || 1;
+      return out.copy(this.points[i - 1]).lerp(this.points[i], (d - this.lengths[i - 1]) / seg);
+    }
+    reversed() { return new Polyline(this.points.slice().reverse()); }
+  }
+
+  function dedupe(points) {
+    const out = [];
+    points.forEach(function (p) { if (!out.length || out[out.length - 1].distanceTo(p) > 1e-4) out.push(p); });
+    return out;
+  }
+
+  /* Offset a flat (constant-y) polyline sideways by d, keeping square corners. */
+  function offsetFlat(points, d) {
+    const n = points.length, out = [];
+    const norm = function (a, b) { const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; return { x: -dz / l, z: dx / l }; };
+    for (let i = 0; i < n; i++) {
+      const n1 = i > 0 ? norm(points[i - 1], points[i]) : null;
+      const n2 = i < n - 1 ? norm(points[i], points[i + 1]) : null;
+      let nx, nz;
+      if (n1 && n2) {
+        nx = n1.x + n2.x; nz = n1.z + n2.z;
+        const dot = n1.x * n2.x + n1.z * n2.z;
+        const s = 1 / Math.max(0.3, (1 + dot)); nx *= s; nz *= s;
+      } else { const q = n1 || n2; nx = q.x; nz = q.z; }
+      out.push(new THREE.Vector3(points[i].x + nx * d, points[i].y, points[i].z + nz * d));
+    }
+    return out;
+  }
+
+  const trackVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
+  const trackFS = [
+    'uniform vec3 uColor; uniform float uActive; uniform float uTime; uniform float uLen; uniform float uDir; uniform float uBase;',
+    'varying vec2 vUv;',
+    'void main(){',
+    '  float x = fract(vUv.x * uLen * 0.9 - uTime * 1.6 * uDir);',
+    '  float dash = smoothstep(0.0, 0.12, x) * (1.0 - smoothstep(0.12, 0.55, x));',
+    '  float shimmer = 0.06 * sin(vUv.x * uLen * 2.0 - uTime * 0.8);',
+    '  float i = uBase + shimmer + uActive * (1.1 + 2.2 * dash);',
+    '  gl_FragColor = vec4(uColor * i, 1.0);',
+    '}'
+  ].join('\n');
+
+  /* A visible wire. Several parallel wires make a bus ribbon (an 8-bit bus is 8 wires). */
+  class Track {
+    constructor(opts) {
+      this.kind = opts.kind || 'internal';
+      this.id = opts.id;
+      this.points = dedupe(opts.points);
+      this.group = new THREE.Group();
+      this.active = 0; this.level = 0;
+      const color = new THREE.Color(opts.color !== undefined ? opts.color : BUS_COLORS[this.kind]);
+      const length = new Polyline(this.points).total;
+      this.material = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: color }, uActive: { value: 0 }, uTime: { value: 0 }, uLen: { value: length }, uDir: { value: 1 }, uBase: { value: opts.base !== undefined ? opts.base : 0.32 } },
+        vertexShader: trackVS, fragmentShader: trackFS, toneMapped: false
+      });
+      const radius = opts.radius || 0.045;
+      const wires = opts.wires || 1, spacing = opts.spacing || 0.075;
+      for (let w = 0; w < wires; w++) {
+        const off = (w - (wires - 1) / 2) * spacing;
+        const pts = wires > 1 ? offsetFlat(this.points, off) : this.points;
+        const path = new THREE.CurvePath();
+        for (let i = 1; i < pts.length; i++) path.add(new THREE.LineCurve3(pts[i - 1], pts[i]));
+        const segs = Math.max(8, Math.round(length * 10));
+        const geo = new THREE.TubeGeometry(path, segs, radius, 6, false);
+        const mesh = new THREE.Mesh(geo, this.material);
+        mesh.userData.pick = opts.pick || null;
+        mesh.userData.core = opts.core;
+        this.group.add(mesh);
+      }
+      allTracks.add(this);
+    }
+    get meshes() { return this.group.children; }
+    activate(dir) {
+      this.active++;
+      this.material.uniforms.uDir.value = dir || 1;
+      this.fadeTo(1);
+    }
+    deactivate() { this.active = Math.max(0, this.active - 1); if (!this.active) this.fadeTo(0); }
+    fadeTo(target) {
+      const u = this.material.uniforms.uActive, from = u.value;
+      if (this._tw) this._tw.killed = true;
+      this._tw = Anim.tween({ duration: target ? 180 : 600, update: function (k) { u.value = from + (target - from) * k; } });
+    }
+    reset() { this.active = 0; if (this._tw) this._tw.killed = true; this.material.uniforms.uActive.value = 0; }
+    dispose() {
+      allTracks.delete(this);
+      this.group.children.forEach(function (m) { m.geometry.dispose(); });
+      this.material.dispose();
+      if (this.group.parent) this.group.parent.remove(this.group);
+    }
+  }
+
+  function resetTracks() { allTracks.forEach(function (t) { t.reset(); }); }
+  function updateTracks(time) { allTracks.forEach(function (t) { t.material.uniforms.uTime.value = time; }); }
+
+  /* A glowing packet carrying a value, with a label and a short light trail. */
+  class DataPacket {
+    constructor(scene, opts) {
+      this.scene = scene;
+      this.path = opts.path;
+      const color = new THREE.Color(opts.color);
+      const s = opts.scale || 1;
+      this.group = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.14 * s, 16, 12), new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(2.2), toneMapped: false }));
+      this.group.add(core);
+      this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.glowTexture(), color: color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+      this.halo.scale.set(1.1 * s, 1.1 * s, 1);
+      this.group.add(this.halo);
+      if (opts.text) {
+        this.label = L.makePill(opts.text, '#' + color.getHexString(), { worldHeight: 0.46 * Math.max(0.7, s) });
+        this.label.object.position.set(0, 0.5 * Math.max(0.75, s), 0);
+        this.group.add(this.label.object);
+      }
+      this.trail = [];
+      for (let i = 0; i < 9; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.glowTexture(), color: color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.5 * (1 - i / 9), toneMapped: false }));
+        const k = (0.55 - i * 0.045) * s; sp.scale.set(k, k, 1);
+        sp.visible = false;
+        scene.add(sp); this.trail.push(sp);
+      }
+      this.history = [];
+      this.group.position.copy(this.path.at(0));
+      scene.add(this.group);
+    }
+    setT(t) {
+      const p = this.path.at(t);
+      this.group.position.copy(p);
+      this.history.unshift(p.clone());
+      if (this.history.length > 30) this.history.pop();
+      for (let i = 0; i < this.trail.length; i++) {
+        const h = this.history[Math.min(this.history.length - 1, (i + 1) * 2)];
+        this.trail[i].visible = !!h && this.history.length > (i + 1) * 2;
+        if (h) this.trail[i].position.copy(h);
+      }
+    }
+    fadeOut(ms, done) {
+      const self = this;
+      Anim.tween({ duration: ms || 250, update: function (k) {
+        self.group.scale.setScalar(1 - k * 0.7);
+        self.halo.material.opacity = 1 - k;
+        if (self.label) self.label.material.opacity = 1 - k;
+        self.trail.forEach(function (t) { t.material.opacity *= (1 - k * 0.5); });
+      }, done: function () { self.dispose(); if (done) done(); } });
+    }
+    dispose() {
+      const scene = this.scene;
+      if (this.group.parent) scene.remove(this.group);
+      this.trail.forEach(function (t) { scene.remove(t); t.material.dispose(); });
+      this.group.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map !== L.glowTexture()) o.material.dispose(); });
+      if (this.label) this.label.dispose();
+    }
+  }
+
+  root.Bus = { BUS_COLORS: BUS_COLORS, Polyline: Polyline, Track: Track, DataPacket: DataPacket, updateTracks: updateTracks, resetTracks: resetTracks, dedupe: dedupe };
+})(window);
+
+/* ===== register.js ===== */
+/* register.js — CPUComponent (base for every clickable 3D part) and Register. */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, L = root.Labels, Anim = root.Anim;
+
+  function bodyMaterial(accent, opts) {
+    opts = opts || {};
+    return new THREE.MeshStandardMaterial({
+      color: opts.color !== undefined ? opts.color : 0x0d1726, metalness: 0.55, roughness: 0.32,
+      emissive: new THREE.Color(accent), emissiveIntensity: opts.glow !== undefined ? opts.glow : 0.07,
+      transparent: opts.opacity !== undefined, opacity: opts.opacity !== undefined ? opts.opacity : 1
+    });
+  }
+
+  class CPUComponent {
+    constructor(opts) {
+      this.key = opts.key; this.name = opts.name; this.core = opts.core || 0;
+      this.accent = opts.accent || L.COLORS.internal;
+      this.group = new THREE.Group();
+      this.pickMeshes = []; this.bodyMats = []; this.edgeMats = []; this.cards = [];
+      this.baseGlow = 0.07;
+    }
+    addBody(mesh, noEdges) {
+      mesh.userData.pick = this.key; mesh.userData.core = this.core;
+      this.pickMeshes.push(mesh);
+      if (mesh.material && mesh.material.emissive) this.bodyMats.push(mesh.material);
+      this.group.add(mesh);
+      if (!noEdges) {
+        const em = new THREE.LineBasicMaterial({ color: new THREE.Color(this.accent), transparent: true, opacity: 0.55, toneMapped: false });
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 20), em);
+        edges.position.copy(mesh.position); edges.rotation.copy(mesh.rotation); edges.scale.copy(mesh.scale);
+        this.group.add(edges); this.edgeMats.push(em);
+      }
+      return mesh;
+    }
+    /* Brief glow — shows that this component is doing something. */
+    flash(color, ms) {
+      const self = this;
+      const c = new THREE.Color(color || this.accent);
+      const accent = new THREE.Color(this.accent);
+      if (this._flash) this._flash.killed = true;
+      this._flash = Anim.tween({ duration: ms || 900, ease: Anim.ease.linear, update: function (k) {
+        const v = k < 0.62 ? Math.sin(Math.PI * k / 0.62 * 0.5) : 1 - (k - 0.62) / 0.38;
+        self.bodyMats.forEach(function (m) { m.emissive.copy(accent).lerp(c, v); m.emissiveIntensity = self.baseGlow + v * (self.flashPower || 0.45); });
+        self.edgeMats.forEach(function (m) { m.opacity = 0.55 + v * 0.45; m.color.copy(accent).lerp(c, v).multiplyScalar(1 + v * 1.5); });
+      } });
+    }
+    /* Hold a glow colour until cleared (used for cache hit / miss). */
+    hold(color, intensity) {
+      const c = new THREE.Color(color);
+      const self = this;
+      if (this._flash) this._flash.killed = true;
+      this.bodyMats.forEach(function (m) { m.emissive.copy(c); m.emissiveIntensity = intensity || 0.7; });
+      this.edgeMats.forEach(function (m) { m.color.copy(c).multiplyScalar(2); m.opacity = 1; });
+      this._held = true;
+      return function () { self.release(); };
+    }
+    release() {
+      const accent = new THREE.Color(this.accent), self = this;
+      this._held = false;
+      this.bodyMats.forEach(function (m) { m.emissive.copy(accent); m.emissiveIntensity = self.baseGlow; });
+      this.edgeMats.forEach(function (m) { m.color.copy(accent); m.opacity = 0.55; });
+    }
+    worldPoint(local) { return this.group.localToWorld(local.clone()); }
+    dispose() {
+      this.group.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); });
+      this.cards.forEach(function (c) { c.dispose(); });
+    }
+  }
+
+  class Register extends CPUComponent {
+    constructor(opts) {
+      super(Object.assign({ accent: L.COLORS.internal }, opts));
+      this.fullName = opts.fullName;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.42, 1.0), bodyMaterial(this.accent));
+      body.position.y = 0.21;
+      this.addBody(body);
+      // "chip" contact strips along the sides
+      const stripMat = new THREE.MeshStandardMaterial({ color: 0xb08d3c, metalness: 0.9, roughness: 0.3 });
+      for (let i = 0; i < 8; i++) {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.16), stripMat);
+        s.position.set(-0.7 + i * 0.2, 0.03, 0.56); this.group.add(s);
+        const s2 = s.clone(); s2.position.z = -0.56; this.group.add(s2);
+      }
+      this.card = new L.TextCard({ width: 300, height: 112, worldWidth: 2.1, draw: L.drawComponentCard,
+        data: { name: this.name, value: '0', valueSize: 44, accent: this.accent } });
+      this.card.object.position.set(0, 1.4, 0);
+      this.card.object.userData.pick = this.key; this.card.object.userData.core = this.core;
+      this.group.add(this.card.object); this.cards.push(this.card);
+      this.pickMeshes.push(this.card.object);
+    }
+    setValue(text, animate) {
+      const card = this.card;
+      if (!animate) { card.update({ value: text, flash: 0 }); return; }
+      if (this._valTw) this._valTw.killed = true;
+      card.data.value = text;
+      this._valTw = Anim.tween({ duration: 900, ease: Anim.ease.linear, update: function (k) {
+        card.update({ flash: 1 - k });
+        card.object.scale.set(card.worldWidth * (1 + 0.12 * (1 - k)), card.worldWidth * card.h / card.w * (1 + 0.12 * (1 - k)), 1);
+      } });
+      this.flash(this.accent, 700);
+    }
+  }
+
+  root.CPUParts = root.CPUParts || {};
+  root.CPUParts.CPUComponent = CPUComponent;
+  root.CPUParts.Register = Register;
+  root.CPUParts.bodyMaterial = bodyMaterial;
+})(window);
+
+/* ===== cpu.js ===== */
+/* cpu.js — ControlUnit, ALU, Cache, Clock, Core and the CPU package that lays everything out and routes the buses. */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, L = root.Labels, Anim = root.Anim, B = root.Bus;
+  const P = root.CPUParts, CPUComponent = P.CPUComponent, Register = P.Register, bodyMaterial = P.bodyMaterial;
+  const V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+  const TRACK_Y = 0.2;
+
+  /* ---------------- Control Unit ---------------- */
+  class ControlUnit extends CPUComponent {
+    constructor(opts) {
+      super(Object.assign({ key: 'CU', name: 'CONTROL UNIT', accent: L.COLORS.cu }, opts));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.8, 2.2), bodyMaterial(this.accent));
+      body.position.y = 0.4; this.addBody(body);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.7), bodyMaterial(this.accent, { color: 0x1a1408, glow: 0.12 }));
+      top.position.y = 0.84; this.addBody(top, true);
+      this.ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.035, 8, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(this.accent).multiplyScalar(1.6), toneMapped: false }));
+      this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.95; this.group.add(this.ring);
+      this.ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 8, 36, Math.PI * 1.4), this.ring.material);
+      this.ring2.rotation.x = -Math.PI / 2; this.ring2.position.y = 0.95; this.group.add(this.ring2);
+      this.spin = 0.4;
+      this.card = new L.TextCard({ width: 340, height: 112, worldWidth: 2.3, draw: L.drawComponentCard,
+        data: { name: 'CONTROL UNIT', value: 'Ready', valueSize: 32, accent: this.accent } });
+      this.card.object.position.set(0, 1.95, 0.2);
+      this.card.object.userData.pick = 'CU'; this.card.object.userData.core = this.core;
+      this.group.add(this.card.object); this.cards.push(this.card); this.pickMeshes.push(this.card.object);
+
+      this.decodeCard = new L.TextCard({ width: 460, height: 200, worldWidth: 3.2, draw: drawDecode, data: { phase: 0 } });
+      this.decodeCard.object.position.set(0.6, 3.75, 0.4);
+      this.decodeCard.object.visible = false;
+      this.group.add(this.decodeCard.object); this.cards.push(this.decodeCard);
+    }
+    setStatus(text, animate) { this.card.update({ value: text }); if (animate) this.flash(this.accent, 700); }
+    tick(dt) { this.ring.rotation.z += dt * this.spin; this.ring2.rotation.z -= dt * this.spin * 1.7; this.spin += (0.4 - this.spin) * Math.min(1, dt * 1.5); }
+    excite() { this.spin = 6; this.flash(this.accent, 800); }
+    showDecode(d, ms) {
+      const card = this.decodeCard, obj = card.object;
+      card.update({ instr: d.instr, opcode: d.opcode, operand: d.operand, opBits: d.opBits, operandBits: d.operandBits, binary: d.binary, phase: 0 });
+      obj.visible = true;
+      const ww = card.worldWidth;
+      Anim.tween({ duration: 350, update: function (k) { obj.scale.set(ww * k, ww * card.h / card.w * k, 1); } });
+      Anim.tween({ duration: ms * 0.35, delay: ms * 0.3, update: function (k) { card.update({ phase: k }); } });
+    }
+    hideDecode() {
+      const obj = this.decodeCard.object, card = this.decodeCard, ww = card.worldWidth;
+      if (!obj.visible) return;
+      Anim.tween({ duration: 300, update: function (k) { obj.scale.set(ww * (1 - k), ww * card.h / card.w * (1 - k), 1); }, done: function () { obj.visible = false; } });
+    }
+  }
+
+  function drawDecode(ctx, d, w, h) {
+    L.roundRect(ctx, 4, 4, w - 8, h - 8, 14);
+    ctx.fillStyle = 'rgba(12,9,3,0.93)'; ctx.fill();
+    ctx.strokeStyle = L.COLORS.cu; ctx.lineWidth = 3; ctx.shadowColor = L.COLORS.cu; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = L.COLORS.cu; ctx.font = '600 21px ' + L.FONTS.display; ctx.textBaseline = 'middle';
+    ctx.fillText('DECODING INSTRUCTION', 22, 32);
+    const k = d.phase || 0;
+    // whole instruction fades out as the split fades in
+    ctx.globalAlpha = 1 - k;
+    ctx.font = '700 46px ' + L.FONTS.mono; ctx.fillStyle = '#fff';
+    ctx.fillText(d.binary ? (d.opBits + ' ' + d.operandBits) : (d.instr || ''), 24, 100);
+    ctx.globalAlpha = k;
+    const boxW = (w - 60) / 2, y = 64, bh = 108;
+    const drawBox = function (x, title, big, small, color) {
+      L.roundRect(ctx, x, y + (1 - k) * 12, boxW, bh, 10);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = color; ctx.font = '600 19px ' + L.FONTS.display; ctx.fillText(title, x + 14, y + 22 + (1 - k) * 12);
+      ctx.fillStyle = '#fff'; ctx.font = '700 38px ' + L.FONTS.mono; ctx.fillText(big, x + 14, y + 62 + (1 - k) * 12);
+      ctx.fillStyle = L.COLORS.dim; ctx.font = '500 18px ' + L.FONTS.mono; ctx.fillText(small, x + 14, y + 92 + (1 - k) * 12);
+    };
+    drawBox(24, 'OPCODE', d.opcode || '', d.opBits || '', L.COLORS.cu);
+    drawBox(36 + boxW, 'OPERAND', d.operand === null || d.operand === undefined ? '—' : String(d.operand), d.operand === null ? 'none' : (d.operandBits || ''), L.COLORS.address);
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------------- ALU ---------------- */
+  class ALU extends CPUComponent {
+    constructor(opts) {
+      super(Object.assign({ key: 'ALU', name: 'ALU', accent: L.COLORS.alu }, opts));
+      const s = new THREE.Shape();
+      const pts = [[-1.1, 0.9], [-0.22, 0.9], [0, 0.52], [0.22, 0.9], [1.1, 0.9], [0.55, -0.9], [-0.55, -0.9]];
+      s.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(function (p) { s.lineTo(p[0], p[1]); }); s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: 0.55, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
+      geo.rotateX(-Math.PI / 2);
+      const body = new THREE.Mesh(geo, bodyMaterial(this.accent));
+      this.addBody(body);
+      this.card = new L.TextCard({ width: 300, height: 112, worldWidth: 1.95, draw: L.drawComponentCard,
+        data: { name: 'ALU', value: 'Z flag = 0', valueSize: 32, accent: this.accent } });
+      this.card.object.position.set(0, 1.35, 0.1);
+      this.card.object.userData.pick = 'ALU'; this.card.object.userData.core = this.core;
+      this.group.add(this.card.object); this.cards.push(this.card); this.pickMeshes.push(this.card.object);
+      this.calc = new L.TextCard({ width: 360, height: 150, worldWidth: 2.5, draw: drawCalc, data: {} });
+      this.calc.object.position.set(0.2, 2.35, 0.3); this.calc.object.visible = false;
+      this.group.add(this.calc.object); this.cards.push(this.calc);
+    }
+    showCalc(d) {
+      const obj = this.calc.object, card = this.calc, ww = card.worldWidth;
+      card.update(d);
+      if (!obj.visible) {
+        obj.visible = true;
+        Anim.tween({ duration: 300, update: function (k) { obj.scale.set(ww * k, ww * card.h / card.w * k, 1); } });
+      }
+    }
+    hideCalc() {
+      const obj = this.calc.object, card = this.calc, ww = card.worldWidth;
+      if (!obj.visible) return;
+      Anim.tween({ duration: 300, update: function (k) { obj.scale.set(ww * (1 - k), ww * card.h / card.w * (1 - k), 1); }, done: function () { obj.visible = false; } });
+    }
+    setFlag(z) { this.card.update({ value: 'Z flag = ' + (z ? 1 : 0) }); }
+  }
+
+  function drawCalc(ctx, d, w, h) {
+    L.roundRect(ctx, 4, 4, w - 8, h - 8, 14);
+    ctx.fillStyle = 'rgba(3,14,18,0.93)'; ctx.fill();
+    ctx.strokeStyle = L.COLORS.alu; ctx.lineWidth = 3; ctx.shadowColor = L.COLORS.alu; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = L.COLORS.alu; ctx.font = '600 20px ' + L.FONTS.display; ctx.fillText(d.title || 'ALU', 22, 30);
+    ctx.fillStyle = '#fff'; ctx.font = '700 44px ' + L.FONTS.mono; ctx.fillText(d.expr || '', 22, 80);
+    if (d.result !== undefined && d.result !== null) {
+      ctx.fillStyle = L.COLORS.alu; ctx.font = '700 36px ' + L.FONTS.mono; ctx.fillText(d.result, 22, 122);
+    }
+  }
+
+  /* ---------------- Cache ---------------- */
+  class CacheUnit extends CPUComponent {
+    constructor() {
+      super({ key: 'CACHE', name: 'CACHE', accent: '#9fd4ff' });
+      this.baseGlow = 0.05;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 7.0), bodyMaterial(this.accent, { opacity: 0.8, color: 0x0a1422 }));
+      body.position.y = 0.35; this.addBody(body);
+      this.cells = [];
+      this.cellGroup = new THREE.Group(); this.group.add(this.cellGroup);
+      this.card = new L.TextCard({ width: 320, height: 112, worldWidth: 2.2, draw: L.drawComponentCard,
+        data: { name: 'CACHE', sub: '0 / 8 lines', value: 'Idle', valueSize: 30, accent: this.accent } });
+      this.card.object.position.set(0, 1.5, -2.9);
+      this.card.object.userData.pick = 'CACHE';
+      this.group.add(this.card.object); this.cards.push(this.card); this.pickMeshes.push(this.card.object);
+      this.setSize(8);
+    }
+    setSize(n) {
+      this.size = n;
+      const g = this.cellGroup;
+      while (g.children.length) { const c = g.children.pop(); c.geometry.dispose(); c.material.dispose(); }
+      this.cells = [];
+      const rows = Math.max(1, Math.ceil(n / 2));
+      const depth = Math.min(0.5, 6.4 / rows);
+      for (let i = 0; i < n; i++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, depth * 0.78), new THREE.MeshBasicMaterial({ color: 0x1b2a3d, toneMapped: false }));
+        const col = i % 2, row = Math.floor(i / 2);
+        m.position.set(col ? 0.33 : -0.33, 0.74, -3.2 + depth / 2 + row * depth);
+        m.userData.pick = 'CACHE';
+        g.add(m); this.cells.push(m);
+      }
+      this.card.update({ sub: '0 / ' + n + ' lines' });
+    }
+    setLines(snapshot) {
+      const self = this;
+      this.cells.forEach(function (c, i) { c.material.color.set(i < snapshot.length ? 0x2f8fd8 : 0x1b2a3d); });
+      this.card.update({ sub: snapshot.length + ' / ' + this.size + ' lines' });
+      this.lastCount = snapshot.length;
+      return self;
+    }
+    flashCell(i, color) {
+      const c = this.cells[Math.min(i, this.cells.length - 1)];
+      if (!c) return;
+      const col = new THREE.Color(color), base = c.material.color.clone();
+      Anim.tween({ duration: 900, update: function (k) { c.material.color.copy(col).multiplyScalar(2.4 * (1 - k) + 0.6).lerp(base, k * 0.5); } });
+    }
+    status(text, color) { this.card.update({ value: text, valueColor: color || undefined }); }
+  }
+
+  /* ---------------- Clock ---------------- */
+  class ClockUnit extends CPUComponent {
+    constructor() {
+      super({ key: 'CLOCK', name: 'CPU CLOCK', accent: L.COLORS.clock });
+      const can = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.34, 0.6), new THREE.MeshStandardMaterial({ color: 0xc9d2de, metalness: 0.95, roughness: 0.22, emissive: new THREE.Color(this.accent), emissiveIntensity: 0.02 }));
+      can.position.set(0, 0.17, 0.2); this.addBody(can);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.2, 0.12), bodyMaterial(this.accent, { color: 0x101418 }));
+      frame.position.set(0, 1.0, -0.25); this.addBody(frame);
+      this.scope = new L.TextCard({ width: 512, height: 240, worldWidth: 2.3, plane: true, draw: drawScope, data: { pulses: [], now: 0, cycle: 0, period: 1500 } });
+      this.scope.object.position.set(0, 1.0, -0.18);
+      this.scope.object.userData.pick = 'CLOCK';
+      this.group.add(this.scope.object); this.cards.push(this.scope); this.pickMeshes.push(this.scope.object);
+      this.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(this.accent).multiplyScalar(1.8), transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false }));
+      this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.02; this.group.add(this.ring);
+      this.pulses = [];
+      this.acc = 0;
+    }
+    pulse(cycle, periodMs) {
+      const now = performance.now();
+      this.pulses.push(now); if (this.pulses.length > 20) this.pulses.shift();
+      this.scope.data.cycle = cycle; this.scope.data.period = periodMs;
+      const ring = this.ring;
+      Anim.tween({ duration: 700, ease: Anim.ease.out, update: function (k) { ring.scale.setScalar(0.5 + k * 3.2); ring.material.opacity = 0.9 * (1 - k); } });
+      this.flash(this.accent, 400);
+    }
+    tick(dt) {
+      this.acc += dt;
+      if (this.acc > 1 / 30) { this.acc = 0; this.scope.update({ pulses: this.pulses, now: performance.now() }); }
+    }
+  }
+
+  function drawScope(ctx, d, w, h) {
+    ctx.fillStyle = '#05090c'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,227,122,0.09)'; ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    const span = 6000, now = d.now || 0;
+    const hi = 70, lo = 175, highFor = Math.min(500, (d.period || 1500) * 0.4);
+    ctx.beginPath();
+    let x0 = 0; ctx.moveTo(0, lo);
+    (d.pulses || []).forEach(function (t) {
+      const xs = w - (now - t) / span * w, xe = w - (now - t - highFor) / span * w;
+      if (xe < 0) return;
+      ctx.lineTo(Math.max(0, xs), lo); ctx.lineTo(Math.max(0, xs), hi); ctx.lineTo(Math.min(w, xe), hi); ctx.lineTo(Math.min(w, xe), lo);
+      x0 = xe;
+    });
+    ctx.lineTo(w, lo);
+    ctx.strokeStyle = '#ffe37a'; ctx.lineWidth = 4; ctx.shadowColor = '#ffe37a'; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffe37a'; ctx.font = '600 22px ' + L.FONTS.display; ctx.textBaseline = 'top';
+    ctx.fillText('CPU CLOCK', 14, 12);
+    ctx.textAlign = 'right'; ctx.font = '700 24px ' + L.FONTS.mono;
+    ctx.fillText('CYCLE ' + (d.cycle || 0), w - 14, 12); ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,227,122,0.55)'; ctx.font = '500 16px ' + L.FONTS.mono;
+    ctx.fillText('pulse → pulse → pulse', 14, h - 30);
+  }
+
+  /* ---------------- Core ---------------- */
+  const CORE_LAYOUT = {
+    PC: V(-0.4, 0, -3.3), MAR: V(3.4, 0, -3.3), CIR: V(-0.4, 0, 0), MDR: V(3.4, 0, 0), ALU: V(-0.4, 0, 3.3), ACC: V(3.4, 0, 3.3), CU: V(-3.6, 0, -1.75)
+  };
+  const REG_INFO = {
+    PC: 'Program Counter', MAR: 'Memory Address Register', MDR: 'Memory Data Register', CIR: 'Current Instruction Register', ACC: 'Accumulator'
+  };
+  const INTERNAL_TRACKS = {
+    'PC>MAR': [[0.6, -3.3], [2.4, -3.3]],
+    'MDR>CIR': [[2.4, 0], [0.6, 0]],
+    'CIR>CU': [[-1.4, 0], [-2.1, 0], [-2.1, -1.35], [-2.6, -1.35]],
+    'CIR>MAR': [[0.2, -0.5], [0.2, -1.7], [3.0, -1.7], [3.0, -2.8]],
+    'CIR>PC': [[-0.9, -0.5], [-0.9, -2.8]],
+    'MDR>ACC': [[3.8, 0.5], [3.8, 2.8]],
+    'ACC>ALU': [[2.4, 3.05], [0.75, 3.05]],
+    'ALU>ACC': [[0.35, 3.75], [2.4, 3.75]],
+    'MDR>ALU': [[3.0, 0.5], [3.0, 1.6], [-0.4, 1.6], [-0.4, 2.45]]
+  };
+
+  class Core {
+    constructor(index, origin, scale, showLabel) {
+      this.index = index; this.scale = scale;
+      this.group = new THREE.Group();
+      this.group.position.copy(origin); this.group.scale.setScalar(scale);
+      this.parts = {};
+      const self = this;
+      Object.keys(REG_INFO).forEach(function (k) {
+        const r = new Register({ key: k, name: k, fullName: REG_INFO[k], sub: REG_INFO[k], core: index });
+        r.group.position.copy(CORE_LAYOUT[k]);
+        self.group.add(r.group); self.parts[k] = r;
+      });
+      const cu = new ControlUnit({ core: index }); cu.group.position.copy(CORE_LAYOUT.CU); this.group.add(cu.group); this.parts.CU = cu;
+      const alu = new ALU({ core: index }); alu.group.position.copy(CORE_LAYOUT.ALU); this.group.add(alu.group); this.parts.ALU = alu;
+
+      // core plate (outline of the core's silicon)
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.04, 9.4), new THREE.MeshStandardMaterial({ color: 0x0d1d2a, metalness: 0.4, roughness: 0.6, transparent: true, opacity: 0.75 }));
+      plate.position.set(-0.1, 0.0, 0.2); this.group.add(plate);
+      const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(9.6, 0.04, 9.4)), new THREE.LineBasicMaterial({ color: 0x5fb9ff, transparent: true, opacity: 0.35, toneMapped: false }));
+      outline.position.copy(plate.position); this.group.add(outline);
+      this.plateLine = outline;
+      if (showLabel) {
+        this.label = new L.TextCard({ width: 260, height: 70, worldWidth: 2.2, draw: drawCoreLabel, data: { name: 'CORE ' + (index + 1), stage: '' } });
+        this.label.object.position.set(-3.4, 0.9, 4.3);
+        this.label.object.userData.pick = 'CORE'; this.label.object.userData.core = index;
+        this.group.add(this.label.object);
+      }
+      // internal tracks, built in the core's local space
+      this.tracks = {};
+      Object.keys(INTERNAL_TRACKS).forEach(function (key) {
+        const pts = INTERNAL_TRACKS[key].map(function (p, i) { return V(p[0], TRACK_Y + (key.length % 3) * 0.01, p[1]); });
+        const t = new B.Track({ id: key, kind: 'internal', points: pts, radius: 0.05, pick: 'INTERNAL_BUS', core: index });
+        self.group.add(t.group); self.tracks[key] = t;
+      });
+      const cuAlu = new B.Track({ id: 'CU>ALU', kind: 'control', points: [V(-3.6, TRACK_Y, -0.65), V(-3.6, TRACK_Y, 3.3), V(-1.55, TRACK_Y, 3.3)], radius: 0.035, base: 0.22, pick: 'CONTROL_BUS', core: index });
+      this.group.add(cuAlu.group); this.tracks['CU>ALU'] = cuAlu;
+      this.group.updateMatrixWorld(true);
+    }
+    toWorld(v) { return this.group.localToWorld(v.clone()); }
+    trackWorldPoints(key) { const self = this; return this.tracks[key].points.map(function (p) { return self.toWorld(p); }); }
+    port(key, dx, dy, dz) { return this.toWorld(CORE_LAYOUT[key].clone().add(V(dx, dy, dz))); }
+    setStage(stage) { if (this.label) this.label.update({ stage: stage }); }
+    dispose() {
+      Object.keys(this.parts).forEach(function (k) { this.parts[k].dispose(); }, this);
+      Object.keys(this.tracks).forEach(function (k) { this.tracks[k].dispose(); }, this);
+      if (this.label) this.label.dispose();
+      this.group.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+      if (this.group.parent) this.group.parent.remove(this.group);
+    }
+  }
+
+  function drawCoreLabel(ctx, d, w, h) {
+    L.roundRect(ctx, 3, 3, w - 6, h - 6, 10);
+    ctx.fillStyle = 'rgba(8,20,34,0.9)'; ctx.fill(); ctx.strokeStyle = '#5fb9ff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#cfe8ff'; ctx.font = '700 28px ' + L.FONTS.display; ctx.textBaseline = 'middle'; ctx.fillText(d.name, 18, h / 2);
+    if (d.stage) {
+      const col = d.stage === 'FETCH' ? L.COLORS.address : d.stage === 'DECODE' ? L.COLORS.cu : d.stage === 'HALTED' ? L.COLORS.dim : L.COLORS.data;
+      ctx.fillStyle = col; ctx.font = '700 22px ' + L.FONTS.mono; ctx.textAlign = 'right'; ctx.fillText(d.stage, w - 16, h / 2); ctx.textAlign = 'left';
+    }
+  }
+
+  /* ---------------- CPU package ---------------- */
+  const LAYOUTS = {
+    1: { scale: 1, origins: [[-6.2, 0]] },
+    2: { scale: 0.6, origins: [[-5.2, -3.0], [-5.2, 3.0]] },
+    4: { scale: 0.45, origins: [[-8.9, -3.0], [-4.2, -3.0], [-8.9, 3.0], [-4.2, 3.0]], bridge: [true, false, true, false] }
+  };
+  const CACHE_X = 2.8, CACHE_W = 1.4, CACHE_Z0 = -4.5, CACHE_Z1 = 2.5;
+  const RAIL_Y = 1.8, RAIL_Z = 5.8;
+
+  class CPU {
+    constructor(scene, memory) {
+      this.scene = scene; this.memory = memory;
+      this.root = new THREE.Group(); scene.add(this.root);
+      this.buildPackage();
+      this.cache = new CacheUnit();
+      this.cache.group.position.set(CACHE_X, 0.15, (CACHE_Z0 + CACHE_Z1) / 2);
+      this.root.add(this.cache.group);
+      this.clock = new ClockUnit();
+      this.clock.group.position.set(CACHE_X, 0.15, 4.3);
+      this.root.add(this.clock.group);
+      this.buildSharedBuses();
+      this.cores = []; this.extTracks = [];
+    }
+
+    buildPackage() {
+      // motherboard
+      const mb = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ map: boardTexture(false), color: 0xffffff, metalness: 0.2, roughness: 0.85 }));
+      mb.rotation.x = -Math.PI / 2; mb.position.set(0, -0.01, 0); this.root.add(mb);
+      // CPU substrate
+      const w = 16.6, d = 13.2, cx = -3.75;
+      this.pkgCenter = V(cx, 0, 0);
+      const sub = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, d), [
+        new THREE.MeshStandardMaterial({ color: 0x0b1c1f, metalness: 0.3, roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0x0b1c1f }),
+        new THREE.MeshStandardMaterial({ map: boardTexture(true), metalness: 0.35, roughness: 0.6 }), new THREE.MeshStandardMaterial({ color: 0x0b1c1f }),
+        new THREE.MeshStandardMaterial({ color: 0x0b1c1f }), new THREE.MeshStandardMaterial({ color: 0x0b1c1f })]);
+      sub.position.set(cx, 0.075, 0); sub.userData.pick = 'CPU'; this.root.add(sub);
+      this.substrate = sub;
+      // gold contacts round the edge
+      const pinGeo = new THREE.BoxGeometry(0.16, 0.05, 0.36), pinMat = new THREE.MeshStandardMaterial({ color: 0xc9a045, metalness: 1, roughness: 0.3 });
+      const count = 2 * Math.floor(w / 0.42) + 2 * Math.floor(d / 0.42);
+      const pins = new THREE.InstancedMesh(pinGeo, pinMat, count);
+      const m = new THREE.Matrix4(); let n = 0;
+      for (let x = -w / 2 + 0.3; x < w / 2 - 0.2 && n < count; x += 0.42) {
+        m.makeTranslation(cx + x, 0.03, d / 2 + 0.2); pins.setMatrixAt(n++, m);
+        m.makeTranslation(cx + x, 0.03, -d / 2 - 0.2); pins.setMatrixAt(n++, m);
+      }
+      const rot = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+      for (let z = -d / 2 + 0.3; z < d / 2 - 0.2 && n < count; z += 0.42) {
+        m.makeTranslation(cx - w / 2 - 0.2, 0.03, z).multiply(rot); pins.setMatrixAt(n++, m);
+        m.makeTranslation(cx + w / 2 + 0.2, 0.03, z).multiply(rot); pins.setMatrixAt(n++, m);
+      }
+      pins.count = n; this.root.add(pins);
+      // transparent casing
+      const lidGeo = new THREE.BoxGeometry(w + 0.2, 2.9, d + 0.2);
+      const lid = new THREE.Mesh(lidGeo, new THREE.MeshStandardMaterial({ color: 0x7fc4ff, transparent: true, opacity: 0.035, metalness: 0.9, roughness: 0.05, depthWrite: false }));
+      lid.position.set(cx, 1.6, 0); this.root.add(lid);
+      const lidEdges = new THREE.LineSegments(new THREE.EdgesGeometry(lidGeo), new THREE.LineBasicMaterial({ color: 0x7fc4ff, transparent: true, opacity: 0.28, toneMapped: false }));
+      lidEdges.position.copy(lid.position); this.root.add(lidEdges);
+      this.lidTitle = new L.TextCard({ width: 520, height: 90, worldWidth: 5.2, draw: function (ctx, dd, W, H) {
+        ctx.fillStyle = '#8fd0ff'; ctx.font = '700 40px ' + L.FONTS.display; ctx.textBaseline = 'middle'; ctx.fillText('CPU', 6, 30);
+        ctx.fillStyle = 'rgba(143,208,255,0.7)'; ctx.font = '500 21px ' + L.FONTS.body; ctx.fillText('Central Processing Unit · GCSE simplified model', 6, 68);
+      } });
+      this.lidTitle.object.position.set(cx - w / 2 + 2.7, 3.35, -d / 2 + 0.2);
+      this.lidTitle.object.userData.pick = 'CPU';
+      this.root.add(this.lidTitle.object);
+    }
+
+    buildSharedBuses() {
+      const mem = this.memory;
+      const east = CACHE_X + CACHE_W / 2;
+      const ax = mem.addrRiserX, dx = mem.dataRiserX, rz = mem.riserZ;
+      this.addrPort = V(east, TRACK_Y, -3.0);
+      this.dataPort = V(east, TRACK_Y + 0.06, 0);
+      this.addrLane = new B.Track({ id: 'ADDR', kind: 'address', points: [this.addrPort, V(ax, TRACK_Y, -3.0), V(ax, TRACK_Y, rz)], wires: 5, spacing: 0.07, radius: 0.028, pick: 'ADDRESS_BUS' });
+      this.dataLane = new B.Track({ id: 'DATA', kind: 'data', points: [this.dataPort, V(dx, TRACK_Y + 0.06, 0), V(dx, TRACK_Y + 0.06, rz)], wires: 8, spacing: 0.07, radius: 0.028, pick: 'DATA_BUS' });
+      this.addrRiser = new B.Track({ id: 'ADDR_RISER', kind: 'address', points: [V(ax, TRACK_Y, rz), V(ax, mem.topY, rz)], radius: 0.05, pick: 'ADDRESS_BUS' });
+      this.dataRiser = new B.Track({ id: 'DATA_RISER', kind: 'data', points: [V(dx, TRACK_Y + 0.06, rz), V(dx, mem.topY, rz)], radius: 0.05, pick: 'DATA_BUS' });
+      this.ctrlEnd = [V(mem.ctrlX, RAIL_Y, RAIL_Z), V(mem.ctrlX, TRACK_Y + 0.1, RAIL_Z), V(mem.ctrlX, TRACK_Y + 0.1, mem.ctrlZ)];
+      this.ctrlRail = new B.Track({ id: 'CTRL', kind: 'control', points: [V(-11.4, RAIL_Y, RAIL_Z)].concat(this.ctrlEnd), wires: 3, spacing: 0.07, radius: 0.026, pick: 'CONTROL_BUS' });
+      [this.addrLane, this.dataLane, this.addrRiser, this.dataRiser, this.ctrlRail].forEach(function (t) { this.root.add(t.group); }, this);
+      // bus name tags
+      const tag = function (text, color, pos, key) {
+        const c = new L.TextCard({ width: 250, height: 54, worldWidth: 2.3, draw: function (ctx, d, w, h) {
+          L.roundRect(ctx, 3, 3, w - 6, h - 6, 8); ctx.fillStyle = 'rgba(5,9,16,0.85)'; ctx.fill();
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = color; ctx.font = '700 23px ' + L.FONTS.display; ctx.textBaseline = 'middle'; ctx.fillText(text, 16, h / 2 + 1);
+        } });
+        c.object.position.copy(pos); c.object.userData.pick = key; this.root.add(c.object);
+        return c;
+      }.bind(this);
+      this.busTags = [
+        tag('ADDRESS BUS', L.COLORS.address, V(6.6, 0.75, -3.0), 'ADDRESS_BUS'),
+        tag('DATA BUS', L.COLORS.data, V(6.6, 0.75, 0), 'DATA_BUS'),
+        tag('CONTROL BUS', L.COLORS.control, V(6.6, 2.35, RAIL_Z), 'CONTROL_BUS')
+      ];
+    }
+
+    /* Rebuild the cores for a configuration: {cores, showCache, showClock, cacheSize} */
+    configure(cfg) {
+      this.cfg = cfg;
+      this.cores.forEach(function (c) { c.dispose(); });
+      this.extTracks.forEach(function (t) { t.dispose(); });
+      this.cores = []; this.extTracks = [];
+      const lay = LAYOUTS[cfg.cores] || LAYOUTS[1];
+      const self = this;
+      lay.origins.forEach(function (o, i) {
+        const core = new Core(i, V(o[0], 0.15, o[1]), lay.scale, cfg.cores > 1);
+        self.root.add(core.group);
+        core.group.updateMatrixWorld(true);
+        self.cores.push(core);
+        self.buildCoreLinks(core, lay.bridge ? lay.bridge[i] : false);
+      });
+      this.cache.group.visible = !!cfg.showCache;
+      this.clock.group.visible = !!cfg.showClock;
+      this.cache.setSize(cfg.cacheSize || 0);
+      this.busTags.forEach(function (t) { t.object.visible = cfg.showBusLabels !== false; });
+    }
+
+    buildCoreLinks(core, bridge) {
+      const west = CACHE_X - CACHE_W / 2;
+      const clampZ = function (z) { return Math.max(CACHE_Z0 + 0.3, Math.min(CACHE_Z1 - 0.3, z)); };
+      const y = TRACK_Y + 0.15, s = core.scale;
+      const mar = core.port('MAR', 1.0, 0, 0); mar.y = y;
+      const mdr = core.port('MDR', 1.0, 0, 0); mdr.y = y + 0.05;
+      const route = function (start, xTurn, zEnd, yy) {
+        const pts = [start];
+        if (bridge) { pts.push(V(start.x + 0.3, yy, start.z), V(start.x + 0.3, 1.05, start.z), V(xTurn - 0.3, 1.05, start.z), V(xTurn - 0.3, yy, start.z)); }
+        pts.push(V(xTurn, yy, start.z), V(xTurn, yy, zEnd), V(west, yy, zEnd));
+        return pts;
+      };
+      const marZ = clampZ(mar.z), mdrZ = clampZ(mdr.z);
+      core.marCache = new B.Track({ id: 'MAR>CACHE', kind: 'address', points: route(mar, 1.45, marZ, y), radius: 0.055 * Math.max(0.7, s), pick: 'ADDRESS_BUS', core: core.index });
+      const mdrPts = route(mdr, 1.8, mdrZ, y + 0.05).reverse();
+      core.cacheMdr = new B.Track({ id: 'CACHE>MDR', kind: 'data', points: mdrPts, radius: 0.055 * Math.max(0.7, s), pick: 'DATA_BUS', core: core.index });
+      const cuTop = core.port('CU', -0.75, 0.85, -0.95);
+      core.cuCtrl = new B.Track({ id: 'CU>CTRL', kind: 'control', points: [cuTop, V(cuTop.x, RAIL_Y, cuTop.z), V(cuTop.x, RAIL_Y, RAIL_Z)], radius: 0.035, pick: 'CONTROL_BUS', core: core.index });
+      [core.marCache, core.cacheMdr, core.cuCtrl].forEach(function (t) { this.root.add(t.group); this.extTracks.push(t); }, this);
+    }
+
+    /* Resolve a named route for a packet: returns {points, tracks}. */
+    getPath(ci, key, addr) {
+      const core = this.cores[ci] || this.cores[0];
+      const mem = this.memory;
+      const pts = function (t) { return t.points.map(function (p) { return p.clone(); }); };
+      const through = [];
+      const cacheToRam = function () {
+        const cell = mem.cellEntry(addr), rz = mem.riserZ;
+        return { points: pts(this.addrLane).concat([V(mem.addrRiserX, cell.y, rz), V(cell.x, cell.y, rz), cell]), tracks: [this.addrLane, this.addrRiser] };
+      }.bind(this);
+      const ramToCache = function () {
+        const cell = mem.cellEntry(addr), rz = mem.riserZ;
+        const lane = pts(this.dataLane).reverse();
+        return { points: [cell, V(cell.x, cell.y, rz), V(mem.dataRiserX, cell.y, rz)].concat(lane), tracks: [this.dataRiser, this.dataLane] };
+      }.bind(this);
+      const join = function (a, b) { return { points: a.points.concat(b.points), tracks: a.tracks.concat(b.tracks) }; };
+      const internal = core.tracks[key];
+      if (internal) return { points: core.trackWorldPoints(key), tracks: [internal] };
+      switch (key) {
+        case 'MAR>CACHE': return { points: pts(core.marCache), tracks: [core.marCache] };
+        case 'CACHE>MDR': return { points: pts(core.cacheMdr), tracks: [core.cacheMdr] };
+        case 'CACHE>RAM': return cacheToRam();
+        case 'RAM>CACHE': return ramToCache();
+        case 'MAR>RAM': return join({ points: pts(core.marCache), tracks: [core.marCache] }, cacheToRam());
+        case 'RAM>MDR': return join(ramToCache(), { points: pts(core.cacheMdr), tracks: [core.cacheMdr] });
+        case 'MDR>RAM': {
+          const back = pts(core.cacheMdr).reverse();
+          const up = cacheToRam();
+          const cell = mem.cellEntry(addr), rz = mem.riserZ;
+          return { points: back.concat(pts(this.dataLane), [V(mem.dataRiserX, cell.y, rz), V(cell.x, cell.y, rz), cell]), tracks: [core.cacheMdr, this.dataLane, this.dataRiser] };
+        }
+        case 'CU>RAM': return { points: pts(core.cuCtrl).concat(this.ctrlEnd.map(function (p) { return p.clone(); })), tracks: [core.cuCtrl, this.ctrlRail] };
+        case 'CU>ALU': return { points: core.trackWorldPoints('CU>ALU'), tracks: [core.tracks['CU>ALU']] };
+      }
+      return null;
+    }
+
+    /* An arc above the board used for control sparks from the CU to a component. */
+    arcPath(ci, fromKey, toKey) {
+      const core = this.cores[ci] || this.cores[0];
+      const a = this.partTop(ci, fromKey), b = this.partTop(ci, toKey);
+      const mid = a.clone().lerp(b, 0.5); mid.y += 1.6 * core.scale + 0.4;
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      return curve.getPoints(24);
+    }
+    partTop(ci, key) {
+      const core = this.cores[ci] || this.cores[0];
+      if (key === 'CACHE') return V(CACHE_X, 1.0, -1);
+      if (key === 'RAM') return this.memory.headPoint();
+      const off = key === 'CU' ? V(0, 0.9, 0) : V(0, 0.5, 0);
+      return core.toWorld(CORE_LAYOUT[key].clone().add(off));
+    }
+    part(ci, key) {
+      if (key === 'CACHE') return this.cache;
+      if (key === 'CLOCK') return this.clock;
+      if (key === 'RAM') return this.memory;
+      const core = this.cores[ci] || this.cores[0];
+      return core.parts[key] || null;
+    }
+    /* Camera presets for auto-camera. */
+    focus(name, fitDist) {
+      const c = this.cores[0];
+      const d = fitDist || 42;
+      const k = Math.max(0.85, Math.min(1.6, d / 42));
+      const pos = function (key) { return c.toWorld(CORE_LAYOUT[key]); };
+      const view = function (t, off) { return { target: t, pos: t.clone().add(off.multiplyScalar(k)) }; };
+      if (this.cores.length > 1 || name === 'overview' || !name) {
+        const t = V(1.4, 2.6, 0.4);
+        return { target: t, pos: t.clone().add(V(0, 26.9, 38.1).normalize().multiplyScalar(d)) };
+      }
+      switch (name) {
+        case 'registers': { const t = pos('MAR').lerp(pos('CIR'), 0.5); t.y = 0.6; return view(t, V(-0.5, 8.2, 8.8)); }
+        case 'cu': { const t = pos('CU').lerp(pos('CIR'), 0.35); t.y = 1.0; return view(t, V(0.5, 7.2, 8.2)); }
+        case 'alu': { const t = pos('ALU').lerp(pos('ACC'), 0.4); t.y = 0.8; return view(t, V(-0.3, 7.4, 8.6)); }
+        case 'cache': return view(V(0.6, 0.8, -1.2), V(0.2, 8.7, 11.7));
+        case 'ram': return view(V(9.6, 4.6, 0), V(-5.1, 5.9, 20.5));
+      }
+      return this.focus('overview', fitDist);
+    }
+    tick(dt) {
+      this.cores.forEach(function (c) { c.parts.CU.tick(dt); });
+      this.clock.tick(dt);
+    }
+  }
+
+  /* Procedural circuit-board texture. */
+  function boardTexture(fine) {
+    const c = document.createElement('canvas'); c.width = c.height = 1024;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = fine ? '#081a1d' : '#05080e'; ctx.fillRect(0, 0, 1024, 1024);
+    let seed = fine ? 7 : 3;
+    const rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    ctx.strokeStyle = fine ? 'rgba(80,200,190,0.07)' : 'rgba(70,110,170,0.06)'; ctx.lineWidth = 1;
+    const step = fine ? 16 : 32;
+    for (let i = 0; i <= 1024; i += step) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke(); }
+    const traces = fine ? 260 : 140;
+    for (let t = 0; t < traces; t++) {
+      let x = Math.floor(rnd() * 64) * step, y = Math.floor(rnd() * 64) * step;
+      ctx.strokeStyle = fine ? 'rgba(210,170,80,' + (0.06 + rnd() * 0.1) + ')' : 'rgba(90,140,210,' + (0.05 + rnd() * 0.08) + ')';
+      ctx.lineWidth = fine ? 1.5 : 2;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      const segs = 2 + Math.floor(rnd() * 4);
+      for (let s = 0; s < segs; s++) {
+        const len = (2 + Math.floor(rnd() * 8)) * step;
+        const dir = Math.floor(rnd() * 4);
+        if (dir === 0) x += len; else if (dir === 1) x -= len; else if (dir === 2) y += len; else y -= len;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(x, y, fine ? 3 : 4, 0, Math.PI * 2); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    if (!fine) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 2); }
+    return tex;
+  }
+
+  Object.assign(P, { ControlUnit: ControlUnit, ALU: ALU, CacheUnit: CacheUnit, ClockUnit: ClockUnit, Core: Core, CPU: CPU, CORE_LAYOUT: CORE_LAYOUT });
+})(window);
+
+/* ===== memory.js ===== */
+/* memory.js — RAM: a vertical 3D memory bank with 32 numbered locations, plus secondary storage. */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, L = root.Labels, Anim = root.Anim, IS = root.InstructionSet;
+  const P = root.CPUParts, CPUComponent = P.CPUComponent, bodyMaterial = P.bodyMaterial;
+  const V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+
+  const SEL_COLORS = { address: '#3aa0ff', read: '#2ee38f', write: '#ffae3b' };
+
+  function drawCell(ctx, d, w, h) {
+    const sel = d.sel;
+    L.roundRect(ctx, 2, 2, w - 4, h - 4, 6);
+    ctx.fillStyle = sel ? 'rgba(20,34,52,0.96)' : 'rgba(9,14,24,0.94)'; ctx.fill();
+    if (sel) { ctx.strokeStyle = SEL_COLORS[sel]; ctx.lineWidth = 3; ctx.shadowColor = SEL_COLORS[sel]; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0; }
+    else { ctx.strokeStyle = d.used ? 'rgba(120,160,210,0.35)' : 'rgba(120,160,210,0.14)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 22px ' + L.FONTS.mono;
+    ctx.fillStyle = sel ? SEL_COLORS[sel] : '#6f86a6';
+    ctx.fillText(d.binary ? IS.bits(d.addr, 5) : String(d.addr).padStart(2, ' '), 12, h / 2 + 1);
+    ctx.fillStyle = 'rgba(120,160,210,0.25)'; ctx.fillRect(d.binary ? 90 : 52, 10, 2, h - 20);
+    ctx.font = (d.used ? '600 ' : '400 ') + '24px ' + L.FONTS.mono;
+    ctx.fillStyle = d.flash ? L.mix('#e6eefa', '#ffffff', 1) : (d.used ? (d.hint === 'instr' ? '#f4d58d' : '#e6eefa') : '#40526b');
+    ctx.fillText(d.text, d.binary ? 104 : 66, h / 2 + 1);
+  }
+
+  class Memory extends CPUComponent {
+    constructor(scene) {
+      super({ key: 'RAM', name: 'RAM', accent: '#7fb2ff' });
+      this.baseGlow = 0.04;
+      this.addrRiserX = 10.05; this.dataRiserX = 9.8; this.riserZ = 0.4; this.ctrlX = 9.5; this.ctrlZ = 1.05;
+      this.rowH = 0.5; this.topRowY = 9.0; this.topY = 9.3;
+      this.cols = [11.5, 13.95]; this.cellW = 2.25;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(5.3, 9.6, 0.25), bodyMaterial(this.accent, { color: 0x0a1120, opacity: 0.92 }));
+      panel.position.set(12.72, 4.95, -0.3); this.addBody(panel);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.35, 2.2), bodyMaterial(this.accent, { color: 0x0b1424 }));
+      plinth.position.set(12.4, 0.18, 0.2); this.addBody(plinth);
+      // gold edge connector at the bottom of the memory module
+      const gold = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.12, 0.3), new THREE.MeshStandardMaterial({ color: 0xc9a045, metalness: 1, roughness: 0.3 }));
+      gold.position.set(12.72, 0.4, -0.3); this.group.add(gold);
+
+      this.cells = [];
+      for (let a = 0; a < IS.RAM_SIZE; a++) {
+        const col = a < 16 ? 0 : 1, row = a % 16;
+        const y = this.topRowY - row * this.rowH;
+        const x = this.cols[col];
+        const mat = new THREE.MeshStandardMaterial({ color: 0x0c1628, metalness: 0.5, roughness: 0.4, emissive: new THREE.Color('#3aa0ff'), emissiveIntensity: 0 });
+        const box = new THREE.Mesh(new THREE.BoxGeometry(this.cellW, this.rowH * 0.84, 0.3), mat);
+        box.position.set(x, y, 0);
+        box.userData.pick = 'RAM'; box.userData.addr = a;
+        this.group.add(box); this.pickMeshes.push(box);
+        const card = new L.TextCard({ width: 320, height: 60, worldWidth: this.cellW - 0.06, plane: true, draw: drawCell, data: { addr: a, text: '0', used: false } });
+        card.object.position.set(x, y, 0.158);
+        card.object.userData.pick = 'RAM'; card.object.userData.addr = a;
+        this.group.add(card.object); this.cards.push(card);
+        this.cells.push({ box: box, card: card, mat: mat, x: x, y: y });
+      }
+      this.header = new L.TextCard({ width: 460, height: 112, worldWidth: 4.1, draw: L.drawComponentCard,
+        data: { name: 'RAM', sub: 'Main memory · 32 locations', value: 'Ready', valueSize: 30, accent: this.accent } });
+      this.header.object.position.set(12.72, 10.35, 0);
+      this.header.object.userData.pick = 'RAM';
+      this.group.add(this.header.object); this.cards.push(this.header); this.pickMeshes.push(this.header.object);
+
+      // read / write indicator where the control bus arrives
+      this.rw = new L.TextCard({ width: 200, height: 70, worldWidth: 1.5, draw: function (ctx, d, w, h) {
+        L.roundRect(ctx, 3, 3, w - 6, h - 6, 10); ctx.fillStyle = 'rgba(14,10,4,0.92)'; ctx.fill();
+        ctx.strokeStyle = L.COLORS.control; ctx.lineWidth = 2; ctx.globalAlpha = 0.4 + (d.on || 0) * 0.6; ctx.stroke();
+        ctx.fillStyle = L.COLORS.control; ctx.font = '700 30px ' + L.FONTS.mono; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+        ctx.fillText(d.text || 'R / W', w / 2, h / 2 + 1); ctx.globalAlpha = 1; ctx.textAlign = 'left';
+      }, data: {} });
+      this.rw.object.position.set(this.ctrlX, 0.95, this.ctrlZ + 0.2);
+      this.rw.object.userData.pick = 'CONTROL_BUS';
+      this.group.add(this.rw.object); this.cards.push(this.rw);
+
+      this.buildStorage();
+      scene.add(this.group);
+      this.selected = -1;
+      this.words = [];
+    }
+
+    buildStorage() {
+      const g = new THREE.Group();
+      const ssd = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.28, 1.5), new THREE.MeshStandardMaterial({ color: 0x151a22, metalness: 0.6, roughness: 0.45 }));
+      ssd.position.y = 0.14; ssd.userData.pick = 'STORAGE'; g.add(ssd); this.pickMeshes.push(ssd);
+      const chipMat = new THREE.MeshStandardMaterial({ color: 0x0a0d12, metalness: 0.3, roughness: 0.6 });
+      for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.9), chipMat); c.position.set(-1.0 + i * 1.0, 0.32, 0); g.add(c); }
+      const card = new L.TextCard({ width: 420, height: 100, worldWidth: 3.3, draw: L.drawComponentCard, data: { name: 'SECONDARY STORAGE', sub: 'SSD', value: 'Programs are copied into RAM to run', valueSize: 19, accent: '#6d7f99' } });
+      card.object.position.set(0, 1.0, 0); card.object.userData.pick = 'STORAGE';
+      g.add(card.object); this.cards.push(card);
+      g.position.set(13.6, 0, 6.2);
+      this.group.add(g);
+      const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(13.6, 0.1, 5.4), V(13.6, 0.1, 3.2), V(13.2, 0.1, 1.4)]), 20, 0.05, 6, false), new THREE.MeshBasicMaterial({ color: 0x223044 }));
+      this.group.add(cable);
+    }
+
+    cellEntry(addr) { const c = this.cells[addr]; return V(c.x - this.cellW / 2 + 0.05, c.y, 0.18); }
+    headPoint() { return V(12.7, 9.6, 0.4); }
+
+    render(words, binary) {
+      this.words = words; this.binary = binary;
+      for (let a = 0; a < this.cells.length; a++) this.drawCellState(a);
+    }
+    drawCellState(a, extra) {
+      const w = this.words[a] || { v: 0, hint: 'data', used: false };
+      this.cells[a].card.update(Object.assign({ addr: a, text: w.used ? IS.formatWord(w, this.binary) : (this.binary ? '00000000' : '0'), used: !!w.used, hint: w.hint, binary: this.binary, sel: this.selKind && this.selected === a ? this.selKind : null }, extra || {}));
+    }
+    setWord(a, w, animate) {
+      this.words[a] = Object.assign({ used: true }, w);
+      this.drawCellState(a);
+      if (animate) {
+        const c = this.cells[a];
+        c.mat.emissive.set(L.COLORS.control);
+        Anim.tween({ duration: 1400, update: function (k) { c.mat.emissiveIntensity = 1.1 * (1 - k); c.box.scale.x = 1 + 0.08 * Math.sin(k * Math.PI); } });
+      }
+    }
+    select(a, kind) {
+      const prev = this.selected;
+      this.selected = a; this.selKind = kind || 'address';
+      if (prev >= 0 && prev !== a) { this.cells[prev].mat.emissiveIntensity = 0; this.drawCellState(prev); }
+      const c = this.cells[a];
+      c.mat.emissive.set(SEL_COLORS[this.selKind]);
+      c.mat.emissiveIntensity = 0.55;
+      this.drawCellState(a);
+    }
+    pulseCell(a) {
+      const c = this.cells[a];
+      Anim.tween({ duration: 700, update: function (k) { c.mat.emissiveIntensity = 0.3 + 0.6 * Math.sin(k * Math.PI); } });
+    }
+    clearSelect() {
+      if (this.selected >= 0) { const a = this.selected; this.selected = -1; this.selKind = null; this.cells[a].mat.emissiveIntensity = 0; this.drawCellState(a); }
+    }
+    status(text) { this.header.update({ value: text }); }
+    signal(text) {
+      const rw = this.rw;
+      rw.update({ text: text, on: 1 });
+      Anim.tween({ duration: 1600, delay: 300, update: function (k) { rw.update({ on: 1 - k }); } });
+    }
+  }
+
+  root.Memory = Memory;
+})(window);
+
+/* ===== director.js ===== */
+/* director.js — plays simulation events as 3D animation: packets, glowing buses, control signals, camera moves. */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, L = root.Labels, Anim = root.Anim, B = root.Bus, IS = root.InstructionSet;
+
+  class Director {
+    constructor(app) {
+      this.app = app;
+      this.scene = app.scene; this.cpu = app.cpu; this.memory = app.memory;
+      this.packets = new Set();
+      this.lastFocus = null;
+      this.gen = 0;
+    }
+
+    /* Play every event of one clock cycle (one per running core) at the same time. */
+    playTick(events, ms) {
+      const self = this, gen = this.gen;
+      if (!events.some(function (e) { return e.ramSelect !== undefined; })) this.memory.clearSelect();
+      events.forEach(function (ev) {
+        const core = self.cpu.cores[ev.core];
+        if (!core) return;
+        if (ev.kind !== 'decode') core.parts.CU.hideDecode();
+        if (['alu-in', 'alu'].indexOf(ev.kind) < 0 && !(ev.alu && ev.alu.phase === 'out')) core.parts.ALU.hideCalc();
+      });
+      const focusEv = events.find(function (e) { return e.core === 0; }) || events[0];
+      if (focusEv && this.app.autoCamera) this.focus(focusEv.focus);
+      return Promise.all(events.map(function (ev) { return self.playEvent(ev, ms, gen); }));
+    }
+
+    playEvent(ev, ms, gen) {
+      const self = this, cpu = this.cpu, mem = this.memory, app = this.app;
+      const ci = ev.core, core = cpu.cores[ci];
+      const cu = core.parts.CU, alu = core.parts.ALU;
+      const start = ms * 0.06, travel = ms * 0.7, arrive = start + travel;
+      core.setStage(ev.stage);
+      cu.setStatus(ev.stage === 'FETCH' ? 'Fetching' : ev.stage === 'DECODE' ? 'Decoding…' : 'Executing');
+
+      ev.hl.forEach(function (k) {
+        if (k === 'RAM' || k === 'CACHE') return;
+        const p = cpu.part(ci, k); if (p && p.flash) p.flash(null, Math.min(1200, ms));
+      });
+
+      if (ev.ramSelect !== undefined) {
+        const kind = ev.ramWrite !== undefined || (ev.kind === 'control' && /WRITE/.test(ev.title)) ? 'write' : (ev.bus === 'data' ? 'read' : 'address');
+        const addrPacket = ev.moves.some(function (m) { return m.bus === 'address'; });
+        Anim.tween({ duration: 1, delay: addrPacket ? arrive : start, done: function () { if (gen === self.gen) mem.select(ev.ramSelect, kind); } });
+      }
+
+      // cache visuals
+      if (ev.cache && cpu.cache.group.visible) {
+        const cache = cpu.cache, st = ev.cache.state;
+        if (st === 'check') {
+          cache.status('Checking… address ' + ev.cache.addr, '#9fd4ff');
+          Anim.tween({ duration: 1, delay: arrive, done: function () { cache.flash('#9fd4ff', ms * 0.4); } });
+        } else if (st === 'hit') {
+          cache.status('CACHE HIT', L.COLORS.hit);
+          cache.hold(L.COLORS.hit, 0.8);
+          const idx = (app.view.cache || []).findIndex(function (l) { return l.addr === ev.cache.addr; });
+          if (idx >= 0) cache.flashCell(idx, L.COLORS.hit);
+          Anim.tween({ duration: 1, delay: ms * 0.95, done: function () { cache.release(); } });
+        } else if (st === 'miss') {
+          cache.status('CACHE MISS', L.COLORS.miss);
+          cache.hold(L.COLORS.miss, 0.8);
+          Anim.tween({ duration: 1, delay: ms * 0.95, done: function () { cache.release(); } });
+        } else if (st === 'fill') {
+          cache.status('Copy stored in cache', '#e6eefa');
+          Anim.tween({ duration: 1, delay: arrive, done: function () { cache.flash('#ffffff', ms * 0.5); } });
+        }
+      }
+
+      if (ev.kind === 'control' && ev.moves.length) {
+        cu.excite();
+        const sig = ev.moves[0].w.text;
+        mem.status(sig + ' signal received');
+        Anim.tween({ duration: 1, delay: arrive, done: function () { if (gen === self.gen) { mem.signal(sig); mem.status(sig === 'READ' ? 'READ location ' + ev.ramSelect : 'WRITE location ' + ev.ramSelect); } } });
+      }
+      if (ev.kind === 'wait') {
+        mem.status('Busy… finding location ' + ev.ramSelect);
+        if (ev.ramSelect !== undefined) mem.pulseCell(ev.ramSelect);
+      }
+      if (ev.bus === 'data' && ev.ramSelect !== undefined && ev.ramWrite === undefined) mem.status('Sending location ' + ev.ramSelect);
+      if (ev.ctrl) this.spark(ci, ev.ctrl, start, travel * 0.8);
+
+      if (ev.kind === 'decode') {
+        cu.excite();
+        const d = ev.decode;
+        Anim.tween({ duration: 1, delay: arrive * 0.8, done: function () {
+          if (gen !== self.gen) return;
+          cu.showDecode({ instr: IS.formatWord({ v: IS.encode(d.opcode, d.operand || 0), hint: 'instr' }, false), opcode: d.opcode, operand: d.operand, opBits: d.opBits, operandBits: d.operandBits, binary: app.binary }, ms);
+        } });
+      }
+      if (ev.alu) {
+        const a = ev.alu;
+        if (a.phase === 'in') {
+          alu.showCalc({ title: 'ALU · ' + a.op, expr: '', result: null });
+          Anim.tween({ duration: 1, delay: arrive, done: function () { if (gen === self.gen) { alu.showCalc({ title: 'ALU · ' + a.op, expr: a.a + ' ' + a.sym + ' ' + a.b, result: null }); alu.flash(L.COLORS.alu, 800); } } });
+        } else if (a.phase === 'calc') {
+          alu.showCalc({ title: 'ALU · ' + a.op, expr: a.a + ' ' + a.sym + ' ' + a.b, result: null });
+          alu.flash(L.COLORS.alu, ms);
+          Anim.tween({ duration: 1, delay: ms * 0.45, done: function () {
+            if (gen !== self.gen) return;
+            alu.showCalc({ title: 'ALU · ' + a.op, expr: a.a + ' ' + a.sym + ' ' + a.b, result: a.op === 'CMP' ? a.resultText + '  (Z=' + (a.z ? 1 : 0) + ')' : '= ' + a.result + (a.overflow ? '  overflow!' : '') });
+          } });
+        }
+      }
+      if (ev.kind === 'pcinc') this.floatText(ci, 'PC', '+1', L.COLORS.internal, ms);
+      if (ev.kind === 'halt') {
+        Anim.tween({ duration: 1, delay: ms * 0.5, done: function () { if (gen !== self.gen) return; const halted = ev.set.some(function (s) { return s.halted; }); cu.setStatus(halted ? 'HALTED' : 'Next task', true); if (halted) core.setStage('HALTED'); } });
+      }
+
+      ev.moves.forEach(function (m) { self.sendPacket(ci, m, start, travel, gen); });
+
+      return new Promise(function (resolve) {
+        Anim.tween({ duration: 1, delay: ms * 0.84, done: function () { if (gen === self.gen) app.applySets(ev); } });
+        Anim.tween({ duration: 1, delay: ms, tag: 'cycle', done: function () { resolve(gen === self.gen); } });
+      });
+    }
+
+    sendPacket(ci, m, delay, dur, gen) {
+      const self = this;
+      let route = this.cpu.getPath(ci, m.path, m.addr);
+      if (!route) { console.warn('No route for', m.path); return; }
+      let points = route.points;
+      if (m.reverse) points = points.slice().reverse();
+      const core = this.cpu.cores[ci];
+      const scale = m.bus === 'internal' ? Math.max(0.6, core.scale) : Math.max(0.75, core.scale);
+      const color = B.BUS_COLORS[m.bus] || 0xffffff;
+      const text = IS.formatWord(m.w, this.app.binary);
+      Anim.tween({ duration: 1, delay: delay, done: function () {
+        if (gen !== self.gen) return;
+        const packet = new B.DataPacket(self.scene, { path: new B.Polyline(B.dedupe(points)), color: color, text: text, scale: scale });
+        self.packets.add(packet);
+        route.tracks.forEach(function (t) { t.activate(m.reverse ? -1 : 1); });
+        Anim.tween({ duration: dur, ease: Anim.ease.inOutSine, tag: 'packet', update: function (k) { packet.setT(k); }, done: function () {
+          route.tracks.forEach(function (t) { t.deactivate(); });
+          self.packets.delete(packet);
+          packet.fadeOut(260);
+        } });
+      } });
+    }
+
+    /* Control signal from the Control Unit, drawn as an arc above the board. */
+    spark(ci, ctrl, delay, dur) {
+      const self = this, gen = this.gen;
+      const pts = this.cpu.arcPath(ci, 'CU', ctrl.to);
+      const core = this.cpu.cores[ci];
+      Anim.tween({ duration: 1, delay: delay, done: function () {
+        if (gen !== self.gen) return;
+        self.cpu.cores[ci].parts.CU.excite();
+        const p = new B.DataPacket(self.scene, { path: new B.Polyline(pts), color: B.BUS_COLORS.control, text: ctrl.signal, scale: Math.max(0.6, core.scale * 0.85) });
+        self.packets.add(p);
+        Anim.tween({ duration: dur, ease: Anim.ease.inOutSine, update: function (k) { p.setT(k); }, done: function () {
+          self.packets.delete(p); p.fadeOut(220);
+          const target = self.cpu.part(ci, ctrl.to); if (target && target.flash) target.flash(L.COLORS.control, 500);
+        } });
+      } });
+    }
+
+    floatText(ci, key, text, color, ms) {
+      const self = this;
+      const p = this.cpu.partTop(ci, key);
+      const pill = L.makePill(text, color, { worldHeight: 0.5 });
+      pill.object.position.copy(p).add(new THREE.Vector3(-1.2, 0.5, 0));
+      this.scene.add(pill.object);
+      Anim.tween({ duration: Math.max(600, ms * 0.8), update: function (k) { pill.object.position.y = p.y + 0.5 + k * 1.2; pill.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; },
+        done: function () { self.scene.remove(pill.object); pill.dispose(); } });
+    }
+
+    focus(name, force) {
+      if (!name) return;
+      if (!force && name === this.lastFocus) return;
+      if (this.app.userDragging) return;
+      this.lastFocus = name;
+      const f = this.cpu.focus(name, this.app.fitDistance());
+      const cam = this.app.camera, ctl = this.app.controls;
+      const p0 = cam.position.clone(), t0 = ctl.target.clone();
+      if (this._camTw) this._camTw.killed = true;
+      this._camTw = Anim.tween({ duration: 1400, ease: Anim.ease.inOut, update: function (k) {
+        cam.position.lerpVectors(p0, f.pos, k); ctl.target.lerpVectors(t0, f.target, k); ctl.update();
+      } });
+    }
+
+    /* Stop everything that is moving (used by Reset). */
+    clear() {
+      this.gen++;
+      Anim.kill('packet', false);
+      Anim.kill('cycle', true);
+      this.packets.forEach(function (p) { p.dispose(); });
+      this.packets.clear();
+      B.resetTracks();
+      this.lastFocus = null;
+    }
+  }
+
+  root.Director = Director;
+})(window);
+
+/* ===== ui.js ===== */
+/* ui.js — HTML panels: controls, program editor, explanations, register readout, cache panel, component info and teacher questions. */
+(function (root) {
+  'use strict';
+  const IS = root.InstructionSet;
+  const $ = function (id) { return document.getElementById(id); };
+  const esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  /* What each component is, in GCSE language. */
+  const INFO = {
+    PC: { title: 'Program Counter (PC)', kind: 'Register', purpose: 'Holds the address of the next instruction to be fetched from memory.',
+      exam: 'The PC stores the memory address of the next instruction to be fetched. It is incremented after each fetch.', reg: 'PC' },
+    MAR: { title: 'Memory Address Register (MAR)', kind: 'Register', purpose: 'Stores the address in memory that the CPU wants to access.',
+      exam: 'The MAR stores the address of the data or instruction being accessed in memory.', reg: 'MAR' },
+    MDR: { title: 'Memory Data Register (MDR)', kind: 'Register', purpose: 'Holds the instruction or data that has just been fetched from memory, or that is about to be written to memory.',
+      exam: 'The MDR stores the data or instruction that has been fetched from memory, or is to be written to memory.', reg: 'MDR' },
+    CIR: { title: 'Current Instruction Register (CIR)', kind: 'Register', purpose: 'Holds the instruction that is currently being decoded and executed.',
+      exam: 'The CIR stores the current instruction being decoded and executed.', reg: 'CIR' },
+    ACC: { title: 'Accumulator (ACC)', kind: 'Register', purpose: 'Stores the value being worked on and the results of calculations done by the ALU.',
+      exam: 'The accumulator stores the results of calculations carried out by the ALU.', reg: 'ACC' },
+    CU: { title: 'Control Unit (CU)', kind: 'Processor component', purpose: 'The coordinator of the CPU. It decodes each instruction and sends control signals (such as READ and WRITE) to make the other parts do their jobs at the right time.',
+      exam: 'The Control Unit decodes instructions and sends control signals to coordinate the movement of data through the processor.' },
+    ALU: { title: 'Arithmetic Logic Unit (ALU)', kind: 'Processor component', purpose: 'Carries out arithmetic (such as add and subtract) and logic operations (such as comparisons).',
+      exam: 'The ALU performs arithmetic and logical operations.', simp: 'The Zero flag records whether the last ALU result was zero. BRZ uses it to decide whether to branch.' },
+    CACHE: { title: 'Cache', kind: 'Memory', purpose: 'A small amount of very fast memory close to the CPU. It keeps copies of instructions and data that have been used recently so they can be reached quickly next time.',
+      exam: 'Cache stores frequently used data and instructions so that they can be accessed more quickly than fetching them from RAM.',
+      simp: 'Real CPUs have several levels of cache (L1, L2, L3). Here there is one shared cache that keeps the most recently used copies.' },
+    CLOCK: { title: 'CPU Clock', kind: 'Processor component', purpose: 'Sends out a regular electrical pulse. Each pulse lets one step (one micro-operation) happen. Clock speed is the number of pulses per second.',
+      exam: 'Clock speed is the number of cycles the CPU can carry out per second, measured in hertz (Hz). 3 GHz = 3 billion cycles per second.',
+      simp: 'Here every step takes exactly one clock cycle. Real CPUs can overlap several steps in one cycle.' },
+    RAM: { title: 'RAM (main memory)', kind: 'Memory', purpose: 'Holds the programs and data that are currently in use. Every location has an address. RAM is outside the CPU and much slower than it.',
+      exam: 'RAM stores the data and instructions (programs) that are currently in use. It is volatile: its contents are lost when the power is turned off.' },
+    ADDRESS_BUS: { title: 'Address bus', kind: 'System bus', purpose: 'Carries memory addresses from the CPU to memory. It is one-way: addresses only go from the CPU to RAM.',
+      exam: 'The address bus carries the address of the memory location that is being read from or written to.', simp: 'A bus is a set of parallel wires. Here each address is 8 bits wide.' },
+    DATA_BUS: { title: 'Data bus', kind: 'System bus', purpose: 'Carries instructions and data between the CPU and memory. It is two-way: values travel to memory (writing) and from memory (reading).',
+      exam: 'The data bus carries data and instructions between the processor and memory.', simp: 'Watch it carry an instruction during FETCH and a data value during EXECUTE — it is the same bus.' },
+    CONTROL_BUS: { title: 'Control bus', kind: 'System bus', purpose: 'Carries control signals from the Control Unit, such as READ, WRITE and clock signals, so that every part knows what to do.',
+      exam: 'The control bus carries control signals (such as read, write and clock) from the Control Unit to other components.' },
+    INTERNAL_BUS: { title: 'Internal CPU connection', kind: 'Inside the CPU', purpose: 'Moves values between the registers, the Control Unit and the ALU inside the processor.',
+      exam: 'Values are transferred between registers inside the CPU, for example the PC is copied into the MAR.', simp: 'Shown in purple to keep it separate from the system buses.' },
+    CORE: { title: 'Processor core', kind: 'Processor', purpose: 'A core is a complete processing unit with its own Control Unit, ALU and registers. Each core can process its own instructions, so a 2-core CPU can run two programs at the same time.',
+      exam: 'Each core is an independent processor that can fetch, decode and execute instructions. More cores allow more instructions to be processed at the same time.',
+      simp: 'Extra cores do not make one program faster unless its work can be split between them.' },
+    CPU: { title: 'Central Processing Unit (CPU)', kind: 'Processor', purpose: 'Processes instructions by repeating the Fetch–Decode–Execute cycle, billions of times per second.',
+      exam: 'The purpose of the CPU is to fetch, decode and execute instructions.' },
+    STORAGE: { title: 'Secondary storage', kind: 'Storage', purpose: 'Keeps programs and files permanently, even when the power is off. Programs are copied from storage into RAM before the CPU runs them.',
+      exam: 'Secondary storage is non-volatile and stores programs and data long-term.', simp: 'It is not used while this program runs.' }
+  };
+
+  const QUESTIONS = {
+    'pc-mar': { q: 'What has just been transferred from the PC to the MAR?', a: 'The address of the next instruction to be fetched.' },
+    'cache-check': { q: 'Why was the cache checked before RAM?', a: 'Cache is much faster than RAM. If a copy is already in the cache, the CPU avoids a slow trip to RAM.' },
+    'cache-hit': { q: 'What does CACHE HIT mean?', a: 'A copy of the instruction or data was already in the cache, so it reached the CPU quickly without going to RAM.' },
+    'addr-bus': { q: 'Which bus carries the address?', a: 'The address bus. It carries addresses one way, from the CPU to memory.' },
+    'control-read': { q: 'What does the Control Unit send to RAM, and along which bus?', a: 'A READ signal, along the control bus.' },
+    'ram-wait': { q: 'Why is the CPU waiting?', a: 'RAM is much slower than the CPU, so it takes several clock cycles for the value to arrive. This is why cache helps.' },
+    'bus-instr': { q: 'Which bus carries the instruction back from RAM?', a: 'The data bus. The data bus carries instructions as well as data.' },
+    'bus-data': { q: 'Which bus is carrying this data value?', a: 'The data bus — the same bus that carried the instruction during fetch.' },
+    'mdr-instr': { q: 'What does the MDR contain now?', a: 'The instruction that has just been fetched from memory.' },
+    'mdr-data': { q: 'What does the MDR contain now?', a: 'A data value read from memory. The MDR holds whatever comes from memory: instructions or data.' },
+    'cir': { q: 'Why is the instruction copied into the CIR?', a: 'The CIR holds the current instruction while it is decoded and executed, which frees the MDR for the next transfer.' },
+    'pc-inc': { q: 'Why does the Program Counter increment?', a: 'So that it holds the address of the next instruction, ready for the next fetch.' },
+    'decode': { q: 'What does the Control Unit do?', a: 'It decodes the instruction (opcode and operand), works out which operation to carry out, and sends control signals to coordinate the other components.' },
+    'mar': { q: 'What does the MAR contain now?', a: 'The address from the instruction’s operand: the memory location of the data that is needed.' },
+    'acc': { q: 'Where has the value been loaded to?', a: 'The Accumulator, which holds values being worked on and the results of calculations.' },
+    'alu': { q: 'Which component carries out the calculation?', a: 'The ALU (Arithmetic Logic Unit).' },
+    'store-mdr': { q: 'Why is the value copied into the MDR before being stored?', a: 'Everything written to or read from memory passes through the MDR.' },
+    'control-write': { q: 'Which control signal tells RAM to store a value?', a: 'WRITE, sent by the Control Unit along the control bus.' },
+    'jmp': { q: 'What has happened to the Program Counter?', a: 'It has been changed to the jump address, so the next instruction is fetched from there instead of the next address in order.' },
+    'halt': { q: 'What happens after HALT?', a: 'The Control Unit stops fetching instructions. The program has finished.' }
+  };
+
+  class UI {
+    constructor(app) {
+      this.app = app;
+      this.coreTab = 0;
+      this.history = [];
+      this.bind();
+      this.buildRef();
+    }
+
+    bind() {
+      const app = this.app, self = this;
+      // examples
+      const sel = $('exampleSel');
+      Object.keys(IS.EXAMPLES).forEach(function (k) { const o = document.createElement('option'); o.value = k; o.textContent = IS.EXAMPLES[k].name; sel.appendChild(o); });
+      const custom = document.createElement('option'); custom.value = 'custom'; custom.textContent = 'My program'; sel.appendChild(custom);
+      sel.addEventListener('change', function () { if (sel.value !== 'custom') { $('progText').value = IS.EXAMPLES[sel.value].text; app.loadFromEditor(); } });
+      $('progText').value = app.programText;
+      $('progText').addEventListener('input', function () { sel.value = 'custom'; });
+      $('btnLoad').addEventListener('click', function () { app.loadFromEditor(); });
+      $('cacheSel').addEventListener('change', function () { app.setCacheSize(+$('cacheSel').value); });
+
+      document.querySelectorAll('#modeTabs button').forEach(function (b) { b.addEventListener('click', function () { app.setMode(b.dataset.mode); }); });
+      document.querySelectorAll('#numTabs button').forEach(function (b) { b.addEventListener('click', function () {
+        document.querySelectorAll('#numTabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        app.setBinary(b.dataset.num === 'bin');
+      }); });
+      $('togTeacher').addEventListener('change', function () { app.teacher = $('togTeacher').checked; self.toast(app.teacher ? 'Teacher mode on: the simulation pauses to ask questions' : 'Teacher mode off'); });
+      $('togCamera').addEventListener('change', function () { app.autoCamera = $('togCamera').checked; if (app.autoCamera) app.director.focus('overview', true); });
+
+      document.querySelectorAll('#leftTabs button').forEach(function (b) { b.addEventListener('click', function () { self.showTab(b.dataset.tab); }); });
+      document.querySelectorAll('#coreTabs button').forEach(function (b) { b.addEventListener('click', function () { app.setCores(+b.dataset.cores); }); });
+      $('coreText').addEventListener('input', function () { app.corePrograms[self.coreTab] = $('coreText').value; });
+      $('btnLoadCores').addEventListener('click', function () { app.loadCorePrograms(); });
+
+      $('btnPlay').addEventListener('click', function () { app.playing ? app.pause() : app.play(); });
+      $('btnCycle').addEventListener('click', function () { app.nextCycle(); });
+      $('btnInstr').addEventListener('click', function () { app.nextInstruction(); });
+      $('btnReset').addEventListener('click', function () { app.reset(); self.toast('Reset: registers cleared, program still in RAM'); });
+      $('speed').addEventListener('input', function () { app.speed = +$('speed').value; });
+      $('btnView').addEventListener('click', function () { app.director.focus('overview', true); });
+      $('btnPanels').addEventListener('click', function () { self.togglePanels(); });
+      $('infoClose').addEventListener('click', function () { $('infoCard').hidden = true; });
+      $('qReveal').addEventListener('click', function () { $('qAnswer').hidden = false; $('qReveal').hidden = true; });
+      $('qContinue').addEventListener('click', function () { self.hideQuestion(); app.afterQuestion(); });
+
+      $('btnLabRun').addEventListener('click', function () { app.labCalculate(); });
+      $('btnLabWatch').addEventListener('click', function () { app.labWatch(); });
+      $('btnLabClear').addEventListener('click', function () { app.labResults = []; self.renderLab(); });
+
+      document.addEventListener('keydown', function (e) {
+        if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+        if (e.code === 'Space') { e.preventDefault(); app.playing ? app.pause() : app.play(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); app.nextCycle(); }
+        else if (e.key === 'n' || e.key === 'N') app.nextInstruction();
+        else if (e.key === 'r' || e.key === 'R') app.reset();
+        else if (e.key === 'h' || e.key === 'H') self.togglePanels();
+        else if (e.key === 'Escape') $('infoCard').hidden = true;
+      });
+    }
+
+    buildRef() {
+      const rows = Object.keys(IS.OPCODES).map(function (k) {
+        const o = IS.OPCODES[k];
+        return '<tr><td>' + k + (o.operand ? ' n' : '') + '</td><td class="bits">' + IS.bits(o.code, 3) + '</td><td>' + esc(o.summary) + '</td></tr>';
+      });
+      rows.push('<tr><td>DATA a v</td><td class="bits"></td><td>Put the value v into address a before the program runs.</td></tr>');
+      rows.push('<tr><td>ORG a</td><td class="bits"></td><td>Start placing the following instructions at address a.</td></tr>');
+      $('refTable').innerHTML = rows.join('');
+    }
+
+    togglePanels() {
+      const el = $('app'); el.classList.toggle('panels-hidden');
+      $('btnPanels').textContent = el.classList.contains('panels-hidden') ? 'Show panels' : 'Hide panels';
+      this.app.onResize();
+    }
+
+    showTab(tab) {
+      document.querySelectorAll('#leftTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+      document.querySelectorAll('.tab-body').forEach(function (s) { s.hidden = s.dataset.tab !== tab; });
+      this.tab = tab;
+    }
+
+    setMode(mode) {
+      $('app').dataset.mode = mode;
+      document.querySelectorAll('#modeTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-selected', b.dataset.mode === mode); });
+      if (mode !== 'explore') this.showTab('program');
+      else if (this.tab === 'program' || !this.tab) this.showTab('cores');
+      $('legend').querySelector('span:nth-child(3)').hidden = false;
+    }
+
+    setCores(n) {
+      document.querySelectorAll('#coreTabs button').forEach(function (b) { b.classList.toggle('on', +b.dataset.cores === n); });
+      const tabs = $('coreProgTabs'), self = this;
+      tabs.innerHTML = '';
+      if (this.coreTab >= n) this.coreTab = 0;
+      for (let i = 0; i < n; i++) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Core ' + (i + 1) + ' program';
+        b.classList.toggle('on', i === this.coreTab);
+        b.addEventListener('click', function () { self.coreTab = i; self.setCores(n); });
+        tabs.appendChild(b);
+      }
+      $('coreText').value = this.app.corePrograms[this.coreTab];
+    }
+
+    setCacheSel(n) { const s = $('cacheSel'); if ([0, 4, 8, 16].indexOf(n) >= 0) s.value = String(n); }
+
+    setPlaying(on) {
+      const b = $('btnPlay');
+      b.classList.toggle('pause', on);
+      b.querySelector('.t').textContent = on ? 'Pause' : 'Play';
+      b.setAttribute('aria-label', on ? 'Pause' : 'Play');
+    }
+
+    showErrors(errors, elId) {
+      const el = $(elId || 'progErrors');
+      if (!errors || !errors.length) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.innerHTML = errors.map(function (e) { return '<div>' + (e.line ? 'Line ' + e.line + ': ' : '') + esc(e.msg) + '</div>'; }).join('');
+    }
+
+    /* Called at every clock pulse with that cycle's events. */
+    onTick(events, cycle) {
+      const main = events.find(function (e) { return e.core === 0; }) || events[0];
+      $('cycleNum').textContent = cycle;
+      const box = $('cycleBox'); box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse');
+      document.querySelectorAll('.fde-step').forEach(function (s) { s.classList.toggle('on', s.dataset.stage === main.stage); });
+      const chip = $('nowStage'); chip.textContent = main.stage; chip.dataset.stage = main.stage;
+      $('nowCore').textContent = events.length > 1 ? events.length + ' cores working' : (this.app.coreCount > 1 ? 'Core ' + (main.core + 1) : 'Clock cycle ' + cycle);
+      $('nowTitle').textContent = main.title;
+      let text = main.text;
+      if (events.length > 1) text += ' Meanwhile ' + events.filter(function (e) { return e !== main; }).map(function (e) { return 'core ' + (e.core + 1) + ': ' + e.title; }).join('; ') + '.';
+      $('nowText').textContent = text;
+      const card = $('nowCard'); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      const self = this;
+      events.forEach(function (e) {
+        self.history.unshift({ c: cycle, s: e.stage, t: (events.length > 1 ? 'C' + (e.core + 1) + ' ' : '') + (e.rtl || e.title) });
+      });
+      if (this.history.length > 60) this.history.length = 60;
+      this.renderHistory();
+    }
+
+    renderHistory() {
+      $('history').innerHTML = this.history.slice(0, 40).map(function (h) {
+        return '<li data-stage="' + h.s + '"><span class="c">' + h.c + '</span><span class="s">' + esc(h.t) + '</span></li>';
+      }).join('');
+    }
+
+    resetNow(title, text) {
+      this.history = []; this.renderHistory();
+      $('cycleNum').textContent = '0';
+      document.querySelectorAll('.fde-step').forEach(function (s) { s.classList.remove('on'); });
+      const chip = $('nowStage'); chip.textContent = 'READY'; delete chip.dataset.stage;
+      $('nowCore').textContent = '';
+      $('nowTitle').textContent = title || 'Ready';
+      $('nowText').textContent = text || '';
+    }
+
+    setNow(stage, title, text) {
+      const chip = $('nowStage'); chip.textContent = stage; delete chip.dataset.stage;
+      $('nowTitle').textContent = title; $('nowText').textContent = text;
+    }
+
+    /* Registers and cache readouts. */
+    refresh(changed) {
+      const app = this.app, v = app.view;
+      if (!v) return;
+      const fmt = function (w) { return IS.formatWord(w, app.binary); };
+      const regs = ['PC', 'MAR', 'MDR', 'CIR', 'ACC'];
+      const el = $('regTable');
+      const n = v.cores.length;
+      $('regNote').textContent = app.binary ? '8-bit binary' : 'denary';
+      if (n === 1) {
+        el.classList.remove('multi');
+        const c = v.cores[0];
+        el.innerHTML = regs.map(function (r) {
+          return '<div class="reg-row' + (changed && changed[0 + r] ? ' changed' : '') + '" data-reg="' + r + '"><span class="n">' + r + '</span><span class="val">' + esc(fmt(c[r])) + '</span></div>';
+        }).join('') + '<div class="reg-row" data-reg="ALU"><span class="n">Z</span><span class="val">' + (c.z ? '1' : '0') + '</span></div>';
+      } else {
+        el.classList.add('multi'); el.style.setProperty('--n', n);
+        el.innerHTML = '<div class="reg-head"><span></span>' + v.cores.map(function (c, i) { return '<span>CORE ' + (i + 1) + '</span>'; }).join('') + '</div>' +
+          regs.map(function (r) {
+            return '<div class="reg-row" data-reg="' + r + '"><span class="n">' + r + '</span>' + v.cores.map(function (c, i) {
+              return '<span class="val' + (changed && changed[i + r] ? ' changed' : '') + '">' + esc(fmt(c[r])) + '</span>'; }).join('') + '</div>';
+          }).join('');
+      }
+      const self = this;
+      el.querySelectorAll('.reg-row').forEach(function (row) { row.addEventListener('click', function () { self.showInfo(row.dataset.reg, 0); }); });
+
+      // cache
+      const list = $('cacheList');
+      if (!app.cacheSize) {
+        list.innerHTML = '<div class="empty">Cache is switched off. Every request goes to RAM.</div>';
+        $('cacheStats').textContent = '';
+      } else {
+        const hot = app.lastCacheAddr;
+        list.innerHTML = (v.cache.length ? v.cache.map(function (l) {
+          return '<div class="line' + (l.addr === hot ? ' hot' : '') + '"><span class="a">Address ' + l.addr + ' →</span><span>' + esc(fmt(l.w)) + '</span></div>';
+        }).join('') : '<div class="empty">Empty. Copies are stored here after they are fetched from RAM.</div>') +
+          '<div class="cache-meter"><span class="hit">Hits ' + v.stats.hits + '</span><span class="miss">Misses ' + v.stats.misses + '</span>' +
+          (v.stats.hits + v.stats.misses ? '<span>Hit rate ' + Math.round(100 * v.stats.hits / (v.stats.hits + v.stats.misses)) + '%</span>' : '') + '</div>';
+        $('cacheStats').textContent = v.cache.length + ' / ' + app.cacheSize + ' lines';
+      }
+      if (!$('infoCard').hidden && this.infoKey) this.showInfo(this.infoKey, this.infoCore, this.infoAddr, true);
+    }
+
+    showInfo(key, core, addr, quiet) {
+      const info = INFO[key]; if (!info) return;
+      const app = this.app, v = app.view;
+      this.infoKey = key; this.infoCore = core || 0; this.infoAddr = addr;
+      const c = v && v.cores[this.infoCore];
+      let current = '';
+      const fmt = function (w) { return IS.formatWord(w, app.binary); };
+      if (info.reg && c) current = fmt(c[info.reg]);
+      else if (key === 'ALU' && c) current = 'Zero flag = ' + (c.z ? 1 : 0);
+      else if (key === 'CU' && c) current = c.halted ? 'Halted' : 'Decoding: ' + fmt(c.CIR);
+      else if (key === 'RAM' && v) {
+        const a = addr !== undefined ? addr : null;
+        current = a !== null ? 'Address ' + a + ' holds ' + (v.ram[a].used ? fmt(v.ram[a]) : '0') : v.ram.filter(function (w) { return w.used; }).length + ' of 32 locations in use';
+      } else if (key === 'CACHE' && v) current = app.cacheSize ? v.cache.length + ' of ' + app.cacheSize + ' lines used · ' + v.stats.hits + ' hits, ' + v.stats.misses + ' misses' : 'Switched off';
+      else if (key === 'CLOCK' && v) current = 'Clock cycle ' + v.cycle;
+      else if (key === 'CORE') current = app.coreCount + (app.coreCount === 1 ? ' core' : ' cores') + ' in this CPU';
+      $('infoKicker').textContent = info.kind + (app.coreCount > 1 && (info.reg || key === 'CU' || key === 'ALU') ? ' · Core ' + (this.infoCore + 1) : '');
+      $('infoTitle').textContent = info.title;
+      $('infoBody').innerHTML =
+        '<div><div class="k">Purpose</div><p class="v">' + esc(info.purpose) + '</p></div>' +
+        (current ? '<div><div class="k">Current contents</div><div class="cur">' + esc(current) + '</div></div>' : '') +
+        '<div><div class="k">GCSE exam wording</div><blockquote>' + esc(info.exam) + '</blockquote></div>' +
+        (info.simp ? '<div class="simp"><b>GCSE simplified model.</b> ' + esc(info.simp) + '</div>' : '');
+      const card = $('infoCard'); card.hidden = false;
+      if (!quiet) { const p = $('rightPanel'); p.scrollTop = 0; }
+    }
+
+    askQuestion(id) {
+      const q = QUESTIONS[id]; if (!q) return false;
+      $('qText').textContent = q.q;
+      $('qAnswer').textContent = q.a; $('qAnswer').hidden = true; $('qReveal').hidden = false;
+      $('question').hidden = false;
+      $('qReveal').focus();
+      return true;
+    }
+    hideQuestion() { $('question').hidden = true; }
+    questionOpen() { return !$('question').hidden; }
+
+    renderLab() {
+      const rows = this.app.labResults, el = $('labResults');
+      if (!rows.length) { el.innerHTML = '<p class="empty">Results appear here. Try changing one setting at a time.</p>'; return; }
+      const max = Math.max.apply(null, rows.map(function (r) { return r.ns; }));
+      const best = Math.min.apply(null, rows.map(function (r) { return r.ns; }));
+      el.innerHTML = rows.map(function (r) {
+        return '<div class="lab-row' + (r.ns === best && rows.length > 1 ? ' best' : '') + '">' +
+          '<div class="cfg"><span>' + r.ghz + ' GHz · ' + r.cores + (r.cores > 1 ? ' cores' : ' core') + ' · cache ' + (r.cache ? r.cache : 'off') + '</span>' + (r.watched ? '<span>watched</span>' : '') + '</div>' +
+          '<div class="bar"><i style="width:' + Math.max(3, 100 * r.ns / max).toFixed(1) + '%"></i></div>' +
+          '<div class="res"><span><b>' + r.ns.toFixed(1) + ' ns</b></span><span>' + r.cycles + ' cycles</span><span>' + (r.cache ? r.hits + ' hit / ' + r.misses + ' miss' : 'no cache') + '</span></div></div>';
+      }).join('');
+    }
+
+    toast(msg) {
+      const t = $('toast'); t.textContent = msg; t.hidden = false;
+      clearTimeout(this._toast);
+      this._toast = setTimeout(function () { t.hidden = true; }, 2600);
+    }
+  }
+
+  root.UI = UI;
+  root.UI.INFO = INFO;
+  root.UI.QUESTIONS = QUESTIONS;
+})(window);
+
+/* ===== main.js ===== */
+/* main.js — boots Three.js, owns the simulation state and connects the engine, the 3D director and the UI. */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, IS = root.InstructionSet, SE = root.SimEngine, Anim = root.Anim, B = root.Bus;
+  const W = SE.W;
+  const REGS = ['PC', 'MAR', 'MDR', 'CIR', 'ACC'];
+
+  const MODES = {
+    beginner: { cores: 1, cacheSize: 0, ramLatency: 0, showCache: false, showClock: false, showBusLabels: false },
+    gcse: { cores: 1, cacheSize: 8, ramLatency: 2, showCache: true, showClock: true, showBusLabels: true },
+    explore: { cores: 2, cacheSize: 8, ramLatency: 2, showCache: true, showClock: true, showBusLabels: true }
+  };
+
+  class App {
+    constructor() {
+      this.mode = 'gcse';
+      this.coreCount = 1; this.cacheSize = 8; this.ramLatency = 2;
+      this.binary = false; this.autoCamera = true; this.teacher = false;
+      this.speed = 45; this.clockFactor = 1;
+      this.programText = IS.EXAMPLES.add.text;
+      this.corePrograms = IS.CORE_PROGRAMS.slice();
+      this.labResults = [];
+      this.playing = false; this.busy = false;
+      this.asked = {};
+    }
+
+    async init() {
+      await loadFonts();
+      this.setupThree();
+      this.memory = new root.Memory(this.scene);
+      this.cpu = new root.CPUParts.CPU(this.scene, this.memory);
+      this.director = new root.Director(this);
+      this.ui = new root.UI(this);
+      this.setMode('gcse', true);
+      this.onResize();
+      this.startLoop();
+      const l = document.getElementById('loading');
+      l.classList.add('gone'); setTimeout(function () { l.remove(); }, 700);
+      root.__app = this;
+    }
+
+    setupThree() {
+      const stage = document.getElementById('stage');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.setClearColor(0x04070d, 1);
+      stage.appendChild(renderer.domElement);
+      this.renderer = renderer;
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x04070d, 45, 95);
+      this.scene = scene;
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 250);
+      camera.position.set(1.4, 29.5, 38.5);
+      this.camera = camera;
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(1.4, 2.6, 0.4);
+      controls.enableDamping = true; controls.dampingFactor = 0.08;
+      controls.minDistance = 4; controls.maxDistance = 70; controls.maxPolarAngle = Math.PI * 0.48;
+      controls.rotateSpeed = 0.7; controls.zoomSpeed = 0.9;
+      controls.update();
+      this.controls = controls;
+      const self = this;
+      controls.addEventListener('start', function () { self.userDragging = true; if (self.director) { if (self.director._camTw) self.director._camTw.killed = true; } });
+      controls.addEventListener('end', function () { self.userDragging = false; });
+
+      scene.add(new THREE.AmbientLight(0x6f8fb8, 0.45));
+      scene.add(new THREE.HemisphereLight(0x9fd4ff, 0x06080e, 0.55));
+      const key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(-10, 22, 14); scene.add(key);
+      const cool = new THREE.PointLight(0x4aa8ff, 1.1, 34); cool.position.set(-5, 7, 3); scene.add(cool);
+      const warm = new THREE.PointLight(0xffb45a, 0.5, 26); warm.position.set(12, 8, 6); scene.add(warm);
+
+      // drifting dust for depth
+      const n = 500, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 70; pos[i * 3 + 1] = Math.random() * 22; pos[i * 3 + 2] = (Math.random() - 0.5) * 50; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.dust = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x5f8fc8, size: 0.06, transparent: true, opacity: 0.55, depthWrite: false }));
+      scene.add(this.dust);
+
+      if (THREE.EffectComposer && THREE.UnrealBloomPass) {
+        try {
+          const composer = new THREE.EffectComposer(renderer);
+          composer.addPass(new THREE.RenderPass(scene, camera));
+          this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.8, 0.45, 0.8);
+          composer.addPass(this.bloom);
+          this.composer = composer; this.useBloom = true;
+        } catch (e) { console.warn('Bloom unavailable', e); }
+      }
+
+      // click to inspect (a click is a press without a drag)
+      const ray = new THREE.Raycaster();
+      let down = null;
+      renderer.domElement.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+      renderer.domElement.addEventListener('pointerup', function (e) {
+        if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+        const r = renderer.domElement.getBoundingClientRect();
+        const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(m, camera);
+        const hits = ray.intersectObjects(scene.children, true).filter(function (h) {
+          let o = h.object, vis = true;
+          while (o) { if (!o.visible) { vis = false; break; } o = o.parent; }
+          return vis && h.object.userData.pick;
+        });
+        if (hits.length) {
+          const h = hits[0].object.userData;
+          self.ui.showInfo(h.pick, h.core || 0, h.addr);
+          const part = self.cpu.part(h.core || 0, h.pick);
+          if (part && part.flash) part.flash(null, 600);
+        }
+      });
+      // hover cursor
+      renderer.domElement.addEventListener('pointermove', function (e) {
+        if (e.buttons) return;
+        const r = renderer.domElement.getBoundingClientRect();
+        const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(m, camera);
+        const hit = ray.intersectObjects(scene.children, true).some(function (h) { return h.object.userData.pick && h.object.visible; });
+        renderer.domElement.style.cursor = hit ? 'pointer' : '';
+      });
+      window.addEventListener('resize', function () { self.onResize(); });
+    }
+
+    onResize() {
+      const stage = document.getElementById('stage');
+      const w = stage.clientWidth || window.innerWidth, h = stage.clientHeight || window.innerHeight;
+      this.renderer.setSize(w, h, false);
+      this.renderer.domElement.style.width = '100%'; this.renderer.domElement.style.height = '100%';
+      this.camera.aspect = w / h;
+      // keep the CPU centred in the space between the side panels
+      const app = document.getElementById('app');
+      const wide = window.innerWidth > 900 && !app.classList.contains('panels-hidden');
+      const lp = document.getElementById('leftPanel'), rp = document.getElementById('rightPanel');
+      const shift = wide ? ((lp.offsetWidth + 10) - (rp.offsetWidth + 10)) / 2 : 0;
+      if (shift) this.camera.setViewOffset(w, h, -shift, 0, w, h); else this.camera.clearViewOffset();
+      this.camera.updateProjectionMatrix();
+      if (this.composer) this.composer.setSize(w, h);
+      if (this.director && this.director.lastFocus === 'overview') this.director.focus('overview', true);
+    }
+
+    /* Camera distance that fits the CPU and RAM into the space between the panels. */
+    fitDistance() {
+      const stage = document.getElementById('stage');
+      const W = stage.clientWidth || window.innerWidth, H = stage.clientHeight || window.innerHeight;
+      const app = document.getElementById('app');
+      const wide = window.innerWidth > 900 && !app.classList.contains('panels-hidden');
+      const lp = document.getElementById('leftPanel'), rp = document.getElementById('rightPanel');
+      const freeW = wide ? W - lp.offsetWidth - rp.offsetWidth - 40 : W;
+      const t = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+      const byWidth = 15.2 / (t * Math.max(0.3, freeW / H));
+      const byHeight = 9.5 / t;
+      return Math.max(byWidth, byHeight, 26);
+    }
+
+    startLoop() {
+      const self = this;
+      let last = performance.now();
+      const frame = function (now) {
+        const dt = Math.min(0.1, (now - last) / 1000); last = now;
+        Anim.step(now);
+        B.updateTracks(now / 1000);
+        self.cpu.tick(dt);
+        self.dust.rotation.y += dt * 0.006;
+        self.controls.update();
+        if (self.composer && self.useBloom) self.composer.render(); else self.renderer.render(self.scene, self.camera);
+        self.adaptQuality(dt);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }
+
+    /* Weak classroom laptops: drop the bloom glow, then resolution, if frames are slow. */
+    adaptQuality(dt) {
+      const q = this.q || (this.q = { t: 0, n: 0, level: 0, skip: 1.5 });
+      if (q.skip > 0) { q.skip -= dt; return; }
+      q.t += dt; q.n++;
+      if (q.t < 2) return;
+      const avg = q.t / q.n; q.t = 0; q.n = 0;
+      if (avg > 0.045 && q.level < 3) {
+        q.level++;
+        if (q.level === 1 && this.useBloom) this.useBloom = false;
+        else { const pr = Math.max(0.6, this.renderer.getPixelRatio() * 0.75); this.renderer.setPixelRatio(pr); this.onResize(); }
+        q.skip = 1;
+      }
+    }
+
+    cycleMs() {
+      const s = this.speed / 100;
+      return Math.round(3800 * Math.pow(360 / 3800, s) / this.clockFactor);
+    }
+
+    /* ---------- configuration ---------- */
+    setMode(mode, first) {
+      this.pause();
+      this.mode = mode;
+      const m = MODES[mode];
+      this.ui.setMode(mode);
+      this.coreCount = mode === 'explore' ? (this.coreCount > 1 ? this.coreCount : 2) : 1;
+      this.cacheSize = mode === 'beginner' ? 0 : (this.cacheSize || m.cacheSize);
+      this.ramLatency = m.ramLatency;
+      this.clockFactor = 1;
+      this.ui.setCacheSel(this.cacheSize);
+      this.applyConfig();
+      if (mode === 'explore') { this.ui.setCores(this.coreCount); this.loadCorePrograms(true); }
+      else this.loadFromEditor(true);
+      if (!first) this.ui.toast(mode === 'beginner' ? 'Beginner: focus on Fetch–Decode–Execute' : mode === 'gcse' ? 'GCSE: registers, buses, clock and cache' : 'Explore: multiple cores and the Performance Lab');
+    }
+    applyConfig() {
+      const m = MODES[this.mode];
+      this.cpu.configure({ cores: this.coreCount, cacheSize: this.cacheSize, showCache: m.showCache && this.cacheSize > 0, showClock: m.showClock, showBusLabels: m.showBusLabels });
+      document.getElementById('cacheBlock').hidden = !m.showCache;
+      this.director && this.director.focus('overview', true);
+    }
+    setCacheSize(n) {
+      this.cacheSize = n;
+      this.applyConfig();
+      this.reset();
+      this.ui.toast(n ? 'Cache: ' + n + ' lines' : 'Cache switched off');
+    }
+    setCores(n) {
+      this.pause();
+      this.coreCount = n;
+      this.ui.setCores(n);
+      this.applyConfig();
+      this.loadCorePrograms(true);
+    }
+    setBinary(on) {
+      this.binary = on;
+      this.refreshScene();
+      this.ui.refresh();
+    }
+
+    /* ---------- programs ---------- */
+    loadFromEditor(quiet) {
+      const text = document.getElementById('progText').value;
+      const img = IS.assemble(text);
+      this.ui.showErrors(img.errors, 'progErrors');
+      if (!img.ok) { this.ui.toast('Fix the program errors first'); return false; }
+      this.programText = text;
+      this.image = img; this.tasks = [[img.entry]];
+      this.labWatching = null; this.clockFactor = 1;
+      this.reset();
+      if (!quiet) this.ui.toast('Program loaded into RAM. Press Play.');
+      return true;
+    }
+    loadCorePrograms(quiet) {
+      const imgs = [];
+      const errs = [];
+      for (let i = 0; i < this.coreCount; i++) {
+        const img = IS.assemble(this.corePrograms[i] || '');
+        img.errors.forEach(function (e) { errs.push({ line: e.line, msg: 'Core ' + (i + 1) + ': ' + e.msg }); });
+        imgs.push(img);
+      }
+      const merged = IS.mergeImages(imgs);
+      merged.errors.forEach(function (e) { errs.push(e); });
+      this.ui.showErrors(errs, 'coreErrors');
+      if (errs.length) { this.ui.toast('Fix the program errors first'); return false; }
+      this.image = merged; this.tasks = imgs.map(function (i) { return [i.entry]; });
+      this.labWatching = null; this.clockFactor = 1;
+      this.reset();
+      if (!quiet) this.ui.toast(this.coreCount + ' programs loaded. Each core runs its own program.');
+      return true;
+    }
+
+    /* ---------- state ---------- */
+    reset() {
+      this.pause();
+      if (this.director) this.director.clear();
+      this.busy = false; this.stepping = false;
+      this.ui.hideQuestion();
+      this.asked = {};
+      this.model = new SE.CPUModel({ cores: this.coreCount, cacheSize: this.cacheSize, ramLatency: this.ramLatency, image: this.image, tasks: this.tasks });
+      this.sched = new SE.Scheduler(this.model);
+      const img = this.image;
+      this.view = {
+        cores: this.model.cores.map(function (c) { return { PC: W.addr(c.pc), MAR: W.addr(0), MDR: W.data(0), CIR: W.data(0), ACC: W.data(0), z: false, halted: c.halted, idle: c.idle }; }),
+        ram: img.ram.map(function (v, a) { return { v: v, hint: img.hints[a], used: img.used[a] }; }),
+        cache: [], stats: { hits: 0, misses: 0 }, cycle: 0
+      };
+      this.lastCacheAddr = null;
+      this.memory.clearSelect();
+      this.memory.status('Ready');
+      this.cpu.cache.release(); this.cpu.cache.status('Idle'); this.cpu.cache.setLines([]);
+      this.cpu.clock.scope.data.cycle = 0;
+      this.cpu.cores.forEach(function (core, i) {
+        core.parts.CU.hideDecode(); core.parts.ALU.hideCalc();
+        core.parts.CU.setStatus(this.view.cores[i].idle ? 'Idle' : 'Ready');
+        core.setStage(this.view.cores[i].idle ? 'IDLE' : '');
+      }, this);
+      this.refreshScene();
+      this.ui.refresh();
+      const entry = this.tasks[0] && this.tasks[0][0];
+      this.ui.resetNow('Ready: PC = ' + (entry || 0), this.coreCount > 1
+        ? 'Each core has its own Program Counter, so each one fetches its own program. Press Play to watch them work at the same time.'
+        : 'The program is in RAM and the Program Counter holds ' + (entry || 0) + ', the address of the first instruction. Press Play or Next clock cycle.');
+    }
+
+    refreshScene() {
+      const v = this.view, app = this;
+      if (!v) return;
+      this.memory.render(v.ram, this.binary);
+      this.cpu.cores.forEach(function (core, i) {
+        const c = v.cores[i]; if (!c) return;
+        REGS.forEach(function (r) { core.parts[r].setValue(IS.formatWord(c[r], app.binary), false); });
+        core.parts.ALU.setFlag(c.z);
+      });
+    }
+
+    /* Apply the state changes an event carries (runs when its packets arrive). */
+    applySets(ev) {
+      const v = this.view, ci = ev.core, self = this;
+      const core = this.cpu.cores[ci];
+      const changed = {};
+      ev.set.forEach(function (s) {
+        if (s.reg) {
+          v.cores[ci][s.reg] = s.w; changed[ci + s.reg] = true;
+          core.parts[s.reg].setValue(IS.formatWord(s.w, self.binary), true);
+        } else if (s.ram !== undefined) {
+          v.ram[s.ram] = { v: s.w.v, hint: s.w.hint, used: true };
+          self.memory.setWord(s.ram, v.ram[s.ram], true);
+        } else if (s.cache) {
+          v.cache = s.cache; self.cpu.cache.setLines(s.cache);
+        } else if (s.hit) {
+          v.stats.hits++;
+        } else if (s.miss) {
+          v.stats.misses++;
+        } else if (s.z !== undefined) {
+          v.cores[ci].z = s.z; core.parts.ALU.setFlag(s.z);
+        } else if (s.halted) {
+          v.cores[ci].halted = true;
+        }
+      });
+      if (ev.cache) this.lastCacheAddr = ev.cache.addr;
+      this.ui.refresh(changed);
+    }
+
+    /* ---------- running ---------- */
+    async stepCycle() {
+      if (this.busy) return null;
+      if (this.sched.done) { this.finished(); return null; }
+      this.busy = true;
+      const gen = this.director.gen;
+      const events = this.sched.tick();
+      if (!events.length) { this.busy = false; this.finished(); return null; }
+      const ms = this.cycleMs();
+      this.view.cycle = this.sched.cycle;
+      this.cpu.clock.pulse(this.sched.cycle, ms);
+      this.ui.onTick(events, this.sched.cycle);
+      const ok = await this.director.playTick(events, ms);
+      if (gen !== this.director.gen) return null;
+      this.busy = false;
+      if (this.teacher) {
+        const self = this;
+        const ev = events.find(function (e) { return e.q && root.UI.QUESTIONS[e.q] && !self.asked[e.q]; });
+        if (ev) {
+          this.asked[ev.q] = true;
+          this.resumeAfter = this.playing ? 'play' : (this.stepping ? 'instr' : null);
+          this.playing = false; this.stepping = false; this.ui.setPlaying(false);
+          this.ui.askQuestion(ev.q);
+          return 'question';
+        }
+      }
+      if (this.sched.done) this.finished();
+      return events;
+    }
+
+    async play() {
+      if (this.playing || this.ui.questionOpen()) return;
+      if (this.sched.done) { this.reset(); }
+      this.playing = true; this.ui.setPlaying(true);
+      while (this.playing) {
+        const r = await this.stepCycle();
+        if (!r || r === 'question') break;
+        if (this.playing) await Anim.wait(Math.min(220, this.cycleMs() * 0.12));
+      }
+      if (!this.ui.questionOpen()) { this.playing = false; this.ui.setPlaying(false); }
+    }
+    pause() { this.playing = false; this.stepping = false; if (this.ui) this.ui.setPlaying(false); }
+
+    async nextCycle() {
+      if (this.ui.questionOpen()) return;
+      if (this.playing) { this.pause(); return; }
+      if (this.sched.done) { this.reset(); }
+      await this.stepCycle();
+    }
+
+    async nextInstruction() {
+      if (this.ui.questionOpen() || this.stepping) return;
+      if (this.playing) this.pause();
+      if (this.sched.done) this.reset();
+      this.stepping = true;
+      const watch = this.view.cores[0].halted ? -1 : 0;
+      while (this.stepping) {
+        const r = await this.stepCycle();
+        if (!r || r === 'question') break;
+        if (r.some(function (e) { return e.endInstr && (watch < 0 || e.core === 0); })) break;
+        await Anim.wait(Math.min(160, this.cycleMs() * 0.1));
+      }
+      this.stepping = false;
+    }
+
+    afterQuestion() {
+      const r = this.resumeAfter; this.resumeAfter = null;
+      if (this.sched.done) { this.finished(); return; }
+      if (r === 'play') this.play();
+      else if (r === 'instr') this.nextInstruction();
+    }
+
+    finished() {
+      this.pause();
+      // cores run side by side, so make sure the readouts match the final state exactly
+      this.view.stats = { hits: this.model.cache.hits, misses: this.model.cache.misses };
+      this.view.cache = this.model.cache.snapshot();
+      this.cpu.cache.setLines(this.view.cache);
+      this.ui.refresh();
+      const done = this.view.cores.filter(function (c) { return !c.idle; }).length;
+      this.ui.setNow('FINISHED', 'Program finished', 'All instructions have been executed in ' + this.sched.cycle + ' clock cycles' +
+        (this.cacheSize ? ' (' + this.view.stats.hits + ' cache hits, ' + this.view.stats.misses + ' misses)' : '') + '. Press Reset to run it again, or load a new program.');
+      document.querySelectorAll('.fde-step').forEach(function (s) { s.classList.remove('on'); });
+      if (this.labWatching && !this.labWatching.recorded) {
+        this.labWatching.recorded = true;
+        const w = this.labWatching;
+        this.labResults.push({ ghz: w.ghz, cores: w.cores, cache: w.cache, cycles: this.sched.cycle, ns: this.sched.cycle / w.ghz, hits: this.view.stats.hits, misses: this.view.stats.misses, watched: true });
+        this.ui.renderLab();
+      }
+    }
+
+    /* ---------- performance lab ---------- */
+    labConfig() {
+      const g = function (id) { return +document.getElementById(id).value; };
+      const cores = g('labCores'), cache = g('labCache'), ghz = g('labClock');
+      const imgs = [0, 1, 2, 3].map(function (k) { return IS.assemble(IS.labTask(k)); });
+      const image = IS.mergeImages(imgs);
+      const tasks = []; for (let i = 0; i < cores; i++) tasks.push([]);
+      imgs.forEach(function (img, i) { tasks[i % cores].push(img.entry); });
+      return { cores: cores, cache: cache, ghz: ghz, image: image, tasks: tasks };
+    }
+    labCalculate() {
+      const c = this.labConfig();
+      const r = SE.runHeadless({ cores: c.cores, cacheSize: c.cache, ramLatency: 2, image: c.image, tasks: c.tasks });
+      this.labResults.push({ ghz: c.ghz, cores: c.cores, cache: c.cache, cycles: r.cycles, ns: r.cycles / c.ghz, hits: r.hits, misses: r.misses });
+      this.ui.renderLab();
+    }
+    labWatch() {
+      const c = this.labConfig();
+      this.pause();
+      this.coreCount = c.cores; this.cacheSize = c.cache;
+      this.ui.setCores(c.cores);
+      this.applyConfig();
+      this.image = c.image; this.tasks = c.tasks;
+      this.reset();
+      this.clockFactor = c.ghz / 2;
+      this.labWatching = { ghz: c.ghz, cores: c.cores, cache: c.cache };
+      this.ui.toast('Watching the workload: ' + c.cores + (c.cores > 1 ? ' cores' : ' core') + ', ' + (c.cache ? c.cache + '-line cache' : 'no cache') + ', ' + c.ghz + ' GHz');
+      this.play();
+    }
+  }
+
+  function loadFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    const faces = ['600 24px "Chakra Petch"', '700 24px "Chakra Petch"', '600 24px "JetBrains Mono"', '700 24px "JetBrains Mono"', '500 18px "IBM Plex Sans"'];
+    return Promise.race([Promise.all(faces.map(function (f) { return document.fonts.load(f).catch(function () {}); })), new Promise(function (r) { setTimeout(r, 2500); })]);
+  }
+
+  function boot() {
+    if (!root.THREE || !THREE.OrbitControls) {
+      document.getElementById('loading').innerHTML = '<div class="loading-inner"><div>The 3D engine could not load. Check the internet connection and refresh the page.</div></div>';
+      return;
+    }
+    const app = new App();
+    app.init().catch(function (e) { console.error(e); document.getElementById('loading').innerHTML = '<div class="loading-inner"><div>Something went wrong while starting the simulator: ' + e.message + '</div></div>'; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})(window);
+
+</script>
+
+</body></html>

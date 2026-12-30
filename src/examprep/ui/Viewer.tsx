@@ -125,3 +125,12 @@ export function Shown({ caption, name, className, children }: { caption?: ReactN
     </figure>
   );
 }
+
+const plain = (i: { src: string; alt: string }) => <img className="ep-q-image" src={i.src} alt={i.alt} />;
+/** The uploaded pictures of one question: two by two when there are several.
+    Use this wherever a question shows its pictures. */
+export function Images({ list, draw = plain }: { list?: { src: string; alt: string }[]; draw?: (i: { src: string; alt: string }) => ReactNode }) {
+  if (!list?.length) return null;
+  const all = list.map((i) => <Shown key={i.src} name={i.alt || 'picture'}>{draw(i)}</Shown>);
+  return <div className="ep-figure-box">{list.length > 1 ? <div className="ep-figures">{all}</div> : all}</div>;
+}

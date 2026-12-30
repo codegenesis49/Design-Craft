@@ -14,6 +14,10 @@ const BASE = process.env.BASE ?? 'http://localhost:4260/#';
     args: ['--no-sandbox'],
   });
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  // ExamPrep needs an account: a student of the test server.
+  const API = process.env.API ?? 'http://localhost:54399';
+  const session = await (await fetch(API + '/session?as=p1')).text();
+  await ctx.addInitScript((v) => location.protocol === 'about:' || localStorage.getItem('sb-localhost-auth-token') || localStorage.setItem('sb-localhost-auth-token', v), session);
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -140,6 +144,29 @@ const BASE = process.env.BASE ?? 'http://localhost:4260/#';
   await go('/examprep/mocks');
   await shot('20-mocks');
   await go('/examprep/mocks/tool-library');
+  // Off unless the student asks; then its clock starts, and stops while they are away.
+  await p.getByRole('button', { name: /Start the paper/ }).click();
+  await p.getByRole('button', { name: 'Show timer' }).waitFor();
+  assert.equal(await p.getByRole('timer').count(), 0, 'no timer to begin with');
+  const secs = async () => (await p.locator('.ep-timer-time').textContent()).split(':').reduce((t, x) => t * 60 + Number(x), 0);
+  await p.waitForTimeout(3000);
+  await p.getByRole('button', { name: 'Show timer' }).click();
+  assert.ok(await secs() >= 5398, 'the clock starts when it is asked for');
+  await p.locator('.ep-choice').first().click();
+  await p.waitForTimeout(3000);
+  const was = await secs();
+  await p.getByRole('button', { name: 'Save and exit' }).click();
+  await p.waitForTimeout(5000);
+  await p.getByRole('link', { name: /In progress/ }).first().click();
+  await p.getByRole('timer').waitFor();
+  assert.ok(Math.abs(await secs() - was) <= 1, 'the clock stopped while the paper was closed');
+  assert.ok(await p.locator('.ep-choice.on').count(), 'the answer is still there');
+  await p.getByRole('button', { name: 'Hide timer' }).click();
+  await p.reload();
+  await p.getByRole('button', { name: 'Show timer' }).waitFor();
+  // Starting again: empty answers and a new clock.
+  await go('/examprep/mocks/tool-library');
+  p.once('dialog', (d) => d.accept().catch(() => undefined));
   await p.getByText('Exam mode').click();
   await p.getByRole('button', { name: /25% extra/ }).click();
   await shot('21-mock-start', true);
@@ -147,6 +174,7 @@ const BASE = process.env.BASE ?? 'http://localhost:4260/#';
   await p.getByRole('timer', { name: 'Time remaining' }).waitFor();
   const t = await p.locator('.ep-timer-time').textContent();
   assert.match(t, /^1:5[23]:\d\d$|^11[23]:\d\d$/, 'countdown starts at 113 minutes, got ' + t);
+  assert.equal(await p.locator('.ep-choice.on').count(), 0, 'a second go starts empty');
   assert.equal(await p.getByRole('button', { name: 'Check answer' }).count(), 0, 'no checking in exam mode');
   await p.locator('.ep-choice').first().click();
   await p.locator('.ep-flag').click();
