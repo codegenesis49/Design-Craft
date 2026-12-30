@@ -21,8 +21,14 @@ it('puts each one in a section that the R050 lesson has', () => {
     expect(p.sections?.length, s.id).toBeGreaterThan(0);
     for (const id of p.sections!) expect(ids, `${s.id} in ${p.code}`).toContain(id);
   }
-  expect(simulationsFor('j836-r050', '4.3', 'logical').map((s) => s.id)).toEqual(['firewall']);
+  expect(simulationsFor('j836-r050', '4.3', 'logical', ['physical', 'logical', 'destruction']).map((s) => s.id)).toEqual(['firewall']);
   expect(simulationsFor('j277-p1', '1.1.1').map((s) => s.id)).toEqual(['cpu', 'computer']);
+});
+it('shows every simulation once in a lesson that opens step by step, even after a step is renamed', () => {
+  const at = (keys: string[]) => keys.map((k) => simulationsFor('j277-p1', '1.1.1', k, keys).map((s) => s.id));
+  expect(at(['start', 'what-do-the-registers-hold', 'the-fetch-decode-execute-cycle', 'check'])).toEqual([[], ['computer'], ['cpu'], []]);
+  expect(at(['start', 'what-do-the-registers-hold', 'renamed', 'check'])).toEqual([[], ['computer'], [], ['cpu']]);
+  for (const s of SIMULATIONS) for (const p of s.at) expect(p.sections?.length, `${s.id} in ${p.code}`).toBeGreaterThan(0);
 });
 it.each(pages)('%s has no way to contact a network', (file) => {
   const page = readFileSync('public/simulators/' + file, 'utf8').replace(/<link rel="canonical"[^>]*>/, '');
