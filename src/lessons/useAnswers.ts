@@ -3,6 +3,7 @@
 // a dropped connection loses nothing.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { useLearning } from '../learning/session';
 import { isOffline, lessonLive, message, type PupilItem } from './api';
 
 export type Local = { response: any; status: 'draft' | 'submitted' };
@@ -16,7 +17,7 @@ export function useAnswers(client: SupabaseClient | null, session: string, refre
   const [problem, setProblem] = useState('');
   const pending = useRef(new Map<string, { response: any; submit: boolean }>());
   const timer = useRef(0);
-  const running = useRef<Promise<void>>(Promise.resolve());
+  const running = useRef<Promise<unknown>>(Promise.resolve());
   const again = useRef(refresh);
   again.current = refresh;
 
@@ -30,10 +31,12 @@ export function useAnswers(client: SupabaseClient | null, session: string, refre
     }
   }, [session]);
 
-  const flush = useCallback(() => {
+  /** Sends everything waiting. True only when the server has all of it. */
+  const flush = useCallback((): Promise<boolean> => {
     window.clearTimeout(timer.current);
     // One save at a time, so an older answer can never land after a newer one.
     const run = running.current.catch(() => {}).then(async () => {
+      let refused = false;
       for (const [key, value] of [...pending.current]) {
         const [item, attempt] = key.split('|');
         try {
@@ -45,16 +48,18 @@ export function useAnswers(client: SupabaseClient | null, session: string, refre
           if (isOffline(e)) {
             setState('offline');
             timer.current = window.setTimeout(() => void flush(), 5000);
-            return;
+            return false;
           }
           // Locked or moved on: the server's copy is the one that counts.
           pending.current.delete(key);
+          refused = true;
           setProblem(message(e));
           await again.current();
         }
       }
       keep();
       if (!pending.current.size) setState('saved');
+      return !refused && !pending.current.size;
     });
     running.current = run;
     return run;
@@ -69,7 +74,7 @@ export function useAnswers(client: SupabaseClient | null, session: string, refre
     window.clearTimeout(timer.current);
     if (submit) return flush();
     timer.current = window.setTimeout(() => void flush(), PAUSE);
-    return Promise.resolve();
+    return Promise.resolve(false);
   }, [flush, keep]);
 
   /** Takes the server's copy for every answer with nothing waiting to be sent. */
@@ -119,6 +124,17 @@ export function useAnswers(client: SupabaseClient | null, session: string, refre
   }, [flush]);
 
   const get = useCallback((item: PupilItem): Local | undefined => local[keyOf(item)], [local]);
-  return { get, change, merge, flush, state, problem, setProblem };
+  /** Changed here, and the server does not have it yet. */
+  const waiting = useCallback((item: PupilItem) => pending.current.has(keyOf(item)), []);
+  return { get, change, merge, flush, waiting, state, problem, setProblem };
+}
+/** Who is answering: a pupil with an account, or a guest's own seat. */
+export function useUid() {
+  const { client, user } = useLearning();
+  const [uid, setUid] = useState(user?.id);
+  useEffect(() => {
+    if (!user) void client?.auth.getSession().then(({ data }) => setUid(data.session?.user.id));
+  }, [client, user]);
+  return user?.id ?? uid;
 }
 export type Answers = ReturnType<typeof useAnswers>;

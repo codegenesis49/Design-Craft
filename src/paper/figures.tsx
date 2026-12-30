@@ -33,7 +33,7 @@ function fromPage(name: string): Drawn[] {
   const host = document.createElement('div');
   // Paper is white whatever colour the site is set to.
   host.className = 'ep';
-  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;color:#111;background:#fff;--ep-card:#fff;--ep-ink:#111;--ep-soft:#eee;--ep-line:#777;--ep-muted:#444;--ep-accent:#333;--ep-primary:#3b5bdb;font-family:Arial,"Liberation Sans",sans-serif';
+  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;color:#111;background:#fff;--ep-card:#fff;--ep-ink:#111;--ep-soft:#eee;--ep-line:#777;--ep-muted:#444;--ep-accent:#333;--ep-primary:#3b5bdb;--ep-point:#c2183a;font-family:Arial,"Liberation Sans",sans-serif';
   document.body.append(host);
   const root = createRoot(host);
   try {

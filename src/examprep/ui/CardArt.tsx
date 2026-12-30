@@ -1,5 +1,6 @@
 import type { CardVisual } from '../bank/flashcards';
 import { Figure } from './Art';
+import { Still } from './Viewer';
 
 /** Small drawings of the DesignCraft symbols used on recognition cards. */
 export function CardArt({ visual }: { visual: CardVisual }) {
@@ -52,7 +53,7 @@ export function CardArt({ visual }: { visual: CardVisual }) {
   if (!el)
     return (
       <span className="ep-fc-figure">
-        <Figure name={visual as never} />
+        <Still.Provider value><Figure name={visual as never} /></Still.Provider>
       </span>
     );
   return (

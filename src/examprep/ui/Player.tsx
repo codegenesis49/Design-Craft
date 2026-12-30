@@ -27,12 +27,44 @@ import { Feedback } from './Feedback';
 import { Figure } from './Art';
 import { HelpArea, useTerms } from './Help';
 import { Seed } from './order';
+import { Asked } from './Asked';
+import { Shown } from './Viewer';
 import { TermInfo, TermsCtx } from './Terms';
 
 export type Slot = {
   value: unknown;
   checked?: boolean;
   v?: number; // question version answered; absent: version 1
+};
+
+/** Where an answer has got to. Only the server's word makes it saved or handed in. */
+export type PaperStatus = 'todo' | 'saving' | 'saved' | 'sent' | 'improve';
+const STATUS: Record<PaperStatus, [style: string, words: string]> = {
+  todo: ['unanswered', 'not answered'],
+  saving: ['answered', 'answered, not saved yet'],
+  saved: ['answered', 'saved, not handed in'],
+  sent: ['reviewed', 'handed in'],
+  improve: ['unanswered', 'improve this'],
+};
+/**
+ * Work a teacher has set, answered as a paper. The page that sets it keeps the
+ * rules (saving, handing in, what may be shown); the layout is this one.
+ */
+export type PaperParts = {
+  sections: { title: string; ids: string[]; intro?: string }[];
+  status: (id: string) => PaperStatus;
+  /** The answer can no longer change. */
+  locked: (id: string) => boolean;
+  /** Right and wrong may be marked on the answer itself. */
+  reveal: (id: string) => boolean;
+  /** A task that is not a question type, such as a design or SQL. */
+  body?: (id: string) => ReactNode;
+  after?: (id: string) => ReactNode;
+  /** What can be done with this answer now, between Previous and Next. */
+  action?: (id: string) => ReactNode;
+  banner?: ReactNode;
+  /** Moves to a question when it changes. */
+  goTo?: { index: number };
 };
 
 export type PlayerProps = {
@@ -73,6 +105,7 @@ export type PlayerProps = {
   review?: boolean;
   /** Something to say above the feedback. */
   note?: (id: string) => ReactNode;
+  paper?: PaperParts;
 };
 
 export function Player(p: PlayerProps) {
@@ -97,6 +130,7 @@ export function Player(p: PlayerProps) {
   const [nav, setNav] = useState(() => window.innerWidth >= 1100);
   const [scenarioOpen, setScenarioOpen] = useState(true);
   const main = useRef<HTMLElement>(null);
+  const shown = useRef<{ index: number; context: string }>();
   const grid = useRef<HTMLDivElement>(null);
   const label = (it: Item, i: number) => p.labels?.[it.id] ?? String(i + 1);
   // Keep the current question visible in the navigator and let Escape
@@ -114,6 +148,8 @@ export function Player(p: PlayerProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [nav]);
+  const { paper } = p;
+  useEffect(() => { if (paper?.goTo) setIndex(paper.goTo.index); }, [paper?.goTo]);
   const item = items[index];
   const slot = item ? p.get(item.id) : undefined;
   const value = slot?.value;
@@ -122,6 +158,15 @@ export function Player(p: PlayerProps) {
   const outcome = item && !item.stub && showFeedback ? mark(item, value) : null;
   useEffect(() => {
     main.current?.scrollTo?.({ top: 0 });
+    // On to a question about the same scenario: it starts at the question, with
+    // the scenario just above it. A new scenario starts at the top.
+    const was = shown.current;
+    if (p.paper && was && was.index !== index) {
+      if (item?.context && item.context === was.context)
+        main.current?.querySelector('.ep-question')?.scrollIntoView?.({ block: 'start' });
+      else window.scrollTo?.({ top: 0 });
+    }
+    shown.current = { index, context: item?.context ?? '' };
     main.current
       ?.querySelector<HTMLElement>('.ep-q-prompt')
       ?.focus({ preventScroll: true });
@@ -144,6 +189,7 @@ export function Player(p: PlayerProps) {
   const prevCtx = index > 0 ? items[index - 1].context : undefined;
   const number = label(item, index);
   const status = (it: Item) => {
+    if (paper) return STATUS[paper.status(it.id)][0];
     const s = p.get(it.id);
     if (p.review) return answered(it, s?.value) ? 'reviewed' : 'unanswered';
     if (p.reviewed?.includes(it.id) || (!exam && s?.checked)) return 'reviewed';
@@ -169,6 +215,37 @@ export function Player(p: PlayerProps) {
     p.onIndex?.(next);
   };
   const canCheck = !item.stub && answered(item, value);
+  const section = paper?.sections.find((x) => x.ids.includes(item.id));
+  const said = (it: Item) => (paper ? STATUS[paper.status(it.id)][1] : status(it));
+  const own = paper?.body?.(item.id);
+  const shut = paper ? paper.locked(item.id) : showFeedback;
+  const navButton = (it: Item) => {
+    const i = items.indexOf(it);
+    const flagged = p.flags.includes(it.id);
+    return (
+      <button
+        key={it.id}
+        className={
+          'ep-nav-q ' +
+          status(it) +
+          (i === index ? ' current' : '') +
+          (flagged ? ' flagged' : '') +
+          (label(it, i).length > 5 ? ' wide' : '')
+        }
+        aria-current={i === index ? 'step' : undefined}
+        aria-label={`Question ${label(it, i)}, ${said(it)}${flagged ? ', flagged' : ''}`}
+        onClick={() => {
+          go(i);
+          if (window.innerWidth < 1100) setNav(false);
+        }}
+      >
+        {label(it, i)}
+        {flagged && (
+          <Flag size={10} className="ep-nav-flag" aria-hidden="true" />
+        )}
+      </button>
+    );
+  };
   return (
     <div className={'ep-player' + (nav ? ' nav-open' : '')}>
       <header className="ep-player-bar">
@@ -179,7 +256,10 @@ export function Player(p: PlayerProps) {
           <strong>{p.title}</strong>
           <span>
             Question {index + 1} of {items.length}
-            {exam && !p.submitted && ` · ${unanswered} unanswered`}
+            <span className="ep-title-more">
+              {paper && paper.sections.length > 1 && section && ` · ${section.title}`}
+              {exam && !p.submitted && ` · ${unanswered} unanswered`}
+            </span>
           </span>
         </div>
         {p.timer}
@@ -213,38 +293,19 @@ export function Player(p: PlayerProps) {
               {items.length - unanswered} of {items.length} answered
             </small>
           </p>
-          <div className="ep-nav-grid" ref={grid}>
-            {items.map((it, i) => {
-              const st = status(it);
-              const flagged = p.flags.includes(it.id);
-              return (
-                <button
-                  key={it.id}
-                  className={
-                    'ep-nav-q ' +
-                    st +
-                    (i === index ? ' current' : '') +
-                    (flagged ? ' flagged' : '') +
-                    (label(it, i).length > 5 ? ' wide' : '')
-                  }
-                  aria-current={i === index ? 'step' : undefined}
-                  aria-label={`Question ${label(it, i)}, ${st}${flagged ? ', flagged' : ''}`}
-                  onClick={() => {
-                    go(i);
-                    if (window.innerWidth < 1100) setNav(false);
-                  }}
-                >
-                  {label(it, i)}
-                  {flagged && (
-                    <Flag
-                      size={10}
-                      className="ep-nav-flag"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
+          <div ref={grid}>
+            {paper && paper.sections.length > 1 ? (
+              paper.sections.map((x) => (
+                <section key={x.title} aria-label={x.title}>
+                  <h3 className="ep-nav-section">{x.title}</h3>
+                  <div className="ep-nav-grid">
+                    {items.filter((it) => x.ids.includes(it.id)).map(navButton)}
+                  </div>
+                </section>
+              ))
+            ) : (
+              <div className="ep-nav-grid">{items.map(navButton)}</div>
+            )}
           </div>
           <ul className="ep-nav-key">
             <li>
@@ -253,10 +314,11 @@ export function Player(p: PlayerProps) {
             </li>
             <li>
               <span className="ep-key answered" />
-              Answered
+              {paper ? 'Saved, not handed in' : 'Answered'}
             </li>
             <li>
-              <span className="ep-key reviewed">✓</span>Reviewed
+              <span className="ep-key reviewed">✓</span>
+              {paper ? 'Handed in' : 'Reviewed'}
             </li>
             <li>
               <span className="ep-key flagged" />
@@ -277,6 +339,7 @@ export function Player(p: PlayerProps) {
           />
         )}
         <main className="ep-player-main" ref={main}>
+          {paper?.banner}
           {item.stub && <LoadMessage state={load.state} retry={load.retry} />}
           {!item.stub && ctx && (
             <section
@@ -290,6 +353,7 @@ export function Player(p: PlayerProps) {
               >
                 <span className="ep-overline">Scenario</span>
                 <strong>{ctx.title}</strong>
+                {paper && <span className="ep-scenario-tip">{scenarioOpen ? 'Hide' : 'Show'}</span>}
                 {ctx.id !== prevCtx && !scenarioOpen && (
                   <span className="ep-new">New</span>
                 )}
@@ -318,12 +382,16 @@ export function Player(p: PlayerProps) {
               )}
             </section>
           )}
+          {section?.intro && <p className="ep-section-intro">{section.intro}</p>}
           {!item.stub && <TermsCtx.Provider value={known}><Seed.Provider value={p.seed ?? ''}><article
             className="ep-question"
             style={{ '--topic': topic?.colour } as React.CSSProperties}
           >
             <div className="ep-q-meta">
-              {item.spec && (
+              {section && paper!.sections.length > 1 && (
+                <span className="ep-pill quiet">{section.title}</span>
+              )}
+              {item.spec && topic && (
                 <span className="ep-pill topic">
                   {topic?.code} · {item.spec}
                 </span>
@@ -342,7 +410,7 @@ export function Player(p: PlayerProps) {
                     : undefined,
                 ])}
               />
-              {!p.review && <button
+              {!p.review && !(paper && shut) && <button
                 className={'ep-flag' + (p.flags.includes(item.id) ? ' on' : '')}
                 aria-pressed={p.flags.includes(item.id)}
                 onClick={() => p.onFlag(item.id)}
@@ -355,11 +423,17 @@ export function Player(p: PlayerProps) {
               <span className="ep-q-number" aria-hidden="true">
                 {number}
               </span>
+              {paper ? (
+                <div className="ep-q-prompt" tabIndex={-1}>
+                  <Asked text={item.prompt} number={number} />
+                </div>
+              ) : (
               <h2 className="ep-q-prompt" tabIndex={-1}>
                 <span className="ep-sr">Question {number}. </span>
                 {item.prompt}
                 {[...new Set(termsIn(item.prompt, terms))].slice(0, 3).map((t) => <TermInfo key={t.id} term={t} />)}
               </h2>
+              )}
               <span className="ep-q-marks">
                 [{item.marks}]
                 <span className="ep-sr">
@@ -375,7 +449,7 @@ export function Player(p: PlayerProps) {
             )}
             {item.images?.map((img) => (
               <div className="ep-figure-box" key={img.src}>
-                <img className="ep-q-image" src={img.src} alt={img.alt} />
+                <Shown name={img.alt || 'picture'}><img className="ep-q-image" src={img.src} alt={img.alt} /></Shown>
               </div>
             ))}
             {(helping || p.support === 'full') && (
@@ -390,13 +464,16 @@ export function Player(p: PlayerProps) {
                 onHelp={(k) => p.onHelp?.(item.id, k)}
               />
             )}
-            <ResponseFor
-              item={item}
-              value={value}
-              onChange={change}
-              locked={showFeedback}
-              reveal={showFeedback && !!outcome && !outcome.pending}
-            />
+            {own ?? (
+              <ResponseFor
+                item={item}
+                value={value}
+                onChange={change}
+                locked={shut}
+                reveal={paper ? paper.reveal(item.id) : showFeedback && !!outcome && !outcome.pending}
+              />
+            )}
+            {paper?.after?.(item.id)}
             {p.note?.(item.id)}
             {outcome && (
               <Feedback
@@ -414,7 +491,7 @@ export function Player(p: PlayerProps) {
           </article></Seed.Provider></TermsCtx.Provider>}
         </main>
       </div>
-      <footer className="ep-player-foot">
+      <footer className={'ep-player-foot' + (paper ? ' paper' : '')}>
         <button
           className="ep-btn"
           onClick={() => go(index - 1)}
@@ -434,7 +511,9 @@ export function Player(p: PlayerProps) {
               : 'Check answer'}
           </button>
         )}
-        {exam && !p.submitted && (
+        {paper?.action?.(item.id)}
+        {paper && <span className="ep-break" aria-hidden="true" />}
+        {exam && !paper && !p.submitted && (
           <span className="ep-saved" aria-live="polite">
             {canCheck ? 'Answer saved' : 'Not answered yet'}
           </span>

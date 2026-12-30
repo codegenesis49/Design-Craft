@@ -10,7 +10,7 @@ export function DeliveryForm({ type, value: d, onChange, mode = d.mode ?? 'set',
   return (
     <div className="hw-row as-delivery">
       <label>Answers and marks<select value={d.feedback ?? 'teacher'} onChange={(e) => set({ feedback: e.target.value as Delivery['feedback'] })}>
-        <option value="teacher">When I reveal them</option><option value="on_submit" disabled={alone && strict}>As soon as each answer is sent</option><option value="at_end">{alone ? 'When the work closes' : 'When the activity closes'}</option></select></label>
+        <option value="teacher">When I reveal them</option><option value="on_submit" disabled={alone && strict}>As soon as each answer is sent</option><option value="on_finish">After the whole assessment is submitted</option><option value="at_end">{alone ? 'When the work closes' : 'When the activity closes'}</option></select></label>
       <label>Marking<select value={d.marking ?? 'auto'} onChange={(e) => set({ marking: e.target.value === 'teacher' ? 'teacher' : undefined })}>
         <option value="auto">Automatic where possible</option><option value="teacher">I mark every answer</option></select></label>
       {alone && <>
@@ -33,7 +33,7 @@ export function DeliveryForm({ type, value: d, onChange, mode = d.mode ?? 'set',
 export function deliveryWords(d: Delivery = {}): string[] {
   return [
     d.mode === 'live' ? 'Live in class' : 'Self-paced', d.mode !== 'live' && (d.time_limit ? `${d.time_limit} minute limit` : 'No time limit'), d.mode !== 'live' && (d.attempts === 0 ? 'Any number of attempts' : `${d.attempts ?? 1} ${(d.attempts ?? 1) === 1 ? 'attempt' : 'attempts'}`),
-    d.feedback === 'on_submit' ? 'Answers shown straight away' : d.feedback === 'at_end' ? 'Answers shown at the end' : 'Answers shown when you reveal them', d.marking === 'teacher' && 'You mark every answer',
+    d.feedback === 'on_submit' ? 'Answers shown straight away' : d.feedback === 'on_finish' ? 'Answers shown after the whole assessment is submitted' : d.feedback === 'at_end' ? 'Answers shown at the end' : 'Answers shown when you reveal them', d.marking === 'teacher' && 'You mark every answer',
     d.mode !== 'live' && (d.conditions === 'exam' ? 'Examination conditions, no help' : d.conditions === 'guided' ? 'Guided, with word banks' : ''), d.mode !== 'live' && d.conditions !== 'exam' && (d.hints ? 'Question bank hints' : d.hints === false && 'No hints'),
     d.shuffle_questions && 'Questions mixed', d.shuffle_answers && 'Choices mixed', d.mode !== 'live' && (d.late_days ? `Late work for ${d.late_days} ${d.late_days === 1 ? 'day' : 'days'}` : 'No late work'), d.resubmit === false && 'Answers cannot change once sent',
   ].filter((x): x is string => !!x);

@@ -1418,8 +1418,8 @@ button.ep-step:hover {
 }
 .ep-facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.3em 1em;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+  gap: 0.6em 1.2em;
   margin: 0.6em 0 0;
   font-size: 0.95em;
 }
@@ -1498,7 +1498,7 @@ button.ep-step:hover {
   background: var(--ep-bg-2);
   overflow-x: auto;
 }
-.ep-figure-box svg {
+.ep-figure-box svg:not(button svg) {
   display: block;
   max-width: 100%;
   height: auto;
@@ -1512,20 +1512,6 @@ button.ep-step:hover {
   width: 100%;
   min-width: 13em;
   min-height: 44px;
-}
-.ep-figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
-  gap: 0.8em;
-}
-.ep-figures figure {
-  margin: 0;
-  text-align: center;
-}
-.ep-figures figcaption {
-  font-weight: 800;
-  font-size: 0.9em;
-  margin-top: 0.3em;
 }
 .ep-fig-badge text {
   font-weight: 900;
@@ -4076,12 +4062,6 @@ div.ep-fc-inner {
   display: block;
   margin-top: 0.35em;
   font-weight: 500;
-}
-
-@media (min-width: 700px) {
-  .ep-figures.pairs {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* A tablet held upright: the menu moves to its own row, as on a phone. */

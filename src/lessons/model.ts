@@ -56,8 +56,8 @@ export type Content = {
 /** A question on a slide that the class answers on whiteboards. */
 export type Ask = { q: string; a: string; st?: number };
 export type Settings = {
-  /** teacher: only when released. on_submit: straight away. at_end: when the activity closes. */
-  answers?: 'teacher' | 'on_submit' | 'at_end';
+  /** teacher: only when released. on_submit: straight away. at_end: when the activity closes. on_finish: once every question is handed in. */
+  answers?: 'teacher' | 'on_submit' | 'at_end' | 'on_finish';
   can_edit?: boolean;
   order?: 'set' | 'shuffle';
   autolock?: boolean;
@@ -80,7 +80,7 @@ export type LessonDetails = { topics?: string[]; subtopics?: string[]; objective
 /** How work is set. Kept with an assessment as its usual settings, and frozen each time it is set. */
 export type Delivery = {
   mode?: 'live' | 'set'; time_limit?: number; /** 0 is no limit. */ attempts?: number; shuffle_questions?: boolean; shuffle_answers?: boolean;
-  feedback?: 'teacher' | 'on_submit' | 'at_end'; marking?: 'auto' | 'teacher'; late_days?: number; resubmit?: boolean;
+  feedback?: 'teacher' | 'on_submit' | 'at_end' | 'on_finish'; marking?: 'auto' | 'teacher'; late_days?: number; resubmit?: boolean;
   /** exam: no help, and answers cannot change. guided: word banks and sentence starters are given. */
   conditions?: 'exam' | 'guided' | 'normal';
   /** true also gives the hints of the question bank, false gives none. Left out, only what the teacher wrote. */
