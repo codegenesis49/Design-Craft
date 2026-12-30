@@ -269,7 +269,7 @@ export function MockStart({ store }: { store: Store }) {
           {busy ? 'Getting your paper…' : 'Start the paper'} <ArrowRight size={18} aria-hidden="true" />
         </button>
       ) : (
-        <SignInPrompt>Full papers need a free ITCraft Lab account. You can try the free sample in each topic without one.</SignInPrompt>
+        <SignInPrompt />
       )}
     </div>
   );

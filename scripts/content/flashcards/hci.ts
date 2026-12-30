@@ -1,4 +1,4 @@
-import type { Flashcard } from './flashcards';
+import type { Flashcard } from '../../../src/examprep/bank/flashcards';
 export const hciCards: readonly Flashcard[] = [
   {"id":"r050-hci-001","v":1,"front":"What does HCI stand for in R050?","back":"Human–computer interface. It is the part of a system through which a person gives instructions and receives feedback.","kind":"scenario","answers":["human computer interface"],"spec":"2.1","subtopic":"ta2-purpose","topic":"r050-ta2","qualification":"j836-r050"},
   {"id":"r050-hci-002","v":1,"front":"A passenger taps Buy and the machine displays a ticket number. Identify the input and output.","back":"Tapping Buy is the input. The displayed ticket number is the output confirming the purchase.","kind":"scenario","spec":"2.1","subtopic":"ta2-purpose","topic":"r050-ta2","qualification":"j836-r050"},

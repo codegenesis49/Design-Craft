@@ -61,18 +61,18 @@ const everything = async (who) => {
   return { got, last };
 };
 const sample = open.questions.filter((q) => q.sample).map((q) => q.id).sort();
-assert.equal(sample.length, 3 * 17, 'three questions in each of 17 topics');
+assert.ok(sample.length >= 40 && sample.length <= 4 * 17, 'up to four Cache Dash questions in each of 17 topics');
 for (const who of [null, guest, unverified]) {
   const { got, last } = await everything(who);
   assert.deepEqual([...got.keys()].sort(), sample);
   assert.equal(last.member, false);
 }
-ok('Visitors, guests and unverified accounts only ever get the same three questions per topic');
+ok('Visitors, guests and unverified accounts only ever get the same few Cache Dash questions');
 const reader = await signUp(db, 'reader@example.test');
 const { got: read, last: over } = await everything(reader);
-assert.equal(read.size, 150);
+assert.equal(read.size, 150 + sample.length, 'the Cache Dash questions never count');
 assert.equal(over.limited, true);
-assert.equal((await everything(reader)).got.size, 150, 'asking again on the same day gives nothing new');
+assert.equal((await everything(reader)).got.size, 150 + sample.length, 'asking again on the same day gives nothing new');
 assert.equal((await questions(reader, [...read.keys()].slice(0, 80))).questions.length, 80, 'opened questions stay open');
 await db.query(`update qbank.opened set day = day - 1 where user_id = $1`, [reader]);
 assert.equal((await questions(reader, batches[4])).questions.length, batches[4].length, 'the next day unlocks more');

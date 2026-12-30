@@ -525,7 +525,8 @@ describe('round 3: papers, support levels, classification, matching', async () =
 });
 
 describe('flashcards (round 3)', async () => {
-  const { flashcards } = await import('../examprep/bank/flashcards');
+  const { flashcards, setFlashcardCatalogue } = await import('../examprep/bank/flashcards');
+  setFlashcardCatalogue((await import('../../scripts/content/flashcards/r050')).bundledFlashcards);
   const flash = await import('../examprep/flash');
   const { topics, R050_SPEC, allItems } = await import('../examprep/bank');
   it('cover every topic area and spec point with several cards, linked to the hierarchy', () => {

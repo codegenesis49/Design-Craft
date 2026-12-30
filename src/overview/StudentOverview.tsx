@@ -24,7 +24,7 @@ function ExamPrepParts({cs,to}:{cs:boolean;to:string}) {
 }
 const practicePath=(cs:boolean)=>cs?csPath+'?view=progress':'/examprep/progress';
 
-/** /guest/exam-prep: ExamPrep without an account. */
+/** /guest/exam-prep: what is in ExamPrep, and how to get an account for it. */
 export function GuestExamPrep({temporary}:{temporary:boolean}) {
   return <StudentOverview guest examPrep temporary={temporary}/>;
 }
@@ -52,7 +52,7 @@ export function StudentOverview({name,group,guest=false,temporary=false,examPrep
     return ()=>{current=false};
   },[state,cs,bank]);
   return <div className="hub">
-    {examPrep?<div className="hub-head"><div><h1>ExamPrep</h1><p>Revise and practise for your exam. You do not need an account.</p></div></div>
+    {examPrep?<div className="hub-head"><div><h1>ExamPrep</h1><p>Revise and practise for your exam. Questions, papers and flashcards need a student account.</p></div></div>
     :<div className="hub-head"><div><small>Student dashboard{group?' · '+group:''}</small>
       <h1>{name?'Welcome, '+name+'!':guest?'What would you like to learn?':'Welcome back!'}</h1></div>
     </div>}
@@ -71,6 +71,7 @@ export function StudentOverview({name,group,guest=false,temporary=false,examPrep
     <nav className="hub-links" aria-label="Independent learning"><Link to="/dashboard/curriculum"><BookOpen size={16}/>Curriculum library</Link><Link to="/dashboard/challenges"><Trophy size={16}/>Practical challenges</Link><Link to="/examprep"><GraduationCap size={16}/>ExamPrep</Link><Link to="/dashboard/my-projects"><Folder size={16}/>My projects</Link><Link to="/dashboard/progress"><ChartColumn size={16}/>My progress</Link></nav>
     <small>Your own practice is separate from work your teacher sets.</small></>}
     {!examPrep && <h2 className="hub-part">ExamPrep</h2>}
+    {guest && <nav className="hub-links" aria-label="Student account"><Link className="hub-primary" to="/login">Sign in</Link><Link to="/join">Join with a class code</Link></nav>}
     {selector}
     <ExamPrepParts cs={cs} to={results?'/dashboard/exam-prep':practicePath(cs)}/>
     {bank!=='loading' && <StudyReview cs={cs} state={state} root={library}/>}

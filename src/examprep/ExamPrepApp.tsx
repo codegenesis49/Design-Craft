@@ -19,7 +19,8 @@ import { Progress, Revision } from './ui/Progress';
 import { FlashHome, FlashStudy } from './ui/Flashcards';
 import { ComputerScience } from './ui/ComputerScience';
 import { useEffect } from 'react';
-import { getPaper, getTopic } from './bank';
+import { getPaper, getTopic, openAccess } from './bank';
+import { NEEDS_ACCOUNT, SignInPrompt, useMember } from './content/load';
 import { useLearning } from '../learning/session';
 import { useFlashcardCatalogue } from './catalogue';
 import { useQuestionBank } from './content/remote';
@@ -140,7 +141,10 @@ export default function ExamPrepApp() {
     ((test ? quick.get(test)?.course : asked.get('course') ?? getTopic(asked.get('topic') ?? '')?.qualification) === 'j277');
   const needsDeck = csDeck || !csPage && !['/examprep','/examprep/'].includes(pathname);
   const bank = useQuestionBank(client);
-  const catalogue = useFlashcardCatalogue(needsDeck ? client : null, cs ? 'j277' : 'j836-r050');
+  const member = useMember();
+  const locked = !member && !openAccess;
+  const askFirst = locked && NEEDS_ACCOUNT.test(pathname);
+  const catalogue = useFlashcardCatalogue(needsDeck && !locked ? client : null, cs ? 'j277' : 'j836-r050');
   const { update } = store;
   useEffect(() => {
     if (pathname === '/examprep' || pathname === '/examprep/') return;
@@ -152,17 +156,17 @@ export default function ExamPrepApp() {
     const qualification = cs ? 'j277' : (paper && getPaper(paper)?.qualification) || 'j836-r050';
     if (store.state.qualification !== qualification) update(s => ({ ...s, qualification }));
   }, [bank, cs, pathname, store.state.qualification, update]);
-  const focus = FOCUS.some((r) => r.test(pathname));
+  const focus = !askFirst && FOCUS.some((r) => r.test(pathname));
   return (
     <Shell store={store} focus={focus}>
-      {bank === 'loading' || (needsDeck && catalogue === 'loading') ? (
+      {bank === 'loading' || (needsDeck && !locked && catalogue === 'loading') ? (
         <div className="ep-empty" role="status">Loading revision content…</div>
       ) : (
         <>
-          {needsDeck && catalogue === 'offline' && (
-            <p className="ep-empty" role="status">Live flashcards unavailable. Using the bundled revision cards.</p>
-          )}
-          <Pages store={store} quick={quick} />
+          {askFirst ? <SignInPrompt />
+            : (csDeck || pathname.startsWith('/examprep/flashcards')) && catalogue === 'offline'
+              ? <p className="ep-empty" role="alert">The flashcards could not be loaded. Check your connection, then open this page again.</p>
+              : <Pages store={store} quick={quick} />}
         </>
       )}
     </Shell>

@@ -22,7 +22,7 @@ const API = process.env.API ?? 'http://localhost:54399';
     }
     const p = await ctx.newPage(); p.setDefaultTimeout(15000);
     for (const [path, ready] of [['/examprep/practice?topic=r050-ta4', '.ep-q-prompt'], ['/curriculum/j836-r050/6.1', '.ls-read'], ['/examprep/flashcards', 'button.primary'], ['/examprep/mocks', 'h1'], ['/examprep/quick', 'h1']]) {
-      await p.goto(BASE + path); await p.locator(ready).first().waitFor(); await p.waitForTimeout(700);
+      await p.goto(BASE + path); await p.locator(role || !/practice|flashcards|mocks|quick/.test(path) ? ready : '.ep-empty h2').first().waitFor(); await p.waitForTimeout(700);
       const text = await paper(p);
       if (staff) assert.doesNotMatch(text, /Printing is for teachers/, path);
       else {

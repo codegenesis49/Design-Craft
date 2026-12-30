@@ -15,7 +15,7 @@ const more = [
   { to: '/sqlcraft/challenges', icon: Database, name: 'SQL challenges', about: 'Write queries and build a streak.' },
   { to: '/systemscraft/logic', icon: CircuitBoard, name: 'Logic circuits', about: 'Wire up gates to solve each puzzle.' },
   { href: 'cybercraft/', icon: ShieldCheck, name: 'Cyber missions', about: 'Investigate attacks and stop them.' },
-  { to: '/examprep/flashcards', icon: Brain, name: 'Flashcards', about: 'Quick revision, one card at a time.' },
+  { to: '/examprep/flashcards', icon: Brain, name: 'Flashcards', about: 'Quick revision, one card at a time. Needs a student account.' },
 ];
 
 export default function Games() {

@@ -2,7 +2,6 @@ import { startDesignTools } from '../designToolsStart';
 import { useMemo } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { findItems, getItem, getTopic, specPoints } from '../bank';
-import { SignInPrompt, useMember } from '../content/load';
 import { rules } from '../insights';
 import { attemptsFor, papers as csPapers } from '../j277';
 import { recordAttempt, toggle, type Store } from '../store';
@@ -57,7 +56,6 @@ function Session({ store }: { store: Store }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const s = store.state;
-  const member = useMember();
   const topic = params.get('topic') ?? undefined;
   const sub = params.get('sub') ?? undefined;
   const style = params.get('style')?.split(',') as TopicStyle[] | undefined;
@@ -77,7 +75,7 @@ function Session({ store }: { store: Store }) {
     ) ??
     s.settings.practiceSupport ??
     'reduced';
-  const found = useMemo(() => {
+  const ids = useMemo(() => {
     if (params.get('ids'))
       return params
         .get('ids')!
@@ -124,9 +122,7 @@ function Session({ store }: { store: Store }) {
     return sortItems(list).map((i) => i.id);
     // The question list is fixed when the session opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params, member]);
-  // Without an account, only the free sample opens.
-  const ids = useMemo(() => (member ? found : found.filter((id) => getItem(id)?.sample)), [found, member]);
+  }, [params]);
   const t = topic ? getTopic(topic) : undefined;
   const specPoint = spec ? specPoints(course).find((x) => x.code === spec) : undefined;
   const title = specPoint
@@ -151,13 +147,6 @@ function Session({ store }: { store: Store }) {
         : course === 'j277'
           ? '/examprep/spec/j277' + (paper ? '?view=papers' : set ? '?view=progress' : '')
           : '/examprep';
-  if (found.length && !ids.length)
-    return (
-      <>
-        <SignInPrompt />
-        <p className="ep-empty"><Link to={back}>Back</Link></p>
-      </>
-    );
   if (!ids.length)
     return (
       <div className="ep-empty">
@@ -187,7 +176,7 @@ function Session({ store }: { store: Store }) {
   return (
     <Player
       key={params.toString()}
-      title={ids.length < found.length ? `${title} · free sample` : title}
+      title={title}
       ids={ids}
       mode="practice"
       support={support}

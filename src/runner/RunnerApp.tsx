@@ -12,9 +12,9 @@ import { useReducedMotion } from '../celebrate/motion';
 import { startTune } from '../celebrate/sound';
 import { SoundButton, useSound } from '../celebrate/useSound';
 import { useWorkspace } from '../data/workspace';
-import { allItems, topics } from '../examprep/bank';
+import { allItems, openAccess, topics } from '../examprep/bank';
 import { csQuestions } from '../examprep/j277';
-import { fetchQuestions, LIMITED, OFFLINE } from '../examprep/content/load';
+import { fetchQuestions, LIMITED, OFFLINE, useMember } from '../examprep/content/load';
 import { useQuestionBank } from '../examprep/content/remote';
 import { ReadAloud } from '../examprep/ui/Reading';
 import { useLearning } from '../learning/session';
@@ -49,11 +49,13 @@ const rivalsOf = (me: Look) =>
     .map((n) => asAvatar(randomLook(), n));
 
 type Choice = { id: string; name: string; detail: string };
-const pool = (topic: string) =>
-  topic === 'j277' ? csQuestions.map((q) => q.item) : topic === 'r050' ? allItems.filter((i) => i.qualification === 'j836-r050') : allItems.filter((i) => i.topic === topic);
+/** `small` keeps to the fixed set that needs no account and never counts towards a daily limit. */
+const pool = (topic: string, small: boolean) =>
+  (topic === 'j277' ? csQuestions.map((q) => q.item) : topic === 'r050' ? allItems.filter((i) => i.qualification === 'j836-r050') : allItems.filter((i) => i.topic === topic))
+    .filter((i) => !small || i.sample);
 /** Topics with enough short questions for a whole run. */
-function choices(): Choice[] {
-  const enough = (id: string) => pool(id).filter(suits).reduce((n, i) => n + (i.kind === 'choice' ? 1 : 3), 0) >= RACE_QUESTIONS;
+function choices(small: boolean): Choice[] {
+  const enough = (id: string) => pool(id, small).filter(suits).reduce((n, i) => n + (i.kind === 'choice' ? 1 : 3), 0) >= RACE_QUESTIONS;
   return [
     { id: 'r050', name: 'All of R050', detail: 'J836 IT, every topic area' },
     ...topics.filter((t) => t.qualification === 'j836-r050').map((t) => ({ id: t.id, name: `${t.code} ${t.title}`, detail: 'J836 R050' })),
@@ -70,6 +72,7 @@ export default function RunnerApp() {
   const { client } = useLearning();
   const { storage } = useWorkspace();
   const bank = useQuestionBank(client);
+  const member = useMember();
   const [params] = useSearchParams();
   const [saved, setSaved] = useState<Saved>(() => {
     const s = read(storage);
@@ -80,7 +83,7 @@ export default function RunnerApp() {
   const [run, setRun] = useState<Run | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | string>('idle');
   const sound = useSound('pupil');
-  const list = useMemo(() => (bank === 'loading' ? [] : choices()), [bank]);
+  const list = useMemo(() => (bank === 'loading' ? [] : choices(!member && !openAccess)), [bank, member]);
   const wanted = params.get('topic');
   const [topic, setTopic] = useState(wanted ?? saved.topic);
   const chosen = list.find((c) => c.id === topic) ?? list[0];
@@ -109,9 +112,14 @@ export default function RunnerApp() {
     keep((s) => ({ ...s, topic: chosen.id }));
     try {
       const s = seed();
-      const ids = gather(pool(chosen.id), s);
-      const got = await fetchQuestions(client, ids);
-      const questions = deal(got.items, s);
+      const load = (small: boolean) => fetchQuestions(client, gather(pool(chosen.id, small), s));
+      let got = await load(!member && !openAccess);
+      let questions = deal(got.items, s);
+      // The day's new questions have run out: the game carries on with the fixed set.
+      if (got.limited && questions.length < RACE_QUESTIONS) {
+        got = await load(true);
+        questions = deal(got.items, s);
+      }
       if (!questions.length) {
         setState(got.limited ? LIMITED : got.member ? OFFLINE : 'sign-in');
         return;

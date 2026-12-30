@@ -1,12 +1,11 @@
-// Public revision catalogue only. Never use this for secure assessment answers.
+// The revision cards, for people with an account (a rule on the table itself).
+// Never use this for secure assessment answers.
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
-  bundledFlashcards, CARD_KIND_LABEL, setFlashcardCatalogue, type Flashcard,
+  CARD_KIND_LABEL, setFlashcardCatalogue, type Flashcard,
 } from './bank/flashcards';
 
-import { paperOneCards } from './bank/paperOne';
-import { paperTwoCards } from './bank/paperTwo';
 type Course = Flashcard['qualification'];
 const COLUMN_LIST = 'id,v,qualification,topic,subtopic,spec,kind,front,back,answers,visual,note,sort_order';
 const PAGE = 100;
@@ -73,7 +72,7 @@ export function useFlashcardCatalogue(client: SupabaseClient | null, course: Cou
         }
       } catch {
         if (active) {
-          setFlashcardCatalogue(course === 'j277' ? [...paperOneCards, ...paperTwoCards] : bundledFlashcards);
+          setFlashcardCatalogue([]);
           setReady({ client, course, status: 'offline' });
         }
       } finally {

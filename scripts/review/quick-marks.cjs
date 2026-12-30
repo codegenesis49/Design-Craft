@@ -306,13 +306,12 @@ const SIZES = { desktop: [1440, 900], laptop: [1366, 768], tablet: [820, 1180], 
   await d.waitForTimeout(900);
   await fits(d, 'phone results');
   await shot(d, 'phone-results', true);
-  // A visitor can take a sample test; it stays on this computer.
+  // A visitor is asked for an account.
   const v = await person(null, 'phone');
   await go(v, '/examprep/quick');
-  await button(v, /^Start \d+/).click();
-  await v.locator('.ep-q-prompt').waitFor();
-  await fits(v, 'visitor question');
-  ok('set-up and results fit a phone, and a visitor can take a sample test');
+  await v.getByText('Sign in to carry on').waitFor();
+  await fits(v, 'visitor sign-in message');
+  ok('set-up and results fit a phone, and a visitor is asked to sign in');
 
   // Exam papers: no help unless the teacher allowed it.
   await go(p, '/examprep/mocks');
