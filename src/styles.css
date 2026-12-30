@@ -441,3 +441,9 @@ a { color: var(--primary-deep); }
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Printing questions is for teachers: see shared/teacherPrint.ts. */
+@media print {
+  html[data-no-print] body > * { display: none !important; }
+  html[data-no-print] body::before { content: 'Printing is for teachers. Ask your teacher if you need a paper copy.'; display: block; padding: 40px; font: 18px/1.5 Arial, sans-serif; color: #000; }
+}

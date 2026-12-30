@@ -12,6 +12,7 @@ import type { LessonRow } from './api';
 import { LessonQuestion, type Check } from './LessonQuestion';
 import { LessonQuestions, keyOf, LessonTerms, slug, TopicSection, type LessonTerm, type QuestionBlock, type Section, type TopicBody } from './TopicBody';
 import { useWorkspace } from '../data/workspace';
+import { teacher as isTeacher, useLearning } from '../learning/session';
 import { practical, reading, remember, studyLinks } from './learningPath';
 import { Note } from './ui';
 
@@ -98,6 +99,8 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
   const top = useRef<HTMLElement>(null);
   const body = t.body!;
   const staff = !!t.guidance;
+  // Only a teacher may take the lesson and its questions away on paper.
+  const prints = isTeacher(useLearning().user);
   const at = params.get('at');
   const area = t.area;
 
@@ -152,6 +155,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
 
   // Paper gets the whole lesson, not only the step on the screen.
   useEffect(() => {
+    if (!prints) return;
     const open = () => flushSync(() => setWhole(true));
     const close = () => setWhole(false);
     window.addEventListener('beforeprint', open);
@@ -160,7 +164,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
       window.removeEventListener('beforeprint', open);
       window.removeEventListener('afterprint', close);
     };
-  }, []);
+  }, [prints]);
   async function print() {
     flushSync(() => setWhole(true));
     // Drawings are fetched first, so none is missing on paper.
@@ -185,7 +189,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
         <span className="hw-chips no-print">
           {learner && <button type="button" className="hw-btn" aria-pressed={saved} onClick={bookmark}>{saved?'Bookmarked':'Bookmark this step'}</button>}
           {staff && <button type="button" className="hw-btn" onClick={() => setShowing(here.section ? sections.findIndex((s) => keyOf(s) === keyOf(here.section!)) : 0)}><MonitorUp size={16} aria-hidden="true" /> Show to class</button>}
-          <button type="button" className="hw-btn" onClick={() => void print()}><Printer size={16} aria-hidden="true" /> Print</button>
+          {prints && <button type="button" className="hw-btn" onClick={() => void print()}><Printer size={16} aria-hidden="true" /> Print</button>}
         </span></header>
       {saveError && <p role="status">Could not save your place on this device. You can still read the lesson.</p>}
       <TopicLinks t={t} links={body.links} group={now} />
