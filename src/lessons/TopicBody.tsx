@@ -72,9 +72,12 @@ export const LessonQuestions = createContext<((q: QuestionBlock) => ReactNode) |
 
 /** Pictures added in Content Management are kept in the public question-assets store. */
 export const PICTURES = 'question-assets';
+const SHIPPED = 'asset:curriculum/j277/';
 export function usePicture(src: string) {
   const { client } = useLearning();
   if (!src.startsWith('asset:')) return src;
+  // The J277 drawings ship with the site.
+  if (src.startsWith(SHIPPED)) return src.replace('asset:', '/');
   return client?.storage.from(PICTURES).getPublicUrl(src.slice(6)).data.publicUrl ?? '';
 }
 

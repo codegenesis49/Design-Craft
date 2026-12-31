@@ -67,11 +67,6 @@
 .tw-teach .tw-journey svg { width: 19px; height: 19px; }
 .tw-teach .tw-journey small { flex-basis: 100%; }
 .ls-curriculum .tw-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
-.platform .tw-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; margin-bottom: 16px; border-left: 4px solid var(--primary); }
-.tw-intro > div { flex: 1 1 340px; }
-.tw-intro :is(h2, p) { margin: 4px 0; }
-.tw-intro ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.tw-intro li { padding: 3px 12px; border-radius: 20px; background: var(--active); color: var(--primary); font-weight: 600; }
 
 .tw-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .platform .tw-tools a { display: flex; align-items: center; gap: 14px; height: 100%; padding: 15px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; }
@@ -85,7 +80,6 @@
   .tw-pair { grid-template-columns: minmax(0, 1fr); }
 }
 
-.tw-intro > .action { justify-self: start; width: auto; }
 .platform .tw > section { display: grid; gap: 12px; align-content: start; }
 .platform .tw > section > :is(h2, p) { margin: 0; }
 

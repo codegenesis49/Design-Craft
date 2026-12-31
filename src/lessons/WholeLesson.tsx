@@ -33,6 +33,11 @@ export type Topic = {
   families?: { id: string; title: string; misconception: string }[];
 };
 
+/** The address of a topic's introduction: intro-1.3. */
+export const INTRO = 'intro-';
+/** An introduction comes before the first lesson: 1.3.0 before 1.3.1, and 1.0 before 1.1 in Topic area 1. */
+export const introNumber = (code: string) => (/^\d+\.\d+$/.test(code) ? `${code}.0` : /^TA\d+$/.test(code) ? `${code.slice(2)}.0` : 'Intro');
+
 export const keyWords = (t: Topic): [string, string][] => [
   ...(t.body?.words ?? []).flatMap((id) => {
     const w = t.terms?.find((x) => x.id === id);
@@ -113,7 +118,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
   const parts: Part[] = groups.length
     ? groups.map((g) => ({ key: g, title: g, to: `${home}/${slug(g)}` }))
     : area?.points.some((p) => p.code === t.code)
-      ? area.points.filter((p) => p.page || p.code === t.code).map((p) => ({ key: p.code, title: p.code.startsWith('intro-') ? p.title : `${p.code} ${p.title}`, to: `${root}/${t.unit}/${encodeURIComponent(p.code)}` }))
+      ? area.points.filter((p) => p.page || p.code === t.code).map((p) => ({ key: p.code, title: p.code.startsWith(INTRO) ? p.title : `${p.code} ${p.title}`, to: `${root}/${t.unit}/${encodeURIComponent(p.code)}` }))
       : [{ key: t.code, title: `${t.code} ${t.title}`, to: home }];
   const part = parts.findIndex((p) => p.key === (now ?? t.code));
   const title = now ?? t.title;
@@ -203,7 +208,7 @@ export function WholeLesson({ t, group = '', root, back, teach, teacher, practic
         <div className="ls-lesson-main">
           <article className="panel ls-read" aria-label="Read and Learn" ref={top}>
             <div className="ls-where no-print">
-              <span>{t.code.startsWith('intro-') ? 'Introduction' : t.code}</span><span>Step {step + 1} of {steps.length}</span>
+              <span>{t.code.startsWith(INTRO) ? introNumber(area?.code ?? '') : t.code}</span><span>Step {step + 1} of {steps.length}</span>
               <progress max={steps.length} value={step + 1} aria-label="How far you are in this lesson" />
             </div>
             <div className="ls-stepbox">{whole ? steps.map(show) : show(here, step)}</div>
