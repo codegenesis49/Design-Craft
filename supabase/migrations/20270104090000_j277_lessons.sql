@@ -1,6 +1,8 @@
 -- J277 Paper 1 and Paper 2: 26 lessons, 11 introductions and 239 definitions.
 -- Written by scripts/content/j277/build.ts. The site must be live first: the pictures ship with it.
 -- A lesson or introduction that was edited after 31 December 2026 is left alone.
+-- The lessons as they are now, so History can bring them back.
+select qbank.log_missing();
 select set_config('qbank.note', 'J277 lessons, December 2026', true);
 
 insert into qbank.terms as t (id, term, definition, example, course_id, specs, status)
