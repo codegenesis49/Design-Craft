@@ -119,7 +119,7 @@ cs-multitasking | Multitasking | Running several programs so that they seem to w
 cs-peripheral | Peripheral | A device connected to a computer to put data in, take data out or store it. | A printer, a mouse or a webcam.
 cs-driver | Device driver | Software that lets the operating system communicate with a hardware device. | A printer needs its own driver.
 cs-user-management | User management | The job of creating accounts, checking who signs in and controlling what each user can access. | Each student has an account with their own files.
-cs-file-management | File management | The job of organising files and folders so that they can be saved, found, moved, renamed and deleted. | Moving homework.docx into the English folder.
+cs-file-management | File management | The job of organising files and folders so that they can be saved, found, moved, renamed and removed. | Moving homework.docx into the English folder.
 cs-access-rights | Access rights | Permissions that control what a user can do with a file. | Read only, or read and write.
 cs-utility | Utility software | Software that carries out maintenance tasks to keep a computer secure and working well. | Encryption, defragmentation and compression software.
 cs-encryption-software | Encryption software | A utility that scrambles files, so that they cannot be read without the key. | A stolen laptop does not reveal its files.

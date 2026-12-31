@@ -9,7 +9,7 @@ import { CODE, INTROS, LESSONS, WORDS, type Kept, type New } from './lessons';
 import { PICTURES } from './pictures';
 
 const HERE = 'scripts/content/j277/', OUT = 'public/curriculum/j277/', MIGRATION = 'supabase/migrations/20270104090000_j277_lessons.sql';
-type Page = { unit: string; spec: string; title: string; version: number; body: TopicBody };
+type Page = { unit: string; spec: string; title: string; version: number; guidance?: unknown; body: TopicBody };
 type Intro = { topic: string; title: string; version: number; body: TopicBody };
 const before = JSON.parse(readFileSync(`${HERE}before.json`, 'utf8')) as { pages: Page[]; introductions: Intro[] };
 const terms = readFileSync(`${HERE}terms.txt`, 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => {
@@ -90,6 +90,7 @@ for (const f of named) if (!existsSync(OUT + f)) { console.error('missing', f); 
 const out = { terms, pages: pages.map(({ unit, spec, title, version, body }) => ({ unit, spec, title, version, body })), introductions: introductions.map(({ topic, title, version, body }) => ({ topic, title, version, body })) };
 mkdirSync('src/tests/data', { recursive: true });
 writeFileSync('src/tests/data/j277-lessons.json', JSON.stringify(out));
+const text = (t: string) => `$seed$${t}$seed$`;
 const j = (x: unknown) => `$seed$${JSON.stringify(x)}$seed$::jsonb`;
 writeFileSync(MIGRATION, `-- J277 Paper 1 and Paper 2: ${pages.length} lessons, ${introductions.length} introductions and ${terms.length} definitions.
 -- Written by scripts/content/j277/build.ts. The site must be live first: the pictures ship with it.
@@ -101,9 +102,10 @@ select x ->> 'id', x ->> 'term', x ->> 'definition', x ->> 'example', 'j277', qb
   from jsonb_array_elements(${j(terms)}) x
 on conflict (id) do nothing;
 
-${out.pages.map((p) => `update lessons.topic_pages set body = ${j(p.body)}, version = version + 1, updated_at = now() where unit_id = '${p.unit}' and spec_ref = '${p.spec}' and version = ${p.version};`).join('\n')}
+${pages.map((p) => `insert into lessons.topic_pages as g (unit_id, spec_ref, title, body, guidance, status) values ('${p.unit}', '${p.spec}', ${text(p.title)}, ${j(p.body)}, ${j(p.guidance ?? {})}, 'published')
+on conflict (unit_id, spec_ref) do update set body = excluded.body, status = 'published', version = g.version + 1, updated_at = now() where g.version <= ${p.version};`).join('\n')}
 
-${out.introductions.map((o) => `update lessons.topic_overviews set body = ${j(o.body)}, version = version + 1, updated_at = now() where topic_id = '${o.topic}' and version = ${o.version};`).join('\n')}
+${out.introductions.map((o) => `update lessons.topic_overviews set body = ${j(o.body)}, status = 'published', version = version + 1, updated_at = now() where topic_id = '${o.topic}' and version <= ${o.version};`).join('\n')}
 
 -- So History can bring back these versions later.
 select qbank.log_missing();

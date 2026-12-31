@@ -161,7 +161,9 @@
 }
 @media (max-width: 640px) {
   /* Each row becomes a small list, with the column's name before each cell. */
-  .ls-compare :is(table, tbody, tr, th, td) { display: block; }
+  .ls-compare :is(table, caption, tbody, tr, th, td) { display: block; }
+  .hw .hw-scroll.ls-small table:not(.ep-app *), .ls-small table { min-width: 0; }
+  .ls-small :is(th, td) { padding-inline: 8px; }
   .hw .hw-scroll.ls-compare table:not(.ep-app *), .ls-compare table { min-width: 0; }
   .ls-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ls-compare tr { border: 1px solid var(--l-line); border-radius: 12px; overflow: hidden; }
