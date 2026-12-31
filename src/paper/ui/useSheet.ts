@@ -64,7 +64,7 @@ export function useSaved(sheet: Sheet | undefined, settle: (f: (s: Sheet) => She
   const save = useCallback((): Promise<LessonRow | undefined> => {
     const run = async (): Promise<LessonRow | undefined> => {
       const { sheet: s, title: name, minutes: mins, bank: b } = now.current, sign = live.current;
-      if (!s || !linesOf(s).length) return undefined;
+      if (!s || (!linesOf(s).length && !s.id)) return undefined;
       if (last.current === sign && seen.current) return seen.current as LessonRow;
       setState('saving'); setText('');
       try {
@@ -88,7 +88,8 @@ export function useSaved(sheet: Sheet | undefined, settle: (f: (s: Sheet) => She
     job.current = p;
     return p;
   }, [client, settle]);
-  const empty = !sheet || !linesOf(sheet).length;
+  // One that is saved already is saved again when it is cleared, or the old questions would come back.
+  const empty = !sheet || (!linesOf(sheet).length && !sheet.id);
   useEffect(() => {
     if (empty) return;
     if (last.current === 'open') { last.current = key; return; }

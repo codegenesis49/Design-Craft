@@ -95,3 +95,21 @@ TA1 and TA6 migrations are live, so it checks those units but never writes them.
 - Lessons are edited on the site, so a step can be renamed or removed. A simulation whose step has gone
   shows in the lesson's last step. J277 lessons live only in the database: test against their live steps.
 - Checks: `src/tests/simulations.test.ts`, `scripts/review/simulations.cjs`.
+
+## J277 Paper 1 and 2 (31 December 2026)
+
+`scripts/content/j277` holds the source: `before.json` (the lessons as they were),
+`terms.txt` (239 definitions), `pictures.ts` (the drawings) and `lessons.ts` (what
+each lesson keeps, changes and adds). `npx vite-node scripts/content/j277/build.ts`
+writes the pictures, the test data and `20270104090000_j277_lessons`.
+
+- **Order.** Put the site live first, then apply the migration: the pictures are in
+  `public/curriculum/j277`. A lesson edited since then is left alone.
+- **Introductions** are the first lesson of their topic, numbered 1.3.0 before 1.3.1
+  (`introNumber` in `WholeLesson.tsx`).
+- **Definitions** have IDs that start with `cs-`. They are for lessons only and are
+  not offered as help in exam questions, because words such as cost are everyday words.
+- **Step IDs** stay the same, because the simulations and bookmarks use them.
+- **Checks.** `src/tests/j277-lessons.test.tsx`, `scripts/review/j277-lessons.cjs`
+  (also works against the live site).
+- **To go back:** each old version is in History in Content management.

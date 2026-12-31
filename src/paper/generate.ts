@@ -104,6 +104,27 @@ export function generate(pool: Known[], rules: Rules, o: { locked?: Known[]; see
   return { sections: arrange(list, rules.sections), notes, marks: total };
 }
 
+export type Ask = { key: string; name: string; marks?: number; questions?: number; locked: Known[] };
+/** A short question that stands alone, as in the first section of an exam. */
+const quick = (q: Known) => q.marks <= 4 && !(q.fact?.scene ?? q.scenario) && !q.fact?.set && q.fact?.section !== 'B';
+/** Fills each section to its own target: short questions first, then those set in a situation. `beside` is already on the paper elsewhere. */
+export function generateSections(pool: Known[], rules: Rules, asks: Ask[], o: { beside?: Known[]; seed?: number; avoid?: Set<string> } = {}): { lists: Map<string, Known[]>; notes: string[]; marks: number } {
+  const lists = new Map<string, Known[]>(), notes: string[] = [];
+  let taken = [...(o.beside ?? []), ...asks.flatMap((a) => a.locked)], marks = 0;
+  asks.forEach((a, i) => {
+    const others = taken.filter((q) => !a.locked.includes(q)), free = pool.filter((q) => !others.some((x) => alike(x, q)));
+    const last = i === asks.length - 1, mine: Rules = { ...rules, marks: a.marks, questions: a.questions, minutes: undefined, per: undefined, extended: last ? rules.extended : undefined, sections: 'one' };
+    const fitting = asks.length > 1 ? free.filter((q) => (i === 0 ? quick(q) : !quick(q))) : free;
+    const size = (p: Plan) => (a.marks ? p.marks : p.sections.reduce((n, s) => n + s.list.length, 0)), make = (from: Known[]) => generate(from, mine, { locked: a.locked, seed: (o.seed ?? 1) + i, avoid: o.avoid });
+    let plan = make(fitting);
+    if (fitting.length < free.length && (size(plan) < (a.marks ?? a.questions ?? 0) || plan.notes.length)) { const wider = make(free); if (size(wider) > size(plan) || (size(wider) === size(plan) && wider.notes.length < plan.notes.length)) plan = wider; }
+    const list = plan.sections.flatMap((s) => s.list);
+    lists.set(a.key, list); marks += plan.marks; taken = [...taken, ...list.filter((q) => !a.locked.includes(q))];
+    notes.push(...plan.notes.map((n) => `${a.name}: ${n}`));
+  });
+  return { lists, notes, marks };
+}
+
 function fill(pool: Known[], want: { marks: number; questions: number; minutes: number }, before: Known[], rules: Rules, r: () => number, big: number | undefined, both: boolean) {
   const left = { ...want }, list: Known[] = [];
   let units = unitsOf(pool).map((u) => ({ u, luck: r() }));

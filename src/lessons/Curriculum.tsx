@@ -8,7 +8,7 @@ import { useWorkspace } from '../data/workspace';
 import { useLearning } from '../learning/session';
 import { Curriculum as EarlierPage } from '../platform/Public';
 import type { ScenarioRow } from '../examprep/content/map';
-import { curriculum, message, topicOverview, useLoad, type Bank, type Body, type Overview } from './api';
+import { curriculum, message, topicOverview, topicOverviews, useLoad, type Bank, type Body, type Overview } from './api';
 import { ChosenBar, SpotMenu, spotKey, useChosen, type Spot } from './CurriculumTools';
 import { placeKey } from './questions';
 import { useBank } from './Tasks';
@@ -20,7 +20,7 @@ import { TeachDesign } from './TeachDesign';
 import { Simulations } from './Simulations';
 import { simulationsFor } from './simulationList';
 import { slug } from './TopicBody';
-import { TopicLinks, WholeLesson, type Topic } from './WholeLesson';
+import { INTRO, introNumber, TopicLinks, WholeLesson, type Topic } from './WholeLesson';
 import { Note } from './ui';
 import '../homework/homework.css';
 import './lessons.css';
@@ -35,8 +35,6 @@ type Index = {
 };
 type Point = Index['points'][number];
 
-/** A topic's introduction is read like a lesson, before the first one. */
-const INTRO = 'intro-';
 export default function CurriculumPages() {
   const { pathname } = useLocation();
   const [base, rest] = pathname.split('/curriculum');
@@ -70,6 +68,8 @@ function TeacherIndex({ root }: { root: string }) {
 function Topics({ root, bank }: { root: string; bank?: Bank }) {
   const { client } = useLearning();
   const { data, error } = useLoad<Index>(() => curriculum<Index>(client), 'index');
+  const intros = useIntros();
+  const begins = (id: string) => (intros.some((o) => o.topic === id) ? 1 : 0);
   const [params] = useSearchParams();
   const [find, setFind] = useState('');
   const asked = params.get('course');
@@ -102,11 +102,10 @@ function Topics({ root, bank }: { root: string; bank?: Bank }) {
     return (
       <div className="ls-tone" data-tone={open % 6}>
         <Link to={`${root}?course=${t.unit}`} className="hw-quiet"><ArrowLeft size={15} aria-hidden="true" /> All topics</Link>
-        <header className="ls-banner"><span className="ls-icon"><Icon size={34} aria-hidden="true" /></span><div><small>{nameOf(t)}</small><h1>{t.title}</h1><p>{count(lessonsIn(points), 'lesson')}. Choose one to start.</p></div>
+        <header className="ls-banner"><span className="ls-icon"><Icon size={34} aria-hidden="true" /></span><div><small>{nameOf(t)}</small><h1>{t.title}</h1><p>{count(lessonsIn(points) + begins(t.id), 'lesson')}. Choose one to start.</p></div>
           {bank && <SpotMenu s={{ key: placeKey.topic(t.id), title: t.title, unit: t.unit, topic: t.id, url: `${root}/${t.unit}/${INTRO}${t.id}`, page: false }} bank={bank} label="Teach this topic" className="hw-btn primary" />}</header>
         {bank && <p className="ls-soft">Tick subtopics to plan a lesson, assessment or game on several at once.</p>}
-        <StartHere topic={t.id} root={root} />
-        <ol className="lib-list">{points.flatMap((p) => lines(p, root, undefined, bank))}</ol>
+        <ol className="lib-list">{introLine(t, intros, root, !!bank)}{points.flatMap((p) => lines(p, root, undefined, bank))}</ol>
         <nav className="ls-turn" aria-label="Other topics">
           {before ? <Link className="hw-btn" to={to(before)}><ArrowLeft size={20} aria-hidden="true" /><span><b>Previous topic</b><small>{before.title}</small></span></Link> : <span />}
           {after ? <Link className="hw-btn" to={to(after)}><span><b>Next topic</b><small>{after.title}</small></span><ArrowRight size={20} aria-hidden="true" /></Link> : <span />}
@@ -131,7 +130,7 @@ function Topics({ root, bank }: { root: string; bank?: Bank }) {
               <li key={t.id}><Link to={to(t)} className="lib-card ls-tone" data-tone={i % 6}>
                 <span className="ls-icon"><Icon size={30} aria-hidden="true" /></span>
                 <small>{nameOf(t)}</small><h3>{t.title}</h3>
-                <p><span>{count(lessonsIn(points), 'lesson')}</span>{total(points) > 0 && <span>{count(total(points), 'question')}</span>}<ArrowRight size={18} aria-hidden="true" /></p>
+                <p><span>{count(lessonsIn(points) + begins(t.id), 'lesson')}</span>{total(points) > 0 && <span>{count(total(points), 'question')}</span>}<ArrowRight size={18} aria-hidden="true" /></p>
               </Link></li>
             );
           })}</ul>
@@ -141,19 +140,18 @@ function Topics({ root, bank }: { root: string; bank?: Bank }) {
   );
 }
 
-/** What the topic is about, before its lessons. Nothing shows for a topic without an introduction. */
-function StartHere({ topic, root }: { topic: string; root: string }) {
+/** Which topics have an introduction this reader may open. */
+type Intros = { topic: string; title: string; status: string }[];
+function useIntros(): Intros {
   const { client } = useLearning();
-  const { data: o } = useLoad<Overview | null>(() => topicOverview(client, topic).catch(() => null), 'intro' + topic);
+  const { data } = useLoad<Intros | null>(() => topicOverviews(client).catch(() => []), 'intros');
+  return data ?? [];
+}
+/** The introduction is the first lesson in the list, numbered 1.3.0 before 1.3.1. */
+function introLine(t: { id: string; unit: string; code: string }, intros: Intros, root: string, pick: boolean) {
+  const o = intros.find((x) => x.topic === t.id);
   if (!o) return null;
-  const words = o.terms.filter((w) => o.body.words?.includes(w.id)).slice(0, 4);
-  return (
-    <section className="panel tw-intro" aria-label="Introduction">
-      <div><small>Start here{o.status !== 'published' && ' · Draft, only you can see this'}</small><h2>{o.title}</h2><p>{o.body.intro}</p>
-        {words.length > 0 && <ul>{words.map((w) => <li key={w.id}>{w.term}</li>)}</ul>}</div>
-      <Link className="action primary" to={`${root}/${o.unit}/${INTRO}${topic}`}><BookOpen size={17} aria-hidden="true" /> Read the introduction</Link>
-    </section>
-  );
+  return <li key={INTRO + t.id} className={pick ? 'pick' : undefined}>{pick && <span className="lib-tick" aria-hidden="true" />}<Link to={`${root}/${t.unit}/${INTRO}${t.id}`}><b>{introNumber(t.code)}</b><span><strong>{o.title}</strong><small>Introduction · {o.status === 'published' ? 'Start here' : 'Draft, only you can see this'}</small></span><ArrowRight size={20} aria-hidden="true" /></Link></li>;
 }
 function IntroPage({ topic, root }: { topic: string; root: string }) {
   const { client } = useLearning();
@@ -168,7 +166,7 @@ function IntroPage({ topic, root }: { topic: string; root: string }) {
   const points = index.points.filter((p) => p.unit === o.unit && p.topic === topic).map((p) => ({ code: p.code, title: p.title, page: p.page }));
   const t: Topic = {
     unit: o.unit, code, title: o.title, topic, course: index.units.find((u) => u.id === o.unit)?.course ?? '', elements: [], body: o.body, status: o.status, practice: [],
-    area: { code: o.code, title: o.topic_title, points: [{ code, title: 'Introduction', page: true }, ...points] }, terms: o.terms, checks: o.checks,
+    area: { code: o.code, title: o.topic_title, points: [{ code, title: `${introNumber(o.code)} Introduction`, page: true }, ...points] }, terms: o.terms, checks: o.checks,
   };
   const publish = async () => {
     const { error: failed } = (await client?.rpc('overview_admin', { action: 'status', payload: { topic, status: 'published' } })) ?? { error: { message: 'Not connected.' } };
@@ -196,6 +194,7 @@ function Pick({ s }: { s: Spot }) {
 function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; group?: string; root: string }) {
   const { client } = useLearning();
   const { data: t, error } = useLoad<Topic | null>(() => curriculum<Topic | null>(client, unit, spec), unit + spec);
+  const intros = useIntros();
   useEffect(() => { if (t && !t.body) document.title = `${t.title} · ITCraft Lab`; }, [t]);
   if (error) return <Note note={{ text: error, bad: true }} />;
   if (t === undefined) return <p role="status">Opening the topic…</p>;
@@ -205,7 +204,12 @@ function TopicPage({ unit, spec, group, root }: { unit: string; spec: string; gr
   const teacher = t.guidance && <TeacherPart t={t} group={group} root={root} />;
   const teach = t.guidance && group && <TeachDesign name={group} />;
   const sims = simulationsFor(t.unit, t.code);
-  if (t.body) return <WholeLesson t={t} group={group} root={root} back={back} teach={teach} teacher={teacher} practice={practice} />;
+  if (t.body) {
+    // Previous from the first lesson leads back to the introduction.
+    const starts = !!t.area && intros.some((o) => o.topic === t.topic);
+    const whole = starts ? { ...t, area: { ...t.area!, points: [{ code: INTRO + t.topic, title: `${introNumber(t.area!.code)} Introduction`, page: true }, ...t.area!.points] } } : t;
+    return <WholeLesson t={whole} group={group} root={root} back={back} teach={teach} teacher={teacher} practice={practice} />;
+  }
   return (
     <>
       <header className="hw-head"><div>{back}<h1>{t.title}</h1><p className="ls-soft">{t.code}</p></div></header>

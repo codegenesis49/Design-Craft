@@ -16,6 +16,9 @@ export type Term = {
 };
 export type Diagram = { name: string; title: string; alt: string; svg: string; version: number };
 type Library = { terms: Term[]; diagrams: Record<string, number> };
+/** J277 lesson terms include everyday words such as cost, input and process.
+ *  They belong to the lessons, not to every question that uses the word. */
+const LESSON_ONLY = 'cs-';
 const EMPTY: Library = { terms: [], diagrams: {} };
 
 let library: { client: SupabaseClient; data: Library } | undefined;
@@ -36,7 +39,7 @@ async function load(client: SupabaseClient): Promise<Library> {
     const job = (async () => {
       const { data, error } = await client.rpc('examprep_learning');
       const d = data as Library | null;
-      return error || !d || !Array.isArray(d.terms) ? EMPTY : { terms: d.terms, diagrams: d.diagrams ?? {} };
+      return error || !d || !Array.isArray(d.terms) ? EMPTY : { terms: d.terms.filter((t) => !t.id.startsWith(LESSON_ONLY)), diagrams: d.diagrams ?? {} };
     })().catch(() => EMPTY);
     loading = { client, job };
   }

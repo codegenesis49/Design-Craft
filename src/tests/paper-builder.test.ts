@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Brief, FullLesson } from '../lessons/api';
-import { alike, arrange, clues, generate, RULES, similar, type Known, type Rules } from '../paper/generate';
-import { blocksOf, emptySheet, line, linesOf, openSheet, part, partsOfPaper, type Sheet } from '../paper/sheet';
+import { alike, arrange, clues, generate, generateSections, RULES, similar, type Known, type Rules } from '../paper/generate';
+import { blocksOf, cleared, countOf, emptySheet, line, linesOf, openSheet, part, partsOfPaper, type Sheet } from '../paper/sheet';
 import { place, repeat, shift, without } from '../paper/ui/Arrange';
 
 const TOPICS = ['design', 'hci', 'cyber'], KINDS = ['choice', 'short', 'table', 'written'];
@@ -116,5 +116,49 @@ describe('the paper being built', () => {
   it('copies a published paper with its order and versions', () => {
     const parts = partsOfPaper({ paper: { sections: [{ title: '', letter: 'A', items: [{ id: 'a' }, { id: 'b' }] }] }, questions: [{ id: 'a', version: 2 }, { id: 'b', version: 5 }] } as never);
     expect(parts[0].lines.map((x) => [(x.task as { question: string }).question, x.v])).toEqual([['a', 2], ['b', 5]]);
+  });
+});
+
+describe('sections with marks of their own', () => {
+  const ofB = (x: Known) => ({ ...x, fact: { v: 1, scene: 'shop' } }) as Known, bank = [...POOL.map((x) => ({ ...x, marks: Math.min(x.marks, 3) })), ...Array.from({ length: 40 }, (_, i) => ofB(q(200 + i, { marks: 2 + (i % 6) })))];
+  const asks = [{ key: 'a', name: 'Section A', marks: 15, locked: [] }, { key: 'b', name: 'Section B', marks: 55, locked: [] }];
+  const sum = (l: Known[]) => l.reduce((n, x) => n + x.marks, 0);
+  it('fills each to its own marks, short questions first, and never repeats one', () => {
+    for (const seed of [1, 2, 3]) {
+      const r = generateSections(bank, rules({}), asks, { seed }), a = r.lists.get('a')!, b = r.lists.get('b')!;
+      expect([sum(a), sum(b), r.marks]).toEqual([15, 55, 70]);
+      expect(a.some((x) => x.fact?.scene)).toBe(false);
+      for (const x of a) for (const y of b) expect(alike(x, y)).toBe(false);
+    }
+  });
+  it('counts locked questions, leaves out those elsewhere, and says what is missing', () => {
+    const held = bank[5], other = bank[7], r = generateSections(bank, rules({}), [{ key: 'a', name: 'Section A', questions: 6, locked: [held] }], { beside: [other] });
+    expect(r.lists.get('a')).toHaveLength(6);
+    expect(r.lists.get('a')).toContain(held);
+    expect(r.lists.get('a')).not.toContain(other);
+    expect(generateSections(bank.slice(0, 5), rules({}), asks).notes.join(' ')).toMatch(/Section B: \d+ marks short/);
+  });
+  const t = (id: string) => line({ kind: 'bank', question: id });
+  const sheet: Sheet = { ...emptySheet('mock'), id: 'x', title: 'Mock', minutes: 90, parts: [part({ letter: 'A', target: { marks: 15 }, lines: [t('q1'), t('q2')] }), part({ letter: 'B', title: 'Shop', target: { marks: 55, questions: 9 }, lines: [] })] };
+  const back = (s: Sheet) => openSheet({ id: 'x', title: s.title, assess: s.type, minutes: 90, list: blocksOf(s, 90, []), bank: {}, mine: {} } as unknown as FullLesson);
+  it('compares a section with its target', () => {
+    expect(countOf(sheet.parts[0], () => 10)).toEqual({ marks: 20, questions: 2, over: { marks: 5 }, met: false });
+    expect(countOf(sheet.parts[1], () => 1).over).toEqual({ marks: -55, questions: -9 });
+    expect(countOf(part({ lines: [t('q1')] }), () => 4).met).toBe(true);
+  });
+  it('keeps targets, and sections still empty, when it is saved and opened', () => {
+    const shape = (s: Sheet) => s.parts.map((p) => [p.letter, p.title, p.target, p.lines.length]);
+    expect(blocksOf(sheet, 90, [])).toHaveLength(1);
+    expect(shape(back(sheet))).toEqual(shape(sheet));
+    const turned = { ...sheet, parts: [...sheet.parts].reverse() };
+    expect(shape(back(turned))).toEqual(shape(turned));
+    const none = cleared(sheet, true);
+    expect([back(sheet).minutes, back(none).minutes]).toEqual([90, undefined]);
+    expect(shape(back(none))).toEqual([['A', '', { marks: 15 }, 0], ['B', '', { marks: 55, questions: 9 }, 0]]);
+  });
+  it('clears without changing the paper it came from', () => {
+    const before = JSON.stringify(sheet), c = cleared(sheet, false);
+    expect(JSON.stringify(sheet)).toBe(before);
+    expect([c.id, c.type, c.title, c.minutes, c.parts.length, linesOf(c).length]).toEqual(['x', 'mock', '', undefined, 1, 0]);
   });
 });

@@ -413,6 +413,8 @@ export function bankList(client: SupabaseClient | null): Promise<Bank> {
 export const myBank = (client: SupabaseClient | null, archived = false) => lessons<Brief[]>(client, 'my_questions', { archived }).then((l) => l.map((b) => ({ ...b, mine: true })));
 export type Overview = { topic: string; unit: string; code: string; topic_title: string; title: string; body: import('./TopicBody').TopicBody; status: string; version: number; terms: import('./TopicBody').LessonTerm[]; checks: Record<string, { marks: number; status: string }> };
 export const topicOverview = (client: SupabaseClient | null, topic: string) => call<Overview | null>(client, 'topic_overview', { topic });
+/** Every introduction this reader may open, without its text. */
+export const topicOverviews = (client: SupabaseClient | null) => call<{ topic: string; title: string; status: string }[]>(client, 'topic_overview', { topic: null });
 
 /** Changes a saved lesson or assessment without opening its editor. */
 export async function changeLesson(client: SupabaseClient | null, id: string, change: (l: FullLesson) => { list?: Block[]; minutes?: number; details?: LessonDetails; delivery?: Delivery; title?: string; specs?: string[] }): Promise<LessonRow> {

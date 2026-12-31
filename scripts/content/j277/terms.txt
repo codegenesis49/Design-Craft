@@ -1,0 +1,240 @@
+# id | term | definition | example
+cs-cpu | Central processing unit (CPU) | The part of a computer that processes data by carrying out program instructions. | When you press jump in a game, the CPU carries out the instructions that move the character.
+cs-fetch-execute | Fetch-execute cycle | The process a CPU repeats to run a program. It fetches an instruction from memory, decodes it and executes it. | Fetch ADD 5, decode it, then add 5 to the score.
+cs-von-neumann | Von Neumann architecture | A computer design in which instructions and data are stored together in the same memory. | RAM holds both the instruction ADD 5 and the score 20.
+cs-memory-address | Memory address | A number that identifies one location in memory. | The score is stored at address 80.
+cs-control-unit | Control unit (CU) | The part of the CPU that decodes instructions and sends signals to control the other components. | It works out that ADD 5 means "use the ALU to add 5".
+cs-alu | Arithmetic logic unit (ALU) | The part of the CPU that carries out calculations and logical decisions. | It works out 20 + 5, or checks whether 25 is greater than 10.
+cs-cache | Cache | Small, very fast memory in or near the CPU. It stores frequently used instructions and data. | The instructions for drawing each frame of a game are reused, so they are kept in cache.
+cs-register | Register | A tiny, extremely fast storage location inside the CPU. It holds one piece of data, one instruction or one address. | The accumulator is a register.
+cs-pc | Program counter (PC) | The register that holds the address of the next instruction to be fetched. | It holds 24, then changes to 25 during the fetch.
+cs-mar | Memory address register (MAR) | The register that holds the address in memory that is about to be read from or written to. | It holds 24 while ADD 5 is fetched.
+cs-mdr | Memory data register (MDR) | The register that holds the data or instruction just read from memory, or about to be written to it. | ADD 5 arrives here from RAM.
+cs-acc | Accumulator (ACC) | The register that stores the results of calculations made by the ALU. | It holds 20 before the addition and 25 afterwards.
+cs-clock-speed | Clock speed | The number of cycles a CPU completes each second. It is measured in hertz (Hz). | 3 GHz means three billion cycles each second.
+cs-cache-size | Cache size | The amount of data and instructions the cache can hold. | A CPU with 16 MB of cache can keep more data close by than one with 8 MB.
+cs-core | Core | A processing unit in a CPU that can carry out its own fetch-execute cycle. | A quad-core CPU has four cores, so it can work on four instructions at once.
+cs-embedded | Embedded system | A computer system built into a larger device to carry out a specific task. | The controller inside a washing machine.
+cs-sensor | Sensor | An input device that measures something in the physical world and sends the reading to a computer. | A temperature sensor in an oven.
+cs-actuator | Actuator | An output device that turns a signal from a computer into a physical action. | A motor that turns the drum of a washing machine.
+cs-primary-storage | Primary storage | Memory that the CPU can access directly. It holds the instructions and data the computer is using. | RAM and ROM.
+cs-volatile | Volatile | Loses its contents when the power is turned off. | RAM is volatile.
+cs-non-volatile | Non-volatile | Keeps its contents when the power is turned off. | ROM and an SSD are non-volatile.
+cs-ram | Random access memory (RAM) | Volatile primary storage. It holds the operating system, programs and data that are currently in use. | The essay you are typing is held in RAM until you save it.
+cs-rom | Read-only memory (ROM) | Non-volatile primary storage. It holds the instructions needed to start the computer. | The start-up instructions run first when you press the power button.
+cs-virtual-memory | Virtual memory | Part of secondary storage that is used as extra memory when RAM is full. | An app you have not used for an hour is moved out of RAM and onto the SSD.
+cs-secondary-storage | Secondary storage | Non-volatile storage that keeps programs and files when the computer is switched off. | A hard disk drive, an SSD or a USB flash drive.
+cs-magnetic | Magnetic storage | Storage that records data as magnetised spots on a spinning disk or a tape. | A hard disk drive (HDD).
+cs-optical | Optical storage | Storage that uses a laser to read data from the surface of a disc. | A CD, a DVD or a Blu-ray disc.
+cs-solid-state | Solid state storage | Storage that holds data in electronic memory cells and has no moving parts. | An SSD, a USB flash drive or a memory card.
+cs-capacity | Capacity | The amount of data a device can store. | A 1 TB drive holds 1,000 GB.
+cs-speed | Speed | How quickly data can be read from, or written to, a device. | An SSD opens a large video faster than a hard disk drive.
+cs-portability | Portability | How easy a device is to carry around. | A USB flash drive fits in a pocket.
+cs-durability | Durability | How well a device survives knocks, drops and other damage. | An SSD has no moving parts, so it survives a knock better than a hard disk drive.
+cs-reliability | Reliability | How well a device keeps working over time without failing. | A backup drive must still work in five years.
+cs-cost | Cost | The price of the storage, often compared as the price for each gigabyte. | A hard disk drive usually costs less for each gigabyte than an SSD.
+cs-binary | Binary | A number system that uses only two digits, 0 and 1. It is also called base 2. | 1011 in binary is 11 in denary.
+cs-bit | Bit | A single binary digit, 0 or 1. It is the smallest unit of data. | A light that is on or off can be stored in one bit.
+cs-nibble | Nibble | A group of four bits. | 1011
+cs-byte | Byte | A group of eight bits. | 10110100
+cs-denary | Denary | The number system people use every day. It uses the ten digits 0 to 9 and is also called base 10. | 45
+cs-hexadecimal | Hexadecimal | A number system with 16 digits, 0 to 9 and then A to F. It is also called base 16. | 2D in hexadecimal is 45 in denary.
+cs-overflow | Overflow | An error that happens when the result of a calculation needs more bits than are available. | 200 + 70 = 270, but eight bits can hold no more than 255.
+cs-binary-shift | Binary shift | Moving every bit in a binary number to the left or right to multiply or divide it by a power of two. | Shifting 00000101 left by one place changes 5 into 10.
+cs-character-set | Character set | All the characters a computer can represent, each with its own binary code. | ASCII and Unicode are character sets.
+cs-ascii | ASCII | A character set for English letters, digits and common symbols. J277 questions store each character in eight bits. | A is stored as 01000001.
+cs-unicode | Unicode | A character set that covers the writing systems of the world, as well as symbols and emojis. It needs more bits for each character than ASCII. | It can store é, 李 and an emoji in the same message.
+cs-pixel | Pixel | The smallest element of a digital image. Each pixel has one colour, stored as a binary code. | A phone photo has millions of pixels.
+cs-bitmap | Bitmap image | An image made from a grid of pixels. | A photograph taken on a phone.
+cs-resolution | Resolution | The number of pixels in an image, given as width × height. | An image of 1920 × 1080 pixels.
+cs-colour-depth | Colour depth | The number of bits used to store the colour of each pixel. | With 3 bits, each pixel can be one of 8 colours.
+cs-metadata | Metadata | Data about a file, stored inside the file with its contents. | The width, height and colour depth of an image.
+cs-sampling | Sampling | Measuring the amplitude (height) of a sound wave at regular intervals, so that it can be stored in binary. | A microphone recording is sampled thousands of times each second.
+cs-sample-rate | Sample rate | The number of samples taken each second. It is measured in hertz (Hz). | 44,100 Hz means 44,100 samples each second.
+cs-bit-depth | Bit depth | The number of bits used to store each sample of sound. | 16 bits allow 65,536 different levels.
+cs-compression | Compression | Reducing the size of a file so that it needs less storage and can be sent faster. | A 24 MB photo is reduced to 6 MB before it is emailed.
+cs-lossy | Lossy compression | Compression that removes some data permanently. The original file cannot be restored. | JPEG photos and MP3 music.
+cs-lossless | Lossless compression | Compression that removes no data permanently. The original file can be restored exactly. | A ZIP file of program code.
+cs-network | Computer network | Two or more devices connected together so that they can communicate and share resources. | Computers in a school that share printers and files.
+cs-lan | Local area network (LAN) | A network that covers a small geographical area. The organisation usually owns its equipment. | The network inside one school.
+cs-wan | Wide area network (WAN) | A network that covers a large geographical area. It connects LANs, often using lines owned by other companies. | A bank's network that links branches across the country. The Internet is the largest WAN.
+cs-nic | Network interface controller (NIC) | Hardware inside a device that lets it connect to a network. | The Wi-Fi hardware in a phone.
+cs-switch | Switch | Hardware that connects devices on a LAN. It sends data only to the device it is meant for. | It passes a print job from one computer to the printer.
+cs-wap | Wireless access point (WAP) | Hardware that lets wireless devices connect to a network using Wi-Fi. | A white box on a classroom ceiling.
+cs-router | Router | Hardware that sends data between different networks. | It connects a home network to the Internet.
+cs-media | Transmission media | The cables or signals that carry data between devices. | Copper cable, fibre optic cable and radio waves.
+cs-client | Client | A device that requests data or services from a server. | A laptop that opens a file stored on the school server.
+cs-server | Server | A computer that provides data or services to other devices. | A file server, a web server or a mail server.
+cs-client-server | Client-server network | A network in which clients request resources from a central server, which manages them. | A school where every student logs in to the same server.
+cs-p2p | Peer-to-peer network | A network in which all the computers are equal and share files directly, without a central server. | Three computers at home that share photos.
+cs-topology | Topology | The way the devices in a network are arranged and connected. | Star and mesh.
+cs-star | Star topology | A layout in which every device connects to one central switch. | A computer room with one cable from each computer to the switch.
+cs-mesh | Mesh topology | A layout in which devices are connected to each other, so data can take more than one route. | Smart lights that pass messages to one another around a house.
+cs-internet | Internet | A worldwide network made of many connected networks. | Your home network joins it through a router.
+cs-dns | Domain Name System (DNS) | A service that turns a website's domain name into its IP address. | It looks up the address of itcraftlab.uk.
+cs-hosting | Hosting | Storing a website on a web server, so that people can visit it at any time. | A school pays a company to host its website.
+cs-web-server | Web server | A server that stores web pages and sends them to the browsers that request them. | It sends the home page when you type the address.
+cs-cloud | The cloud | Storage, software and processing provided by remote servers and used over the Internet. | Writing an online document from any computer.
+cs-bandwidth | Bandwidth | The amount of data that can be sent across a connection in a given time. It is measured in bits per second. | 100 Mb/s
+cs-protocol | Protocol | A set of rules for how devices communicate. | HTTPS, SMTP and TCP.
+cs-standard | Standard | An agreed specification that lets hardware and software from different makers work together. | Any brand of laptop can join any brand of Wi-Fi network.
+cs-ethernet | Ethernet | The standard for wired connections in a LAN. | A cable from a desktop computer to a switch.
+cs-wifi | Wi-Fi | A wireless standard that connects devices to a LAN using radio waves. | A tablet that joins the school network.
+cs-bluetooth | Bluetooth | A wireless standard that connects two devices over a short distance. | Headphones paired with a phone.
+cs-encryption | Encryption | Scrambling data with a key, so that only someone with the correct key can read it. | HTTPS encrypts the password you type on a website.
+cs-plaintext | Plaintext | Data that has not been encrypted, so anyone can read it. | MEET AT 4
+cs-ciphertext | Ciphertext | Data that has been encrypted, so it makes no sense without the key. | PHHW DW 7
+cs-ip-address | IP address | An address given to a device on a network, used to send data to it across networks. It can change. | 192.0.2.24
+cs-mac-address | MAC address | An address given to a network interface when it is made. It is used to deliver data inside a LAN. | 02:1A:3C:40:5B:6D
+cs-tcp | TCP | The protocol that splits data into packets, puts them back in order and resends any that are lost. | Every packet of a photo arrives and is put back in order.
+cs-ip | IP | The protocol that adds addresses to packets and sends them across networks. | It works out which network a packet should go to next.
+cs-layer | Layer | A group of protocols that do one part of the job of communicating. | Protocols for email and web pages belong to the same layer.
+cs-threat | Threat | Something that could damage a computer system or its data. | A virus, or a person who tries to steal a password.
+cs-vulnerability | Vulnerability | A weakness in a system that a threat could make use of. | A weak password or an unlocked server room.
+cs-malware | Malware | Software written to damage a computer, steal data or gain unauthorised access. | Viruses, worms and ransomware.
+cs-virus | Virus | Malware that attaches itself to a file and spreads when a person opens or shares the file. | An infected game that someone downloads and runs.
+cs-worm | Worm | Malware that copies itself across a network without anyone opening a file. | It spreads through every computer in an office overnight.
+cs-trojan | Trojan | Malware that pretends to be useful software. | A free game that secretly lets an attacker in.
+cs-spyware | Spyware | Malware that secretly records what a user does and sends it to an attacker. | A keylogger that records each key as a password is typed.
+cs-ransomware | Ransomware | Malware that locks or encrypts files and demands payment to release them. | A hospital cannot open its patient records.
+cs-social-engineering | Social engineering | Tricking people into giving away information or access. It attacks people, not technology. | A caller pretends to be from the IT team and asks for a password.
+cs-phishing | Phishing | Sending fake messages that seem to come from a trusted organisation, to trick people into giving personal data. | An email that says your school account will close today.
+cs-brute-force | Brute-force attack | Trying many passwords, one after another, until one works. A program usually does this. | 0000, 0001, 0002 and so on, until a PIN is found.
+cs-dos | Denial of service (DoS) attack | Flooding a server with so many requests that real users cannot use it. | A ticket website stops responding.
+cs-ddos | Distributed denial of service (DDoS) attack | A denial of service attack that uses many computers at the same time. | Thousands of infected cameras send requests to one website.
+cs-interception | Data interception and theft | Capturing data while it travels across a network, in order to steal it. | Someone reads unencrypted messages on public Wi-Fi.
+cs-sql-injection | SQL injection | Typing SQL code into an input box to make a website's database run it. | An attacker types code into a login box to see other people's records.
+cs-pen-test | Penetration testing | Paying authorised experts to attack a system, so that its weaknesses are found and fixed. | A school asks a security company to try to reach its records.
+cs-anti-malware | Anti-malware software | Software that scans a computer for malware, then stops or removes it. | It blocks an infected file before it opens.
+cs-firewall | Firewall | Hardware or software that checks network traffic and blocks anything that breaks its rules. | It blocks a connection from an unknown address.
+cs-access-level | User access level | A setting that controls what each user can see and change. | Students can read a timetable. Only staff can edit it.
+cs-password | Strong password | A password that is hard to guess, because it is long and mixes different kinds of characters. | A phrase of several random words with digits and symbols.
+cs-physical-security | Physical security | Protecting equipment by stopping people from reaching it. | Locks, key cards, alarms and CCTV.
+cs-os | Operating system (OS) | Software that manages a computer's hardware and lets the user and programs use it. | Windows, macOS, Linux, Android and iOS.
+cs-ui | User interface | The part of a system that lets a person interact with the computer. | The icons and menus on a phone.
+cs-gui | Graphical user interface (GUI) | An interface with windows, icons, menus and a pointer or touch. | The Windows desktop.
+cs-cli | Command-line interface (CLI) | An interface in which the user types text commands. | Typing copy notes.txt backup.txt
+cs-memory-management | Memory management | The job of sharing out RAM between programs and taking it back when they close. | A browser is given space in RAM when it opens.
+cs-multitasking | Multitasking | Running several programs so that they seem to work at the same time. | Listening to music while you type.
+cs-peripheral | Peripheral | A device connected to a computer to put data in, take data out or store it. | A printer, a mouse or a webcam.
+cs-driver | Device driver | Software that lets the operating system communicate with a hardware device. | A printer needs its own driver.
+cs-user-management | User management | The job of creating accounts, checking who signs in and controlling what each user can access. | Each student has an account with their own files.
+cs-file-management | File management | The job of organising files and folders so that they can be saved, found, moved, renamed and removed. | Moving homework.docx into the English folder.
+cs-access-rights | Access rights | Permissions that control what a user can do with a file. | Read only, or read and write.
+cs-utility | Utility software | Software that carries out maintenance tasks to keep a computer secure and working well. | Encryption, defragmentation and compression software.
+cs-encryption-software | Encryption software | A utility that scrambles files, so that they cannot be read without the key. | A stolen laptop does not reveal its files.
+cs-compression-software | Compression software | A utility that reduces the size of files. | Ten photos are put into one smaller ZIP file.
+cs-fragmentation | Fragmentation | When parts of one file are stored in different places on a disk. | One video is stored in 40 separate pieces.
+cs-defragmentation | Defragmentation software | A utility that rearranges a hard disk drive, so that the parts of each file are stored together. | Files open faster because the read head moves less.
+cs-stakeholder | Stakeholder | A person or group affected by a decision or a piece of technology. | Students, families and teachers in a school.
+cs-ethical | Ethical issue | A question about what is right or wrong. | Is it fair to let software choose who gets a job?
+cs-legal | Legal issue | A question about whether something is allowed by law. | Is the company allowed to keep this data?
+cs-cultural | Cultural issue | An effect on how groups of people live, work and communicate. | Some families cannot pay for fast Internet, so they miss online services.
+cs-digital-divide | Digital divide | The gap between people who have good access to technology and people who do not. | A student with no computer at home cannot do online homework.
+cs-environmental | Environmental issue | An effect on the natural world. | Data centres use electricity, and old phones become electronic waste.
+cs-privacy | Privacy issue | A question about who can see or use a person's information. | An app records where its users go.
+cs-dpa | Data Protection Act 2018 | The law that controls how organisations collect, store and use personal data. | A school must keep its student records accurate and secure.
+cs-cma | Computer Misuse Act 1990 | The law that makes it illegal to access or change computer data without permission. | Signing in to someone else's account breaks this law, even if nothing is changed.
+cs-cdpa | Copyright, Designs and Patents Act 1988 | The law that protects original work from being copied or shared without permission. | Sharing a paid game without permission breaks this law.
+cs-licence | Software licence | A legal agreement that says how a piece of software may be used. | A licence for 30 computers.
+cs-open-source | Open source software | Software whose source code can be seen, changed and shared by anyone, under the terms of its licence. | Linux and LibreOffice.
+cs-proprietary | Proprietary software | Software whose source code is kept private by its owner. Users may not change or share it. | Microsoft Office and Adobe Photoshop.
+cs-computational-thinking | Computational thinking | A way of solving problems so that a computer can carry out the solution. | Planning a library system before writing any code.
+cs-decomposition | Decomposition | Breaking a problem down into smaller problems that are easier to solve. | A game is split into scoring, movement and graphics.
+cs-abstraction | Abstraction | Removing or hiding unnecessary detail, so that you can focus on what matters. | A tube map shows stations and lines, but not streets.
+cs-algorithmic-thinking | Algorithmic thinking | Working out the precise steps, in order, that solve a problem. | Deciding the exact steps to check a password.
+cs-algorithm | Algorithm | A set of steps, in order, that solves a problem or completes a task. | A recipe, or the steps for finding the largest number in a list.
+cs-input | Input | Data that goes into a program. | The number of meals.
+cs-process | Process | What a program does with the data. | Multiply the number of meals by 4.
+cs-output | Output | The result that a program gives. | The total cost on the screen.
+cs-pseudocode | Pseudocode | A way of writing an algorithm in simple, code-like steps, without the strict rules of a programming language. | IF total >= 50 THEN
+cs-reference-language | OCR Exam Reference Language | The code-like language that OCR uses to show algorithms in exam papers. | print("Hello")
+cs-structure-diagram | Structure diagram | A diagram that shows a problem broken down into smaller parts. | Calculate lunch bill, with three smaller jobs below it.
+cs-flowchart | Flowchart | A diagram that shows the steps of an algorithm in order, using standard symbols joined by arrows. | A diamond shows a decision.
+cs-trace-table | Trace table | A table that records the value of each variable as an algorithm runs. | It helps you find the line where a total goes wrong.
+cs-search | Searching algorithm | An algorithm that finds an item in a list, or shows that it is not there. | Linear search and binary search.
+cs-sort | Sorting algorithm | An algorithm that puts the items in a list in order. | Bubble sort, insertion sort and merge sort.
+cs-linear-search | Linear search | A search that checks each item in turn, from the start, until it finds the target or reaches the end. | It works on a list in any order.
+cs-binary-search | Binary search | A search that checks the middle item of a sorted list, then discards the half that cannot contain the target. It repeats until the target is found. | The list must be sorted first.
+cs-bubble-sort | Bubble sort | A sort that compares each pair of neighbouring items and swaps them if they are in the wrong order. It repeats until a pass makes no swaps. | The largest number moves to the end on the first pass.
+cs-pass | Pass | One complete journey through the list from start to end. | Sorting 5, 2, 4, 1 takes three passes with swaps.
+cs-insertion-sort | Insertion sort | A sort that takes each item in turn and inserts it into its correct place in the sorted part of the list. | It is like sorting playing cards in your hand.
+cs-merge-sort | Merge sort | A sort that splits a list in half until each list has one item, then merges the lists back together in order. | It is fast for long lists, but it uses more memory.
+cs-variable | Variable | A named location in memory. The value it stores can change while the program runs. | score = 0
+cs-constant | Constant | A named value that does not change while the program runs. | VAT = 0.2
+cs-assignment | Assignment | Giving a value to a variable or a constant. | total = 0
+cs-sequence | Sequence | Instructions that run one after another, in order. | Ask for the price, then add it to the total.
+cs-selection | Selection | Choosing which instructions run, depending on a condition. | if total >= 50:
+cs-iteration | Iteration | Repeating instructions. | for item in range(3):
+cs-count-loop | Count-controlled loop | A loop that repeats a set number of times. | A FOR loop that runs 3 times.
+cs-condition-loop | Condition-controlled loop | A loop that repeats while, or until, a condition is true. | A WHILE loop that repeats until the password is correct.
+cs-arithmetic-operator | Arithmetic operator | A symbol that carries out a calculation. | + - * /
+cs-comparison-operator | Comparison operator | A symbol that compares two values and gives True or False. | == != < <= > >=
+cs-boolean-operator | Boolean operator | AND, OR or NOT, used to combine or reverse conditions. | age >= 11 AND age <= 16
+cs-div | DIV | Division that gives only the whole number part of the answer. | 17 DIV 5 = 3
+cs-mod | MOD | Division that gives only the remainder. | 17 MOD 5 = 2
+cs-data-type | Data type | The kind of value that a variable stores. It decides what the program can do with the value. | Integer or string.
+cs-integer | Integer | A whole number. | 15
+cs-real | Real | A number with a decimal part. Python calls it a float. | 96.5
+cs-boolean | Boolean | A value that is either True or False. | present = True
+cs-character | Character | A single letter, digit or symbol. | "A"
+cs-string | String | A sequence of characters. | "DA1 4RS"
+cs-casting | Casting | Converting a value from one data type to another. | int("3") gives the integer 3.
+cs-field | Field | One piece of data about an item. It is a column in a table. | Artist
+cs-record | Record | A collection of related fields about one item. It is a row in a table. | The ID, title, artist and genre of one track.
+cs-sql | Structured Query Language (SQL) | A language used to search and manage data in a database. | SELECT Title FROM tblMusic
+cs-select | SELECT | The SQL command that chooses which fields to show. | SELECT Title, Artist
+cs-from | FROM | The SQL command that says which table to search. | FROM tblMusic
+cs-where | WHERE | The SQL command that sets the condition records must meet. | WHERE Genre = 'RnB'
+cs-array | Array | A data structure that stores several values of the same data type under one name. Its size is fixed. | scores = [12, 25, 19]
+cs-index | Index | The position of an item in an array or string. It starts at 0. | scores[0] is 12.
+cs-2d-array | Two-dimensional (2D) array | An array of arrays, like a table. It needs two indexes. | marks[1][0]
+cs-concatenation | Concatenation | Joining strings together. | "RAP" + "102" gives "RAP102".
+cs-slicing | Slicing | Taking out part of a string. | "RAP102"[0:3] gives "RAP".
+cs-subprogram | Subprogram | A named block of code that does one job and can be used many times. | Functions and procedures.
+cs-function | Function | A subprogram that returns a value. | grade(65) returns "Pass".
+cs-procedure | Procedure | A subprogram that carries out a task but does not return a value. | show_menu() prints the menu.
+cs-parameter | Parameter | A variable in the definition of a subprogram. It receives a value when the subprogram is called. | mark in def grade(mark):
+cs-argument | Argument | The actual value passed to a subprogram when it is called. | 65 in grade(65)
+cs-local-variable | Local variable | A variable created inside a subprogram. It can be used only there. | updated in add_bonus
+cs-global-variable | Global variable | A variable created outside the subprograms. It can be used anywhere in the program. | A high score that every subprogram can read.
+cs-file-handling | File handling | Opening a file, reading or writing its data, then closing it. | Saving high scores, so they are there next time.
+cs-defensive-design | Defensive design | Planning a program so that it keeps working when users make mistakes or misuse it. | Asking again when a user types "two" instead of 2.
+cs-misuse | Anticipating misuse | Thinking ahead about how a user might break a program, by accident or on purpose. | Limiting the number of wrong passwords.
+cs-validation | Input validation | Checking that data follows the rules of the program before it is used. | An age must be a whole number from 11 to 16.
+cs-range-check | Range check | Checks that a number is between a lower and an upper limit. | 1 to 5 books
+cs-type-check | Type check | Checks that data is of the correct data type. | An age must be an integer.
+cs-presence-check | Presence check | Checks that something has been entered. | A name cannot be left blank.
+cs-length-check | Length check | Checks the number of characters. | A book ID has four characters.
+cs-format-check | Format check | Checks that data follows a set pattern. | One letter, then three digits: B104
+cs-authentication | Authentication | Checking that a user is who they say they are. | A username and password.
+cs-maintainability | Maintainability | How easy a program is to read, fix and change later. | Clear names, comments, indentation and subprograms.
+cs-testing | Testing | Running a program with chosen data to check that it gives the expected results. | Entering 16 to check that a 16-year-old is accepted.
+cs-iterative-testing | Iterative testing | Testing each part of a program while it is being written, fixing it and testing it again. | Testing the age check before writing the save button.
+cs-final-testing | Final (terminal) testing | Testing the whole program when it is finished, before it is used. | Joining the club from start to end.
+cs-syntax-error | Syntax error | An error that breaks the rules of the programming language, so the program will not run. | A missing colon or bracket.
+cs-logic-error | Logic error | A mistake in the program's design. The program runs, but it gives the wrong result. | < 16 instead of <= 16
+cs-normal-data | Normal test data | Sensible data of the correct type that the program should accept. | 14
+cs-boundary-data | Boundary test data | Data of the correct type at the very edge of what is accepted. | 11 and 16
+cs-invalid-data | Invalid test data | Data of the correct type that is outside the limits, so it should be rejected. | 10 and 17
+cs-erroneous-data | Erroneous test data | Data of the wrong type, so it should be rejected. | "sixteen"
+cs-boolean-logic | Boolean logic | Working with values that can only be true (1) or false (0). | Paper loaded = 1, ink loaded = 0
+cs-logic-gate | Logic gate | A tiny circuit in a computer. It takes binary inputs and gives one binary output. | AND, OR and NOT gates.
+cs-and | AND gate | Its output is 1 only when both inputs are 1. | A printer needs paper and ink.
+cs-or | OR gate | Its output is 1 when at least one input is 1. | Either of two buttons rings the bell.
+cs-not | NOT gate | Its output is the opposite of its one input. | A light comes on when a door is not closed.
+cs-truth-table | Truth table | A table that shows the output for every possible combination of inputs. | Two inputs need four rows.
+cs-logic-diagram | Logic diagram | A drawing that shows how logic gates are connected. | The output of a NOT gate goes into an AND gate.
+cs-source-code | Source code | The program as it was written by the programmer. | score = score + 5
+cs-machine-code | Machine code | Binary instructions that a CPU can carry out directly. | 10110000 00000101
+cs-translator | Translator | Software that converts source code into machine code. | A compiler or an interpreter.
+cs-high-level | High-level language | A language close to English that is easy for people to read. It must be translated before a CPU can run it. | Python, Java and C#.
+cs-low-level | Low-level language | A language close to the instructions of the CPU. It gives direct control of the hardware. | Machine code and assembly language.
+cs-assembly | Assembly language | A low-level language that uses short words in place of binary instructions. | ADD 5
+cs-compiler | Compiler | A translator that converts the whole program into machine code before it runs. | It makes an executable file that players can run.
+cs-interpreter | Interpreter | A translator that converts and runs a program one line at a time. | It stops at the first line with an error.
+cs-ide | Integrated development environment (IDE) | Software that brings together the tools for writing, running and testing programs. | IDLE, Visual Studio Code and CodeCraft.
+cs-editor | Editor | The part of an IDE where you write and change code. | It colours keywords and indents lines for you.
+cs-error-diagnostics | Error diagnostics | A tool that finds errors and tells you where they are. | "SyntaxError: line 3"
+cs-runtime | Run-time environment | A tool that lets you run a program inside the IDE and see its output. | You press Run and type the inputs.
+cs-breakpoint | Breakpoint | A place in the code where the program pauses, so that you can check the values of its variables. | Pausing on line 2 to look at total.

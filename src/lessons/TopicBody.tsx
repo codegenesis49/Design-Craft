@@ -72,9 +72,12 @@ export const LessonQuestions = createContext<((q: QuestionBlock) => ReactNode) |
 
 /** Pictures added in Content Management are kept in the public question-assets store. */
 export const PICTURES = 'question-assets';
+const SHIPPED = 'asset:curriculum/j277/';
 export function usePicture(src: string) {
   const { client } = useLearning();
   if (!src.startsWith('asset:')) return src;
+  // The J277 drawings ship with the site.
+  if (src.startsWith(SHIPPED)) return src.replace('asset:', '/');
   return client?.storage.from(PICTURES).getPublicUrl(src.slice(6)).data.publicUrl ?? '';
 }
 
@@ -122,8 +125,10 @@ function Table({ table: t }: { table: Rows }) {
   const terms = useContext(LessonTerms);
   const say = (c: string) => (c.startsWith('term:') ? (terms.find((x) => x.id === c.slice(5))?.definition ?? '') : c);
   // The roles keep a table a table for screen readers when it is stacked.
+  // A table of short values, such as a truth table, still fits a phone as a table.
+  const small = t.head.length <= 7 && [t.head, ...t.rows].every((r) => r.every((c, n) => !c.startsWith('term:') && c.length <= (n ? 14 : 12))) && [t.head, ...t.rows].every((r) => r.join('').length <= 26);
   return (
-    <div className="hw-scroll ls-compare">
+    <div className={small ? 'hw-scroll ls-small' : 'hw-scroll ls-compare'}>
       <table role="table">
         {t.caption && <caption>{t.caption}</caption>}
         <thead role="rowgroup"><tr role="row">{t.head.map((h) => <th key={h} scope="col" role="columnheader">{h}</th>)}</tr></thead>
